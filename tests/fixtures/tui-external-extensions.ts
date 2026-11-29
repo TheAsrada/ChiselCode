@@ -9,6 +9,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import type { Renderable } from "@opentui/core";
 import { createTestRenderer } from "@opentui/core/testing";
 import { execa } from "execa";
 import { act } from "react";
@@ -157,6 +158,16 @@ async function click(id: string) {
     await ui.mockMouse.click(item.x + 1, item.y);
   });
   await frame();
+}
+const node = (id: string) => ui.renderer.root.findDescendantById(id);
+function containsText(item: Renderable | undefined, text: string): boolean {
+  if (!item) return false;
+  return (
+    ("plainText" in item &&
+      typeof item.plainText === "string" &&
+      item.plainText.includes(text)) ||
+    item.getChildren().some((child) => containsText(child as Renderable, text))
+  );
 }
 async function capture(name: string) {
   const folder = process.env.CHISEL_EXTERNAL_CAPTURES;
@@ -327,12 +338,24 @@ try {
       "Заметка через внешний UI SDK\n",
     "Нет настоящей записи SDK",
   );
-  await key("ESCAPE");
+  const details = () => node("extension-details-popup");
+  const feedback = () => node("command-feedback-popup");
   await until(
-    () => !ui.renderer.root.findDescendantById("extension-details-popup"),
-    "Закрытие details",
+    () =>
+      containsText(details(), "Заметка обновлена") ||
+      containsText(feedback(), "Заметка обновлена"),
+    "Нет результата подтверждённого действия",
   );
-  assert.match(ui.captureCharFrame(), /Сохранённый черновик/);
+  if (details()) await key("ESCAPE");
+  if (feedback()) await key("RETURN");
+  await until(
+    () =>
+      !details() &&
+      !feedback() &&
+      ui.captureCharFrame().includes("Сохранённый черновик"),
+    "После результата не восстановился черновик",
+  );
+  assert.doesNotMatch(ui.captureCharFrame(), /Заметка обновлена/);
   assert.equal(
     fetches,
     beforeFetch,
