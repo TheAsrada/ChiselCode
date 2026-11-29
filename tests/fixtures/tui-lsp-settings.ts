@@ -6,6 +6,7 @@ import { createTestRenderer } from "@opentui/core/testing";
 import { act } from "react";
 import { defaultExtensions } from "../../src/extensions/composition.js";
 import type { ChiselExtension } from "../../src/extensions/contracts.js";
+import type { DiagnosticResult } from "../../src/lsp/contracts.js";
 import { projectSessionStore } from "../../src/sessions/project-store.js";
 import { runOpenTuiAgent } from "../../src/ui/opentui-agent.js";
 import {
@@ -74,17 +75,49 @@ export async function runLspTuiScenario(
         name: "inspect-types",
         description: "Fixture: analyse real saved TypeScript",
         parse: () => ({}),
-        execute: (context) =>
-          context.tools.execute("ext:builtin.lsp:diagnostics", {
-            path: "main.ts",
-          }),
+        execute: async (context) => {
+          const result = await context.tools.execute(
+            "ext:builtin.lsp:diagnostics",
+            {
+              path: "main.ts",
+            },
+          );
+          if (result.isError) return result;
+          const diagnostics = result.details?.lsp as unknown as
+            | DiagnosticResult
+            | undefined;
+          const codes = diagnostics?.diagnostics.flatMap(({ code }) =>
+            code === undefined ? [] : [String(code)],
+          );
+          return {
+            ...result,
+            output: `Коды TypeScript: ${codes?.join(", ") || "нет"}\n\n${result.output}`,
+          };
+        },
       });
       ctx.commands.register({
         name: "inspect-status",
         description: "Fixture status through real tool",
         parse: () => ({}),
-        execute: (context) =>
-          context.tools.execute("ext:builtin.lsp:status", {}),
+        execute: async (context) => {
+          const result = await context.tools.execute(
+            "ext:builtin.lsp:status",
+            {},
+          );
+          const status = result.details?.lsp;
+          if (
+            result.isError ||
+            !status ||
+            typeof status !== "object" ||
+            !("state" in status)
+          )
+            return result;
+          const { state, ...details } = status;
+          return {
+            ...result,
+            output: JSON.stringify({ state, ...details }, null, 2),
+          };
+        },
       });
       ctx.commands.register({
         name: "fix-type",
@@ -589,9 +622,15 @@ export async function runLspTuiScenario(
     let foundDiagnostic = false;
     for (let attempt = 0; attempt < 4; attempt++) {
       await command("/inspect-types");
-      await wait(() => !!resultPopup(), "Real diagnostics unfinished");
-      await key("END");
-      foundDiagnostic = setup.captureCharFrame().includes("2322");
+      await wait(
+        () =>
+          !!resultPopup() &&
+          setup.captureCharFrame().includes("Коды TypeScript:"),
+        "Real diagnostics unfinished",
+      );
+      foundDiagnostic = setup
+        .captureCharFrame()
+        .includes("Коды TypeScript: 2322");
       await closeResult();
       if (foundDiagnostic) break;
     }
@@ -618,10 +657,11 @@ export async function runLspTuiScenario(
     );
     await closeResult();
     await command("/inspect-status");
-    await wait(() => !!resultPopup(), "Окно результата LSP не открылось");
-    await key("END");
-    assert.ok(
-      setup.captureCharFrame().includes('"state": "ready"'),
+    await wait(
+      () =>
+        !!resultPopup() &&
+        setup.captureCharFrame().includes("/inspect-status · fixture.lsp-ui") &&
+        setup.captureCharFrame().includes('"state": "ready"'),
       "Status tool failed",
     );
     await closeResult();

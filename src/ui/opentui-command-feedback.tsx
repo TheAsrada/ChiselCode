@@ -55,8 +55,8 @@ export function OpenTuiCommandFeedback({
     else if (key.name === "pagedown")
       scroll.current?.scrollBy(Math.max(1, height - 6));
     else if (key.name === "home") scroll.current?.scrollTo(0);
-    else if (key.name === "end")
-      scroll.current?.scrollTo(Number.MAX_SAFE_INTEGER);
+    else if (key.name === "end" && scroll.current)
+      scroll.current.scrollTo(scroll.current.scrollHeight);
   });
   return (
     <OpenTuiDialog

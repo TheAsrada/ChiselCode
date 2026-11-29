@@ -256,9 +256,17 @@ if (phase < 0) {
     for (let i = 0; i < length; i++) await key("BACKSPACE");
     await paste("/demo-settings");
     await key("RETURN");
+    const feedback = () =>
+      ui.renderer.root.findDescendantById("command-feedback-popup");
     await until(
-      () => ui.captureCharFrame().includes(expected),
+      () => !!feedback() && ui.captureCharFrame().includes(expected),
       "Команда/инструмент не отработали",
+    );
+    await key("RETURN");
+    await until(() => !feedback(), "Окно команды не закрылось");
+    assert.ok(
+      !ui.captureCharFrame().includes(expected),
+      "Результат команды остался в чате",
     );
   };
   try {
