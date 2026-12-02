@@ -29,7 +29,7 @@ export function scratchHandler() {
     {
       name: "scratch_workspace",
       guidance:
-        "Use scratch_workspace to store temporary scripts and data outside the project. Write a named file, then use run_shell with scratch: true and the file's relative name. Reuse files by name across turns. Use list or read to inspect them and clear or remove when done. Use the project tools for intended project changes.",
+        "Use scratch_workspace to store temporary scripts and data in app-managed session storage, including when the current project contains ChiselCode Home. Write a named file, then use run_shell with scratch: true and the file's relative name. Reuse files by name across turns. Use list or read to inspect them and clear or remove when done. Use the project tools for intended project changes.",
       description:
         "Управление временными файлами текущего проекта и сессии: write создаёт или заменяет текстовый файл, read читает, list перечисляет, remove удаляет файл, clear очищает каталог.",
       effect: "workspace_write",

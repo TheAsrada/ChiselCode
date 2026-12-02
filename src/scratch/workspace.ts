@@ -13,11 +13,7 @@ import {
 import { dirname, join, relative } from "node:path";
 import { BackgroundTaskStore } from "../background/storage.js";
 import { chiselHomeDir } from "../paths/home.js";
-import {
-  canonicalApplicationPath,
-  pathContains,
-  pathIdentity,
-} from "../projects/paths.js";
+import { canonicalApplicationPath, pathIdentity } from "../projects/paths.js";
 import { cancelled, RuntimeError } from "../runtime/errors.js";
 import { replaceAtomicFile } from "../utils/atomic-file.js";
 
@@ -100,12 +96,8 @@ export class ScratchWorkspace {
 
   static async forSession(project: string, sessionId: string) {
     const projectPath = pathIdentity(await realpath(project));
+    // WorkspacePolicy excludes ChiselCode Home even from an ancestor project.
     const base = await rootDirectory();
-    if (pathContains(projectPath, base))
-      throw new RuntimeError(
-        "SCRATCH_UNSAFE_PATH",
-        "Папка данных ChiselCode находится внутри проекта. Scratch Workspace требует внешнюю папку данных.",
-      );
     const key = createHash("sha256")
       .update(
         JSON.stringify([

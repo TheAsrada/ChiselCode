@@ -105,6 +105,7 @@ async function until<T>(check: () => Promise<T | undefined>, deadline: number) {
 }
 
 const bun = (name: string) => `${quoteShellArg(process.execPath)} ${name}`;
+const python = process.platform === "win32" ? "python" : "python3";
 function ok(result: { isError?: boolean; output: string }) {
   assert.ok(!result.isError, result.output);
   return result.output;
@@ -150,6 +151,44 @@ await mkdir(project);
 await mkdir(otherProject);
 let child: ReturnType<typeof Bun.spawn> | undefined;
 try {
+  const broad = await runtime(directory);
+  try {
+    const hello = {
+      action: "write",
+      name: "hello.py",
+      content: "print('hello world')\n",
+    };
+    approve = false;
+    assert.equal((await broad.call(hello)).errorCode, "PERMISSION_DENIED");
+    approve = true;
+    ok(await broad.call(hello));
+
+    approve = false;
+    const command = `${python} hello.py`;
+    assert.equal((await broad.shell(command)).errorCode, "PERMISSION_DENIED");
+    approve = true;
+    const result = await broad.shell(command);
+    assert.match(ok(result), /^hello world\r?$/m);
+    assert.equal(result.details?.exitCode, 0);
+    await assert.rejects(readFile(join(directory, hello.name)), missing);
+
+    const workspace = await ScratchWorkspace.forSession(
+      directory,
+      broad.session.id,
+    );
+    const path = join(workspace.path, hello.name);
+    assert.equal(await readFile(path, "utf8"), hello.content);
+    const read = await broad.tools.executor.execute({
+      id: crypto.randomUUID(),
+      name: "read_file",
+      input: { path },
+    });
+    assert.ok(read.isError, read.output);
+    assert.match(read.output, /Служебные данные ChiselCode недоступны/);
+  } finally {
+    await broad.tools.dispose();
+  }
+
   const before = await readdir(project);
   const owner = await runtime(project);
   const other = await runtime(project);
@@ -209,14 +248,7 @@ try {
       "from pathlib import Path\nprint(Path('result.txt').read_text(encoding='utf-8'))\n",
     ),
   );
-  assert.match(
-    ok(
-      await owner.shell(
-        `${process.platform === "win32" ? "python" : "python3"} check.py`,
-      ),
-    ),
-    /готово/,
-  );
+  assert.match(ok(await owner.shell(`${python} check.py`)), /готово/);
   assert.equal(
     (await other.call({ action: "read", name: "check.cjs" })).errorCode,
     "SCRATCH_FILE_MISSING",

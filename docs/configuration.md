@@ -120,6 +120,7 @@ Shell allow rules сопоставляются с нормализованным
 | ChiselCode Home | `%LOCALAPPDATA%\ChiselCode` | `$XDG_DATA_HOME/chiselcode` или `~/.local/share/chiselcode` |
 | Пользовательские providers | `ChiselCode Home/providers/` | `ChiselCode Home/providers/` |
 | Разговоры | `ChiselCode Home/sessions/` | `ChiselCode Home/sessions/` |
+| [Scratch Workspace](scratch-workspace.md) | `ChiselCode Home/scratch/` | `ChiselCode Home/scratch/` |
 | Пользовательские навыки | `ChiselCode Home/skills/user/` | `ChiselCode Home/skills/user/` |
 | Встроенные навыки | `ChiselCode Home/skills/bundled/` | `ChiselCode Home/skills/bundled/` |
 
