@@ -603,8 +603,7 @@ try {
     "changed\n",
   );
   await until(
-    () =>
-      !!feedback() && setup.captureCharFrame().includes("MODE_RESTRICTION"),
+    () => !!feedback() && setup.captureCharFrame().includes("MODE_RESTRICTION"),
     "Режим Plan не показал причину отказа",
   );
   await closeFeedback();
