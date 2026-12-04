@@ -257,6 +257,9 @@ export class TuiPresentationController implements TuiTranscript {
     expanded: false,
     expandedDiffIds: new Set<number>(),
     scrollTop: undefined as number | undefined,
+    sidebarMode: undefined as
+      | import("./sidebar-layout.js").SidebarMode
+      | undefined,
   };
   private renderer?: TuiTranscript;
   private listeners = new Set<(state: TuiViewState) => void>();

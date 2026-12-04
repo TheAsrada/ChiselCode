@@ -314,11 +314,17 @@ try {
     await setup.mockInput.pasteBracketedText("second follow-up");
     setup.mockInput.pressEnter();
   });
-  await waitForFrame(() => setup.captureCharFrame().includes("В очереди: 1"));
+  await waitForFrame(() => setup.captureCharFrame().includes("Очередь · 1"));
   expect(calls).toBe(2);
-  expect(setup.captureCharFrame()).toContain("В очереди: 1 | Build");
-  expect(setup.captureCharFrame()).toContain(
-    "В очереди: 1 | Build | Accept edits",
+  await act(async () => setup.mockInput.pressKey("q", { meta: true }));
+  await waitForFrame(
+    () => !!setup.renderer.root.findDescendantById("chat-queue-popup"),
+  );
+  expect(setup.captureCharFrame()).toContain("Build · Accept edits");
+  expect(setup.captureCharFrame()).toContain("second follow-up");
+  await act(async () => setup.mockInput.pressEscape());
+  await waitForFrame(
+    () => !setup.renderer.root.findDescendantById("chat-queue-popup"),
   );
   await chooseModel("later-model", "anthropic-default");
   await act(async () => {
@@ -389,7 +395,10 @@ try {
   await waitForFrame(() => calls === 5);
   await act(async () => setup.mockInput.pressKey("ARROW_LEFT", { meta: true }));
   await frame();
-  expect(setup.captureCharFrame()).toContain("Ctrl+C остановить");
+  expect(setup.captureCharFrame()).toContain("cancelled queued task");
+  expect(
+    setup.renderer.root.findDescendantById("chat-queue-open"),
+  ).toBeTruthy();
   await act(async () => setup.mockInput.pressCtrlC());
   await waitForFrame(() => setup.captureCharFrame().includes("Остановлено"));
   expect(signals[3]?.aborted).toBe(true);

@@ -25,10 +25,10 @@ export function useSidebarNavigation(focused: boolean) {
   };
 }
 
-export function sidebarChrome(height: number) {
+export function sidebarChrome(height: number, showHints = true) {
   return {
     header: height >= 12 ? 4 : Math.min(2, Math.max(0, height - 1)),
-    footer: height >= 6 ? 1 : 0,
+    footer: showHints && height >= 6 ? 1 : 0,
   };
 }
 
@@ -40,6 +40,7 @@ export function SidebarPanel({
   palette,
   focused,
   owner,
+  showHints = true,
   running,
   approvals,
   busy,
@@ -55,6 +56,7 @@ export function SidebarPanel({
   palette: Palette;
   focused: boolean;
   owner: string;
+  showHints?: boolean;
   running: number;
   approvals: number;
   busy?: boolean;
@@ -67,7 +69,7 @@ export function SidebarPanel({
   const [hovered, setHovered] = useState<SidebarTab>();
   const [strip, setStrip] = useState(false);
   const pressed = useRef<SidebarTab | undefined>(undefined);
-  const chrome = sidebarChrome(height);
+  const chrome = sidebarChrome(height, showHints);
   const tabWidth = Math.max(1, Math.floor((width - (width >= 30 ? 2 : 0)) / 3));
   useUiKeyboard((key) => {
     if (!focused || capturedInputOwner(key) !== owner) return;

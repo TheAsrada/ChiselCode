@@ -41,6 +41,22 @@ export function visibleTranscriptWindow<T extends TranscriptEntry>(
 export { FormattedMessage } from "./opentui-message.js";
 export { diffViewForWidth };
 
+export function AssistantMessage({
+  showAuthor,
+  ...message
+}: React.ComponentProps<typeof FormattedMessage> & { showAuthor: boolean }) {
+  return (
+    <box flexDirection="column" width="100%" marginTop={showAuthor ? 1 : 0}>
+      {showAuthor && (
+        <text fg={message.palette.accent} height={1}>
+          <strong>ChiselCode</strong>
+        </text>
+      )}
+      <FormattedMessage {...message} />
+    </box>
+  );
+}
+
 export function OpenTuiTranscript({
   entries,
   onOpenSide,
@@ -90,21 +106,12 @@ export function OpenTuiTranscript({
   const actions = actionPresentation ?? fallback.current;
   const rows = React.useMemo(() => groupToolActions(entries), [entries]);
   const visible = visibleTranscriptWindow(rows, windowEnd);
-  let latestDiffId: number | undefined;
-  for (let index = entries.length - 1; index >= 0; index--) {
-    if (entries[index]?.fileDiff) {
-      latestDiffId = entries[index]?.id;
-      break;
-    }
-  }
   return (
     <React.Fragment>
       {visible.start > 0 && (
-        <text fg={palette.muted}>
-          Up Ещё {visible.start} сообщений | PgUp / колесо
-        </text>
+        <text fg={palette.muted}>Ещё {visible.start} сообщений выше</text>
       )}
-      {visible.entries.map((entry) => {
+      {visible.entries.map((entry, index) => {
         const renderEntry = () => {
           if (entry.actionGroup)
             return (
@@ -172,9 +179,7 @@ export function OpenTuiTranscript({
                     onOpenSide?.(sideId);
                   }}
                 >
-                  {focusedSideId === sideId
-                    ? "> Открыть Enter"
-                    : " Открыть · F6"}
+                  {focusedSideId === sideId ? "> Открыть" : " Открыть"}
                 </text>
               </box>
             );
@@ -189,10 +194,10 @@ export function OpenTuiTranscript({
             );
           if (!diff && entry.tone === "assistant")
             return (
-              <FormattedMessage
+              <AssistantMessage
                 key={entry.id}
                 id={`assistant-${entry.id}`}
-                marginTop={1}
+                showAuthor={visible.entries[index - 1]?.tone !== "assistant"}
                 content={entry.text}
                 palette={palette}
                 width={contentWidth}
@@ -202,28 +207,30 @@ export function OpenTuiTranscript({
             return (
               <box
                 key={entry.id}
-                width={Math.max(1, Math.min(104, contentWidth))}
+                width="100%"
                 backgroundColor={palette.surface}
+                border={["left"]}
+                borderColor={palette.border}
                 paddingLeft={1}
                 paddingRight={1}
                 marginTop={1}
                 flexDirection="column"
               >
+                <text height={1} fg={palette.muted}>
+                  <strong>Вы</strong>
+                </text>
                 {entry.text && (
-                  <text fg={palette.accent}>
-                    {">"}{" "}
-                    <span fg={palette.text}>
-                      {terminalSafeText(
-                        entry.text.replace(/^[>\u276f]\s*/, ""),
-                        20_000,
-                      )}
-                    </span>
+                  <text fg={palette.text}>
+                    {terminalSafeText(
+                      entry.text.replace(/^[>\u276f]\s*/, ""),
+                      20_000,
+                    )}
                   </text>
                 )}
                 {!!entry.images?.length && (
                   <MessagePhotos
                     id={`photos-${entry.id}`}
-                    width={Math.max(1, Math.min(104, contentWidth) - 2)}
+                    width={Math.max(1, contentWidth - 3)}
                     palette={palette}
                     images={entry.images}
                     focus={focusedPhotoId === `photos-${entry.id}`}
@@ -280,7 +287,6 @@ export function OpenTuiTranscript({
               diff={diff}
               width={contentWidth}
               expanded={expandedIds?.has(entry.id) || expandedId === entry.id}
-              latest={entry.id === latestDiffId}
               onToggle={onToggleDiff ? () => onToggleDiff(entry.id) : undefined}
               palette={palette}
             />

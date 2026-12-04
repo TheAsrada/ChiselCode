@@ -37,6 +37,8 @@ export function OpenTuiPrompt({
   onSubmit,
   compact = false,
   reveal = false,
+  chat = false,
+  blocked = false,
 }: {
   children: ReactNode;
   palette: Palette;
@@ -55,6 +57,8 @@ export function OpenTuiPrompt({
   onSubmit: () => void;
   compact?: boolean;
   reveal?: boolean;
+  chat?: boolean;
+  blocked?: boolean;
 }) {
   const native = useUiNativePresentation();
   const modeColor = agentMode === "plan" ? palette.yellow : palette.accent;
@@ -240,7 +244,7 @@ export function OpenTuiPrompt({
                 </box>
               </box>
               {inlineModel && modelControl}
-              {width >= 30 && (
+              {width >= 30 && !blocked && (
                 // biome-ignore lint/a11y/noStaticElementInteractions: Enter also submits the message.
                 <box
                   id="prompt-send"
@@ -259,9 +263,15 @@ export function OpenTuiPrompt({
                     height={1}
                     selectable={false}
                   >
-                    {width >= 60
-                      ? `${busy ? "В очередь" : "Отправить"} ${ENTER_KEY}`
-                      : ENTER_KEY}
+                    {chat
+                      ? width < 39
+                        ? "↑"
+                        : busy
+                          ? "В очередь"
+                          : "Отправить"
+                      : width >= 60
+                        ? `${busy ? "В очередь" : "Отправить"} ${ENTER_KEY}`
+                        : ENTER_KEY}
                   </text>
                 </box>
               )}

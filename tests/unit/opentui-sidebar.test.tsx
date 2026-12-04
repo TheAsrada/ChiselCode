@@ -329,6 +329,7 @@ test("home opens the sidebar with one Ctrl+B and menu settings preserve the acti
       origin.setBusy(true);
     });
     await frame(setup);
+    await key(setup, "b", true);
     await click(setup, "sidebar-tab-menu");
     expect(
       setup.renderer.root.findDescendantById("sidebar-menu-new"),
@@ -348,7 +349,7 @@ test("home opens the sidebar with one Ctrl+B and menu settings preserve the acti
 });
 
 for (const theme of ["obsidian", "paper"] as const) {
-  test(`each conversation opens its panel automatically without stealing the draft in ${theme}`, async () => {
+  test(`the sidebar opens on demand and remembers its tab without stealing the draft in ${theme}`, async () => {
     const workspace = new TuiWorkspace(process.cwd());
     const setup = await testRender(
       <OpenTuiSpike workspace={workspace} initialTheme={theme} />,
@@ -372,17 +373,17 @@ for (const theme of ["obsidian", "paper"] as const) {
       await frame(setup);
       expect(
         setup.renderer.root.findDescendantById("sidebar-panel"),
-      ).toBeDefined();
+      ).toBeUndefined();
       expect(first.snapshot.focus).toBe("composer");
       expect(setup.renderer.currentFocusedEditor?.plainText).toBe(
         "Черновик первой беседы",
       );
-      await capture(setup, `${theme}-automatic-chat`);
+      await capture(setup, `${theme}-clean-chat`);
       const firstKey = workspace.activeKey;
       await key(setup, "b", true);
       expect(
         setup.renderer.root.findDescendantById("sidebar-panel"),
-      ).toBeUndefined();
+      ).toBeDefined();
       await act(async () => workspace.select());
       await frame(setup);
       expect(
@@ -411,7 +412,7 @@ for (const theme of ["obsidian", "paper"] as const) {
       await frame(setup);
       expect(
         setup.renderer.root.findDescendantById("sidebar-panel"),
-      ).toBeDefined();
+      ).toBeUndefined();
       await act(async () => setup.renderer.resize(80, 24));
       await frame(setup);
       expect(

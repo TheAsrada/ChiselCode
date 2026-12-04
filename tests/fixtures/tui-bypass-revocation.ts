@@ -133,14 +133,14 @@ try {
   expect(requests[0]?.approvalMode).toBe("bypassPermissions");
   expect(requests[0]?.isBypassAllowed?.()).toBe(true);
   await command("queued task");
-  await settled(() => setup.captureCharFrame().includes("В очереди: 1"));
+  await settled(() => setup.captureCharFrame().includes("Очередь · 1"));
   expect(requests).toHaveLength(1);
   await command("/clear");
   await command("other tab task");
   await settled(() => requests.length === 2);
   expect(requests[1]?.approvalMode).toBe("bypassPermissions");
   await command("other queued task");
-  await settled(() => setup.captureCharFrame().includes("В очереди: 1"));
+  await settled(() => setup.captureCharFrame().includes("Очередь · 1"));
   expect(requests).toHaveLength(2);
   await act(async () => setup.mockInput.pressKey("\u001b[44;5u"));
   await settled(

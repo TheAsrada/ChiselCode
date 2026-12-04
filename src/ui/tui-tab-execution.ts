@@ -41,6 +41,8 @@ export type QueuedTabOperation =
   | QueuedTabCompact
   | QueuedTabCommand;
 
+export type PendingTabOperation = QueuedTabOperation & { queueId: number };
+
 /** Execution belongs to the conversation, even while its screen is unmounted. */
 export class TuiTabExecution {
   backgroundControls?: import("../background/binding.js").BackgroundControls;
@@ -61,7 +63,8 @@ export class TuiTabExecution {
   }
   activeRun?: Promise<void>;
   abort?: AbortController;
-  readonly pendingOperations: QueuedTabOperation[] = [];
+  readonly pendingOperations: PendingTabOperation[] = [];
+  private queueId = 0;
   /** Cancellable waits before a slash head can be resolved, never a second execution queue. */
   readonly pendingSubmissions = new Set<AbortController>();
   readonly approvalResolver;
@@ -90,26 +93,45 @@ export class TuiTabExecution {
     );
   }
 
+  enqueue(operation: QueuedTabOperation): void {
+    this.pendingOperations.push(
+      Object.assign(operation, { queueId: ++this.queueId }),
+    );
+    this.controller.setBusy(true);
+  }
+
+  removeQueued(item: PendingTabOperation): void {
+    const index = this.pendingOperations.indexOf(item);
+    if (index < 0) return;
+    this.pendingOperations.splice(index, 1);
+    this.cancelQueued(item);
+    this.controller.setBusy(this.foregroundBusy);
+  }
+
+  private cancelQueued(item: QueuedTabOperation): void {
+    if (item.kind === "prompt") {
+      for (const image of item.images ?? [])
+        void discardImage(image).catch(() => {});
+    } else {
+      item.onResult?.({
+        output: "Queued command cancelled.",
+        isError: true,
+        errorCode: "CANCELLED",
+      });
+    }
+  }
+
   cancel(): void {
     this.controller.stopRequestActivity();
-    for (const item of this.pendingOperations) {
-      if (item.kind === "prompt") {
-        for (const image of item.images ?? [])
-          void discardImage(image).catch(() => {});
-      } else
-        item.onResult?.({
-          output: "Queued command cancelled.",
-          isError: true,
-          errorCode: "CANCELLED",
-        });
-    }
-    this.pendingOperations.length = 0;
+    for (const item of this.pendingOperations.splice(0))
+      this.cancelQueued(item);
     for (const submission of this.pendingSubmissions) submission.abort();
     this.pendingSubmissions.clear();
     this.abort?.abort();
     void this.backgroundControls?.cancel().catch(() => {});
     void this.subagentControls?.cancel().catch(() => {});
     this.approvalResolver.cancel();
+    this.controller.setBusy(this.foregroundBusy);
   }
 
   dispose(): void {
