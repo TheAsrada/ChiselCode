@@ -216,7 +216,9 @@ export async function runLspTuiScenario(
   };
   const command = async (value: string) => {
     await wait(
-      () => !setup.captureCharFrame().includes("Enter в очередь"),
+      () =>
+        !setup.renderer.root.findDescendantById("request-status") &&
+        !setup.renderer.root.findDescendantById("extension-activity"),
       "Prior operation did not finish",
     );
     await paste(value);

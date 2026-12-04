@@ -388,7 +388,9 @@ async function send(text: string) {
 }
 async function idle() {
   await until(
-    () => !setup.captureCharFrame().includes("Enter в очередь"),
+    () =>
+      !setup.renderer.root.findDescendantById("request-status") &&
+      !setup.renderer.root.findDescendantById("extension-activity"),
     "Operation did not finish",
   );
 }
@@ -560,7 +562,11 @@ try {
     await readFile(join(firstRoot, "note.txt"), "utf8"),
     "initial\n",
   );
-  assert.ok(setup.captureCharFrame().includes("PERMISSION_DENIED"));
+  await until(
+    () =>
+      !!feedback() && setup.captureCharFrame().includes("PERMISSION_DENIED"),
+    "Отказ не появился в результате команды",
+  );
   await closeFeedback();
   assert.equal(modelCalls, 0);
   await send("/permissions acceptEdits");
@@ -596,9 +602,10 @@ try {
     await readFile(join(firstRoot, "note.txt"), "utf8"),
     "changed\n",
   );
-  assert.ok(
-    setup.captureCharFrame().includes("MODE_RESTRICTION"),
-    setup.captureCharFrame(),
+  await until(
+    () =>
+      !!feedback() && setup.captureCharFrame().includes("MODE_RESTRICTION"),
+    "Режим Plan не показал причину отказа",
   );
   await closeFeedback();
   await send("/build");
