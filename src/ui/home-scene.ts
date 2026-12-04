@@ -58,10 +58,11 @@ function ramp(from: string, to: string) {
   );
 }
 
-function append(chunks: TextChunk[], text: string, fg?: RGBA) {
+function append(chunks: TextChunk[], text: string, fg?: RGBA, bg?: RGBA) {
   const previous = chunks.at(-1);
-  if (previous && previous.fg === fg) previous.text += text;
-  else chunks.push({ __isChunk: true, text, fg });
+  if (previous && previous.fg === fg && previous.bg === bg)
+    previous.text += text;
+  else chunks.push({ __isChunk: true, text, fg, bg });
 }
 
 export function createHomeScene(
@@ -72,6 +73,7 @@ export function createHomeScene(
 ) {
   const profile = profileFor(theme);
   const fieldInk = ramp(palette.bg, palette.accent);
+  const paper = RGBA.fromHex(palette.bg);
   const baseInk = mixColor(
     palette.bg,
     mixColor(palette.accent, palette.text, 0.5),
@@ -129,7 +131,10 @@ export function createHomeScene(
             : x < 15
               ? fieldInk[SHADES]
               : logoInk[SHADES];
-          append(chunks, glyph, ink);
+          // A cell background spans the full line height, including font leading.
+          // Paint only the empty half with a glyph so connected strokes stay solid.
+          if (glyph === "█") append(chunks, " ", undefined, ink);
+          else append(chunks, glyph === "▀" ? "▄" : "▀", paper, ink);
         }
       }
       return new StyledText(chunks);

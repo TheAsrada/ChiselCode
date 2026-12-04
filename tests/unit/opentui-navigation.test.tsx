@@ -802,16 +802,24 @@ for (const [theme, palette] of Object.entries(THEMES)) {
       const { lines } = setup.captureSpans();
       const accent = RGBA.fromHex(palette.accent).toInts();
       const ink = RGBA.fromHex(palette.text).toInts();
+      const paper = RGBA.fromHex(palette.bg).toInts();
       for (const [y, row] of renderLogoRows().entries()) {
-        const cells = lines[logo.y + y]?.spans.flatMap(({ text, fg }) =>
-          [...text].map((glyph) => ({ glyph, color: fg.toInts() })),
+        const cells = lines[logo.y + y]?.spans.flatMap(({ text, fg, bg }) =>
+          [...text].map((glyph) => ({
+            glyph,
+            fg: fg.toInts(),
+            bg: bg.toInts(),
+          })),
         );
         for (const [x, glyph] of [...row].entries()) {
           if (glyph === " ") continue;
-          expect(cells?.[logo.x + x]).toEqual({
-            glyph,
-            color: x < 15 ? accent : ink,
-          });
+          const cell = cells?.[logo.x + x];
+          // The ink is a cell background, so the font cannot leave a gap between strokes.
+          expect(cell?.bg).toEqual(x < 15 ? accent : ink);
+          expect(cell?.glyph).toBe(
+            glyph === "█" ? " " : glyph === "▀" ? "▄" : "▀",
+          );
+          if (glyph !== "█") expect(cell?.fg).toEqual(paper);
         }
       }
       expect(setup.renderer.currentFocusedEditor?.plainText).toBe("");

@@ -35,8 +35,20 @@ for source in Path(sys.argv[1]).glob("*.json"):
                 if unicodedata.combining(character):
                     continue
                 cells = 2 if unicodedata.east_asian_width(character) in ("W", "F") else 1
-                font = braille if 0x2100 <= ord(character) <= 0x2BFF else cjk if cells == 2 else bold if span.get("attributes", 0) & 1 else regular
-                draw.text((column * cell_width, y * cell_height + 1), character, font=font, fill=tuple(span["fg"][:3]))
+                fg = tuple(span["fg"][:3])
+                if character in "█▀▄":
+                    left = column * cell_width
+                    top = y * cell_height
+                    middle = top + cell_height // 2
+                    bottom = top + cell_height - 1
+                    draw.rectangle(
+                        (left, middle if character == "▄" else top,
+                         left + cell_width - 1, middle - 1 if character == "▀" else bottom),
+                        fill=fg,
+                    )
+                else:
+                    font = braille if 0x2100 <= ord(character) <= 0x2BFF else cjk if cells == 2 else bold if span.get("attributes", 0) & 1 else regular
+                    draw.text((column * cell_width, y * cell_height + 1), character, font=font, fill=fg)
                 column += cells
             x += width
     canvas.save(source.with_suffix(".png"))
