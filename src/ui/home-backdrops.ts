@@ -10,22 +10,75 @@ export function sceneNoise(index: number, salt: number) {
   return ((Math.imul(hash ^ (hash >>> 13), 1274126177) >>> 16) & 65535) / 65536;
 }
 
-/** Fixed rings with rotating arcs of reflected light. */
-export const monochromeOrbits: HomeBackdrop = (
-  { width, height, time },
+const PLANETS = [
+  { orbit: 0.13, size: 2.4, speed: 1.64, phase: 2.88 },
+  { orbit: 0.22, size: 3.4, speed: 1.25, phase: 5.87 },
+  { orbit: 0.31, size: 2.7, speed: 0.98, phase: 3.58 },
+  { orbit: 0.39, size: 4.3, speed: 0.76, phase: 0.31 },
+  { orbit: 0.47, size: 3.1, speed: 0.58, phase: 1.95 },
+];
+
+/** Silver planets on elliptical orbits, with a star field behind them. */
+export const monochromeSolarSystem: HomeBackdrop = (
+  { width, height, logoY, time },
   dot,
 ) => {
-  for (let ring = 0; ring < 10; ring++) {
-    const radius = 0.19 + ring * 0.044;
-    for (let point = 0; point < width * 2; point++) {
-      const angle = (point / (width * 2)) * TAU;
-      const sweep = 0.5 + 0.5 * Math.cos(angle * 2 - time * 1.65 + ring * 0.42);
-      const shade = 2.7 + sweep ** 5 * (ring % 3 === 0 ? 13 : 7);
-      dot(
-        width * (0.5 + Math.cos(angle) * radius),
-        height * (0.47 + Math.sin(angle) * radius * 1.08),
-        shade,
-      );
+  const count = Math.min(180, Math.ceil((width * height) / 215));
+  for (let star = 0; star < count; star++) {
+    const x = width * sceneNoise(star, 113);
+    const y = height * sceneNoise(star, 127);
+    const seed = sceneNoise(star, 149);
+    const twinkle =
+      0.5 + 0.5 * Math.sin(time * (1.7 + seed * 2.8) + seed * TAU);
+    const shade = 3 + twinkle ** 3 * (4 + seed * 15);
+    dot(x, y, shade);
+    if (seed > 0.93) {
+      dot(x - 1, y, shade * 0.64);
+      dot(x + 1, y, shade * 0.64);
+      dot(x, y - 1, shade * 0.64);
+      dot(x, y + 1, shade * 0.64);
+    }
+  }
+
+  const centerX = width * 0.5;
+  const centerY = Math.max(height * 0.16, logoY - height * 0.16);
+  const orbitPoint = (radius: number, angle: number) => ({
+    x: centerX + radius * width * Math.cos(angle),
+    y:
+      centerY +
+      radius * height * (Math.sin(angle) * 1.34 - Math.cos(angle) * 0.2),
+  });
+  const glow = (x: number, y: number, radius: number, light: number) => {
+    const halo = Math.ceil(radius + 2.5);
+    for (let dy = -halo; dy <= halo; dy++) {
+      for (let dx = -halo; dx <= halo; dx++) {
+        const d = Math.hypot(dx, dy);
+        const intensity =
+          d <= radius
+            ? light * (1 - (0.28 * d) / radius)
+            : Math.max(0, 1 - (d - radius) / 2.5) * light * 0.4;
+        dot(x + dx, y + dy, intensity);
+      }
+    }
+  };
+
+  glow(centerX, centerY, 5, 23);
+  for (const [index, { orbit, size, speed, phase }] of PLANETS.entries()) {
+    const angle = time * speed + phase;
+    for (let sample = 0; sample < width * 2; sample++) {
+      const along = (sample / (width * 2)) * TAU;
+      const { x, y } = orbitPoint(orbit, along);
+      const reflection = (0.5 + 0.5 * Math.cos(along - angle + 0.45)) ** 9;
+      dot(x, y, 3.2 + reflection * 10);
+    }
+
+    const { x, y } = orbitPoint(orbit, angle);
+    glow(x, y, size, 22);
+    if (index === 3) {
+      for (let sample = 0; sample < 30; sample++) {
+        const a = (sample / 30) * TAU;
+        dot(x + Math.cos(a) * 7.7, y + Math.sin(a) * 2.7 - Math.cos(a) * 2, 16);
+      }
     }
   }
 };

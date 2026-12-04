@@ -9,7 +9,7 @@ import {
   emberSparks,
   graphiteSignals,
   type HomeBackdrop,
-  monochromeOrbits,
+  monochromeSolarSystem,
   obsidianWaves,
   paperInk,
   sceneNoise,
@@ -38,7 +38,7 @@ type MotionProfile = {
 const PROFILES = {
   monochrome: {
     flow: 0.6,
-    backdrop: monochromeOrbits,
+    backdrop: monochromeSolarSystem,
     tilt: 0.25,
     lift: 0.08,
     shimmer: 0.76,
@@ -79,7 +79,7 @@ function profileFor(theme: ThemeName): MotionProfile {
   for (const glyph of theme) hash = Math.imul(hash, 31) + glyph.charCodeAt(0);
   const fraction = (shift: number) => ((hash >>> shift) & 255) / 255;
   const effects = [
-    monochromeOrbits,
+    monochromeSolarSystem,
     obsidianWaves,
     graphiteSignals,
     emberSparks,
