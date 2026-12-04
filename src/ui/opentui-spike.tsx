@@ -851,7 +851,7 @@ function OpenTuiScreen({
   const composerWidth = home
     ? Math.max(1, Math.min(86, textWidth - 4))
     : Math.max(1, textWidth - 2);
-  const homeHeight = height - tabRows;
+  const homeHeight = panelHeight;
   const fullHomeLogo = home && textWidth >= LOGO_WIDTH + 4 && homeHeight >= 18;
   const homeCompact = homeHeight < 12;
   const notice = homeHeight >= 12 ? updateNotice(update) : undefined;
@@ -2637,6 +2637,8 @@ function OpenTuiScreen({
                       width={textWidth}
                       height={panelHeight}
                       palette={palette}
+                      theme={theme}
+                      paused={!!approval || otherOverlay || sidebarDrawer}
                       updateNotice={notice}
                       onUpdate={openUpdate}
                       onSettings={() => openSettings("connection")}

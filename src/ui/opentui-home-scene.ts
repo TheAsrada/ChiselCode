@@ -1,0 +1,60 @@
+import type { TextRenderable } from "@opentui/core";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { Palette, ThemeName } from "./appearance.js";
+import { createHomeScene } from "./home-scene.js";
+import { useMotion } from "./opentui-motion.js";
+
+const HOME_FRAME_MS = 60;
+
+/** Paint only decorative renderables, keeping React and the native editor off the clock. */
+export function useHomeScene({
+  width,
+  height,
+  palette,
+  theme,
+  paused,
+}: {
+  width: number;
+  height: number;
+  palette: Palette;
+  theme: ThemeName;
+  paused: boolean;
+}) {
+  const { clock, enabled } = useMotion();
+  const [logo, setWordmark] = useState<TextRenderable | null>(null);
+  const backdrop = useRef<TextRenderable>(null);
+  const elapsed = useRef(0);
+  const { bg, accent, text } = palette;
+
+  useLayoutEffect(() => {
+    const field = backdrop.current;
+    if (!logo) return;
+
+    const scene = createHomeScene(width, height, { bg, accent, text }, theme);
+    logo.content = scene.wordmark(elapsed.current, enabled);
+    if (!field || !clock || !enabled || paused) return;
+    let last = performance.now();
+
+    const paint = () => {
+      if (!field.width || !logo.width) return;
+      field.content = scene.backdrop(
+        elapsed.current,
+        logo.x - field.x,
+        logo.y - field.y,
+      );
+    };
+    paint();
+
+    return clock.add((now) => {
+      if (logo.isDestroyed || field.isDestroyed) return false;
+      if (now - last < HOME_FRAME_MS) return true;
+      elapsed.current += (now - last) / 1000;
+      last = now;
+      logo.content = scene.wordmark(elapsed.current, true);
+      paint();
+      return true;
+    });
+  }, [logo, width, height, bg, accent, text, theme, paused, clock, enabled]);
+
+  return { setWordmark, backdrop, showBackdrop: enabled && !paused && !!logo };
+}

@@ -133,10 +133,12 @@ export function OpenTuiComposer({
             ref={editor}
             onMouseDown={onEditorFocus}
             height={editorHeight}
+            flexGrow={1}
+            minWidth={0}
             focused={editorFocused}
             initialValue={draft}
-            backgroundColor={palette.surface}
-            focusedBackgroundColor={palette.surface}
+            backgroundColor="transparent"
+            focusedBackgroundColor="transparent"
             textColor={palette.text}
             focusedTextColor={palette.text}
             placeholderColor={palette.muted}

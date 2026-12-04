@@ -1,0 +1,208 @@
+import { RGBA, StyledText, type TextChunk } from "@opentui/core";
+import {
+  type BuiltinThemeName,
+  isThemeName,
+  type Palette,
+  type ThemeName,
+} from "./appearance.js";
+import { LOGO_TERM_ROWS, LOGO_WIDTH, renderLogoRows } from "./logo.js";
+import { mixColor } from "./motion.js";
+
+const TAU = Math.PI * 2;
+const SHADES = 24;
+const BRAILLE_LEFT = [1, 2, 4, 64];
+const BRAILLE_RIGHT = [8, 16, 32, 128];
+const LOGO_ROWS = renderLogoRows();
+const STROKES = LOGO_ROWS.flatMap((line, y) =>
+  [...line].flatMap((glyph, x) => (glyph === " " ? [] : [{ x, y }])),
+);
+
+type MotionProfile = {
+  flow: number;
+  curl: number;
+  tilt: number;
+  lift: number;
+  shimmer: number;
+};
+
+const PROFILES = {
+  monochrome: { flow: 0.6, curl: 0.78, tilt: 0.25, lift: 0.08, shimmer: 0.76 },
+  obsidian: { flow: 0.86, curl: 1.22, tilt: -0.65, lift: 0.2, shimmer: 0.93 },
+  graphite: { flow: 1.16, curl: 0.7, tilt: 0.95, lift: 0.03, shimmer: 1.2 },
+  ember: { flow: 0.93, curl: 1.48, tilt: -0.95, lift: 0.6, shimmer: 1.05 },
+  paper: { flow: 0.47, curl: 0.95, tilt: 0.55, lift: 0.12, shimmer: 0.64 },
+} satisfies Record<BuiltinThemeName, MotionProfile>;
+
+function profileFor(theme: ThemeName): MotionProfile {
+  if (isThemeName(theme)) return PROFILES[theme];
+  let hash = 0;
+  for (const glyph of theme) hash = Math.imul(hash, 31) + glyph.charCodeAt(0);
+  const fraction = (shift: number) => ((hash >>> shift) & 255) / 255;
+  return {
+    flow: 0.55 + fraction(0) * 0.65,
+    curl: 0.7 + fraction(8) * 0.75,
+    tilt: fraction(16) * 1.8 - 0.9,
+    lift: 0.08 + fraction(24) * 0.45,
+    shimmer: 0.65 + fraction(12) * 0.55,
+  };
+}
+
+function noise(index: number, salt: number) {
+  const hash = Math.imul(index + 23, 374761393) + Math.imul(salt, 668265263);
+  return ((Math.imul(hash ^ (hash >>> 13), 1274126177) >>> 16) & 65535) / 65536;
+}
+
+function ramp(from: string, to: string) {
+  return Array.from({ length: SHADES + 1 }, (_, shade) =>
+    RGBA.fromHex(mixColor(from, to, shade / SHADES)),
+  );
+}
+
+function append(chunks: TextChunk[], text: string, fg?: RGBA) {
+  const previous = chunks.at(-1);
+  if (previous && previous.fg === fg) previous.text += text;
+  else chunks.push({ __isChunk: true, text, fg });
+}
+
+export function createHomeScene(
+  width: number,
+  height: number,
+  palette: Pick<Palette, "bg" | "accent" | "text">,
+  theme: ThemeName,
+) {
+  const profile = profileFor(theme);
+  const fieldInk = ramp(palette.bg, palette.accent);
+  const baseInk = mixColor(
+    palette.bg,
+    mixColor(palette.accent, palette.text, 0.5),
+    0.75,
+  );
+  const markInk = ramp(
+    mixColor(palette.accent, palette.bg, 0.17),
+    palette.text,
+  );
+  const logoInk = ramp(baseInk, palette.text);
+  const masks = new Uint8Array(width * height);
+  const shades = new Uint8Array(masks.length);
+  const particles = Array.from({ length: 48 }, (_, index) => {
+    const origin = STROKES[Math.floor(noise(index, 71) * STROKES.length)];
+    const angle = noise(index, 91) * TAU;
+    const reach = 6 + noise(index, 101) * 21;
+    return {
+      origin,
+      dx: Math.cos(angle) * reach,
+      dy: Math.sin(angle) * reach * 0.47,
+      period: 2.4 + noise(index, 113) * 2.9,
+      offset: noise(index, 129),
+    };
+  });
+
+  function dot(x: number, y: number, shade: number) {
+    if (shade < 2 || x < 0 || y < 0 || x >= 2 * width || y >= 4 * height)
+      return;
+    const index = (x >> 1) + (y >> 2) * width;
+    const column = x & 1 ? BRAILLE_RIGHT : BRAILLE_LEFT;
+    masks[index] = (masks[index] ?? 0) | (column[y & 3] ?? 0);
+    shades[index] = Math.max(shades[index] ?? 0, shade);
+  }
+
+  return {
+    wordmark(seconds: number, animated: boolean) {
+      const chunks: TextChunk[] = [];
+      const phase = seconds * profile.shimmer;
+      for (const [y, row] of LOGO_ROWS.entries()) {
+        if (y) append(chunks, "\n");
+        for (const [x, glyph] of [...row].entries()) {
+          if (glyph === " ") {
+            append(chunks, glyph);
+            continue;
+          }
+          const sweep = x * 0.079 + y * profile.tilt * 0.23;
+          const crest = (0.5 + 0.5 * Math.cos(sweep - phase * 1.9)) ** 5;
+          const reflection =
+            (0.5 + 0.5 * Math.cos(sweep * 1.7 + phase + y * 0.25)) ** 3;
+          const shine = animated
+            ? Math.round((crest * 0.77 + reflection * 0.23) * SHADES)
+            : 0;
+          const ink = animated
+            ? (x < 15 ? markInk : logoInk)[shine]
+            : x < 15
+              ? fieldInk[SHADES]
+              : logoInk[SHADES];
+          append(chunks, glyph, ink);
+        }
+      }
+      return new StyledText(chunks);
+    },
+    backdrop(seconds: number, logoX: number, logoY: number) {
+      masks.fill(0);
+      shades.fill(0);
+      const time = seconds * profile.flow;
+      const centerY = (logoY + LOGO_TERM_ROWS * 0.5) * 4;
+      const fieldHeight = height * 4;
+      for (let x = 0; x < width * 2; x++) {
+        const u = (x / (width * 2 - 1)) * 2 - 1;
+        const edge = Math.min(1, (1 - Math.abs(u)) * 12);
+        // The contour lines fan out toward the sides, leaving the input area quiet.
+        const side = Math.abs(u) ** 1.35;
+        const bend = Math.sin(u * 3.8 * profile.curl - time) * 0.16;
+        const ripple = Math.sin(u * 7.5 + time * 0.81) * 0.08;
+        for (let line = 0; line < 16; line++) {
+          const band = line / 15 - 0.5;
+          const crest = Math.sin(u * (3.4 + band) + band * 5 - time * 1.4);
+          const y = Math.round(
+            centerY +
+              fieldHeight *
+                (0.1 +
+                  band * (0.63 + side * 0.42) +
+                  (bend + ripple + crest * 0.053) * (0.42 + side * 0.58) +
+                  u * profile.tilt * 0.14),
+          );
+          // Dim the contours beneath lettering and around the composer and shortcuts.
+          const quiet = 1 - (1 - side) ** 2 * (y >= centerY - 12 ? 0.86 : 0.42);
+          const ridge =
+            (0.5 + 0.5 * Math.cos(u * 6 - time * 1.27 + band * 9)) ** 3;
+          const fade = Math.max(0, Math.min(1, y / 12, (fieldHeight - y) / 16));
+          const behindArt =
+            x >= logoX * 2 &&
+            x < (logoX + LOGO_WIDTH) * 2 &&
+            y >= logoY * 4 - 2 &&
+            y < (logoY + LOGO_TERM_ROWS) * 4 + 2;
+          const shade = behindArt
+            ? 0
+            : Math.round(fade * edge * quiet * (3.2 + ridge * 8.6));
+          dot(x, y, shade);
+          if (line % 4 === 1) dot(x, y + 1, shade - 2);
+        }
+      }
+      for (const { origin, dx, dy, period, offset } of particles) {
+        if (!origin) continue;
+        const age = (time / period + offset) % 1;
+        const drift = age * (2 - age);
+        const x = (logoX + origin.x + 0.5 + dx * drift) * 2;
+        const y =
+          (logoY + origin.y + 0.5 + dy * drift - profile.lift * 10 * age ** 2) *
+          4;
+        const shade = Math.round(
+          Math.sin(Math.PI * age) ** 1.5 * (1 - age * 0.5) * 22,
+        );
+        dot(Math.floor(x), Math.floor(y), shade);
+      }
+      const chunks: TextChunk[] = [];
+      for (let row = 0; row < height; row++) {
+        if (row) append(chunks, "\n");
+        const start = row * width;
+        for (let col = 0; col < width; col++) {
+          const index = start + col;
+          const mask = masks[index] ?? 0;
+          append(
+            chunks,
+            mask ? String.fromCharCode(0x2800 + mask) : " ",
+            mask ? fieldInk[shades[index] ?? 0] : undefined,
+          );
+        }
+      }
+      return new StyledText(chunks);
+    },
+  };
+}

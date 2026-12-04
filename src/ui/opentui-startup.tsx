@@ -6,7 +6,7 @@ import {
   type TextRenderable,
 } from "@opentui/core";
 import { useEffectEvent, useLayoutEffect, useRef } from "react";
-import { type Palette, THEMES } from "./appearance.js";
+import type { Palette } from "./appearance.js";
 import { COMPACT_LOGO, LOGO_WIDTH, renderLogoRows } from "./logo.js";
 import { easeOut, mixColor } from "./motion.js";
 import { useMotion } from "./opentui-motion.js";
@@ -17,14 +17,6 @@ const PROMPT = "Press any key";
 const LOGO = renderLogoRows();
 const LEVELS = 24;
 const HUE_STEPS = 36;
-const ACCENTS = [
-  THEMES.obsidian.accent,
-  THEMES.graphite.accent,
-  THEMES.paper.accent,
-  THEMES.ember.accent,
-  THEMES.monochrome.accent,
-];
-
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const smooth = (progress: number) => {
   const t = clamp(progress);
@@ -45,18 +37,8 @@ function wave(age: number) {
 }
 
 function inkRamp(palette: Palette) {
-  const accents = [
-    palette.accent,
-    ...ACCENTS.map((accent) =>
-      mixColor(accent, palette.text, palette.variant === "light" ? 0.64 : 0.18),
-    ),
-    palette.text,
-  ];
   const colours = Array.from({ length: HUE_STEPS + 1 }, (_, index) => {
-    const offset = (index / HUE_STEPS) * (accents.length - 1);
-    const first = Math.floor(offset);
-    const from = accents[first] ?? palette.text;
-    const hue = mixColor(from, accents[first + 1] ?? from, offset - first);
+    const hue = mixColor(palette.accent, palette.text, index / HUE_STEPS);
     return Array.from({ length: LEVELS + 1 }, (_, level) =>
       RGBA.fromHex(mixColor(palette.bg, hue, level / LEVELS)),
     );
