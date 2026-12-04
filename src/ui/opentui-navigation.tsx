@@ -230,7 +230,7 @@ export function OpenTuiHome({
   const fullLogo = width >= LOGO_WIDTH + 4 && height >= 18;
   const sceneWidth = Math.min(220, width);
   const sceneHeight = Math.min(62, Math.max(1, height - 2));
-  const { setWordmark, backdrop, showBackdrop } = useHomeScene({
+  const { setWordmark, backdrop, content, showBackdrop } = useHomeScene({
     width: sceneWidth,
     height: sceneHeight,
     palette,
@@ -256,7 +256,7 @@ export function OpenTuiHome({
     >
       {fullLogo && showBackdrop && (
         <text
-          id="home-wave-field"
+          id="home-backdrop"
           ref={backdrop}
           position="absolute"
           zIndex={-1}
@@ -270,6 +270,7 @@ export function OpenTuiHome({
       )}
       <box flexGrow={1} minHeight={0} />
       <box
+        ref={content}
         width={contentWidth}
         flexShrink={0}
         flexDirection="column"

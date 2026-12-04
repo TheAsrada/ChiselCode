@@ -5,6 +5,15 @@ import {
   type Palette,
   type ThemeName,
 } from "./appearance.js";
+import {
+  emberSparks,
+  graphiteSignals,
+  type HomeBackdrop,
+  monochromeOrbits,
+  obsidianWaves,
+  paperInk,
+  sceneNoise,
+} from "./home-backdrops.js";
 import { LOGO_TERM_ROWS, LOGO_WIDTH, renderLogoRows } from "./logo.js";
 import { mixColor } from "./motion.js";
 
@@ -19,18 +28,49 @@ const STROKES = LOGO_ROWS.flatMap((line, y) =>
 
 type MotionProfile = {
   flow: number;
-  curl: number;
+  backdrop: HomeBackdrop;
   tilt: number;
   lift: number;
   shimmer: number;
+  offset?: number;
 };
 
 const PROFILES = {
-  monochrome: { flow: 0.6, curl: 0.78, tilt: 0.25, lift: 0.08, shimmer: 0.76 },
-  obsidian: { flow: 0.86, curl: 1.22, tilt: -0.65, lift: 0.2, shimmer: 0.93 },
-  graphite: { flow: 1.16, curl: 0.7, tilt: 0.95, lift: 0.03, shimmer: 1.2 },
-  ember: { flow: 0.93, curl: 1.48, tilt: -0.95, lift: 0.6, shimmer: 1.05 },
-  paper: { flow: 0.47, curl: 0.95, tilt: 0.55, lift: 0.12, shimmer: 0.64 },
+  monochrome: {
+    flow: 0.6,
+    backdrop: monochromeOrbits,
+    tilt: 0.25,
+    lift: 0.08,
+    shimmer: 0.76,
+  },
+  obsidian: {
+    flow: 0.86,
+    backdrop: obsidianWaves,
+    tilt: -0.65,
+    lift: 0.2,
+    shimmer: 0.93,
+  },
+  graphite: {
+    flow: 1.16,
+    backdrop: graphiteSignals,
+    tilt: 0.95,
+    lift: 0.03,
+    shimmer: 1.2,
+  },
+  ember: {
+    flow: 0.93,
+    backdrop: emberSparks,
+    tilt: -0.95,
+    lift: 0.6,
+    shimmer: 1.05,
+  },
+  paper: {
+    flow: 0.47,
+    backdrop: paperInk,
+    tilt: 0.55,
+    lift: 0.12,
+    shimmer: 0.64,
+  },
 } satisfies Record<BuiltinThemeName, MotionProfile>;
 
 function profileFor(theme: ThemeName): MotionProfile {
@@ -38,18 +78,21 @@ function profileFor(theme: ThemeName): MotionProfile {
   let hash = 0;
   for (const glyph of theme) hash = Math.imul(hash, 31) + glyph.charCodeAt(0);
   const fraction = (shift: number) => ((hash >>> shift) & 255) / 255;
+  const effects = [
+    monochromeOrbits,
+    obsidianWaves,
+    graphiteSignals,
+    emberSparks,
+    paperInk,
+  ];
   return {
     flow: 0.55 + fraction(0) * 0.65,
-    curl: 0.7 + fraction(8) * 0.75,
+    backdrop: effects[(hash >>> 0) % effects.length] ?? obsidianWaves,
+    offset: fraction(8) * 6,
     tilt: fraction(16) * 1.8 - 0.9,
     lift: 0.08 + fraction(24) * 0.45,
     shimmer: 0.65 + fraction(12) * 0.55,
   };
-}
-
-function noise(index: number, salt: number) {
-  const hash = Math.imul(index + 23, 374761393) + Math.imul(salt, 668265263);
-  return ((Math.imul(hash ^ (hash >>> 13), 1274126177) >>> 16) & 65535) / 65536;
 }
 
 function ramp(from: string, to: string) {
@@ -84,18 +127,24 @@ export function createHomeScene(
     palette.text,
   );
   const logoInk = ramp(baseInk, palette.text);
+  const fieldWidth = width * 2;
+  const fieldHeight = height * 4;
+  const quiet = Array.from({ length: fieldWidth }, (_, x) => {
+    const side = Math.abs((x / (fieldWidth - 1)) * 2 - 1);
+    return (1 - side ** 1.35) ** 2;
+  });
   const masks = new Uint8Array(width * height);
   const shades = new Uint8Array(masks.length);
   const particles = Array.from({ length: 48 }, (_, index) => {
-    const origin = STROKES[Math.floor(noise(index, 71) * STROKES.length)];
-    const angle = noise(index, 91) * TAU;
-    const reach = 6 + noise(index, 101) * 21;
+    const origin = STROKES[Math.floor(sceneNoise(index, 71) * STROKES.length)];
+    const angle = sceneNoise(index, 91) * TAU;
+    const reach = 6 + sceneNoise(index, 101) * 21;
     return {
       origin,
       dx: Math.cos(angle) * reach,
       dy: Math.sin(angle) * reach * 0.47,
-      period: 2.4 + noise(index, 113) * 2.9,
-      offset: noise(index, 129),
+      period: 2.4 + sceneNoise(index, 113) * 2.9,
+      offset: sceneNoise(index, 129),
     };
   });
 
@@ -139,47 +188,54 @@ export function createHomeScene(
       }
       return new StyledText(chunks);
     },
-    backdrop(seconds: number, logoX: number, logoY: number) {
+    backdrop(
+      seconds: number,
+      logoX: number,
+      logoY: number,
+      controls?: { left: number; right: number; bottom: number },
+    ) {
       masks.fill(0);
       shades.fill(0);
-      const time = seconds * profile.flow;
+      const time = seconds * profile.flow + (profile.offset ?? 0);
       const centerY = (logoY + LOGO_TERM_ROWS * 0.5) * 4;
-      const fieldHeight = height * 4;
-      for (let x = 0; x < width * 2; x++) {
-        const u = (x / (width * 2 - 1)) * 2 - 1;
-        const edge = Math.min(1, (1 - Math.abs(u)) * 12);
-        // The contour lines fan out toward the sides, leaving the input area quiet.
-        const side = Math.abs(u) ** 1.35;
-        const bend = Math.sin(u * 3.8 * profile.curl - time) * 0.16;
-        const ripple = Math.sin(u * 7.5 + time * 0.81) * 0.08;
-        for (let line = 0; line < 16; line++) {
-          const band = line / 15 - 0.5;
-          const crest = Math.sin(u * (3.4 + band) + band * 5 - time * 1.4);
-          const y = Math.round(
-            centerY +
-              fieldHeight *
-                (0.1 +
-                  band * (0.63 + side * 0.42) +
-                  (bend + ripple + crest * 0.053) * (0.42 + side * 0.58) +
-                  u * profile.tilt * 0.14),
-          );
-          // Dim the contours beneath lettering and around the composer and shortcuts.
-          const quiet = 1 - (1 - side) ** 2 * (y >= centerY - 12 ? 0.86 : 0.42);
-          const ridge =
-            (0.5 + 0.5 * Math.cos(u * 6 - time * 1.27 + band * 9)) ** 3;
-          const fade = Math.max(0, Math.min(1, y / 12, (fieldHeight - y) / 16));
-          const behindArt =
+      const plot = (x: number, y: number, shade: number) => {
+        if (
+          controls &&
+          x >= controls.left * 2 &&
+          x < controls.right * 2 &&
+          y >= (logoY + LOGO_TERM_ROWS) * 4 &&
+          y < controls.bottom * 4
+        )
+          return;
+        dot(x, y, shade);
+      };
+      profile.backdrop(
+        { width: fieldWidth, height: fieldHeight, logoY: centerY, time },
+        (px, py, strength) => {
+          const x = Math.round(px);
+          const y = Math.round(py);
+          if (
             x >= logoX * 2 &&
             x < (logoX + LOGO_WIDTH) * 2 &&
             y >= logoY * 4 - 2 &&
-            y < (logoY + LOGO_TERM_ROWS) * 4 + 2;
-          const shade = behindArt
-            ? 0
-            : Math.round(fade * edge * quiet * (3.2 + ridge * 8.6));
-          dot(x, y, shade);
-          if (line % 4 === 1) dot(x, y + 1, shade - 2);
-        }
-      }
+            y < (logoY + LOGO_TERM_ROWS) * 4 + 2
+          )
+            return;
+          const fade = Math.max(
+            0,
+            Math.min(
+              1,
+              x / 10,
+              (fieldWidth - x) / 10,
+              y / 12,
+              (fieldHeight - y) / 16,
+            ),
+          );
+          const foreground =
+            1 - (quiet[x] ?? 0) * (y >= centerY - 12 ? 0.86 : 0.42);
+          plot(x, y, Math.round(fade * foreground * strength));
+        },
+      );
       for (const { origin, dx, dy, period, offset } of particles) {
         if (!origin) continue;
         const age = (time / period + offset) % 1;
@@ -191,7 +247,7 @@ export function createHomeScene(
         const shade = Math.round(
           Math.sin(Math.PI * age) ** 1.5 * (1 - age * 0.5) * 22,
         );
-        dot(Math.floor(x), Math.floor(y), shade);
+        plot(Math.floor(x), Math.floor(y), shade);
       }
       const chunks: TextChunk[] = [];
       for (let row = 0; row < height; row++) {

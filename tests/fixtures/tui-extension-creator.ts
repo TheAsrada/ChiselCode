@@ -469,7 +469,7 @@ async function verifyComposer() {
   await closeSettings();
   await until(
     () =>
-      /┌[^\n]*Черновик/.test(ui.captureCharFrame()) &&
+      /╭[^\n]*Черновик/.test(ui.captureCharFrame()) &&
       !ui.captureCharFrame().includes("Refined Composer") &&
       focused(),
     "Disable did not restore the native view and focus",

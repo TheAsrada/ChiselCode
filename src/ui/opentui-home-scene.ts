@@ -1,4 +1,4 @@
-import type { TextRenderable } from "@opentui/core";
+import type { BoxRenderable, TextRenderable } from "@opentui/core";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Palette, ThemeName } from "./appearance.js";
 import { createHomeScene } from "./home-scene.js";
@@ -23,6 +23,7 @@ export function useHomeScene({
   const { clock, enabled } = useMotion();
   const [logo, setWordmark] = useState<TextRenderable | null>(null);
   const backdrop = useRef<TextRenderable>(null);
+  const content = useRef<BoxRenderable>(null);
   const elapsed = useRef(0);
   const { bg, accent, text } = palette;
 
@@ -36,11 +37,17 @@ export function useHomeScene({
     let last = performance.now();
 
     const paint = () => {
-      if (!field.width || !logo.width) return;
+      const box = content.current;
+      if (!field.width || !logo.width || !box?.width) return;
       field.content = scene.backdrop(
         elapsed.current,
         logo.x - field.x,
         logo.y - field.y,
+        {
+          left: box.x - field.x,
+          right: box.x + box.width - field.x,
+          bottom: box.y + box.height - field.y,
+        },
       );
     };
     paint();
@@ -56,5 +63,10 @@ export function useHomeScene({
     });
   }, [logo, width, height, bg, accent, text, theme, paused, clock, enabled]);
 
-  return { setWordmark, backdrop, showBackdrop: enabled && !paused && !!logo };
+  return {
+    setWordmark,
+    backdrop,
+    content,
+    showBackdrop: enabled && !paused && !!logo,
+  };
 }

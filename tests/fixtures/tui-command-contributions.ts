@@ -433,13 +433,15 @@ try {
     undefined,
   );
   await act(async () => setup.mockInput.pressEnter());
-  await until(
-    () => !setup.renderer.root.findDescendantById("command-feedback-popup"),
-    "Home error did not close",
-  );
-  assert.ok(!setup.captureCharFrame().includes("Неизвестная команда /help"));
-  assert.ok(setup.captureCharFrame().includes("Shift+Tab режим"));
-  assert.ok(setup.captureCharFrame().includes("F4 разрешения"));
+  await until(() => {
+    const frame = setup.captureCharFrame();
+    return (
+      !setup.renderer.root.findDescendantById("command-feedback-popup") &&
+      !frame.includes("Неизвестная команда /help") &&
+      frame.includes("Shift+Tab режим") &&
+      frame.includes("F4 разрешения")
+    );
+  }, "Home error did not close or the composer shortcuts did not return");
 
   await act(async () => {
     await setup.mockInput.pasteBracketedText("/pe");

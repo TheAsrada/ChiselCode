@@ -290,12 +290,12 @@ try {
   await capture("home-120x36");
   await until(
     () => /[\u2801-\u28ff]/u.test(t.captureCharFrame()),
-    "Home waves not painted",
+    "Home backdrop not painted",
   );
-  const firstWaveFrame = t.captureCharFrame();
+  const firstBackdropFrame = t.captureCharFrame();
   await until(
-    () => t.captureCharFrame() !== firstWaveFrame,
-    "Home waves did not move",
+    () => t.captureCharFrame() !== firstBackdropFrame,
+    "Home backdrop did not move",
   );
   assert.ok(t.captureCharFrame().includes("Опишите задачу"));
   if (
@@ -305,7 +305,7 @@ try {
     for (let i = 0; i < 72; i++) {
       await Bun.sleep(64);
       await frame();
-      await capture(`home-wave-${String(i).padStart(2, "0")}`);
+      await capture(`home-motion-${String(i).padStart(2, "0")}`);
     }
   }
   const originalEditor = t.renderer.currentFocusedEditor;
@@ -444,10 +444,7 @@ try {
     "Motion preference not persisted",
   );
   assert.ok(t.captureCharFrame().includes("минимум"));
-  assert.equal(
-    t.renderer.root.findDescendantById("home-wave-field"),
-    undefined,
-  );
+  assert.equal(t.renderer.root.findDescendantById("home-backdrop"), undefined);
   let config = JSON.parse(await readFile(configPath, "utf8"));
   assert.equal(config.ui.theme, theme);
   assert.equal(config.ui.future, "preserve");
@@ -486,10 +483,7 @@ try {
       generations > 0 && !!t.renderer.root.findDescendantById("request-status"),
     "Request not running",
   );
-  assert.equal(
-    t.renderer.root.findDescendantById("home-wave-field"),
-    undefined,
-  );
+  assert.equal(t.renderer.root.findDescendantById("home-backdrop"), undefined);
   const chatEditor = t.renderer.currentFocusedEditor;
   await paste("Следующий шаг — проверить результат");
   let journeyIndex = 0;

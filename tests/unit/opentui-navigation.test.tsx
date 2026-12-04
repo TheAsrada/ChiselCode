@@ -5,7 +5,8 @@ import { testRender } from "@opentui/react/test-utils";
 import { act } from "react";
 import { createSession } from "../../src/sessions/store.js";
 import { buildFileDiff } from "../../src/tools/file-diff.js";
-import { THEMES } from "../../src/ui/appearance.js";
+import { THEME_NAMES, THEMES } from "../../src/ui/appearance.js";
+import { createHomeScene } from "../../src/ui/home-scene.js";
 import {
   LOGO_TERM_ROWS,
   LOGO_WIDTH,
@@ -772,6 +773,22 @@ for (const [width, height] of [
   });
 }
 
+test("built-in themes have distinct moving backdrops even with identical colors", () => {
+  const frames = THEME_NAMES.map((theme) => {
+    const scene = createHomeScene(120, 34, THEMES.monochrome, theme);
+    const frame = (time: number) =>
+      scene
+        .backdrop(time, 22, 9)
+        .chunks.map((chunk) => chunk.text)
+        .join("");
+    const start = frame(0.5);
+    expect(start).toMatch(/[\u2801-\u28ff]/u);
+    expect(frame(1.7)).not.toBe(start);
+    return start;
+  });
+  expect(new Set(frames).size).toBe(THEME_NAMES.length);
+});
+
 for (const [theme, palette] of Object.entries(THEMES)) {
   test(`reduced motion keeps the ${theme} wordmark and prompt in the selected palette`, async () => {
     const workspace = new TuiWorkspace(process.cwd());
@@ -797,7 +814,7 @@ for (const [theme, palette] of Object.entries(THEMES)) {
       expect(prompt.backgroundColor.toInts()).toEqual(
         RGBA.fromHex(palette.surface).toInts(),
       );
-      expect(root.findDescendantById("home-wave-field")).toBeUndefined();
+      expect(root.findDescendantById("home-backdrop")).toBeUndefined();
 
       const { lines } = setup.captureSpans();
       const accent = RGBA.fromHex(palette.accent).toInts();

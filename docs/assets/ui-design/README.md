@@ -15,6 +15,6 @@ python scripts/render-terminal-captures.py dist/ui-design-captures
 python scripts/render-terminal-animation.py dist/ui-design-captures obsidian-motion- dist/ui-design-captures/obsidian-motion.gif
 ```
 
-Для записи волн на главной добавьте `CHISEL_HOME_MOTION_CAPTURES=1` к запуску с `CHISEL_DESIGN_CAPTURES`. Используйте префикс `obsidian-home-wave-` в `render-terminal-animation.py`; для других тем замените `obsidian` значением `CHISEL_DESIGN_THEME`.
+Для записи фоновой анимации на главной добавьте `CHISEL_HOME_MOTION_CAPTURES=1` к запуску с `CHISEL_DESIGN_CAPTURES`. Используйте префикс `obsidian-home-motion-` в `render-terminal-animation.py`; для других тем замените `obsidian` значением `CHISEL_DESIGN_THEME`.
 
 Экспорт использует Pillow и системные DejaVu Sans Mono/Noto Sans CJK. Исходные символы и цвета берутся из renderer; Экспорт заполняет блочные символы по геометрии ячейки. Остальные символы зависят от глифов экспортного шрифта.
