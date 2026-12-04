@@ -665,6 +665,7 @@ try {
   assert.equal(composer?.x, 1, "Чат выровнен по левому краю");
   assert.equal(composer?.width, 118, "Ввод занимает ширину без боковой панели");
   assert.match(t.captureCharFrame(), /[┌╭]─ Черновик/);
+  assert.doesNotMatch(t.captureCharFrame(), /^\s*Проект\s*$/m);
   assert.doesNotMatch(
     t.captureCharFrame(),
     /Ctrl\+[BD]|Shift\+Enter|Фото · F10|Отправить Enter/,

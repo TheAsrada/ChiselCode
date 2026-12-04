@@ -1,6 +1,6 @@
 /** @jsxImportSource @opentui/react */
 
-import { basename, resolve } from "node:path";
+import { resolve } from "node:path";
 import type {
   BoxRenderable,
   ClipboardService,
@@ -2708,23 +2708,7 @@ function OpenTuiScreen({
                     paddingLeft={1}
                     paddingRight={1}
                   >
-                    {workspace && height >= 16 && (
-                      <UiSurface name="Header">
-                        <text
-                          fg={palette.muted}
-                          height={1}
-                          flexShrink={0}
-                          marginBottom={height >= 24 ? 1 : 0}
-                        >
-                          {terminalLine(
-                            view.projectPath
-                              ? basename(view.projectPath) || view.projectPath
-                              : "Беседа",
-                            Math.max(1, textWidth - 2),
-                          )}
-                        </text>
-                      </UiSurface>
-                    )}
+                    {workspace && height >= 16 && <UiSurface name="Header" />}
                     {!workspace && (
                       <UiSurface name="Header">
                         {showLogo &&
