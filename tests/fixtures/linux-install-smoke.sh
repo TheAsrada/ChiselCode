@@ -53,12 +53,12 @@ if [[ ${1:-} == distro ]]; then
   test "$(chisel --version)" = "$new"
   echo "$sha  /usr/bin/chisel" | sha256sum -c
   timeout 30 chisel --cwd "$home/project" /code-review > "$home/cli.log" 2>&1 || test "$?" = 1
-  for skill in skill-creator code-review extension-creator; do
-    test "$(sha256sum < "/usr/share/chiselcode/skills/bundled/$skill/SKILL.md")" = \
-      "$(sha256sum < "$state/skills/bundled/$skill/SKILL.md")"
-  done
   reference=extension-creator/references/package-layout.md
-  cmp "/usr/share/chiselcode/skills/bundled/$reference" "$state/skills/bundled/$reference"
+  for skill_file in skill-creator/SKILL.md code-review/SKILL.md extension-creator/SKILL.md "$reference"; do
+    package_hash=$(sha256sum < "/usr/share/chiselcode/skills/bundled/$skill_file")
+    library_hash=$(sha256sum < "$state/skills/bundled/$skill_file")
+    test "$package_hash" = "$library_hash"
+  done
   remove_package
   hash -r
   if command -v chisel >/dev/null; then
