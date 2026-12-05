@@ -304,8 +304,10 @@ test("Esc cancels a pending login and never applies its late result", async () =
       () => !!ui.renderer.root.findDescendantById("settings-row-personal"),
     );
     await click(ui, "settings-row-personal");
-    await wait(ui, () => ui.captureCharFrame().includes("Аккаунт"));
-    await click(ui, "settings-row-login");
+    await wait(ui, () =>
+      ui.captureCharFrame().includes("Enter · получить код для входа"),
+    );
+    await key(ui, "RETURN");
     await wait(ui, () => ui.captureCharFrame().includes("TEST-1234"));
     await key(ui, "ESCAPE");
     f.release();
