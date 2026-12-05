@@ -84,11 +84,14 @@ export interface SkillLocations {
 const SKILL_NAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 const MAX_SKILL_FILE_BYTES = 64 * 1024;
 const SKILL_FILENAME = "SKILL.md";
-export const RESERVED_BUNDLED_SKILL_NAMES = new Set([
-  "skill-creator",
-  "code-review",
-  "extension-creator",
-]);
+const BUNDLED_SKILL_FILES = {
+  "skill-creator": [SKILL_FILENAME],
+  "code-review": [SKILL_FILENAME],
+  "extension-creator": ["references/package-layout.md", SKILL_FILENAME],
+};
+export const RESERVED_BUNDLED_SKILL_NAMES = new Set(
+  Object.keys(BUNDLED_SKILL_FILES),
+);
 
 const BUILT_IN_NAMES = new Set(SLASH_COMMANDS.map((c) => c.name.slice(1)));
 export function isReservedSkillName(name: string): boolean {
@@ -214,27 +217,40 @@ function installBundledSkills(
 ): void {
   if (source === destination) return;
   if (!existsSync(source)) return;
-  for (const name of RESERVED_BUNDLED_SKILL_NAMES) {
-    const from = join(source, name, SKILL_FILENAME);
+  for (const [name, files] of Object.entries(BUNDLED_SKILL_FILES)) {
+    const fromDir = join(source, name);
     const toDir = join(destination, name);
-    const to = join(toDir, SKILL_FILENAME);
-    try {
-      if (!lstatSync(from).isFile()) continue;
-      ensureSkillDirs(toDir);
-      const text = readFileSync(from, "utf8");
-      if (pathExistsNoFollowSync(to)) {
-        const info = lstatSync(to);
-        if (!info.isFile() || info.isSymbolicLink())
-          throw new Error(`Unsafe bundled skill file: ${to}`);
-        if (readFileSync(to, "utf8") === text) continue;
+    for (const path of files) {
+      try {
+        const from = join(fromDir, path);
+        if (
+          !lstatSync(fromDir, { throwIfNoEntry: false })?.isDirectory() ||
+          !lstatSync(dirname(from), { throwIfNoEntry: false })?.isDirectory()
+        )
+          continue;
+        const info = lstatSync(from, { throwIfNoEntry: false });
+        if (!info?.isFile() || info.size > MAX_SKILL_FILE_BYTES) continue;
+        const to = join(toDir, path);
+        ensureSkillDirs(toDir, dirname(to));
+        const text = readFileSync(from, "utf8");
+        const existing = lstatSync(to, { throwIfNoEntry: false });
+        if (existing) {
+          if (!existing.isFile())
+            throw new Error(`Unsafe bundled skill file: ${to}`);
+          if (readFileSync(to, "utf8") === text) continue;
+        }
+        const temporary = join(dirname(to), `.SKILL-${randomUUID()}.tmp`);
+        writeFileSync(temporary, text, { flag: "wx" });
+        try {
+          renameSync(temporary, to);
+        } finally {
+          rmSync(temporary, { force: true });
+        }
+      } catch (error) {
+        diagnostic(
+          `Не удалось обновить файл «${name}/${path}»: ${String(error)}`,
+        );
       }
-      const temporary = join(toDir, `.SKILL-${randomUUID()}.tmp`);
-      writeFileSync(temporary, text, { flag: "wx" });
-      renameSync(temporary, to);
-    } catch (error) {
-      diagnostic(
-        `Не удалось обновить встроенный скилл «${name}»: ${String(error)}`,
-      );
     }
   }
 }

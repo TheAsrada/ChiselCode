@@ -189,7 +189,7 @@ jobs:
           tests/unit/worktree-actions.test.ts tests/unit/opentui-worktrees.test.tsx
           tests/unit/motion.test.ts tests/unit/opentui-motion.test.tsx
           tests/unit/tools.test.ts tests/integration/worktrees-runtime.test.ts
-          tests/unit/skill-source.test.ts tests/integration/skill-install-runtime.test.ts
+          tests/unit/skills.test.ts tests/unit/skill-source.test.ts tests/integration/skill-install-runtime.test.ts
       - name: Prepare NSIS for real Windows updater regression
         if: runner.os == 'Windows'
         shell: pwsh
@@ -217,6 +217,7 @@ jobs:
           npm install --prefix ./dist/install-smoke --no-audit --no-fund "./dist/$tarball"
           test -f ./dist/install-smoke/node_modules/chiselcode/dist/extension-sdk/ui-composition.d.ts
           test -f ./dist/install-smoke/node_modules/chiselcode/skills/bundled/extension-creator/SKILL.md
+          test -f ./dist/install-smoke/node_modules/chiselcode/skills/bundled/extension-creator/references/package-layout.md
           entry=./dist/install-smoke/node_modules/chiselcode/dist/cli.js
           bun "$entry" --version
           bun tests/fixtures/manifest-cli.ts bun "$entry"

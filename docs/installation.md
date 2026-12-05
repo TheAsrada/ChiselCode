@@ -109,7 +109,7 @@ git --version
 
 ## Встроенный навык создания расширений
 
-Начиная с 0.6.33 `/extension-creator` поставляется вместе с `/skill-creator` и `/code-review`: установщики и npm-пакет включают `skills/bundled/*/SKILL.md`. Библиотека обновляет встроенные инструкции, сохраняя `skills/user`. [Создание и включение UI-расширения](ui-mods.md) не требует отдельного SDK рядом с пакетом.
+Начиная с 0.6.33 `/extension-creator` поставляется вместе с `/skill-creator` и `/code-review`. Установщики и npm-пакет включают их `SKILL.md`. В текущих исходниках вместе с `extension-creator` поставляется справочник `references/package-layout.md`. Библиотека обновляет встроенные инструкции и справочник в `skills/bundled`, сохраняя `skills/user`. [Создание и включение UI-расширения](ui-mods.md).
 
 ## Браузер для frontend QA
 

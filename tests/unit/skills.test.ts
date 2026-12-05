@@ -19,6 +19,7 @@ import {
 } from "../../src/paths/home.js";
 import { searchSkills, skillsCatalogPrompt } from "../../src/skills/catalog.js";
 import { splitFrontmatter } from "../../src/skills/frontmatter.js";
+import { readSkillReference } from "../../src/skills/references.js";
 import {
   buildActiveSkillsPrompt,
   expandSkill,
@@ -383,26 +384,43 @@ describe("SKILL.md files", () => {
   test("bundled review and creator are available to both model and manual slash", async () => {
     const root = join(import.meta.dir, "..", "..");
     const temporary = await mkdtemp(join(tmpdir(), "chiselcode-bundled-"));
-    const bundled = loadSkills(root, {
+    const locations = {
       homeDir: temporary,
       bundledSourceDir: join(root, "skills", "bundled"),
       legacyDirs: [],
-    });
-    expect(bundled.map((s) => s.name).sort()).toEqual([
-      "code-review",
-      "extension-creator",
-      "skill-creator",
-    ]);
-    expect(
-      invocableSkills(bundled)
-        .map((s) => s.name)
-        .sort(),
-    ).toEqual(["code-review", "extension-creator", "skill-creator"]);
-    const catalog = skillsCatalogPrompt(bundled);
-    expect(catalog).toContain("<name>code-review</name>");
-    expect(catalog).toContain("<name>skill-creator</name>");
-    expect(catalog).not.toContain(bundled[0]?.instructions ?? "impossible");
-    await rm(temporary, { recursive: true, force: true });
+    };
+    try {
+      const bundled = loadSkills(root, locations);
+      expect(bundled.map((s) => s.name).sort()).toEqual([
+        "code-review",
+        "extension-creator",
+        "skill-creator",
+      ]);
+      expect(
+        invocableSkills(bundled)
+          .map((s) => s.name)
+          .sort(),
+      ).toEqual(["code-review", "extension-creator", "skill-creator"]);
+      const catalog = skillsCatalogPrompt(bundled);
+      expect(catalog).toContain("<name>code-review</name>");
+      expect(catalog).toContain("<name>skill-creator</name>");
+      expect(catalog).not.toContain(bundled[0]?.instructions ?? "impossible");
+
+      const creator = bundled.find(({ name }) => name === "extension-creator");
+      if (!creator) throw new Error("Missing bundled extension-creator");
+      const reference = "references/package-layout.md";
+      const shipped = await readFile(
+        join(locations.bundledSourceDir, creator.name, reference),
+        "utf8",
+      );
+      expect(creator.instructions).toContain(`"${reference}"`);
+      expect(await readSkillReference(creator.dir, reference)).toBe(shipped);
+      await writeFile(join(creator.dir, reference), "Устаревший пример");
+      loadSkills(root, locations);
+      expect(await readSkillReference(creator.dir, reference)).toBe(shipped);
+    } finally {
+      await rm(temporary, { recursive: true, force: true });
+    }
   });
 });
 

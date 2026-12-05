@@ -57,6 +57,8 @@ if [[ ${1:-} == distro ]]; then
     test "$(sha256sum < "/usr/share/chiselcode/skills/bundled/$skill/SKILL.md")" = \
       "$(sha256sum < "$state/skills/bundled/$skill/SKILL.md")"
   done
+  reference=extension-creator/references/package-layout.md
+  cmp "/usr/share/chiselcode/skills/bundled/$reference" "$state/skills/bundled/$reference"
   remove_package
   hash -r
   if command -v chisel >/dev/null; then
@@ -64,6 +66,7 @@ if [[ ${1:-} == distro ]]; then
     exit 1
   fi
   test ! -e /usr/share/chiselcode/skills/bundled/code-review/SKILL.md
+  test ! -e "/usr/share/chiselcode/skills/bundled/$reference"
   test "$(cat "$state/sessions/keep")" = fixture-session
   test "$(cat "$state/skills/user/fixture/SKILL.md")" = fixture-skill
   test "$(cat "$XDG_CONFIG_HOME/chiselcode/keep")" = fixture-setting

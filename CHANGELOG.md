@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- Встроенный `extension-creator` поставляется с примерами однофайлового и модульного расширений, путей импорта и передачи файлов в `create_extension`. [Структура пакета](skills/bundled/extension-creator/references/package-layout.md).
+
 - Settings показывает причину отказа активации UI-расширения и путь к обновлению с новым доверием. `create_extension` объясняет, что остаётся проверить после пассивной установки, а `extension-creator` содержит рабочий пример кнопки, события и очистки. [Диагностика UI-пакетов](docs/extensions/testing.md#ошибка-активации-в-opentui).
 
 - Фильтры `web_search` принимают домены в Unicode и Punycode. Если сохранённый результат по `tool-result://` отсутствует, `read_tool_result` предлагает сверить точный URI. [Поиск и чтение страниц](docs/web.md#что-видит-агент-и-чат).

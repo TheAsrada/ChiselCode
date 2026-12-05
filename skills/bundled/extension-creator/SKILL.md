@@ -29,6 +29,8 @@ These instructions are in English; generated extensions need not be.
    runtime helpers. TypeScript may import **types only** from
    `chiselcode/extension-sdk`; bundle dependencies into `.mjs` before installing.
    Never import React, OpenTUI, ChiselCode private source, or a second renderer.
+   When planning a package layout, read [Package layout](references/package-layout.md)
+   via `load_skill` with `{"name":"extension-creator","path":"references/package-layout.md"}`.
 5. Check that the code actually handles the request, includes cleanup, preserves
    native input, and has a useful empty/error state. Do not create placeholders.
    `Composer` keeps the native editor and its input behavior. Use

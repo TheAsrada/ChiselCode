@@ -16,6 +16,7 @@
     "dist/desktop-sdk/**/*.js",
     "dist/desktop-sdk/**/*.d.ts",
     "skills/bundled/*/SKILL.md",
+    "skills/bundled/extension-creator/references/package-layout.md",
     "README.md",
     "LICENSE"
   ],
