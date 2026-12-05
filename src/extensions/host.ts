@@ -38,6 +38,8 @@ import {
 import { RuntimeHookPipeline } from "./guards.js";
 import {
   abortable,
+  activationError,
+  activationIssue,
   type CleanupFailure,
   cleanupFailure,
   ExtensionLifecycleError,
@@ -235,8 +237,9 @@ export class WorkspaceExtensionScope implements Disposable {
         typeof resource.dispose !== "function" ||
         this.tracked.has(resource)
       )
-        throw new ExtensionLifecycleError(
+        throw activationError(
           `Extension ${definition.id} registered an invalid or duplicate resource.`,
+          "SDK: ctx.add принимает новый объект { dispose() {} }. Передайте функцию как метод dispose.",
           definition.id,
         );
       this.tracked.add(resource);
@@ -309,6 +312,12 @@ export class WorkspaceExtensionScope implements Disposable {
       ui: Object.freeze({
         on: (id: string, handler: import("./ui-types.js").UiEventHandler) => {
           assertRegistering();
+          if (typeof handler !== "function")
+            throw activationError(
+              "Invalid UI event handler.",
+              "SDK: второй аргумент ctx.ui.on должен быть функцией.",
+              definition.id,
+            );
           register(() =>
             this.ui.on(definition.id, id, (binding, event, args) =>
               frame.owner.run(() =>
@@ -433,6 +442,7 @@ export class WorkspaceExtensionScope implements Disposable {
         optional(
           failures.length ? "cleanup_failed" : "activation_failed",
           this.workspaceRoot,
+          activationIssue(cause),
         );
         if (
           retry &&

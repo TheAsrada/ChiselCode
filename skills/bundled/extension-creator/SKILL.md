@@ -37,7 +37,7 @@ These instructions are in English; generated extensions need not be.
    added content alone. Use `replace` with one `native` to style
    `PromptHints` or to wrap `PromptControls`. Native props preserve the host's
    input callbacks, draft and permission prompts.
-6. Call `create_extension` with a `files` object containing the complete
+6. Call `create_extension` with a single `files` object containing the complete
    `chisel-extension.json`, `index.mjs`, and optional README/assets/modules.
    Each `files` value is a string. Serialize the manifest as JSON text.
    This passively parses JavaScript and validates paths/import closure, then uses the
@@ -46,13 +46,21 @@ These instructions are in English; generated extensions need not be.
    imports and never invokes a compiler on unapproved source. Do not write directly to the registry, approval receipts or
    managed store. Do not execute an unapproved package to "test" it.
 7. Report the installed extension name and Settings → Extensions → Trust and
-   enable. Ask the user to open a conversation and check the requested UI after
-   approval. Installation verifies the package; ChiselCode validates snapshot
-   data when its source runs after activation. If a fallback notice appears,
-   use its contribution ID, surface and SDK field to locate the patch. Do not
-   run approve, enable, change project policy, or claim the package is already running.
-   If validation fails, fix the source and retry. Existing IDs are not silently
-   overwritten: use the Settings update review for an installed package.
+   enable. Loading, `activate(ctx)` and SDK registration are checked after
+   approval. Ask the user to open a conversation and check the requested UI
+   and controls. ChiselCode validates `source.snapshot` during rendering. If it
+   falls back, use the contribution ID, surface and SDK field to locate the patch.
+   The installed package stays disabled until the user grants trust and enables it.
+   If activation fails, read the Settings diagnostic. Fix the source with the same
+   manifest ID, increment the version and use Update from file with fresh exact
+   trust for the new digest.
+
+The tool arguments have this shape. Replace the illustrative strings with
+complete file contents. Include the README inside `files`.
+
+```json
+{"files":{"chisel-extension.json":"<serialized manifest>","index.mjs":"<complete ESM>","README.md":"<README text>"}}
+```
 
 ## Package contract
 
@@ -65,6 +73,7 @@ These instructions are in English; generated extensions need not be.
   "version": "1.0.0",
   "apiVersion": 1,
   "kind": "ui",
+  "requires": ["ui.controls"],
   "entry": "index.mjs",
   "displayName": "Focus panel",
   "description": "A personal interface panel"
@@ -81,25 +90,51 @@ features are `ui.controls`, `ui.style`, `ui.nativeProps`, `ui.panes`, `ui.media`
 manifest field before import. Do not infer these features from API version 1
 alone. Use only capabilities exposed by the user's current host.
 
-A complete `index.mjs`:
+A complete `index.mjs` with a button, event and per-conversation state:
 
 ```js
-export default ({ sdk, manifest }) => ({
+export default ({ manifest }) => ({
   id: manifest.id, version: manifest.version, apiVersion: 1,
   entry: manifest.entry,
   activate(ctx) {
-    ctx.ui.register({
-      id: "focus", slot: "render", surfaces: ["AbovePrompt"],
-      scope: "conversation", title: "Focus panel",
-      source: { snapshot() {
-        return { revision: 1, state: "ready", render: {
-          mode: "replace", content: {
-            type: "box", border: true, padding: 1, tone: "accent",
-            children: [{ type: "text", text: "One task at a time", bold: true }]
-          }
-        } };
-      } }
+    const conversations = new Map();
+    function stateFor(id) {
+      if (!conversations.has(id)) {
+        conversations.set(id, { count: 0, revision: 1, listeners: new Set() });
+      }
+      return conversations.get(id);
+    }
+
+    ctx.ui.on("counter-next", ({ conversationId }) => {
+      const state = stateFor(conversationId);
+      state.count += 1;
+      state.revision += 1;
+      for (const changed of state.listeners) changed();
     });
+    ctx.ui.register({
+      id: "focus-panel", slot: "render", surfaces: ["AbovePrompt"],
+      scope: "conversation", title: "Focus panel",
+      actions: [{ id: "next", label: "Next", type: "event", eventId: "counter-next" }],
+      source: {
+        snapshot({ conversationId }) {
+          const { count, revision } = stateFor(conversationId);
+          return { revision, state: "ready", render: {
+            mode: "after", content: {
+              type: "box", direction: "row", gap: 1, children: [
+                { type: "text", text: `Count: ${count}` },
+                { type: "button", label: "Next", action: { id: "next" }, hotkey: "alt+o" }
+              ]
+            }
+          } };
+        },
+        subscribe({ conversationId }, changed) {
+          const { listeners } = stateFor(conversationId);
+          listeners.add(changed);
+          return { dispose() { listeners.delete(changed); } };
+        }
+      }
+    });
+    ctx.add({ dispose() { conversations.clear(); } });
   }
 });
 ```
@@ -215,11 +250,18 @@ UI dispatch preserves tool permissions, Plan/Build, approvals, owner queues and
 cancellation; never bypass them with direct filesystem/process calls. Keyboard
 users can open shown controls and panel actions with Alt+U. Enter chooses a
 field; Tab/Shift+Tab move between shown controls, Escape returns to chat.
-Buttons can declare `hotkey`, e.g. `alt+s`, scoped to their extension region.
+UI IDs (contribution/view/action/event IDs and node keys) match
+`^[a-z][a-z0-9_-]{0,63}$`. Use `counter-next`, since dots are for package IDs.
+An event action contains `id`, `label`, `type: "event"` and `eventId`. Set
+`hotkey` on the `type: "button"` node alongside its `action: { id }`.
+A chord such as Alt+O works when its button or extension region has focus.
+Click the button or use Alt+U to reach the extension controls.
 Do not override normal text-editing chords. Core cancellation, tabs, settings
 and permission input retain priority.
 
 Register local handlers once with `ctx.ui.on("name",(binding,event,args)=>{})`.
+Pass an object with a `dispose` method to `ctx.add({ dispose() {} })`.
+Wrap a cleanup function with `ctx.add({ dispose: cleanup })`.
 Inputs emit `change`/`submit` with `value`, selects emit `select` with `value`
 and `index`; canvas emits `pointer` (`x,y,button`) or `key` (name/sequence and
 modifiers). Buttons may declare `{id,label,type:"event",eventId:"name"}` to emit

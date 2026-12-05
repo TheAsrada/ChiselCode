@@ -33,6 +33,24 @@ export class ExtensionLifecycleError extends Error {
   }
 }
 
+// Only diagnostics created at host/SDK validation points may reach Settings.
+const activationIssues = new WeakMap<ExtensionLifecycleError, string>();
+
+export function activationError(
+  message: string,
+  issue: string,
+  extensionId?: string,
+  cause?: unknown,
+): ExtensionLifecycleError {
+  const error = new ExtensionLifecycleError(message, extensionId, cause);
+  activationIssues.set(error, issue);
+  return error;
+}
+
+export function activationIssue(cause: unknown): string | undefined {
+  return activationIssues.get(cause as ExtensionLifecycleError);
+}
+
 export function cleanupFailure(
   extensionId: string,
   cause: unknown,

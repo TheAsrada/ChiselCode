@@ -18,7 +18,7 @@ export function createExtensionHandler() {
     {
       name: "create_extension",
       description:
-        "Passively check and install a self-contained ChiselCode extension, disabled and untrusted. Every files value must be text, including the serialized chisel-extension.json. UI snapshots are checked after activation. Load extension-creator for the UI SDK and examples.",
+        'Passively check and install a self-contained extension, disabled and untrusted. Pass {"files":{"chisel-extension.json":"JSON text","index.mjs":"ESM text","README.md":"optional text"}}. Settings validates SDK registrations after explicit trust. Open a conversation to check the UI and its snapshots. Load extension-creator for the full SDK example.',
       effect: "library_write",
       permission: "extensions",
       parallelSafe: false,
@@ -98,7 +98,7 @@ export function createExtensionHandler() {
         return {
           output: `Расширение «${data.manifest.displayName}» установлено выключенным. Откройте Настройки → Расширения → ${data.manifest.id} → Доверить и включить.\nDigest: ${candidate.preview.digest}\nКод не выполнялся; доверие не выдано.${
             data.manifest.kind === "ui"
-              ? "\nПроверьте оформление в беседе после включения. Деревья интерфейса проверяются при отображении."
+              ? "\nПассивная проверка прошла: манифест, пути, синтаксис ESM и известные импорты. После доверия Settings покажет результат загрузки и регистрации SDK. Откройте беседу, чтобы проверить source.snapshot, отображение и действия."
               : ""
           }`,
           details: {

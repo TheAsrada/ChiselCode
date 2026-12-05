@@ -22,6 +22,7 @@ process.env.CHISEL_UI_IMPORTS = join(directory, "imports.txt");
 const root = join(directory, "workspace");
 await mkdir(root);
 const composer = process.argv[2] === "composer";
+const diagnostics = process.argv[2] === "diagnostics";
 const originalPackage = composer
   ? process.env.CHISEL_ORIGINAL_COMPOSER
   : undefined;
@@ -36,13 +37,21 @@ const manifest = JSON.parse(
       "utf8",
     )),
 );
+if (diagnostics)
+  Object.assign(manifest, {
+    id: "personal.activation-diagnostics",
+    displayName: "Проверка активации UI",
+    description: "Кнопка и счётчик в каждой беседе",
+    requires: ["ui.controls"],
+  });
 const moduleSource =
   archivedFiles?.["index.mjs"] ??
   (await readFile(
     resolve("examples/extensions", example, "index.mjs"),
     "utf8",
   ));
-const instrumented = `import { appendFileSync } from "node:fs"; appendFileSync(process.env.CHISEL_UI_IMPORTS, "import\\n");\n${moduleSource}`;
+const importMarker = `import { appendFileSync } from "node:fs"; appendFileSync(process.env.CHISEL_UI_IMPORTS, "import\\n");\n`;
+const instrumented = importMarker + moduleSource;
 const module = composer
   ? instrumented
   : instrumented
@@ -58,11 +67,13 @@ const module = composer
         '{ type: "button", label: "Сведения", action: { id: "details" } },',
         '{ type: "button", label: "Сведения", action: { id: "details" } }, { type: "button", label: "Сохранить заметку", action: { id: "save" } },',
       );
-const files = archivedFiles ?? {
+const files: Record<string, string> = archivedFiles ?? {
   "chisel-extension.json": JSON.stringify(manifest),
   "index.mjs": module,
 };
 const composerDraft = "Привет, Composer!";
+const diagnosticsDraft = "Черновик после отключения";
+let adviceModule = "";
 let calls = 0,
   failure: unknown;
 const tool = (id: string, name: string, input: object) => ({
@@ -99,28 +110,46 @@ const server = Bun.serve({
           ],
         };
       } else if (step === 2) {
-        assert.ok(
-          body.messages
-            .filter((message) => message.role === "tool")
-            .at(-1)
-            ?.content?.includes("# Extension Creator"),
-        );
+        const skill = body.messages
+          .filter((message) => message.role === "tool")
+          .at(-1)?.content;
+        assert.ok(skill?.includes("# Extension Creator"));
+        if (diagnostics) {
+          // Run the documented package, with only the historical SDK mistakes introduced.
+          const sample = skill?.match(/```js\n(export default [\s\S]+?)\n```/);
+          assert.ok(sample, "No executable SDK example in the loaded skill");
+          adviceModule = sample[1]!;
+          files["README.md"] = "# Проверка активации UI\n";
+          files["index.mjs"] =
+            importMarker +
+            adviceModule
+              .replaceAll("counter-next", "oracle.next")
+              .replace(
+                'eventId: "oracle.next"',
+                'eventId: "oracle.next", hotkey: "alt+o"',
+              );
+        }
         delta = {
           tool_calls: [tool("create-extension", "create_extension", { files })],
         };
       } else if (step === 3) {
-        assert.ok(
-          body.messages
-            .filter((message) => message.role === "tool")
-            .at(-1)
-            ?.content?.includes("установлено выключенным"),
-        );
+        const output =
+          body.messages.filter((message) => message.role === "tool").at(-1)
+            ?.content ?? "";
+        assert.ok(output.includes("установлено выключенным"));
+        if (diagnostics)
+          assert.match(output, /регистрации SDK.+source\.snapshot/s);
         delta = {
           content: "Расширение готово. Откройте Настройки → Расширения.",
         };
       } else {
-        assert.ok(composer && !originalPackage && step === 4);
-        assert.equal(body.messages.at(-1)?.content, composerDraft);
+        assert.ok(
+          (diagnostics || (composer && !originalPackage)) && step === 4,
+        );
+        assert.equal(
+          body.messages.at(-1)?.content,
+          diagnostics ? "Вторая беседа" : composerDraft,
+        );
         delta = { content: "Проверочный текст получен." };
       }
       return new Response(
@@ -483,6 +512,152 @@ async function verifyComposer() {
     "Native editing after disable failed",
   );
 }
+async function verifyDiagnostics() {
+  const frame = ui.captureCharFrame;
+  const ready = () =>
+    !ui.renderer.root.findDescendantById("extensions-commit") &&
+    !frame().includes("Выполняется");
+  const expectFailure = async (issue: string, name: string) => {
+    await until(
+      () =>
+        ready() &&
+        frame().includes("Ошибка активации") &&
+        frame().includes(issue),
+      `Activation diagnostic missing: ${issue}`,
+    );
+    assert.doesNotMatch(frame(), /перезапуск|fixture-private-message/);
+    assert.match(frame(), /Обновить из файла/);
+    await capture(name);
+    await closeSettings();
+    await until(
+      () => !!ui.renderer.currentFocusedEditor && !frame().includes("Count:"),
+      "Failed activation left a visible contribution or took native focus",
+    );
+    await settings();
+  };
+  const update = async (version: string, source: string) => {
+    const path = join(directory, "update");
+    await mkdir(path, { recursive: true });
+    await writeFile(
+      join(path, "chisel-extension.json"),
+      JSON.stringify({ ...manifest, version }),
+    );
+    await writeFile(join(path, "index.mjs"), source);
+    await click("extensions-action-update");
+    await until(
+      () => ui.renderer.currentFocusedEditor?.id === "extensions-source",
+      "Update source input is not focused",
+    );
+    await act(async () => ui.mockInput.typeText(path));
+    await until(
+      () => frame().includes(path),
+      "Update path did not reach the input",
+    );
+    await click("extensions-prepare");
+    await until(
+      () =>
+        !!ui.renderer.root.findDescendantById("extensions-commit") &&
+        frame().includes("Новое содержимое"),
+      "No update review for the new digest",
+    );
+    await click("extensions-trust");
+    await click("extensions-commit");
+  };
+  await expectFailure("ctx.ui.on.id", "activation-event-id");
+  await update(
+    "1.0.1",
+    adviceModule.replace(
+      'eventId: "counter-next"',
+      'eventId: "counter-next", hotkey: "alt+o"',
+    ),
+  );
+  await expectFailure("actions[].hotkey", "activation-action-hotkey");
+  await update(
+    "1.0.2",
+    adviceModule.replace(
+      "ctx.add({ dispose() { conversations.clear(); } });",
+      "ctx.add(() => conversations.clear());",
+    ),
+  );
+  await expectFailure("ctx.add принимает", "activation-disposable");
+  await update("1.0.3", adviceModule);
+  await until(
+    () => ready() && frame().includes("Сейчас: Работает"),
+    "Fixed package did not activate",
+  );
+  assert.doesNotMatch(frame(), /перезапуск|Ошибка активации/);
+  await capture("activation-updated");
+  await update(
+    "1.0.4",
+    adviceModule.replace(
+      "conversations.clear(); } });",
+      'conversations.clear(); } }); throw new Error("fixture-private-message\\x1b]8;;private\\x07");',
+    ),
+  );
+  await until(
+    () =>
+      ready() &&
+      frame().includes("Сейчас: Работает") &&
+      frame().includes("Возврат после ошибки версии 1.0.4") &&
+      frame().includes("Проверьте функцию activate"),
+    "Update failure lost the known reason or the working package",
+  );
+  assert.doesNotMatch(frame(), /перезапуск|fixture-private-message/);
+  await capture("activation-rollback");
+  await closeSettings();
+  const count = (value: number) => frame().includes(`Count: ${value}`);
+  await until(
+    () => count(0) && !!ui.renderer.currentFocusedEditor,
+    "Fixed panel missing",
+  );
+  await key("o", { meta: true });
+  assert.ok(count(0), "Alt+O must not dispatch in the native editor");
+  const rows = frame().split("\n");
+  const row = rows.findIndex((line) => line.includes("Next [alt+o]"));
+  assert.ok(row >= 0);
+  await act(async () =>
+    ui.mockMouse.click(rows[row]!.indexOf("Next [alt+o]"), row),
+  );
+  await until(() => count(1), "Click did not dispatch the event");
+  await key("o", { meta: true });
+  await until(() => count(2), "Alt+O with button focus did not dispatch");
+  await capture("activation-focused-hotkey");
+  await key("ESCAPE");
+  await click("new-session");
+  await until(
+    () => !!ui.renderer.root.findDescendantById("welcome"),
+    "New chat screen did not open",
+  );
+  await send("Вторая беседа");
+  await until(
+    () =>
+      calls === 4 && count(0) && frame().includes("Проверочный текст получен."),
+    "New conversation did not get independent UI state",
+  );
+  await capture("activation-second-conversation");
+  await key("ARROW_LEFT", { meta: true });
+  await until(() => count(2), "First conversation state was lost");
+  const editor = () =>
+    ui.renderer.currentFocusedEditor as TextareaRenderable | undefined;
+  await until(
+    () => editor()?.id === "prompt-editor",
+    "Native editor did not recover focus",
+  );
+  await act(async () => ui.mockInput.typeText(diagnosticsDraft));
+  await until(
+    () => editor()?.plainText === diagnosticsDraft,
+    "No draft to preserve",
+  );
+  await settings();
+  await click("extensions-action-disable");
+  await closeSettings();
+  await until(
+    () =>
+      !frame().includes("Count:") && editor()?.plainText === diagnosticsDraft,
+    "Disable did not preserve the native draft",
+  );
+  await capture("activation-disabled");
+}
 try {
   await act(async () => {
     application = runOpenTuiAgent(
@@ -498,9 +673,11 @@ try {
     });
   });
   await send(
-    composer
-      ? "Оформи строку ввода и сохрани её штатное поведение."
-      : "Создай расширение: панель над вводом, мой логотип и компактные ответы, с кнопкой сохранения заметки.",
+    diagnostics
+      ? "Сделай расширение с кнопкой в беседе."
+      : composer
+        ? "Оформи строку ввода и сохрани её штатное поведение."
+        : "Создай расширение: панель над вводом, мой логотип и компактные ответы, с кнопкой сохранения заметки.",
   );
   await until(
     () =>
@@ -521,32 +698,41 @@ try {
   await click("extensions-action-trust");
   await click("extensions-trust");
   await click("extensions-commit");
-  await until(
-    () => ui.captureCharFrame().includes("Работает"),
-    "Live enable did not activate",
-  );
-  if (!originalPackage)
-    assert.equal(
-      await readFile(process.env.CHISEL_UI_IMPORTS!, "utf8"),
-      "import\n",
+  if (diagnostics) await verifyDiagnostics();
+  else {
+    await until(
+      () => ui.captureCharFrame().includes("Работает"),
+      "Live enable did not activate",
     );
-  await capture("enabled-settings");
-  await closeSettings();
-  if (composer) await verifyComposer();
-  else await verifyWorkbench();
+    if (!originalPackage)
+      assert.equal(
+        await readFile(process.env.CHISEL_UI_IMPORTS!, "utf8"),
+        "import\n",
+      );
+    await capture("enabled-settings");
+    await closeSettings();
+    if (composer) await verifyComposer();
+    else await verifyWorkbench();
+  }
   const saved = await projectSessionStore(root);
-  const session = await saved.load((await saved.list())[0]!.id);
-  assert.equal(
-    session.runtime?.invocations["create-extension"]?.state,
-    "succeeded",
+  const sessions = await Promise.all(
+    (await saved.list()).map(({ id }) => saved.load(id)),
+  );
+  assert.ok(
+    sessions.some(
+      (session) =>
+        session.runtime?.invocations["create-extension"]?.state === "succeeded",
+    ),
   );
   console.log(
     `Extension creator OpenTUI: ${
-      originalPackage
-        ? "original Composer fallback verified"
-        : composer
-          ? "Composer live style, native input, submit and disable verified"
-          : "workbench settings, approved and denied UI writes, narrow layout and disable verified"
+      diagnostics
+        ? "activation diagnostics, reviewed update, rollback, scoped hotkey and draft verified"
+        : originalPackage
+          ? "original Composer fallback verified"
+          : composer
+            ? "Composer live style, native input, submit and disable verified"
+            : "workbench settings, approved and denied UI writes, narrow layout and disable verified"
     }`,
   );
 } finally {

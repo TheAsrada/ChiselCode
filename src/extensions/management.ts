@@ -90,7 +90,11 @@ const builtinNames = {
 export interface ManagedExtension extends CatalogExtension {
   automations?: ReturnType<ExtensionAutomations["list"]>;
   settingsSection?: SettingsContribution;
+  updateHint?: string;
 }
+
+const isActivationFailure = ({ state }: ExtensionDiagnostic) =>
+  state === "load_failed" || state === "activation_failed";
 
 export const BuiltinIdSchema = z.enum([
   "builtin.lsp",
@@ -445,7 +449,8 @@ export class ExtensionManagementService {
       },
     );
     for (const row of packages) {
-      const actual = diagnostics.find((d) => d.id === row.id),
+      const observed = diagnostics.filter((d) => d.id === row.id);
+      const actual = observed[0],
         selected = row.selected;
       if (row.removed && !row.versions.length && !actual) continue;
       const blocked =
@@ -460,6 +465,16 @@ export class ExtensionManagementService {
           /* The package status already reports damage. */
         }
       const loaded = actual?.state === "active";
+      const liveUi = manifest?.kind === "ui" && !!this.options.applyUi;
+      const failedAttempt =
+        liveUi && loaded
+          ? observed.find(
+              (diagnostic) =>
+                isActivationFailure(diagnostic) &&
+                (diagnostic.version === row.failedVersion ||
+                  diagnostic.packageDigest === actual.packageDigest),
+            )
+          : undefined;
       let settingsRevision = 0,
         settingsError: string | undefined;
       if (manifest)
@@ -473,19 +488,20 @@ export class ExtensionManagementService {
         }
       const restart =
         !!this.options.externalNeedsRestart?.(row.id) ||
-        (loaded
-          ? row.removed ||
-            !row.enabled ||
-            selected?.digest !== actual.packageDigest ||
-            actual.settingsRevision !== settingsRevision
-          : row.enabled &&
-            !blocked &&
-            row.trusted &&
-            row.compatible &&
-            !row.removed &&
-            (!actual ||
-              actual.state === "disabled" ||
-              actual.state === "not_trusted"));
+        ((!liveUi || this.options.canApplyUi?.(row.id) === false) &&
+          (loaded
+            ? row.removed ||
+              !row.enabled ||
+              selected?.digest !== actual.packageDigest ||
+              actual.settingsRevision !== settingsRevision
+            : row.enabled &&
+              !blocked &&
+              row.trusted &&
+              row.compatible &&
+              !row.removed &&
+              (!actual ||
+                actual.state === "disabled" ||
+                actual.state === "not_trusted")));
       const failure =
         (!!settingsError && row.trusted) ||
         ["invalid", "modified", "incompatible"].includes(row.state) ||
@@ -561,6 +577,12 @@ export class ExtensionManagementService {
           : undefined;
       items.push({
         ...(settingsSection ? { settingsSection } : {}),
+        ...(liveUi && (failedAttempt || (actual && isActivationFailure(actual)))
+          ? {
+              updateHint:
+                "Исправьте пакет с тем же ID, затем выберите «Обновить из файла» и подтвердите доверие к новому SHA-256.",
+            }
+          : {}),
         id: row.id,
         name: row.name,
         description: safeExtensionText(manifest?.description ?? ""),
@@ -598,17 +620,19 @@ export class ExtensionManagementService {
                 row.reason ??
                 "Содержимое изменено или несовместимо.",
             }
-          : blocked
-            ? {
-                reason:
-                  "Внешнее расширение запрещено для этого проекта/запуска.",
-              }
-            : row.removed
+          : failedAttempt?.reason
+            ? { reason: failedAttempt.reason }
+            : blocked
               ? {
                   reason:
-                    "Подключение удалено. Занятые или не подтверждённые файлы сохранены; пользовательские данные остаются.",
+                    "Внешнее расширение запрещено для этого проекта/запуска.",
                 }
-              : {}),
+              : row.removed
+                ? {
+                    reason:
+                      "Подключение удалено. Занятые или не подтверждённые файлы сохранены; пользовательские данные остаются.",
+                  }
+                : {}),
         versions: row.versions.map((v) => ({
           key: v.key,
           version: v.version,

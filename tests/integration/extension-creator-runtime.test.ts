@@ -3,6 +3,10 @@ import { expect, test } from "bun:test";
 test.each([
   ["workbench", "workbench settings"],
   ["composer", "Composer live style, native input, submit and disable"],
+  [
+    "diagnostics",
+    "activation diagnostics, reviewed update, rollback, scoped hotkey and draft",
+  ],
 ])(
   "agent creates %s disabled and Settings activates it in production OpenTUI",
   async (scenario, verification) => {

@@ -46,6 +46,7 @@ export type SubagentSubmitInput = {
   /** Exact model ID for the active profile. */
   model?: string;
 };
+/** Resource or subscription with a cleanup method, e.g. { dispose() {} }. */
 export interface Disposable {
   dispose(): void | Promise<void>;
 }
@@ -286,6 +287,7 @@ export interface UiPage {
   nextCursor?: string;
   actions?: UiActionUse[];
 }
+/** A declared target. Set a focused shortcut on the button node's hotkey field. */
 export type UiAction =
   | { id: string; label: string; type: "event"; eventId: string }
   | { id: string; label: string; type: "view"; viewId: string }
@@ -428,6 +430,7 @@ export interface ActivationContext {
     get<T>(token: ServiceToken<T>): T;
     lookup<T>(token: ServiceToken<T>): T | undefined;
   };
+  /** Track an activation-owned resource for rollback and shutdown. */
   add(disposable: Disposable): void;
 }
 export type ThemeToken =

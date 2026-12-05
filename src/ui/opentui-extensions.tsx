@@ -1242,7 +1242,12 @@ export function OpenTuiExtensions({
                   `Возврат после ошибки версии ${selected.failedVersion}`,
                   palette.yellow,
                 )}
-              {selected.reason && text(selected.reason, palette.yellow)}
+              {(selected.reason || selected.updateHint) && (
+                <box flexDirection="column" marginRight={compact ? 0 : 1}>
+                  {selected.reason && text(selected.reason, palette.yellow)}
+                  {selected.updateHint && text(selected.updateHint)}
+                </box>
+              )}
 
               {selected.restartRequired &&
                 text(

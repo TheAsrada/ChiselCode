@@ -188,10 +188,10 @@ export class UiExtensionRuntime {
       }
     this.publish();
   }
-  /** Invoked only after Settings commits an exact reviewed package/setting revision. */
+  /** Returns true when the live lifecycle handled the choice, even if activation failed. */
   async changed(id: string): Promise<boolean> {
     if (this.closed || this.disabled) return false;
-    let applied = false;
+    let handled = false;
     const refresh = this.refreshing
       .then(async () => {
         if (this.closed) return;
@@ -217,7 +217,10 @@ export class UiExtensionRuntime {
         if (!record?.enabled) {
           this.suspend(id);
           await this.closePrevious(previous);
-          applied = true;
+          for (const [key, diagnostic] of this.failures)
+            if (diagnostic.id === id && diagnostic.state !== "cleanup_failed")
+              this.failures.delete(key);
+          handled = true;
           return;
         }
         if (!isUi || !row || !this.canApply(id)) return;
@@ -250,29 +253,27 @@ export class UiExtensionRuntime {
           const diagnostics = [...staged.values()].flatMap(({ scope }) =>
             scope.externalDiagnostics(),
           );
-          const failure = diagnostics.find(
+          const failures = diagnostics.filter(
             ({ state }) => state !== "active" && state !== "disabled",
           );
           const active = diagnostics.some(
             (diagnostic) => diagnostic.state === "active",
           );
-          if (failure || (staged.size && !diagnostics.length)) {
+          if (failures.length || (staged.size && !diagnostics.length)) {
             const fallback = await settlePackageActivation(row, false);
-            if (failure)
+            for (const failure of failures) {
               this.failures.set(
                 JSON.stringify([failure.workspaceRoot, id]),
                 failure,
               );
+              if (failure.state === "cleanup_failed") this.blocked.add(id);
+            }
             if (fallback) {
               this.suspended.delete(id);
               const missing = [...this.roots].filter(
                 (root) => !this.mounts.has(JSON.stringify([root, id])),
               );
               await Promise.all(missing.map((root) => this.acquire(root, id)));
-              for (const [key] of this.mounts)
-                if ((JSON.parse(key) as string[])[1] === id)
-                  this.failures.delete(key);
-              applied = true;
             } else {
               const current = (await readExtensionRegistry()).records.find(
                 (item) => item.id === id,
@@ -294,6 +295,7 @@ export class UiExtensionRuntime {
                 await this.closePrevious(previous);
               }
             }
+            handled = !this.needsRestart(id);
             return;
           }
           let closing: Promise<void> | undefined;
@@ -328,7 +330,7 @@ export class UiExtensionRuntime {
           this.publish();
           try {
             await closing;
-            applied = true;
+            handled = true;
           } catch (error) {
             this.suspend(id);
             await this.closePrevious(
@@ -347,7 +349,7 @@ export class UiExtensionRuntime {
       .finally(() => this.publish());
     this.refreshing = refresh.catch(() => {});
     await refresh;
-    return applied;
+    return handled;
   }
   private async closePrevious(previous: [string, Promise<Mount>][]) {
     const results = await Promise.allSettled(
@@ -362,6 +364,12 @@ export class UiExtensionRuntime {
       (await canonicalWorkspaceRoot(root));
     const closing = this.refreshing.then(async () => {
       this.roots.delete(canonical);
+      for (const [key, diagnostic] of this.failures)
+        if (
+          diagnostic.workspaceRoot === canonical &&
+          diagnostic.state !== "cleanup_failed"
+        )
+          this.failures.delete(key);
       for (const [alias, target] of this.aliases)
         if (target === canonical) this.aliases.delete(alias);
       const results = await Promise.allSettled(

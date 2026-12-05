@@ -6,7 +6,7 @@ import type { ExtensionFactory } from "../../extension-sdk/index.js";
 import { SecretRedactor } from "../../security/redaction.js";
 import { setThemeSource } from "../../themes/source.js";
 import type { ChiselExtension } from "../contracts.js";
-import { abortable, frozenClone } from "../lifecycle.js";
+import { abortable, activationError, frozenClone } from "../lifecycle.js";
 import {
   activationPlan,
   settlePackageActivation,
@@ -498,8 +498,9 @@ export class ExternalExtensionLoader {
           loadedRoots.add(context.workspaceRoot);
           if (candidate.manifest.kind === "ui") {
             const unsupported = () => {
-              throw new Error(
+              throw activationError(
                 "UI extensions may register UI, chat views, owned tools and disposables only.",
+                'SDK: kind: "ui" допускает UI, представления чата, собственные инструменты и Disposable.',
               );
             };
             // Live UI has no background/service/runtime hooks to outlive its mount.
@@ -551,7 +552,7 @@ export class ExternalExtensionLoader {
         this.diagnostics.get(`${record.id}/${root}`),
       );
       return [
-        markOptional(wrapper, (state, root) => {
+        markOptional(wrapper, (state, root, issue) => {
           if (state === "cleanup_failed") this.failedCleanup.add(record.id);
           if (state === "activation_failed") loadedRoots.delete(root);
           if (state === "disposed") {
@@ -575,8 +576,8 @@ export class ExternalExtensionLoader {
               ? {
                   reason:
                     state === "cleanup_failed"
-                      ? "Регистрации сняты; очистка ресурсов не подтверждена."
-                      : "Активация отменена; собственные регистрации сняты.",
+                      ? `Регистрации сняты; очистка ресурсов не подтверждена.${issue ? ` ${issue}` : ""}`
+                      : `Собственные регистрации сняты. ${issue ?? "Проверьте функцию activate и вызовы SDK в ней."}`,
                 }
               : {}),
           });

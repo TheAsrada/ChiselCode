@@ -49,7 +49,7 @@ ctx.ui.register({
 | `text` | `text` до 2000 символов, `tone?`, `bold?` |
 | `value` | `field`: `text`, `title`, `state`, `count`, `path`; `tone?`, `maxLength?` 1–20000 |
 | `box` | `children`, `direction?` row/column, `gap?` 0–3, `padding?` 0–2, `border?`, `tone?`, `grow?` |
-| `button` | `label`, `action: {id, args?}`, `tone?` |
+| `button` | `label`, `action: {id, args?}`, `hotkey?`, `tone?` |
 | `native` | Содержимое предыдущего слоя, `props?` для штатного оформления |
 | `input`, `select` | Поля формы с локальными обработчиками |
 | `markdown`, `code` | Форматированный текст и код |
@@ -78,6 +78,10 @@ ctx.ui.register({
 `App`, `Main`, `Home`, `Composer` сохраняют native ровно один раз. Hide или replace без native для них пропускается. Аналогично защищены строки ошибок и лента, содержащая ошибку. Разрешения, доверие, настройки и модальные окна остаются вне композиции. Core сохраняет черновик, позицию курсора и чтения при перестройке native-обёртки; переключение беседы продолжает использовать её собственное представление.
 
 ## Действия и lifecycle
+
+ID вклада, представления, действия, события и узла соответствует `^[a-z][a-z0-9_-]{0,63}$`. Для события подойдёт `counter-next`, а `personal.focus-panel` подходит для ID пакета. Зарегистрируйте обработчик через `ctx.ui.on("counter-next", handler)` и объявите действие `{ id: "next", label: "Дальше", type: "event", eventId: "counter-next" }`. Кнопка в `source.snapshot` ссылается на него через `action: { id: "next" }`. Поле `hotkey: "alt+o"` задаётся у узла `type: "button"`. **Alt+O** работает при фокусе в области расширения. [Полный пример в extension-creator](../../skills/bundled/extension-creator/SKILL.md#package-contract).
+
+Передайте `ctx.add({ dispose() {} })` для очистки ресурсов активации. Если функция очистки уже есть, заверните её в `ctx.add({ dispose: cleanup })`. `source.subscribe` также возвращает объект с методом `dispose`.
 
 Button ссылается на объявленный own action. Разрешены own view, own tool и own event handler. Поля и выбор передают типизированные события через `ctx.ui.on`. `slot: "pane"` создаёт отдельную панель с `placement`; она не зависит от видимости штатного Sidebar. Отсутствующее действие или чужое имя не получает authority; аргументы и revision сверяются с сохранённым snapshot. Alt+U открывает host-owned список показанных элементов и сворачивание панелей. Мышь или выбор поля передаёт ему фокус; Tab/Shift+Tab переходят между элементами, Esc возвращает в чат. Системные сочетания сохраняют приоритет.
 

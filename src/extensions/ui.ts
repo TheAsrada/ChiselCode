@@ -5,6 +5,8 @@ import { SecretRedactor } from "../security/redaction.js";
 import type { Disposable } from "./contracts.js";
 import {
   abortable,
+  activationError,
+  activationIssue,
   ExtensionLifecycleError,
   frozenClone,
 } from "./lifecycle.js";
@@ -153,6 +155,18 @@ export function sanitizeUi<T>(
     throw new Error("Sanitized UI data limit exceeded.");
   return frozenClone(result);
 }
+function parseUiId(id: string, field: string): string {
+  const parsed = UiIdSchema.safeParse(id);
+  if (!parsed.success)
+    throw activationError(
+      "Invalid UI ID.",
+      `SDK: ${field} требует ID формата ^[a-z][a-z0-9_-]{0,63}$ (например, oracle-next).`,
+      undefined,
+      parsed.error,
+    );
+  return parsed.data;
+}
+
 function captureActions(
   actions: readonly UiAction[] = [],
 ): readonly UiAction[] {
@@ -168,9 +182,17 @@ function captureActions(
             : action.type === "tool"
               ? ["id", "label", "type", "tool"]
               : ["id", "label", "type", "target"];
-      if (Object.keys(action).some((key) => !allowed.includes(key)))
-        throw new Error("Unknown UI action metadata.");
-      const id = UiIdSchema.parse(action.id);
+      const unknown = Object.keys(action).filter(
+        (key) => !allowed.includes(key),
+      );
+      if (unknown.length)
+        throw activationError(
+          "Unknown UI action metadata.",
+          unknown.includes("hotkey")
+            ? 'SDK: actions[].hotkey недопустим. Задайте hotkey у узла type: "button".'
+            : "SDK: проверьте поля actions для выбранного type.",
+        );
+      const id = parseUiId(action.id, "actions[].id");
       const label = sanitizeUi(z.string().min(1).max(120), action.label);
       if (ids.has(id)) throw new Error("Duplicate UI action.");
       ids.add(id);
@@ -179,14 +201,14 @@ function captureActions(
           id,
           label,
           type: action.type,
-          eventId: UiIdSchema.parse(action.eventId),
+          eventId: parseUiId(action.eventId, "actions[].eventId"),
         });
       if (action.type === "view")
         return Object.freeze({
           id,
           label,
           type: action.type,
-          viewId: UiIdSchema.parse(action.viewId),
+          viewId: parseUiId(action.viewId, "actions[].viewId"),
         });
       if (action.type === "tool")
         return Object.freeze({
@@ -237,10 +259,18 @@ export class ExtensionUiRegistry implements Disposable {
   on(extensionId: string, id: string, handler: UiEventHandler): Disposable {
     if (typeof handler !== "function")
       throw new Error("Invalid UI event handler.");
-    return this.stage(extensionId, id, this.handlers, 64, 1024, () => ({
+    return this.stage(
       extensionId,
-      handler,
-    }));
+      id,
+      "ctx.ui.on",
+      this.handlers,
+      64,
+      1024,
+      () => ({
+        extensionId,
+        handler,
+      }),
+    );
   }
   handler(owner: string, id: string) {
     this.assertAvailable();
@@ -251,7 +281,8 @@ export class ExtensionUiRegistry implements Disposable {
   register(extensionId: string, contribution: UiContribution): Disposable {
     return this.stage(
       extensionId,
-      contribution.id,
+      contribution?.id,
+      "ctx.ui.register",
       this.entries,
       12,
       64,
@@ -261,7 +292,10 @@ export class ExtensionUiRegistry implements Disposable {
           typeof source?.snapshot !== "function" ||
           (source.subscribe && typeof source.subscribe !== "function")
         )
-          throw new Error("Invalid UI source.");
+          throw activationError(
+            "Invalid UI source.",
+            "SDK: ctx.ui.register требует функцию source.snapshot; если задан source.subscribe, он тоже должен быть функцией.",
+          );
         return {
           extensionId,
           descriptor: sanitizeUi(metadata, descriptor),
@@ -277,25 +311,37 @@ export class ExtensionUiRegistry implements Disposable {
     );
   }
   registerView(extensionId: string, view: UiDetailsView): Disposable {
-    return this.stage(extensionId, view.id, this.views, 8, 32, () => {
-      const { page, subscribe, actions, ...descriptor } = view;
-      if (
-        typeof page !== "function" ||
-        (subscribe && typeof subscribe !== "function")
-      )
-        throw new Error("Invalid UI view.");
-      return {
-        extensionId,
-        descriptor: sanitizeUi(viewMetadata, descriptor),
-        actions: captureActions(actions),
-        page: page.bind(view),
-        ...(subscribe ? { subscribe: subscribe.bind(view) } : {}),
-      };
-    });
+    return this.stage(
+      extensionId,
+      view?.id,
+      "ctx.ui.registerView",
+      this.views,
+      8,
+      32,
+      () => {
+        const { page, subscribe, actions, ...descriptor } = view;
+        if (
+          typeof page !== "function" ||
+          (subscribe && typeof subscribe !== "function")
+        )
+          throw activationError(
+            "Invalid UI view.",
+            "SDK: ctx.ui.registerView требует функцию page; если задан subscribe, он тоже должен быть функцией.",
+          );
+        return {
+          extensionId,
+          descriptor: sanitizeUi(viewMetadata, descriptor),
+          actions: captureActions(actions),
+          page: page.bind(view),
+          ...(subscribe ? { subscribe: subscribe.bind(view) } : {}),
+        };
+      },
+    );
   }
   private stage<T extends { extensionId: string }>(
     owner: string,
     id: string,
+    method: "ctx.ui.on" | "ctx.ui.register" | "ctx.ui.registerView",
     map: Map<string, T>,
     ownLimit: number,
     totalLimit: number,
@@ -308,7 +354,7 @@ export class ExtensionUiRegistry implements Disposable {
     )
       throw new ExtensionLifecycleError("UI registrations are closed.", owner);
     try {
-      UiIdSchema.parse(id);
+      parseUiId(id, `${method}.id`);
       const key = `${owner}/${id}`;
       if (
         map.has(key) ||
@@ -316,7 +362,10 @@ export class ExtensionUiRegistry implements Disposable {
         [...map.values()].filter((item) => item.extensionId === owner).length >=
           ownLimit
       )
-        throw new Error("Duplicate UI identity or registration limit.");
+        throw activationError(
+          "Duplicate UI identity or registration limit.",
+          `SDK: повторный ID или превышен лимит регистраций ${method}.`,
+        );
       map.set(key, Object.freeze(capture()));
       return {
         dispose: () => {
@@ -324,8 +373,9 @@ export class ExtensionUiRegistry implements Disposable {
         },
       };
     } catch (cause) {
-      throw new ExtensionLifecycleError(
+      throw activationError(
         "Invalid UI registration.",
+        activationIssue(cause) ?? `SDK: проверьте аргументы ${method}.`,
         owner,
         cause,
       );
@@ -341,8 +391,9 @@ export class ExtensionUiRegistry implements Disposable {
           action.type === "event" &&
           !this.handlers.has(`${entry.extensionId}/${action.eventId}`)
         )
-          throw new ExtensionLifecycleError(
+          throw activationError(
             "UI event handler is not registered.",
+            "SDK: actions[].eventId должен совпадать с ID обработчика ctx.ui.on.",
             entry.extensionId,
           );
     for (const entry of entries)
@@ -351,8 +402,9 @@ export class ExtensionUiRegistry implements Disposable {
           action.type === "view" &&
           !this.views.has(`${entry.extensionId}/${action.viewId}`)
         )
-          throw new ExtensionLifecycleError(
+          throw activationError(
             "UI view is not registered.",
+            "SDK: actions[].viewId должен совпадать с ID представления ctx.ui.registerView.",
             entry.extensionId,
           );
     for (const entry of entries)
@@ -362,8 +414,9 @@ export class ExtensionUiRegistry implements Disposable {
           this.ownsTool &&
           !this.ownsTool(entry.extensionId, action.tool)
         )
-          throw new ExtensionLifecycleError(
+          throw activationError(
             "UI tool is not registered by its owner.",
+            "SDK: actions[].tool должен ссылаться на собственный инструмент из ctx.tools.register.",
             entry.extensionId,
           );
     for (const entry of this.entries.values()) {

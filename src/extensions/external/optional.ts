@@ -19,19 +19,15 @@ export function optionalDiagnostic(
 }
 
 /** Private provenance, never a field accepted from an extension definition. */
-const optional = new WeakMap<
-  ChiselExtension,
-  (
-    state: "active" | "activation_failed" | "cleanup_failed" | "disposed",
-    root: string,
-  ) => void
->();
+type Outcome = (
+  state: "active" | "activation_failed" | "cleanup_failed" | "disposed",
+  root: string,
+  issue?: string,
+) => void;
+const optional = new WeakMap<ChiselExtension, Outcome>();
 export function markOptional(
   definition: ChiselExtension,
-  outcome: (
-    state: "active" | "activation_failed" | "cleanup_failed" | "disposed",
-    root: string,
-  ) => void,
+  outcome: Outcome,
 ): ChiselExtension {
   optional.set(definition, outcome);
   return definition;
