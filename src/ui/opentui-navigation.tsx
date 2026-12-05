@@ -278,15 +278,14 @@ export function OpenTuiHome({
       >
         <UiSurface name="HomeLogo">
           {fullLogo ? (
-            <text
+            <image
               id="welcome-logo"
               key="full"
               ref={setWordmark}
               width={LOGO_WIDTH}
               height={LOGO_TERM_ROWS}
               flexShrink={0}
-              wrapMode="none"
-              selectable={false}
+              fit="fill"
             />
           ) : (
             <text

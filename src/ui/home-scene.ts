@@ -1,4 +1,4 @@
-import { RGBA, StyledText, type TextChunk } from "@opentui/core";
+import { NativeImage, RGBA, StyledText, type TextChunk } from "@opentui/core";
 import {
   type BuiltinThemeName,
   isThemeName,
@@ -116,7 +116,7 @@ export function createHomeScene(
 ) {
   const profile = profileFor(theme);
   const fieldInk = ramp(palette.bg, palette.accent);
-  const paper = RGBA.fromHex(palette.bg);
+  const paper = RGBA.fromHex(palette.bg).toInts();
   const baseInk = mixColor(
     palette.bg,
     mixColor(palette.accent, palette.text, 0.5),
@@ -125,8 +125,10 @@ export function createHomeScene(
   const markInk = ramp(
     mixColor(palette.accent, palette.bg, 0.17),
     palette.text,
-  );
-  const logoInk = ramp(baseInk, palette.text);
+  ).map((color) => color.toInts());
+  const logoInk = ramp(baseInk, palette.text).map((color) => color.toInts());
+  const accentInk = RGBA.fromHex(palette.accent).toInts();
+  const textInk = RGBA.fromHex(palette.text).toInts();
   const fieldWidth = width * 2;
   const fieldHeight = height * 4;
   const quiet = Array.from({ length: fieldWidth }, (_, x) => {
@@ -159,34 +161,32 @@ export function createHomeScene(
 
   return {
     wordmark(seconds: number, animated: boolean) {
-      const chunks: TextChunk[] = [];
+      const stride = LOGO_WIDTH * 4;
+      const pixels = new Uint8Array(stride * LOGO_TERM_ROWS * 2);
       const phase = seconds * profile.shimmer;
       for (const [y, row] of LOGO_ROWS.entries()) {
-        if (y) append(chunks, "\n");
-        for (const [x, glyph] of [...row].entries()) {
-          if (glyph === " ") {
-            append(chunks, glyph);
-            continue;
+        for (let x = 0; x < LOGO_WIDTH; x++) {
+          const glyph = row[x] ?? " ";
+          let ink = x < 15 ? accentInk : textInk;
+          if (animated && glyph !== " ") {
+            const sweep = x * 0.079 + y * profile.tilt * 0.23;
+            const crest = (0.5 + 0.5 * Math.cos(sweep - phase * 1.9)) ** 5;
+            const reflection =
+              (0.5 + 0.5 * Math.cos(sweep * 1.7 + phase + y * 0.25)) ** 3;
+            const shine = Math.round(
+              (crest * 0.77 + reflection * 0.23) * SHADES,
+            );
+            ink = (x < 15 ? markInk : logoInk)[shine] ?? ink;
           }
-          const sweep = x * 0.079 + y * profile.tilt * 0.23;
-          const crest = (0.5 + 0.5 * Math.cos(sweep - phase * 1.9)) ** 5;
-          const reflection =
-            (0.5 + 0.5 * Math.cos(sweep * 1.7 + phase + y * 0.25)) ** 3;
-          const shine = animated
-            ? Math.round((crest * 0.77 + reflection * 0.23) * SHADES)
-            : 0;
-          const ink = animated
-            ? (x < 15 ? markInk : logoInk)[shine]
-            : x < 15
-              ? fieldInk[SHADES]
-              : logoInk[SHADES];
-          // A cell background spans the full line height, including font leading.
-          // Paint only the empty half with a glyph so connected strokes stay solid.
-          if (glyph === "█") append(chunks, " ", undefined, ink);
-          else append(chunks, glyph === "▀" ? "▄" : "▀", paper, ink);
+          const offset = y * 2 * stride + x * 4;
+          pixels.set(glyph === "█" || glyph === "▀" ? ink : paper, offset);
+          pixels.set(
+            glyph === "█" || glyph === "▄" ? ink : paper,
+            offset + stride,
+          );
         }
       }
-      return new StyledText(chunks);
+      return NativeImage.fromRgba(pixels, LOGO_WIDTH, LOGO_TERM_ROWS * 2);
     },
     backdrop(
       seconds: number,

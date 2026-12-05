@@ -1,6 +1,6 @@
 /** @jsxImportSource @opentui/react */
 import { expect, test } from "bun:test";
-import { BoxRenderable, RGBA } from "@opentui/core";
+import { BoxRenderable, ImageRenderable, RGBA } from "@opentui/core";
 import { testRender } from "@opentui/react/test-utils";
 import { act } from "react";
 import { createSession } from "../../src/sessions/store.js";
@@ -12,6 +12,9 @@ import {
   LOGO_WIDTH,
   renderLogoRows,
 } from "../../src/ui/logo.js";
+import type { MotionClock } from "../../src/ui/motion.js";
+import { OpenTuiMotion, useMotion } from "../../src/ui/opentui-motion.js";
+import { OpenTuiHome } from "../../src/ui/opentui-navigation.js";
 import { OpenTuiSpike } from "../../src/ui/opentui-spike.js";
 import { createTuiApprovalResolver } from "../../src/ui/tui-contract.js";
 import { TuiWorkspace } from "../../src/ui/tui-workspace.js";
@@ -806,8 +809,13 @@ for (const [theme, palette] of Object.entries(THEMES)) {
       const root = setup.renderer.root;
       const logo = root.findDescendantById("welcome-logo");
       const prompt = root.findDescendantById("prompt");
-      if (!logo || !(prompt instanceof BoxRenderable))
+      if (
+        !(logo instanceof ImageRenderable) ||
+        !(prompt instanceof BoxRenderable)
+      )
         throw new Error("Missing home wordmark or prompt");
+      await logo.loadPromise;
+      if (!logo.image) throw new Error("Missing home wordmark image");
       expect(logo.width).toBe(LOGO_WIDTH);
       expect(logo.height).toBe(LOGO_TERM_ROWS);
       expect(logo.x).toBe(Math.floor((100 - LOGO_WIDTH) / 2));
@@ -816,27 +824,23 @@ for (const [theme, palette] of Object.entries(THEMES)) {
       );
       expect(root.findDescendantById("home-backdrop")).toBeUndefined();
 
-      const { lines } = setup.captureSpans();
+      const { data, stride, width, height } = logo.image.raw();
+      expect(width).toBe(LOGO_WIDTH);
+      expect(height).toBe(LOGO_TERM_ROWS * 2);
       const accent = RGBA.fromHex(palette.accent).toInts();
       const ink = RGBA.fromHex(palette.text).toInts();
       const paper = RGBA.fromHex(palette.bg).toInts();
       for (const [y, row] of renderLogoRows().entries()) {
-        const cells = lines[logo.y + y]?.spans.flatMap(({ text, fg, bg }) =>
-          [...text].map((glyph) => ({
-            glyph,
-            fg: fg.toInts(),
-            bg: bg.toInts(),
-          })),
-        );
-        for (const [x, glyph] of [...row].entries()) {
-          if (glyph === " ") continue;
-          const cell = cells?.[logo.x + x];
-          // The ink is a cell background, so the font cannot leave a gap between strokes.
-          expect(cell?.bg).toEqual(x < 15 ? accent : ink);
-          expect(cell?.glyph).toBe(
-            glyph === "█" ? " " : glyph === "▀" ? "▄" : "▀",
+        for (let x = 0; x < width; x++) {
+          const glyph = row[x];
+          const color = x < 15 ? accent : ink;
+          const offset = y * 2 * stride + x * 4;
+          expect([...data.subarray(offset, offset + 4)]).toEqual(
+            glyph === "█" || glyph === "▀" ? color : paper,
           );
-          if (glyph !== "█") expect(cell?.fg).toEqual(paper);
+          expect([
+            ...data.subarray(offset + stride, offset + stride + 4),
+          ]).toEqual(glyph === "█" || glyph === "▄" ? color : paper);
         }
       }
       expect(setup.renderer.currentFocusedEditor?.plainText).toBe("");
@@ -846,6 +850,54 @@ for (const [theme, palette] of Object.entries(THEMES)) {
     }
   });
 }
+
+test("the native home wordmark animates the ink while keeping the pixel mask", async () => {
+  let clock: MotionClock | undefined;
+  function Home() {
+    clock = useMotion().clock;
+    return (
+      <OpenTuiHome
+        width={100}
+        height={30}
+        palette={THEMES.monochrome}
+        theme="monochrome"
+        paused={false}
+      >
+        <text>Prompt</text>
+      </OpenTuiHome>
+    );
+  }
+  const setup = await testRender(
+    <OpenTuiMotion>
+      <Home />
+    </OpenTuiMotion>,
+    { width: 100, height: 30 },
+  );
+  try {
+    await frame(setup);
+    const logo = setup.renderer.root.findDescendantById("welcome-logo");
+    if (!(logo instanceof ImageRenderable) || !clock)
+      throw new Error("Missing animated home wordmark");
+
+    await logo.loadPromise;
+    const before = logo.image?.raw().data.slice();
+    if (!before) throw new Error("Missing initial wordmark frame");
+
+    clock.step(performance.now() + 1000);
+    await logo.loadPromise;
+    const after = logo.image?.raw().data;
+    if (!after) throw new Error("Missing animated wordmark frame");
+    expect(after).not.toEqual(before);
+    const background = RGBA.fromHex(THEMES.monochrome.bg).toInts()[0];
+    const mask = (pixels: Uint8Array) =>
+      pixels
+        .filter((_, offset) => offset % 4 === 0)
+        .map((red) => Number(red !== background));
+    expect(mask(after)).toEqual(mask(before));
+  } finally {
+    act(() => setup.renderer.destroy());
+  }
+});
 
 test("home logo switches at its width and height boundaries without losing the draft", async () => {
   const workspace = new TuiWorkspace(process.cwd());
