@@ -267,7 +267,7 @@ export function fileHandlers(): ToolHandler[] {
         ...readSpec,
         name: "read_tool_result",
         description:
-          "Read an offloaded tool-result:// artifact by zero-based line range without relaxing workspace boundaries.",
+          "Read an offloaded artifact by zero-based line range. Pass the exact tool-result:// URI from the original output in this conversation.",
       },
       z.object({
         uri: z.string(),
@@ -279,8 +279,22 @@ export function fileHandlers(): ToolHandler[] {
         preview: input.uri,
         resources: [],
       }),
-      async (context, { data }) =>
-        context.artifacts.readArtifact(data.uri, data.offset, data.limit),
+      async (context, { data }) => {
+        try {
+          return await context.artifacts.readArtifact(
+            data.uri,
+            data.offset,
+            data.limit,
+          );
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+          throw new RuntimeError(
+            "TOOL_EXECUTION_FAILURE",
+            "Artifact not found in this conversation. Use the exact tool-result:// URI from the original tool output.",
+            { retryable: false },
+          );
+        }
+      },
     ),
   ];
 }

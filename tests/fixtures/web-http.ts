@@ -28,6 +28,27 @@ export async function startWebFixture(
   let peak = 0;
   let searchStatus = 200;
   let searchMalformed = false;
+  let receivedQuery: string | null = null;
+  let searchResults: Array<{
+    title: string;
+    url: string;
+    description?: string;
+  }> = [
+    {
+      title: "<b>Fixture API 2.0</b>",
+      url: "https://fixture.docs.example/article#example",
+      description: "Official <strong>migration</strong> reference",
+    },
+    {
+      title: "Private trap",
+      url: "http://127.0.0.1/private",
+      description: "Never open",
+    },
+    {
+      title: "Duplicate",
+      url: "https://fixture.docs.example/article#other",
+    },
+  ];
   let receivedKey: string | undefined;
   const controlled = new Set<() => void>();
   const server = createServer((req, res) => {
@@ -49,32 +70,13 @@ export async function startWebFixture(
     };
     if (url.pathname === "/res/v1/web/search" || url.pathname === "/search") {
       receivedKey = String(req.headers["x-subscription-token"] ?? "");
+      receivedQuery = url.searchParams.get("q");
       res.statusCode = searchStatus;
       if (searchStatus === 429) res.setHeader("Retry-After", "2");
       send(
         searchMalformed
           ? "invalid json"
-          : JSON.stringify({
-              web: {
-                results: [
-                  {
-                    title: "<b>Fixture API 2.0</b>",
-                    url: "https://fixture.docs.example/article#example",
-                    description:
-                      "Official <strong>migration</strong> reference",
-                  },
-                  {
-                    title: "Private trap",
-                    url: "http://127.0.0.1/private",
-                    description: "Never open",
-                  },
-                  {
-                    title: "Duplicate",
-                    url: "https://fixture.docs.example/article#other",
-                  },
-                ],
-              },
-            }),
+          : JSON.stringify({ web: { results: searchResults } }),
         "application/json",
       );
       return;
@@ -185,6 +187,14 @@ export async function startWebFixture(
       send(Buffer.from([0, 1, 2]), "application/octet-stream");
       return;
     }
+    if (url.pathname === "/document.pdf" || url.pathname === "/oversized.pdf") {
+      const body =
+        "%PDF-1.7\n" +
+        (url.pathname === "/oversized.pdf" ? "x".repeat(2048) : "");
+      res.setHeader("Content-Length", Buffer.byteLength(body));
+      send(body, "application/pdf");
+      return;
+    }
     if (url.pathname === "/text") {
       send("# Plain documentation\n\nUseful reference.", "text/plain");
       return;
@@ -274,6 +284,9 @@ export async function startWebFixture(
     get receivedKey() {
       return receivedKey;
     },
+    get receivedQuery() {
+      return receivedQuery;
+    },
     get cancelledRequests() {
       return cancelledRequests;
     },
@@ -283,6 +296,9 @@ export async function startWebFixture(
     setSearchFailure(status: number, malformed = false) {
       searchStatus = status;
       searchMalformed = malformed;
+    },
+    setSearchResults(results: typeof searchResults) {
+      searchResults = results;
     },
     async close() {
       server.closeAllConnections();

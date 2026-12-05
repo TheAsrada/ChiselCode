@@ -1,3 +1,4 @@
+import { domainToASCII } from "node:url";
 import { z } from "zod";
 
 export const DomainPatternSchema = z
@@ -139,14 +140,33 @@ export const ProjectWebConfigSchema = z.preprocess(
       .default(() => []),
   }),
 );
+const SearchDomainSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(1)
+  .max(253)
+  .overwrite((domain) => {
+    // IDNA conversion can discard URL paths and ASCII whitespace. Pass it only bare names.
+    return /^[a-z0-9.\u0080-\uFFFF-]+$/.test(domain) &&
+      /[\u0080-\uFFFF]/.test(domain)
+      ? domainToASCII(domain)
+      : domain;
+  })
+  .refine(
+    (domain) =>
+      !domain.startsWith("*.") && DomainPatternSchema.safeParse(domain).success,
+    "Expected a hostname without a scheme, port, path, or wildcard (Unicode or Punycode).",
+  )
+  .describe("Bare hostname in Unicode or Punycode. Includes subdomains.");
 export const SearchInputSchema = z.strictObject({
   query: z.string().trim().min(1).max(1000),
   domains: z
-    .array(DomainPatternSchema.refine((s) => !s.startsWith("*.")))
+    .array(SearchDomainSchema)
     .max(10)
     .default(() => []),
   excludeDomains: z
-    .array(DomainPatternSchema.refine((s) => !s.startsWith("*.")))
+    .array(SearchDomainSchema)
     .max(10)
     .default(() => []),
   limit: z.number().int().min(1).max(10).default(5),

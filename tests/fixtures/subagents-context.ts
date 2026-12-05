@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
@@ -110,11 +111,32 @@ const server = Bun.serve({
     observedInputs.push(Buffer.byteLength(JSON.stringify(body)) / 3);
     assert.equal(body.max_completion_tokens ?? body.max_tokens, 65536);
     assert.ok(JSON.stringify(body.messages).includes("TASK_SENTINEL"));
-    if (generations <= 26)
+    if (generations <= 26) {
+      const calls = Array.from({ length: 4 }, (_, index) => ({
+        index,
+        id: `read-evidence-${generations}-${index}`,
+        type: "function",
+        function: {
+          name: "read_file",
+          arguments: JSON.stringify({ path: "evidence.txt" }),
+        },
+      }));
+      if (generations === 1) {
+        calls[0] = {
+          index: 0,
+          id: "missing-artifact",
+          type: "function",
+          function: {
+            name: "read_tool_result",
+            arguments: JSON.stringify({ uri: `tool-result://${randomUUID()}` }),
+          },
+        };
+      }
       return new Response(
-        `data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: Array.from({ length: 4 }, (_, index) => ({ index, id: `read-evidence-${generations}-${index}`, type: "function", function: { name: "read_file", arguments: JSON.stringify({ path: "evidence.txt" }) } })) }, finish_reason: "tool_calls" }] })}\n\ndata: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 90000, completion_tokens: 2500 } })}\n\ndata: [DONE]\n\n`,
+        `data: ${JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: calls }, finish_reason: "tool_calls" }] })}\n\ndata: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 90000, completion_tokens: 2500 } })}\n\ndata: [DONE]\n\n`,
         { headers: { "Content-Type": "text/event-stream" } },
       );
+    }
     assert.ok(
       body.messages.some(
         (message) =>
@@ -219,7 +241,7 @@ try {
     ),
     session,
     [],
-    { subagentTools: port },
+    { subagentTools: port, checkpoint: () => store.save(session) },
   );
   const detach = await attachExtensionTools(scope, tools.catalog);
   try {
@@ -286,9 +308,29 @@ try {
       "Old owner/child quotas still affect accounting",
     );
     assert.ok(child!.textTruncated);
-    assert.ok(child!.artifact);
+    assert.ok(child?.artifact);
+    const collected = await tools.executor.execute({
+      id: "collect-child",
+      name: "ext:builtin.subagents:result",
+      input: { id },
+    });
+    assert.ok(!collected.isError, collected.output);
+    assert.deepEqual(
+      (collected.details?.subagents as { artifact?: unknown } | undefined)
+        ?.artifact,
+      child.artifact,
+    );
+    const loadedParent = await store.load(session.id);
+    const link = loadedParent.children?.[id];
+    assert.equal(link?.revision, child.revision);
+    assert.equal(link?.child.invocationId, "large-context");
+    assert.equal(link?.child.sessionId, child.sessionId);
+    assert.deepEqual(
+      loadedParent.runtime?.invocations["collect-child"]?.result,
+      collected,
+    );
     const artifact = await tools.context.artifacts.read(
-      child!.artifact!.uri,
+      child.artifact.uri,
       0,
       2000,
     );
@@ -301,6 +343,18 @@ try {
       "ACTUAL_FILE_EVIDENCE\n",
     );
     const childSession = await store.load(child!.sessionId!);
+    assert.equal(childSession.subagent?.ownerId, loadedParent.id);
+    assert.equal(childSession.subagent?.id, id);
+    const failed = childSession.runtime?.invocations["missing-artifact"];
+    assert.equal(failed?.state, "failed");
+    assert.match(
+      failed.result?.output ?? "",
+      /Use the exact tool-result:\/\/ URI/,
+    );
+    assert.equal(
+      childSession.runtime?.invocations["read-evidence-26-3"]?.state,
+      "succeeded",
+    );
     assert.ok(childSession.context?.compactions?.length);
     assert.ok(!("limits" in child!));
     console.log(

@@ -126,6 +126,63 @@ const call = (id: string, path = "/article") => ({
   input: { url: `https://fixture.docs.example${path}` },
 });
 
+test("search sends IDN filters as ASCII, enforces both filters and saves results after invalid input", async () => {
+  const env = await environment();
+  try {
+    env.fixture.setSearchResults([
+      { title: "Official docs", url: "https://docs.пример.example/reference" },
+      { title: "Excluded docs", url: "https://архив.пример.example/reference" },
+      { title: "Other docs", url: "https://unrelated.example/reference" },
+    ]);
+    const search = (id: string, domains: string[]) =>
+      env.tools.executor.execute({
+        id,
+        name: "web_search",
+        input: {
+          query: "official docs",
+          domains,
+          excludeDomains: ["архив.пример.example"],
+        },
+      });
+    for (const [index, invalidDomain] of [
+      "https://пример.example",
+      "пример.example/docs",
+      "*.пример.example",
+      "пример.example:443",
+      "пример.\texample",
+    ].entries()) {
+      const invalid = await search(`invalid-domain-${index}`, [invalidDomain]);
+      expect(invalid.errorCode).toBe("INVALID_TOOL_INPUT");
+    }
+    expect(env.fixture.counts.get("/res/v1/web/search")).toBeUndefined();
+
+    const unicode = await search("unicode-filters", [" ПРИМЕР.example "]);
+    expect(unicode.isError, unicode.output).not.toBe(true);
+    expect(env.fixture.receivedQuery).toBe(
+      "official docs (site:xn--e1afmkfd.example) -site:xn--80aer5aza.xn--e1afmkfd.example",
+    );
+    expect(unicode.references).toEqual([
+      {
+        kind: "search_result",
+        title: "Official docs",
+        uri: "https://docs.xn--e1afmkfd.example/reference",
+      },
+    ]);
+    expect(unicode.contentTrust).toBe("untrusted_external");
+    const ascii = await search("ascii-filters", ["xn--e1afmkfd.example"]);
+    expect(ascii.references).toEqual(unicode.references);
+    const saved = await env.store.load(env.session.id);
+    expect(saved.runtime?.invocations["invalid-domain-0"]?.state).toBe(
+      "failed",
+    );
+    expect(saved.runtime?.invocations["unicode-filters"]?.result).toEqual(
+      unicode,
+    );
+  } finally {
+    await env.close();
+  }
+});
+
 test("limited static content is explicit in tool output, cache and persisted history", async () => {
   const env = await environment();
   try {
@@ -609,6 +666,16 @@ test("large documents use artifacts, trust survives partial reads and sources su
     expect(result.output.length).toBeLessThan(6000);
     expect(result.contentTrust).toBe("untrusted_external");
     expect(JSON.stringify(result.details)).toContain("Large reference");
+    const missing = await env.tools.executor.execute({
+      id: "missing-range",
+      name: "read_tool_result",
+      input: { uri: `tool-result://${randomUUID()}`, offset: 10, limit: 5 },
+    });
+    expect(missing.errorCode).toBe("TOOL_EXECUTION_FAILURE");
+    expect(missing.output).toContain(
+      "Use the exact tool-result:// URI from the original tool output",
+    );
+    expect(missing.output).not.toContain(env.root);
     const range = await env.tools.executor.execute({
       id: "range",
       name: "read_tool_result",
@@ -617,6 +684,10 @@ test("large documents use artifacts, trust survives partial reads and sources su
     expect(range.output).toStartWith(UNTRUSTED_REFERENCE);
     expect(range.contentTrust).toBe("untrusted_external");
     const loaded = await env.store.load(env.session.id);
+    expect(loaded.runtime?.invocations["missing-range"]?.result).toEqual(
+      missing,
+    );
+    expect(loaded.runtime?.invocations.range?.result).toEqual(range);
     expect(loaded.runtime?.invocations.large?.toolSource).toEqual({
       type: "web",
       operation: "fetch",
@@ -657,6 +728,42 @@ test("large documents use artifacts, trust survives partial reads and sources su
     expect(await artifact.read(result.artifact?.uri ?? "", 100, 3)).toStartWith(
       UNTRUSTED_REFERENCE,
     );
+  } finally {
+    await env.close();
+  }
+});
+
+test("PDF text fetch has separate byte and content limits and can continue with an accessible text source", async () => {
+  const env = await environment({
+    config: { limits: { maxResponseBytes: 1024, requestTimeoutMs: 300 } },
+  });
+  try {
+    for (const maxChars of [3000, 1000]) {
+      const result = await env.tools.executor.execute({
+        id: `oversized-${maxChars}`,
+        name: "web_fetch",
+        input: { url: "https://fixture.docs.example/oversized.pdf", maxChars },
+      });
+      expect(result.errorCode).toBe("WEB_TOO_LARGE");
+      expect(result.output).toContain("wire byte limit");
+      expect(result.artifact).toBeUndefined();
+    }
+    const binary = await env.tools.executor.execute(
+      call("binary-pdf", "/document.pdf"),
+    );
+    expect(binary.errorCode).toBe("WEB_UNSUPPORTED_CONTENT");
+    const timeout = await env.tools.executor.execute(
+      call("slow-page", "/slow"),
+    );
+    expect(timeout.errorCode).toBe("WEB_TIMEOUT");
+    expect(timeout.details).toMatchObject({ retryable: true });
+    const json = await env.tools.executor.execute(call("json-source", "/json"));
+    expect(json.isError).not.toBe(true);
+    expect(json.output).toContain("fetchFresh");
+    expect(json.references?.[0]?.kind).toBe("opened");
+    const saved = await env.store.load(env.session.id);
+    expect(saved.runtime?.invocations["slow-page"]?.result).toEqual(timeout);
+    expect(saved.runtime?.invocations["json-source"]?.result).toEqual(json);
   } finally {
     await env.close();
   }
