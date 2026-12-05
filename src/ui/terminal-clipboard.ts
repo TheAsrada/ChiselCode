@@ -202,6 +202,11 @@ export class TerminalClipboardController {
   copy(clear = false): void {
     const selection = this.renderer.getSelection();
     const editor = this.renderer.currentFocusedEditor;
+    if (
+      editor?.id === "settings-secret" ||
+      selection?.selectedRenderables.some(({ id }) => id === "settings-secret")
+    )
+      return;
     const text = editor?.getSelectedText() || selection?.getSelectedText();
     if (!text) return;
     const abort = new AbortController();

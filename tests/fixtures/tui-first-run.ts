@@ -6,7 +6,7 @@ import { createTestRenderer } from "@opentui/core/testing";
 import { act } from "react";
 import { loadGlobalConfig } from "../../src/config/load.js";
 import { runOpenTuiAgent } from "../../src/ui/opentui-agent.js";
-import { menuAction } from "./menu-navigation.js";
+import { uiKey } from "./menu-navigation.js";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const directory = await realpath(
@@ -100,6 +100,25 @@ const paste = async (text: string, submit = false) => {
     if (submit) ui.mockInput.pressEnter();
   });
 };
+const capture = async (name: string) => {
+  const output = process.env.CHISEL_FIRST_RUN_CAPTURES;
+  if (!output) return;
+  const spans = ui.captureSpans();
+  await mkdir(output, { recursive: true });
+  await writeFile(
+    join(output, `${name}.json`),
+    JSON.stringify({
+      ...spans,
+      lines: spans.lines.map((line) => ({
+        spans: line.spans.map((span) => ({
+          ...span,
+          fg: span.fg.toInts(),
+          bg: span.bg.toInts(),
+        })),
+      })),
+    }),
+  );
+};
 
 try {
   await start();
@@ -124,14 +143,24 @@ try {
   );
   await act(async () => ui.mockInput.pressEnter());
   await ready("> Добавить подключение");
+  await capture("01-start-narrow");
   await act(async () => ui.mockInput.pressEnter());
+  await ready("Выберите сервис");
+  await paste("openai-compatible");
+  await ready("OpenAI-совместимый API");
+  await capture("02-service-narrow");
+  await act(async () => ui.mockInput.pressEnter());
+  await ready("openai-compatible-default");
+  await uiKey(ui, "ESCAPE");
   await ready("Выберите сервис");
   await paste("openai-compatible");
   await ready("OpenAI-совместимый API");
   await act(async () => ui.mockInput.pressEnter());
   await ready("openai-compatible-default");
+  await uiKey(ui, "TAB");
   await act(async () => ui.mockInput.pressEnter());
   await ready("Адрес API");
+  assert.equal(ui.renderer.currentFocusedEditor?.id, "settings-field");
   await paste(`http://127.0.0.1:${server.port}`, true);
   await ready("Вставьте API-ключ");
   await stop();
@@ -145,15 +174,32 @@ try {
   await start();
   await ready("Вставьте API-ключ");
   assert.ok(!ui.renderer.root.findDescendantById("startup-intro"));
+  await paste("fixture-");
+  await ready("********");
+  assert.ok(!ui.captureCharFrame().includes("fixture-"));
+  await capture("03-key-hidden");
+  await uiKey(ui, "TAB");
+  await uiKey(ui, "RETURN");
+  await ready("fixture-");
+  await capture("04-key-visible");
+  const eye = ui.renderer.root.findDescendantById("settings-secret-visibility");
+  assert.ok(eye);
+  await act(async () => ui.mockMouse.click(eye.x + 2, eye.y));
+  await ready("********");
+  assert.ok(!ui.captureCharFrame().includes("fixture-"));
+  assert.equal(ui.renderer.currentFocusedEditor?.id, "settings-secret");
+  await act(async () => ui.mockInput.pressKey("u", { ctrl: true }));
   await paste("fixture-key", true);
   await ready("listed-model");
+  await capture("05-model");
   await paste("manual-model");
   await ready("manual-model");
   await act(async () => ui.mockInput.pressEnter());
   await ready("Название модели");
   await act(async () => ui.mockInput.pressEnter());
-  await ready("Использовать подключение");
-  await menuAction(ui, "settings-actions", "settings-use-profile");
+  await ready("› Использовать подключение");
+  await capture("06-review");
+  await uiKey(ui, "RETURN");
   await ready("Опишите задачу");
   assert.equal(ui.renderer.currentFocusedRenderable?.id, "prompt-editor");
   assert.ok(ui.captureCharFrame().includes("Проект"));

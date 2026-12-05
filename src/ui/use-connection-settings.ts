@@ -186,6 +186,7 @@ export function useConnectionSettings({
     ready: boolean,
     provider = providers.find((item) => item.id === draft.provider),
   ) => {
+    ++editorEpoch.current;
     setQuery("");
     setSelected(0);
     setEditing("");
@@ -224,8 +225,13 @@ export function useConnectionSettings({
       setHasKey(draft.hasKey);
       setAccountLabel(draft.accountLabel);
       setLoaded(true);
-      setSetupProfile(!!draft.pendingSetup);
-      if (draft.pendingSetup)
+      const resume =
+        !!draft.pendingSetup ||
+        (!!draft.values.profileId &&
+          !draft.values.model &&
+          !!catalog?.profiles[draft.values.profileId]);
+      setSetupProfile(resume);
+      if (resume)
         advanceSetup(
           draft.values,
           draft.hasKey,
@@ -323,7 +329,7 @@ export function useConnectionSettings({
         safeNotice(error, pendingValues, editing, screen === "key"),
         "error",
       ),
-    field ? 350 : 0,
+    field && !creating.current ? 350 : 0,
     loaded && values.profileId && !addingProfile
       ? JSON.stringify(pendingValues)
       : undefined,
@@ -391,8 +397,9 @@ export function useConnectionSettings({
       acknowledged.current = loaded.values;
       setHasKey(loaded.hasKey);
       setAccountLabel(loaded.accountLabel);
-      setSetupProfile(!!loaded.pendingSetup);
-      if (loaded.pendingSetup) advanceSetup(loaded.values, loaded.hasKey);
+      const resume = !!loaded.pendingSetup || !loaded.values.model;
+      setSetupProfile(resume);
+      if (resume || setup) advanceSetup(loaded.values, loaded.hasKey);
       else setScreen("menu");
       setSelected(0);
       setQuery("");
@@ -490,9 +497,16 @@ export function useConnectionSettings({
     if (creating.current && connectionAutosave.saving) return;
     if (field && !accepted) {
       if (screen === "profile-id" && !creating.current) {
-        setScreen("profiles");
-        setAddingProfile(false);
-        if (acknowledged.current) setValues(acknowledged.current);
+        setScreen("providers");
+        setEditing("");
+        setQuery("");
+        setSelected(
+          Math.max(
+            0,
+            providers.findIndex((p) => p.id === values.provider),
+          ),
+        );
+        setNotice("");
         return;
       }
       const epoch = editorEpoch.current;
@@ -508,6 +522,15 @@ export function useConnectionSettings({
       return;
     ++editorEpoch.current;
     cancelWork();
+    if (screen === "providers" && addingProfile) {
+      setAddingProfile(false);
+      if (acknowledged.current) setValues(acknowledged.current);
+      setScreen("profiles");
+      setQuery("");
+      setSelected(0);
+      setNotice("");
+      return;
+    }
     setAddingProfile(false);
     if (field) setEditing("");
     setScreen("menu");
@@ -575,24 +598,17 @@ export function useConnectionSettings({
       );
       return;
     }
-    const next = {
+    creating.current = id;
+    setSetupProfile(true);
+    setAddingProfile(false);
+    setHasKey(false);
+    setValues({
       ...values,
       profileId: id,
       label: undefined,
       apiKey: undefined,
-    };
-    setAddingProfile(false);
-    setHasKey(false);
-    if (setup) {
-      creating.current = id;
-      setSetupProfile(true);
-      setValues({ ...next, model: "" });
-    } else {
-      setSetupProfile(false);
-      setValues(next);
-      back(true);
-      return next;
-    }
+      model: "",
+    });
   };
 
   const choose = (
@@ -620,7 +636,7 @@ export function useConnectionSettings({
         newProfile();
         return;
       }
-      if (picked.id === values.profileId) {
+      if (picked.id === values.profileId && !setup) {
         back();
         return;
       }
@@ -640,7 +656,6 @@ export function useConnectionSettings({
               ? provider.endpoint.defaultBaseUrl
               : undefined,
         });
-        setHasKey(false);
         const prefix = provider.id.replaceAll("/", "-").slice(0, 114);
         let proposed = `${prefix}-default`;
         for (let suffix = 2; Object.hasOwn(profiles, proposed); suffix++)
@@ -718,6 +733,7 @@ export function useConnectionSettings({
         throw new Error("Сначала настройте авторизацию.");
       await actions?.activate?.(acknowledged.current ?? values);
       if (!valid()) return;
+      setSetupProfile(false);
       if (onReady && readiness.current) onReady();
       else
         setMessage(
@@ -734,6 +750,7 @@ export function useConnectionSettings({
     values,
     profiles,
     hasKey,
+    setupProfile,
     loaded,
     challenge,
     connectionConfirm,

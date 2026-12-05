@@ -1,7 +1,14 @@
 /** @jsxImportSource @opentui/react */
 
 import { flushSync } from "@opentui/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { backgroundSettings } from "../extensions/builtins/background.js";
 import { lspSettings } from "../extensions/builtins/lsp.js";
 import { subagentsSettings } from "../extensions/builtins/subagents.js";
@@ -130,7 +137,7 @@ export function OpenTuiSettings({
     actions || initialPage === "permissions" ? initialPage : "appearance",
   );
   const [shellFocus, setShellFocus] = useState<
-    "search" | "navigation" | "content" | "actions"
+    "search" | "navigation" | "content" | "secret-visibility" | "actions"
   >("content");
   const [settingsQuery, setSettingsQuery] = useState("");
   const [navigationIndex, setNavigationIndex] = useState(0);
@@ -207,6 +214,7 @@ export function OpenTuiSettings({
     values,
     profiles,
     hasKey,
+    setupProfile,
     loaded,
     challenge,
     connectionConfirm,
@@ -259,7 +267,7 @@ export function OpenTuiSettings({
     },
     actions,
     initialSelection,
-    setup: onboarding,
+    setup,
   });
   const submitField = (raw: unknown) => {
     const input = typeof raw === "string" ? cleanSettingsInput(raw) : editing;
@@ -271,6 +279,9 @@ export function OpenTuiSettings({
     screen === "profiles" &&
     loaded &&
     !Object.keys(profiles).length;
+  const noProfiles =
+    screen === "profiles" && loaded && !Object.keys(profiles).length;
+  const showConnectionHeader = !onboarding || !selector;
   useEffect(() => {
     if (page === "tools.skills") setSkillsVisited(true);
     if (page === "tools.mcp" && !mcp && getMcpActions) {
@@ -445,12 +456,9 @@ export function OpenTuiSettings({
     Math.floor(
       (bodyHeight -
         (wide && page === "connection" && screen !== "profiles" ? 3 : 0) -
-        1 -
-        (screen === "providers" ||
-        screen === "profiles" ||
-        screen === "model-list"
-          ? 1
-          : 0)) /
+        Number(showConnectionHeader) -
+        Number(selector && !emptyOnboarding) -
+        Number(noProfiles)) /
         rowHeight,
     ),
   );
@@ -584,12 +592,19 @@ export function OpenTuiSettings({
     else if (page === "web") webControls.current?.save();
     else if (page === "tools.mcp") mcpControls.current?.save();
     else if (page === "connection") {
-      if (field) {
-        const next = acceptField();
-        if (next) save(next);
-      } else save();
+      if (field) acceptField();
+      else save();
     }
   };
+  const connectionPage = page === "connection";
+  const keyField = connectionPage && screen === "key" && !navigationOnly;
+  const guided = setup || setupProfile;
+  const readyToUse =
+    hasKey &&
+    !!values.model &&
+    !!profiles[values.profileId ?? ""] &&
+    (!definition?.endpoint.required ||
+      !!(values.baseUrl || definition.endpoint.defaultBaseUrl));
   const settingsMenuActions: MenuAction[] = emptyOnboarding
     ? []
     : page === "tools.skills"
@@ -637,6 +652,7 @@ export function OpenTuiSettings({
                       {
                         id: "settings-login",
                         label: "Войти по коду",
+                        primary: true,
                         disabled: !!busy,
                         run: login,
                       },
@@ -644,7 +660,12 @@ export function OpenTuiSettings({
                   : [
                       {
                         id: "settings-confirm",
-                        label: field ? "Подтвердить" : "Выбрать",
+                        label: field
+                          ? guided
+                            ? "Продолжить"
+                            : "Готово"
+                          : "Выбрать",
+                        primary: true,
                         disabled:
                           !!busy &&
                           !(
@@ -657,7 +678,7 @@ export function OpenTuiSettings({
                             ]?.id === "__manual"
                           ),
                         run: () => {
-                          if (field) acceptField();
+                          if (field) submitField(editing);
                           else choose();
                         },
                       },
@@ -682,7 +703,7 @@ export function OpenTuiSettings({
                         id: "settings-check",
                         label: "Проверить подключение",
                         shortLabel: "Проверить",
-                        disabled: !!busy,
+                        disabled: !!busy || (guided && !readyToUse),
                         run: check,
                       },
                     ]
@@ -694,8 +715,9 @@ export function OpenTuiSettings({
                       {
                         id: "settings-use-profile",
                         label: "Использовать подключение",
-                        disabled:
-                          !!busy || (setup && (!hasKey || !values.model)),
+                        shortLabel: "Использовать",
+                        disabled: !!busy || (guided && !readyToUse),
+                        primary: readyToUse,
                         run: () =>
                           activate(
                             setup ? () => completeClose("saved") : undefined,
@@ -730,7 +752,7 @@ export function OpenTuiSettings({
       label: "Повторить",
       run: saveCurrent,
     });
-  if (page === "connection" && screen !== "profiles")
+  if (connectionPage && screen !== "profiles" && !onboarding)
     settingsMenuActions.push({
       id: "settings-profiles-action",
       label: "Подключения",
@@ -746,13 +768,6 @@ export function OpenTuiSettings({
     });
   if (onboarding) {
     if (emptyOnboarding) settingsMenuActions.length = 0;
-    const useIndex = settingsMenuActions.findIndex(
-      (action) => action.id === "settings-use-profile",
-    );
-    if (useIndex >= 0) {
-      const [useProfile] = settingsMenuActions.splice(useIndex, 1);
-      if (useProfile) settingsMenuActions.unshift(useProfile);
-    }
     settingsMenuActions.push({
       id: "settings-later",
       label: "Настроить позже",
@@ -764,6 +779,25 @@ export function OpenTuiSettings({
     settingsMenuActions,
     "actions",
   );
+  const review = guided && connectionPage && screen === "menu" && readyToUse;
+  const previousScreen = useRef(screen);
+  const selectAction = actionNavigation.setActionId;
+  useLayoutEffect(() => {
+    const changed = previousScreen.current !== screen;
+    previousScreen.current = screen;
+    if (!connectionPage || navigationOnly) return;
+    if (review) {
+      selectAction("settings-use-profile");
+      setShellFocus("actions");
+    } else if (changed) {
+      selectAction("");
+      setShellFocus((focus) =>
+        focus === "actions" || focus === "secret-visibility"
+          ? "content"
+          : focus,
+      );
+    }
+  }, [screen, review, connectionPage, navigationOnly, selectAction]);
   const selectRoute = (index: number) => {
     const item = catalogue[index];
     if (!item) return;
@@ -838,17 +872,28 @@ export function OpenTuiSettings({
             : compactDetail
               ? (["content", "actions", "search"] as const)
               : (["search", "navigation"] as const);
-      const zones = zonesWithActions.filter(
-        (zone) =>
-          zone !== "actions" ||
-          settingsMenuActions.some((item) => !item.disabled),
-      );
-      const index = zones.indexOf(shellFocus as never);
-      if (field) void connectionAutosave.flush();
+      const zones = zonesWithActions
+        .flatMap((zone) =>
+          zone === "content" && keyField
+            ? (["content", "secret-visibility"] as const)
+            : [zone],
+        )
+        .filter(
+          (zone) =>
+            zone !== "actions" ||
+            settingsMenuActions.some((item) => !item.disabled),
+        );
+      const index = zones.indexOf(shellFocus);
       const nextFocus =
         zones[(index + (key.shift ? -1 : 1) + zones.length) % zones.length] ??
         "content";
-      if (onboarding) flushSync(() => setShellFocus(nextFocus));
+      if (
+        field &&
+        nextFocus !== "secret-visibility" &&
+        !(shellFocus === "secret-visibility" && nextFocus === "content")
+      )
+        void connectionAutosave.flush();
+      if (connectionPage) flushSync(() => setShellFocus(nextFocus));
       else setShellFocus(nextFocus);
       return;
     }
@@ -966,8 +1011,7 @@ export function OpenTuiSettings({
       }
       return;
     }
-    if (working()) {
-      if (working() === "models" && name === "return") choose();
+    if (working() && working() !== "models") {
       if (name === "return" || name === "tab") key.preventDefault();
       return;
     }
@@ -1082,7 +1126,16 @@ export function OpenTuiSettings({
           flexShrink={0}
           fg={palette.accent}
         >
-          <strong>Подключения</strong>
+          <strong>
+            {terminalLine(
+              review
+                ? "Подключение готово"
+                : screen === "providers" || screen === "model-list"
+                  ? labels[screen]
+                  : "Настройка подключения",
+              surfaceWidth,
+            )}
+          </strong>
         </text>
       ) : (
         !(tiny && compactDetail && shellFocus !== "search") && (
@@ -1497,28 +1550,40 @@ export function OpenTuiSettings({
                   marginTop={roomy ? 1 : 0}
                   border={roomy ? true : []}
                   borderStyle="rounded"
-                  borderColor={palette.accent}
+                  borderColor={
+                    shellFocus === "content" ? palette.accent : palette.border
+                  }
                   backgroundColor={palette.raised}
                   paddingLeft={1}
                   paddingRight={1}
+                  flexDirection="row"
                 >
                   {screen === "key" ? (
                     <SettingsSecretInput
                       value={editing}
                       onChange={setEditing}
                       onSubmit={submitField}
+                      onFocus={() => setShellFocus("content")}
                       palette={palette}
+                      compact={innerWidth < 35}
+                      visibilityFocused={
+                        active &&
+                        !connectionConfirm &&
+                        keyField &&
+                        shellFocus === "secret-visibility"
+                      }
                       active={
                         active &&
                         !connectionConfirm &&
                         shellFocus === "content" &&
-                        page === "connection"
+                        keyField
                       }
                     />
                   ) : (
                     <input
                       key={screen}
                       id="settings-field"
+                      width="100%"
                       value={editing}
                       focused={
                         active &&
@@ -1543,6 +1608,7 @@ export function OpenTuiSettings({
                         setEditing(cleanSettingsInput(value));
                         setNotice("");
                       }}
+                      onMouseDown={() => setShellFocus("content")}
                       onSubmit={submitField}
                     />
                   )}
@@ -1550,7 +1616,7 @@ export function OpenTuiSettings({
                 {roomy && (
                   <text marginTop={1} fg={palette.muted}>
                     {screen === "key"
-                      ? "Ключ скрыт и автоматически записывается в защищённое хранилище."
+                      ? "Ключ сохраняется автоматически."
                       : screen === "profile-id"
                         ? "Уникальное имя для отдельного аккаунта этого сервиса."
                         : "Введите значение. Enter и Esc завершают запись."}
@@ -1559,7 +1625,7 @@ export function OpenTuiSettings({
               </box>
             ) : (
               <>
-                {!emptyOnboarding && (
+                {showConnectionHeader && (
                   <box
                     height={1}
                     flexShrink={0}
@@ -1609,7 +1675,12 @@ export function OpenTuiSettings({
                         shellFocus === "content" &&
                         page === "connection"
                       }
-                      placeholder={`${labels[screen]} | поиск...`}
+                      placeholder={
+                        onboarding && screen !== "profiles"
+                          ? "Поиск по названию или ID"
+                          : `${labels[screen]} | поиск...`
+                      }
+                      onMouseDown={() => setShellFocus("content")}
                       backgroundColor={palette.raised}
                       focusedBackgroundColor={palette.raised}
                       textColor={palette.text}
@@ -1644,7 +1715,10 @@ export function OpenTuiSettings({
                     onMouseScroll={(event) => {
                       event.stopPropagation();
                       const direction = event.scroll?.direction;
-                      if (!busy && (direction === "up" || direction === "down"))
+                      if (
+                        (!busy || busy === "models") &&
+                        (direction === "up" || direction === "down")
+                      )
                         setSelected((i) =>
                           Math.max(
                             0,
@@ -1664,20 +1738,7 @@ export function OpenTuiSettings({
                       </text>
                     ) : (
                       list
-                        .slice(
-                          first,
-                          first +
-                            Math.max(
-                              1,
-                              Math.floor(
-                                (bodyHeight -
-                                  (wide && screen !== "profiles" ? 3 : 0) -
-                                  1 -
-                                  (selector ? 1 : 0)) /
-                                  rowHeight,
-                              ),
-                            ),
-                        )
+                        .slice(first, first + visibleCount)
                         .map((item, offset) => (
                           // biome-ignore lint/a11y/noStaticElementInteractions: Enter also activates the selected item.
                           <box
@@ -1688,6 +1749,7 @@ export function OpenTuiSettings({
                             paddingLeft={1}
                             paddingRight={1}
                             backgroundColor={
+                              shellFocus === "content" &&
                               first + offset === index
                                 ? palette.raised
                                 : palette.surface
@@ -1712,13 +1774,17 @@ export function OpenTuiSettings({
                             <text
                               height={1}
                               fg={
+                                shellFocus === "content" &&
                                 first + offset === index
                                   ? palette.accent
                                   : palette.text
                               }
                             >
                               {terminalLine(
-                                (first + offset === index ? "> " : "  ") +
+                                (shellFocus === "content" &&
+                                first + offset === index
+                                  ? "> "
+                                  : "  ") +
                                   item.label +
                                   (!roomy && !selector
                                     ? `: ${safeValue(item.hint ?? "")}`
@@ -1772,7 +1838,7 @@ export function OpenTuiSettings({
                         >
                           {dirty
                             ? "Сохранение изменений…"
-                            : hasKey
+                            : readyToUse
                               ? "Сохранено · готово к работе"
                               : "Сохранено · требуется настройка"}
                         </text>
@@ -2058,27 +2124,37 @@ export function OpenTuiSettings({
           }}
           width={surfaceWidth}
           palette={palette}
-          compact={simpleFooter || !roomy}
+          framed={connectionPage}
+          compact={simpleFooter || (!connectionPage && !roomy)}
         />
       )}
       {showHint && (
         <text height={1} fg={palette.muted}>
-          {terminalSafeText(
+          {terminalLine(
             page !== "web" && busy
               ? busy === "models"
-                ? "Загружаем модели... | Esc назад"
+                ? "Загружаем модели… · доступен ручной ввод"
                 : busy === "check"
                   ? "Проверяем подключение... | Esc закрыть"
                   : "Подождите..."
               : shellFocus === "actions"
-                ? "←→ · Enter · Esc"
-                : emptyOnboarding
-                  ? "Enter · добавить   Tab · действия"
-                  : innerWidth >= 70
-                    ? "Tab области · ←→ действия · Esc"
-                    : innerWidth >= 32
-                      ? "Tab фокус · Esc назад"
-                      : "Tab · Esc назад",
+                ? review &&
+                  actionNavigation.action?.id === "settings-use-profile"
+                  ? "Enter · использовать   Tab · параметры   ←→ · кнопки"
+                  : "←→ · Enter · Esc"
+                : shellFocus === "secret-visibility"
+                  ? "Enter · показать / скрыть   Tab · дальше"
+                  : emptyOnboarding
+                    ? "Enter · добавить   Tab · действия"
+                    : connectionPage && field
+                      ? "Enter · готово   Tab · кнопки   Esc · назад"
+                      : connectionPage && selector
+                        ? "↑↓ · выбор   Enter · открыть   Tab · кнопки"
+                        : innerWidth >= 70
+                          ? "Tab области · ←→ действия · Esc"
+                          : innerWidth >= 32
+                            ? "Tab фокус · Esc назад"
+                            : "Tab · Esc назад",
             innerWidth,
           )}
         </text>

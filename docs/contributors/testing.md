@@ -159,7 +159,9 @@ Native LSP catalog probe повторяет только начальную по
 
 ## Первый интерактивный запуск
 
-`bun test tests/integration/first-run.test.ts` запускает настоящий OpenTUI и локальный API. Проверка включает resize, игнорирование Esc и Enter во время заставки, движение частиц до нажатия клавиши, статичное приветствие в reduced motion, возобновление прерванного подключения, быстрый ввод ключа и Enter, ручной ID модели, активацию и отправку первой задачи. Сценарий выбора папки из ярлыка и возврат черновика проверяет существующий `project-startup.test.ts`.
+`bun test tests/integration/first-run.test.ts` запускает настоящий OpenTUI и локальный API. Проверка включает resize, заставку, reduced motion, возврат к выбору сервиса, возобновление подключения, показ и скрытие ключа клавиатурой и мышью, быстрый ввод с Enter, ручной ID модели и отправку первой задачи после активации. Сценарий выбора папки из ярлыка и возврат черновика проверяет `project-startup.test.ts`.
+
+Для кадров выполните `CHISEL_FIRST_RUN_CAPTURES=/tmp/chisel-first-run bun tests/fixtures/tui-first-run.ts`, затем `python scripts/render-terminal-captures.py /tmp/chisel-first-run`. В кадрах используется тестовый ключ.
 
 ## Автосохранение Settings
 

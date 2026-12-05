@@ -297,7 +297,7 @@ test("selecting draft text keeps incoming clipboard contents and Ctrl+Insert cop
   }
 });
 
-test("native paste reaches masked credential editing and replaces its selection without revealing the secret", async () => {
+test("credential editing supports native paste, explicit reveal and Unicode selection without copying the key", async () => {
   const clipboard = memoryClipboard("sk-Ж123");
   let secret = "abcdef";
   function Harness() {
@@ -337,6 +337,28 @@ test("native paste reaches masked credential editing and replaces its selection 
     await frame(setup);
     expect(clipboard.reads).toBe(2);
     expect(setup.captureCharFrame()).not.toContain("sk-Ж123");
+    const eye = setup.renderer.root.findDescendantById(
+      "settings-secret-visibility",
+    );
+    if (!eye) throw new Error("Missing key visibility button");
+    act(() => input.clearSelection());
+    await act(async () => setup.mockMouse.click(eye.x + 2, eye.y));
+    await frame(setup);
+    expect(setup.captureCharFrame()).toContain("sk-Ж123");
+    const remainder = secret.slice(3);
+    act(() => input.setSelection(0, 3));
+    await key(setup, "\u001b[2;5~");
+    expect(clipboard.written).toEqual([]);
+    await act(async () => {
+      await setup.mockInput.pasteBracketedText("界");
+      setup.mockInput.pressKey("BACKSPACE");
+    });
+    await frame(setup);
+    expect(secret).toBe(remainder);
+    expect(input.value).toBe(remainder);
+    await act(async () => setup.mockMouse.click(eye.x + 2, eye.y));
+    await frame(setup);
+    expect(input.value).toBe("*".repeat([...secret].length));
   } finally {
     destroy(setup);
   }

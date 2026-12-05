@@ -308,7 +308,7 @@ test("provider search handles 500 definitions and clears the previous unsaved ke
     await paste(setup, "new-499");
     await key(setup, "ENTER");
     expect(saved[0]?.provider).toBe("scale/provider-499");
-    expect(saved[0]?.model).toBe("coder-499");
+    expect(saved[0]?.model).toBe("");
     expect(saved[0]?.apiKey).toBeUndefined();
   } finally {
     destroy(setup);
@@ -539,7 +539,7 @@ test("first-run theme save does not bypass required connection setup", async () 
     expect(await frame(setup)).not.toContain("Опишите задачу");
     await click(setup, "settings-row-work");
     expect(completed).toBe(0);
-    await click(setup, "settings-row-key");
+    expect(setup.renderer.currentFocusedEditor?.id).toBe("settings-secret");
     await paste(setup, "new-private-key");
     await key(setup, "ENTER");
     expect(saved.at(-1)?.apiKey).toBe("new-private-key");
