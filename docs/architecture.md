@@ -130,6 +130,8 @@ Core управляет разрешениями Git, реестром, блок
 
 История и checkpoints хранятся независимо от UI. [Перенос данных](provider-migration.md) · [Форматы провайдеров и сессий](architecture/providers.md#persistence-и-compatibility).
 
+В JSON сессии `requestTimings` связывает исход хода с границей сообщений `afterMessage` и может содержать `error.code` и `error.message`. Текущие исходники измеряют `elapsedMs` от входа в выполнение запроса внутри уже открытого workspace до завершения основной работы и очистки её ресурсов. Отдельных таймингов стадий в этой записи нет. Для исхода инструмента сопоставьте `tool_use.id` с `tool_result.toolUseId` и записью в `runtime.invocations`, если она сохранилась. [Разбор исхода в истории](sessions.md#проверить-исход-запроса).
+
 ### Помощники
 
 [Дочерний runtime](architecture/subagents.md) сохраняет владельца, разрешения, отмену и учёт расхода.
