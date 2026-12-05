@@ -209,7 +209,7 @@ try {
   await send("Первая задача");
   await wait(() => requests.length === 1);
   await send("Вторая задача");
-  await wait(() => frame().includes("В очереди: 1"));
+  await wait(() => frame().includes("Очередь · 1"));
   await send("/effort high");
   await wait(() => frame().includes("Глубина рассуждений: high"));
   await act(async () => first.resolve());

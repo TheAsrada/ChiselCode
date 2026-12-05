@@ -64,19 +64,12 @@ export function ToolActions({
     .map((item) => String(item.input.name ?? item.name))
     .join(", ");
   const title = skill
-    ? `Навыки ${group.items.length} · ${names}`
+    ? current
+      ? `Навыки · Загрузка · ${String(current.input.name ?? current.name)}`
+      : `Навыки ${group.items.length} · ${names}`
     : width < 32
       ? `Действия агента ${group.items.length}`
-      : `Действия агента · ${group.items.length}${current && lastError ? ` · ${actionStateLabels[current.state]}: ${actionLabel(current)}` : width >= 60 ? ` · ${summary}` : ""}`;
-  const detail = lastError
-    ? `${status}: ${actionReason(lastError)}`
-    : current
-      ? `${skill ? "Загрузка" : status} · ${skill ? String(current.input.name ?? current.name) : actionLabel(current)}${current.progress ? ` · ${current.progress}` : ""}`
-      : skill
-        ? status
-        : width >= 60
-          ? status
-          : `${summary} · ${status}`;
+      : `Действия агента · ${group.items.length} · ${summary}`;
   const tone = errors.length ? "error" : current ? "accent" : "muted";
   const activeCard = current?.foreground;
   const controls = activeCard?.card.actions ?? [];
@@ -88,7 +81,6 @@ export function ToolActions({
       flexDirection="column"
       flexShrink={0}
       marginTop={1}
-      backgroundColor={palette.surface}
     >
       <box width="100%" flexDirection="row" height={1}>
         <DialogAction
@@ -118,14 +110,14 @@ export function ToolActions({
           />
         ))}
       </box>
-      <text
-        height={1}
-        fg={errors.length ? palette.red : palette.muted}
-        paddingLeft={2}
-        selectable={false}
-      >
-        {terminalLine(detail, Math.max(1, width - 2))}
-      </text>
+      {lastError && (
+        <text height={1} fg={palette.red} paddingLeft={2} selectable={false}>
+          {terminalLine(
+            `${status} · ${actionReason(lastError)}`,
+            Math.max(1, width - 2),
+          )}
+        </text>
+      )}
       {open &&
         group.items
           .slice(0, state.limits.get(group.id) ?? ACTION_PAGE)

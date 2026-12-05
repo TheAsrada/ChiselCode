@@ -597,7 +597,7 @@ try {
     "Основной агент не продолжил",
   );
   await until(
-    () => ui.captureCharFrame().includes("Enter отправить"),
+    () => !ui.renderer.root.findDescendantById("request-status"),
     "Основной запрос не завершил cleanup",
   );
   const beforeResume = requests.length;

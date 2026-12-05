@@ -37,7 +37,8 @@ export function OpenTuiComposer({
   onEditorFocus,
   onDraftChange,
   defaultModel,
-  canCancel,
+  approvalPending,
+  queueSummary,
 }: {
   width: number;
   dockExtensionPane: boolean;
@@ -65,9 +66,11 @@ export function OpenTuiComposer({
   onEditorFocus(): void;
   onDraftChange(): void;
   defaultModel?: string;
-  canCancel: boolean;
+  approvalPending: boolean;
+  queueSummary?: React.ReactNode;
 }) {
-  const photoAction = composerWidth >= 22 ? onAddPhoto : undefined;
+  const chat = !home && !!conversationId;
+  const photoAction = !chat && composerWidth >= 22 ? onAddPhoto : undefined;
   const compactPhotoAction = composerWidth < 48;
   const hintWidth =
     composerWidth - (photoAction ? (compactPhotoAction ? 5 : 11) : 0);
@@ -97,6 +100,7 @@ export function OpenTuiComposer({
             )}
           </text>
         ))}
+        {queueSummary}
         {photoControls}
         {view.extensionActivity && (
           <text
@@ -110,12 +114,14 @@ export function OpenTuiComposer({
         )}
         <OpenTuiPrompt
           compact={!home && height < 10}
+          chat={chat}
+          blocked={approvalPending}
           reveal={reveal}
           palette={palette}
           width={composerWidth}
           focused={promptFocused}
           hasDraft={!!draft.trim() || !!view.draftImages?.length}
-          busy={view.busy && view.requestStartedAt !== undefined}
+          busy={view.busy}
           model={
             view.modelSelection?.model ?? view.usage?.model ?? defaultModel
           }
@@ -133,10 +139,12 @@ export function OpenTuiComposer({
             ref={editor}
             onMouseDown={onEditorFocus}
             height={editorHeight}
+            flexGrow={1}
+            minWidth={0}
             focused={editorFocused}
             initialValue={draft}
-            backgroundColor={palette.surface}
-            focusedBackgroundColor={palette.surface}
+            backgroundColor="transparent"
+            focusedBackgroundColor="transparent"
             textColor={palette.text}
             focusedTextColor={palette.text}
             placeholderColor={palette.muted}
@@ -153,33 +161,33 @@ export function OpenTuiComposer({
           />
         </OpenTuiPrompt>
         <UiSurface name="StatusLine">
-          <box height={1} flexDirection="row" flexShrink={0} gap={1}>
-            <UiSurface name="PromptHints">
-              <text fg={palette.muted} height={1} width={hintWidth}>
-                {terminalLine(
-                  !home && height < 10
-                    ? `${view.agentMode === "plan" ? "Plan" : "Build"} | F4 | Enter`
-                    : view.busy && canCancel
-                      ? "Enter в очередь | Ctrl+C остановить | Ctrl+Tab вкладки"
-                      : hintWidth >= 77
-                        ? "Enter отправить | Shift+Enter строка | Shift+Tab режим | F4 разрешения"
-                        : hintWidth >= 45
-                          ? "Enter отправить | Shift+Tab режим | F4 разрешения"
-                          : hintWidth >= 30
-                            ? "Shift+Tab режим · F4"
-                            : "Enter · F4 доступ",
-                  hintWidth,
-                )}
-              </text>
-            </UiSurface>
-            {photoAction && (
-              <AddPhotoButton
-                compact={compactPhotoAction}
-                palette={palette}
-                onPress={photoAction}
-              />
-            )}
-          </box>
+          {chat ? (
+            <UiSurface name="PromptHints" />
+          ) : (
+            <box height={1} flexDirection="row" flexShrink={0} gap={1}>
+              <UiSurface name="PromptHints">
+                <text fg={palette.muted} height={1} width={hintWidth}>
+                  {terminalLine(
+                    hintWidth >= 77
+                      ? "Enter отправить | Shift+Enter строка | Shift+Tab режим | F4 разрешения"
+                      : hintWidth >= 45
+                        ? "Enter отправить | Shift+Tab режим | F4 разрешения"
+                        : hintWidth >= 30
+                          ? "Shift+Tab режим · F4"
+                          : "Enter · F4 доступ",
+                    hintWidth,
+                  )}
+                </text>
+              </UiSurface>
+              {photoAction && (
+                <AddPhotoButton
+                  compact={compactPhotoAction}
+                  palette={palette}
+                  onPress={photoAction}
+                />
+              )}
+            </box>
+          )}
         </UiSurface>
       </box>
       <UiSurface name="BelowPrompt" />

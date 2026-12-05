@@ -1,11 +1,12 @@
 /** @jsxImportSource @opentui/react */
 import { expect, test } from "bun:test";
-import { ImageRenderable, RGBA } from "@opentui/core";
+import { BoxRenderable, RGBA } from "@opentui/core";
 import { testRender } from "@opentui/react/test-utils";
 import { act } from "react";
 import { createSession } from "../../src/sessions/store.js";
 import { buildFileDiff } from "../../src/tools/file-diff.js";
-import { THEMES } from "../../src/ui/appearance.js";
+import { THEME_NAMES, THEMES } from "../../src/ui/appearance.js";
+import { createHomeScene } from "../../src/ui/home-scene.js";
 import {
   LOGO_TERM_ROWS,
   LOGO_WIDTH,
@@ -772,41 +773,70 @@ for (const [width, height] of [
   });
 }
 
+test("built-in themes have distinct moving backdrops even with identical colors", () => {
+  const frames = THEME_NAMES.map((theme) => {
+    const scene = createHomeScene(120, 34, THEMES.monochrome, theme);
+    const frame = (time: number) =>
+      scene
+        .backdrop(time, 22, 9)
+        .chunks.map((chunk) => chunk.text)
+        .join("");
+    const start = frame(0.5);
+    expect(start).toMatch(/[\u2801-\u28ff]/u);
+    expect(frame(1.7)).not.toBe(start);
+    return start;
+  });
+  expect(new Set(frames).size).toBe(THEME_NAMES.length);
+});
+
 for (const [theme, palette] of Object.entries(THEMES)) {
-  test(`welcome and prompt use the ${theme} palette`, async () => {
+  test(`reduced motion keeps the ${theme} wordmark and prompt in the selected palette`, async () => {
     const workspace = new TuiWorkspace(process.cwd());
     const setup = await testRender(
       <OpenTuiSpike
         workspace={workspace}
         onExit={() => {}}
+        motion="reduced"
         initialTheme={theme as keyof typeof THEMES}
       />,
       { width: 100, height: 30 },
     );
     try {
       await frame(setup);
-      const logo = setup.renderer.root.findDescendantById("welcome-logo");
-      if (!(logo instanceof ImageRenderable) || !logo.image)
-        throw new Error("Missing home logo image");
+      const root = setup.renderer.root;
+      const logo = root.findDescendantById("welcome-logo");
+      const prompt = root.findDescendantById("prompt");
+      if (!logo || !(prompt instanceof BoxRenderable))
+        throw new Error("Missing home wordmark or prompt");
       expect(logo.width).toBe(LOGO_WIDTH);
       expect(logo.height).toBe(LOGO_TERM_ROWS);
       expect(logo.x).toBe(Math.floor((100 - LOGO_WIDTH) / 2));
-      const { data, stride, width, height } = logo.image.raw();
-      expect(width).toBe(LOGO_WIDTH);
-      expect(height).toBe(LOGO_TERM_ROWS * 2);
+      expect(prompt.backgroundColor.toInts()).toEqual(
+        RGBA.fromHex(palette.surface).toInts(),
+      );
+      expect(root.findDescendantById("home-backdrop")).toBeUndefined();
+
+      const { lines } = setup.captureSpans();
       const accent = RGBA.fromHex(palette.accent).toInts();
       const ink = RGBA.fromHex(palette.text).toInts();
       const paper = RGBA.fromHex(palette.bg).toInts();
       for (const [y, row] of renderLogoRows().entries()) {
-        for (let x = 0; x < LOGO_WIDTH; x++) {
-          const color = x < 15 ? accent : ink;
-          const offset = y * 2 * stride + x * 4;
-          expect([...data.subarray(offset, offset + 4)]).toEqual(
-            row[x] === "█" || row[x] === "▀" ? color : paper,
+        const cells = lines[logo.y + y]?.spans.flatMap(({ text, fg, bg }) =>
+          [...text].map((glyph) => ({
+            glyph,
+            fg: fg.toInts(),
+            bg: bg.toInts(),
+          })),
+        );
+        for (const [x, glyph] of [...row].entries()) {
+          if (glyph === " ") continue;
+          const cell = cells?.[logo.x + x];
+          // The ink is a cell background, so the font cannot leave a gap between strokes.
+          expect(cell?.bg).toEqual(x < 15 ? accent : ink);
+          expect(cell?.glyph).toBe(
+            glyph === "█" ? " " : glyph === "▀" ? "▄" : "▀",
           );
-          expect([
-            ...data.subarray(offset + stride, offset + stride + 4),
-          ]).toEqual(row[x] === "█" || row[x] === "▄" ? color : paper);
+          if (glyph !== "█") expect(cell?.fg).toEqual(paper);
         }
       }
       expect(setup.renderer.currentFocusedEditor?.plainText).toBe("");

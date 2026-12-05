@@ -226,7 +226,9 @@ const send = async (text: string) => {
 };
 const idle = async () =>
   until(
-    () => !setup.captureCharFrame().includes("Enter в очередь"),
+    () =>
+      !setup.renderer.root.findDescendantById("request-status") &&
+      !setup.renderer.root.findDescendantById("extension-activity"),
     "Operation remained busy",
   );
 const closeCommandResult = async () => {

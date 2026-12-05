@@ -95,7 +95,7 @@ test("workspace waits for all running tabs and queued prompts keep a tab busy", 
     finishB();
     await waiting;
     b.activeRun = undefined;
-    a.pendingOperations.push({
+    a.enqueue({
       kind: "prompt",
       root: first.snapshot.projectPath,
       input: "next",

@@ -1,4 +1,5 @@
 import { RGBA, StyledText } from "@opentui/core";
+import stringWidth from "string-width";
 import type { Palette } from "./appearance.js";
 import { easeOut, mixColor } from "./motion.js";
 import type { RequestActivity } from "./request-activity.js";
@@ -142,6 +143,8 @@ export function activityFrame({
   enabled = true,
   morph = 1,
   previousIcon,
+  detail,
+  minimal = false,
 }: {
   activity: RequestActivity;
   palette: Palette;
@@ -151,6 +154,8 @@ export function activityFrame({
   enabled?: boolean;
   morph?: number;
   previousIcon?: string;
+  detail?: string;
+  minimal?: boolean;
 }): StyledText {
   const animate = enabled && activity.moving;
   const cells = emblem(
@@ -160,7 +165,10 @@ export function activityFrame({
     animate ? morph : 1,
     animate ? previousIcon : undefined,
   );
-  if (width < 34) {
+  if (minimal) {
+    cells.splice(3, 2);
+    cells.splice(0, 2);
+  } else if (width < 34) {
     cells.splice(1, 1);
     cells.splice(2, 1);
   }
@@ -171,6 +179,11 @@ export function activityFrame({
     timer = "";
   const available = Math.max(0, width - cells.length - 1 - timer.length);
   const text = terminalLine(label, available);
+  const detailWidth = available - stringWidth(text);
+  const description =
+    detail && detailWidth >= 12
+      ? terminalLine(` · ${detail}`, detailWidth)
+      : "";
   const textColor =
     activity.kind === "stopping"
       ? palette.muted
@@ -180,24 +193,30 @@ export function activityFrame({
           ? palette.red
           : palette.text;
   const chunks = [
-    ...cells,
-    { text: " ", color: textColor },
+    ...cells.slice(0, width),
+    ...(width > cells.length ? [{ text: " ", color: textColor }] : []),
     { text, color: textColor },
+    { text: description, color: palette.muted },
     {
-      text: " ".repeat(Math.max(0, available - text.length)),
+      text: minimal
+        ? ""
+        : " ".repeat(
+            Math.max(
+              0,
+              available - stringWidth(text) - stringWidth(description),
+            ),
+          ),
       color: palette.muted,
     },
     { text: timer, color: palette.muted },
   ];
   return new StyledText(
     chunks
-      .flatMap(({ text, color }) =>
-        Array.from(text, (character) => ({
-          __isChunk: true as const,
-          text: character,
-          fg: RGBA.fromHex(color),
-        })),
-      )
-      .slice(0, Math.max(1, width)),
+      .filter(({ text }) => text)
+      .map(({ text, color }) => ({
+        __isChunk: true as const,
+        text,
+        fg: RGBA.fromHex(color),
+      })),
   );
 }

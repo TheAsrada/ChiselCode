@@ -52,6 +52,7 @@ export function OpenTuiDialog({
   surfaceKey,
   revealDuration,
   handoff = false,
+  bottomInset,
 }: {
   id: string;
   width: number;
@@ -66,15 +67,21 @@ export function OpenTuiDialog({
   surfaceKey?: string;
   revealDuration?: number;
   handoff?: boolean;
+  bottomInset?: number;
 }) {
   const renderer = useRenderer();
   const dismiss = useRef(false);
-  const { popupWidth, popupHeight, left, top, roomy, tiny } = dialogLayout(
+  const layout = dialogLayout(
     width,
-    height,
+    height - (bottomInset ?? 0),
     maxHeight,
     maxWidth,
   );
+  const { popupWidth, popupHeight, left, roomy, tiny } = layout;
+  const top =
+    bottomInset === undefined
+      ? layout.top
+      : Math.max(0, height - bottomInset - popupHeight);
   const entrance = useEntrance(160, shadow && !tiny);
   const surface = useSurfaceReveal({
     shown: shown && surfaceKey !== undefined,

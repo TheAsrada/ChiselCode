@@ -23,6 +23,7 @@ export function OpenTuiApproval({
   onSessionApprove,
   onDeny = () => {},
   onCancelChild,
+  bottomInset,
 }: {
   request: ApprovalRequest;
   width: number;
@@ -33,26 +34,29 @@ export function OpenTuiApproval({
   onSessionApprove?: () => void;
   onDeny?: () => void;
   onCancelChild?: () => void;
+  bottomInset?: number;
 }) {
   const diffs = request.diffs ?? (request.fileDiff ? [request.fileDiff] : []);
+  const previewRows = diffs.length
+    ? diffs.reduce(
+        (rows, diff) =>
+          rows +
+          (bottomInset === undefined
+            ? diff.patch.split("\n").length + 1
+            : Math.max(2, diff.additions + diff.deletions) + 5),
+        0,
+      )
+    : request.preview.split("\n").length;
   const maxHeight = Math.min(
     22,
-    Math.max(
-      10,
-      (diffs.length
-        ? diffs.reduce(
-            (rows, diff) => rows + diff.patch.split("\n").length + 1,
-            0,
-          )
-        : request.preview.split("\n").length) +
-        7 +
-        (request.network ? 1 : 0),
-    ),
+    Math.max(10, previewRows + 6 + (request.network ? 1 : 0)),
   );
+  const maxWidth = bottomInset === undefined ? undefined : 94;
   const { innerWidth, popupHeight, tiny } = dialogLayout(
     width,
-    height,
+    height - (bottomInset ?? 0),
     maxHeight,
+    maxWidth,
   );
   const preview = useRef<ScrollBoxRenderable>(null);
   useUiKeyboard((key) => {
@@ -73,6 +77,8 @@ export function OpenTuiApproval({
       width={width}
       height={height}
       maxHeight={maxHeight}
+      maxWidth={maxWidth}
+      bottomInset={bottomInset}
       palette={palette}
       onClose={onDeny}
     >
@@ -94,7 +100,9 @@ export function OpenTuiApproval({
                   : (extensionToolLabel(request.source) ??
                     (request.network
                       ? "Доступ к интернету"
-                      : "Разрешить действие?"))}
+                      : diffs.length && bottomInset !== undefined
+                        ? "Подтвердите изменение"
+                        : "Разрешить действие?"))}
         </strong>
       </text>
       {!(tiny && onCancelChild) && (

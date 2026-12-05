@@ -97,6 +97,7 @@ import {
   OpenTuiProjects,
   type OpenTuiProjectsActions,
 } from "./opentui-projects.js";
+import { OpenTuiQueue, QueueSummary } from "./opentui-queue.js";
 import { OpenTuiRequestStatus } from "./opentui-request-status.js";
 import {
   OpenTuiSessions,
@@ -111,7 +112,7 @@ import { OpenTuiSkills, type OpenTuiSkillsActions } from "./opentui-skills.js";
 import { StartupIntro } from "./opentui-startup.js";
 import { OpenTuiStatusOverflow } from "./opentui-status.js";
 import {
-  FormattedMessage,
+  AssistantMessage,
   OpenTuiTranscript,
   TRANSCRIPT_WINDOW,
   terminalSafeText,
@@ -243,7 +244,7 @@ function OpenTuiScreen({
   controller,
   workspace,
   classic = false,
-  initialMode = "auto",
+  initialMode,
   onModeChange,
   approvalResolver,
   onSubmit,
@@ -354,9 +355,19 @@ function OpenTuiScreen({
   const [lines, setLines] = useState([
     { id: 0, text: "ChiselCode | OpenTUI compatibility probe" },
   ]);
-  const [mode, setMode] = useState<SidebarMode>(initialMode);
+  const [mode, setMode] = useState<SidebarMode>(
+    controller?.presentation.sidebarMode ??
+      initialMode ??
+      (workspace ? "hide" : "auto"),
+  );
   const [overlayDismissed, setOverlayDismissed] = useState(false);
   const [approval, setApproval] = useState<ApprovalRequest>();
+  const [queueOpen, setQueueOpen] = useState(false);
+  const execution =
+    workspace?.activeKey && controller === workspace.controller
+      ? workspace.execution(controller)
+      : undefined;
+  const pending = execution?.pendingOperations;
   const [pickerOpen, setPickerOpen] = useState(false);
   const pickerOrigin = useRef<TuiController | undefined>(undefined);
   const [projects, setProjects] = useState<OpenTuiProjectsActions>();
@@ -511,6 +522,7 @@ function OpenTuiScreen({
   const extensionActive = !!view.extensionView && !approval;
   const modalOverlay = !!(
     photos ||
+    queueOpen ||
     migrationOpen ||
     worktrees ||
     pickerOpen ||
@@ -591,7 +603,9 @@ function OpenTuiScreen({
     ? "photos"
     : migrationOpen
       ? "migration"
-      : "dialog";
+      : queueOpen
+        ? "queue"
+        : "dialog";
   const inputOwner = approval
     ? "approval"
     : commandFeedbackActive
@@ -825,7 +839,8 @@ function OpenTuiScreen({
   const notices = uiCompositionNotices(view.uiContributions ?? [], height);
   const panelHeight = Math.max(1, height - tabRows - notices.length);
   const panelWidth = layout.sidebarWidth;
-  const chrome = sidebarChrome(panelHeight);
+  const showSidebarHints = home || !workspace;
+  const chrome = sidebarChrome(panelHeight, showSidebarHints);
   const panelBodyHeight = Math.max(
     1,
     panelHeight - chrome.header - chrome.footer,
@@ -848,10 +863,13 @@ function OpenTuiScreen({
     layout.feedWidth -
       (dockExtensionPane ? extensionPaneWidth(layout.feedWidth) : 0),
   );
+  const openQueue = () => {
+    if (pending?.length && inputOwner === "main") setQueueOpen(true);
+  };
   const composerWidth = home
     ? Math.max(1, Math.min(86, textWidth - 4))
     : Math.max(1, textWidth - 2);
-  const homeHeight = height - tabRows;
+  const homeHeight = panelHeight;
   const fullHomeLogo = home && textWidth >= LOGO_WIDTH + 4 && homeHeight >= 18;
   const homeCompact = homeHeight < 12;
   const notice = homeHeight >= 12 ? updateNotice(update) : undefined;
@@ -958,6 +976,7 @@ function OpenTuiScreen({
   const changeMode = (next: SidebarMode) => {
     setMode(next);
     setOverlayDismissed(false);
+    if (controller) controller.presentation.sidebarMode = next;
     onModeChange?.(next);
   };
 
@@ -1264,7 +1283,7 @@ function OpenTuiScreen({
 
   useClipboardComposer(
     () => {
-      if (commandFeedbackActive || photos) return null;
+      if (commandFeedbackActive || photos || queueOpen) return null;
       if (
         sideActive ||
         agentActive ||
@@ -1303,6 +1322,25 @@ function OpenTuiScreen({
 
   useUiKeyboard((key) => {
     if (capturedInputOwner(key) !== inputOwner || commandFeedbackActive) return;
+    if (inputOwner === "queue") {
+      if (key.ctrl && key.name === "tab" && workspace) {
+        key.preventDefault();
+        key.stopPropagation();
+        workspace.cycle(key.shift ? -1 : 1);
+      }
+      return;
+    }
+    if (
+      (key.option || key.meta) &&
+      key.name === "q" &&
+      inputOwner === "main" &&
+      pending?.length
+    ) {
+      key.preventDefault();
+      key.stopPropagation();
+      openQueue();
+      return;
+    }
     if (introVisible) {
       key.preventDefault();
       key.stopPropagation();
@@ -1765,6 +1803,7 @@ function OpenTuiScreen({
   const submit = (command?: string) => {
     if (
       approval ||
+      queueOpen ||
       skillsOpen ||
       mcpActions ||
       settingsOpen ||
@@ -2555,7 +2594,17 @@ function OpenTuiScreen({
         controller?.setDraft(next);
       }}
       defaultModel={getDefaultModel?.()}
-      canCancel={!!onCancel}
+      approvalPending={!!approval}
+      queueSummary={
+        pending?.length ? (
+          <QueueSummary
+            items={pending}
+            palette={palette}
+            width={composerWidth}
+            onOpen={openQueue}
+          />
+        ) : undefined
+      }
     />
   );
 
@@ -2637,6 +2686,8 @@ function OpenTuiScreen({
                       width={textWidth}
                       height={panelHeight}
                       palette={palette}
+                      theme={theme}
+                      paused={!!approval || otherOverlay || sidebarDrawer}
                       updateNotice={notice}
                       onUpdate={openUpdate}
                       onSettings={() => openSettings("connection")}
@@ -2657,6 +2708,7 @@ function OpenTuiScreen({
                     paddingLeft={1}
                     paddingRight={1}
                   >
+                    {workspace && height >= 16 && <UiSurface name="Header" />}
                     {!workspace && (
                       <UiSurface name="Header">
                         {showLogo &&
@@ -2841,12 +2893,15 @@ function OpenTuiScreen({
                                 state: "streaming",
                               }}
                             >
-                              <FormattedMessage
+                              <AssistantMessage
                                 id="streaming-message"
                                 streaming
                                 content={view.streaming}
                                 palette={palette}
                                 width={textWidth - 2}
+                                showAuthor={
+                                  view.transcript.at(-1)?.tone !== "assistant"
+                                }
                               />
                             </UiSurface>
                           )}
@@ -2855,9 +2910,11 @@ function OpenTuiScreen({
                               name="ToolProgress"
                               values={{ text: view.toolActivity }}
                             >
-                              <text fg={palette.muted}>
-                                {terminalSafeText(view.toolActivity, 2_000)}
-                              </text>
+                              {view.requestStartedAt === undefined && (
+                                <text fg={palette.muted}>
+                                  {terminalSafeText(view.toolActivity, 2_000)}
+                                </text>
+                              )}
                             </UiSurface>
                           )}
                           {controller && view.compaction && (
@@ -2868,20 +2925,21 @@ function OpenTuiScreen({
                               palette={palette}
                             />
                           )}
-                          {controller &&
-                            view.requestStartedAt !== undefined && (
-                              <UiSurface name="RequestStatus">
-                                <OpenTuiRequestStatus
-                                  controller={controller}
-                                  palette={palette}
-                                  width={textWidth - 2}
-                                  awaitingApproval={!!approval}
-                                />
-                              </UiSurface>
-                            )}
                         </TerminalScrollbox>
                       </UiSurface>
                     )}
+                    {controller &&
+                      view.requestStartedAt !== undefined &&
+                      !approval && (
+                        <UiSurface name="RequestStatus">
+                          <OpenTuiRequestStatus
+                            controller={controller}
+                            palette={palette}
+                            width={textWidth - 2}
+                            minimal={!!workspace}
+                          />
+                        </UiSurface>
+                      )}
                     {composer}
                   </box>
                 ))}
@@ -2919,6 +2977,7 @@ function OpenTuiScreen({
                       palette={palette}
                       focused={sidebarFocused}
                       owner={sidebarOwner}
+                      showHints={showSidebarHints}
                       running={activeChildren}
                       approvals={
                         (view.children ?? []).filter(
@@ -3236,11 +3295,32 @@ function OpenTuiScreen({
             }}
           />
         )}
+        {queueOpen && !approval && execution && (
+          <OpenTuiQueue
+            items={execution.pendingOperations}
+            width={width}
+            height={height}
+            palette={palette}
+            onRemove={(item) => execution.removeQueued(item)}
+            onClose={() => {
+              setQueueOpen(false);
+              if (focus === "editor") editor.current?.focus();
+            }}
+          />
+        )}
         {approval && (
           <OpenTuiApproval
             request={approval}
             width={width}
             height={height}
+            bottomInset={
+              workspace && !home && height >= 19 && !approval.owner?.childId
+                ? Math.min(
+                    height - 13,
+                    editorHeight + (composerWidth >= 72 ? 4 : 5),
+                  )
+                : undefined
+            }
             palette={palette}
             onApprove={() => approvalResolver?.resolve("approved", approval)}
             onSessionApprove={() =>

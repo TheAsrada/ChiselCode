@@ -288,6 +288,26 @@ try {
     "Home not ready",
   );
   await capture("home-120x36");
+  await until(
+    () => /[\u2801-\u28ff]/u.test(t.captureCharFrame()),
+    "Home backdrop not painted",
+  );
+  const firstBackdropFrame = t.captureCharFrame();
+  await until(
+    () => t.captureCharFrame() !== firstBackdropFrame,
+    "Home backdrop did not move",
+  );
+  assert.ok(t.captureCharFrame().includes("Опишите задачу"));
+  if (
+    process.env.CHISEL_HOME_MOTION_CAPTURES &&
+    process.env.CHISEL_DESIGN_CAPTURES
+  ) {
+    for (let i = 0; i < 72; i++) {
+      await Bun.sleep(64);
+      await frame();
+      await capture(`home-motion-${String(i).padStart(2, "0")}`);
+    }
+  }
   const originalEditor = t.renderer.currentFocusedEditor;
   // Every rejected command stays outside the welcome transcript, including worktree parsing.
   for (const command of [
@@ -424,6 +444,7 @@ try {
     "Motion preference not persisted",
   );
   assert.ok(t.captureCharFrame().includes("минимум"));
+  assert.equal(t.renderer.root.findDescendantById("home-backdrop"), undefined);
   let config = JSON.parse(await readFile(configPath, "utf8"));
   assert.equal(config.ui.theme, theme);
   assert.equal(config.ui.future, "preserve");
@@ -462,8 +483,39 @@ try {
       generations > 0 && !!t.renderer.root.findDescendantById("request-status"),
     "Request not running",
   );
+  assert.equal(t.renderer.root.findDescendantById("home-backdrop"), undefined);
   const chatEditor = t.renderer.currentFocusedEditor;
+  await paste("Проверь адаптивность на узком экране");
+  await key("RETURN");
+  await until(
+    () => t.captureCharFrame().includes("Очередь · 1"),
+    "Сообщение не в очереди",
+  );
+  await paste("Добавь краткую инструкцию запуска");
+  await key("RETURN");
+  await until(
+    () => t.captureCharFrame().includes("Очередь · 2"),
+    "Второго сообщения нет в очереди",
+  );
   await paste("Следующий шаг — проверить результат");
+  assert.doesNotMatch(t.captureCharFrame(), /Alt\+Q|В очередь Enter/);
+  const chatCursor = chatEditor?.cursorOffset;
+  await click("chat-queue-open");
+  await capture("chat-queue-120x36");
+  await key("ARROW_DOWN");
+  await key("DELETE");
+  assert.doesNotMatch(
+    t.captureCharFrame(),
+    /Добавь краткую инструкцию запуска/,
+  );
+  assert.match(t.captureCharFrame(), /Проверь адаптивность на узком экране/);
+  await click("chat-queue-remove");
+  assert.match(t.captureCharFrame(), /Очередь пуста/);
+  await key("ESCAPE");
+  assert.equal(t.renderer.currentFocusedEditor, chatEditor);
+  assert.equal(chatEditor?.plainText, "Следующий шаг — проверить результат");
+  assert.equal(chatEditor?.cursorOffset, chatCursor);
+  assert.equal(generations, 1, "Отложенные сообщения не должны запуститься");
   let journeyIndex = 0;
   const captureJourney = () =>
     capture(`journey-${String(journeyIndex++).padStart(2, "0")}`);
@@ -547,8 +599,20 @@ try {
     () => !!t.renderer.root.findDescendantById("approval-popup"),
     "Write approval missing",
   );
+  assert.match(t.captureCharFrame(), /index\.html/);
+  assert.match(t.captureCharFrame(), /<!doctype html>/);
+  const approvalPopup = t.renderer.root.findDescendantById("approval-popup");
+  const promptDuringApproval = t.renderer.root.findDescendantById("prompt");
+  assert.ok(approvalPopup && promptDuringApproval);
+  assert.ok(approvalPopup.y + approvalPopup.height <= promptDuringApproval.y);
   await capture("activity-approval-120x36");
   await captureJourney();
+  await act(async () => t.resize(24, 8));
+  await frame();
+  assert.match(t.captureCharFrame(), /Y Да.*N Нет/);
+  await capture("activity-approval-24x8");
+  await act(async () => t.resize(120, 36));
+  await frame();
   await key("y");
   await until(
     () => begun.has("write_file") && hasStatus("Редактирую файлы", "✎"),
@@ -597,10 +661,37 @@ try {
       t.captureCharFrame().includes("Лендинг готов"),
     "SDK response not rendered",
   );
+  const composer = t.renderer.root.findDescendantById("prompt");
+  assert.equal(composer?.x, 1, "Чат выровнен по левому краю");
+  assert.equal(composer?.width, 118, "Ввод занимает ширину без боковой панели");
+  assert.match(t.captureCharFrame(), /[┌╭]─ Черновик/);
+  assert.doesNotMatch(t.captureCharFrame(), /^\s*Проект\s*$/m);
+  assert.doesNotMatch(
+    t.captureCharFrame(),
+    /Ctrl\+[BD]|Shift\+Enter|Фото · F10|Отправить Enter/,
+  );
   await capture("chat-120x36");
+  await key("d", true);
+  assert.match(t.captureCharFrame(), /Свернуть/);
+  assert.ok((t.renderer.root.findDescendantById("prompt")?.width ?? 0) >= 104);
+  await key("d", true);
+  await act(async () => t.resize(80, 24));
+  await frame();
+  await capture("chat-80x24");
+  await act(async () => t.resize(120, 36));
+  await frame();
+  assert.equal(generations, 5, "Снятые сообщения запустились после завершения");
   const completedRequests = generations;
   if (!t.renderer.root.findDescendantById("sidebar-tab-menu"))
     await key("b", true);
+  assert.equal(composer?.x, 1, "Открытие панели не сдвигает чат");
+  assert.equal(
+    composer?.width,
+    77,
+    "Ввод заполняет пространство слева от панели",
+  );
+  assert.equal(t.renderer.root.findDescendantById("sidebar-hint"), undefined);
+  await capture("chat-sidebar-120x36");
   await click("sidebar-tab-menu");
   await key("/");
   await until(

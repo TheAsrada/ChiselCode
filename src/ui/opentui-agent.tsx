@@ -82,14 +82,8 @@ import {
   unknownReasoningEffort,
 } from "../providers/capabilities.js";
 import { getProviderCatalog } from "../providers/catalog.js";
-import {
-  AGENT_MODE_LABELS,
-  DEFAULT_AGENT_MODE,
-} from "../runtime/agent-mode.js";
-import {
-  APPROVAL_MODE_LABELS,
-  resolveApprovalMode,
-} from "../security/approval-mode.js";
+import { DEFAULT_AGENT_MODE } from "../runtime/agent-mode.js";
+import { resolveApprovalMode } from "../security/approval-mode.js";
 import { CredentialStore } from "../security/credentials.js";
 import { SecretRedactor } from "../security/redaction.js";
 import { projectSessionStore } from "../sessions/project-store.js";
@@ -891,10 +885,8 @@ async function runApplication(
           onResult: resolve,
         };
         const execution = workspace.execution(operationController);
-        if (execution.activeRun) {
-          execution.pendingOperations.push(item);
-          operationController.setBusy(true);
-        } else void executeOperation(operationController, item);
+        if (execution.activeRun) execution.enqueue(item);
+        else void executeOperation(operationController, item);
       });
     } finally {
       projectOperation?.release();
@@ -1150,14 +1142,8 @@ async function runApplication(
           modelOptions: turnModelOptions,
           generation: originGeneration,
         };
-        if (execution.activeRun) {
-          execution.pendingOperations.push(item);
-          controller.setBusy(true);
-          controller.append(
-            `В очереди: ${execution.pendingOperations.length} | /compact`,
-            "info",
-          );
-        } else await executeOperation(controller, item);
+        if (execution.activeRun) execution.enqueue(item);
+        else await executeOperation(controller, item);
         return;
       }
       if (photoSubmission) {
@@ -1595,17 +1581,7 @@ async function runApplication(
       resultAttached = item.kind === "command";
       const execution = workspace.execution(controller);
       if (execution.activeRun) {
-        execution.pendingOperations.push(item);
-        controller.setBusy(true);
-        if (item.kind === "prompt")
-          controller.append(
-            `В очереди: ${execution.pendingOperations.length} | ${AGENT_MODE_LABELS[turnMode]} | ${APPROVAL_MODE_LABELS[turnApprovalMode]} | ${input || "Фото"}`,
-            "info",
-          );
-        else if (!item.onResult)
-          controller.setExtensionActivity(
-            `В очереди · ${extensionCommandLabel(item.prepared.command)}`,
-          );
+        execution.enqueue(item);
         return;
       }
       await executeOperation(controller, item);
@@ -2277,8 +2253,6 @@ async function runApplication(
             controller.setRunningApprovalMode();
           }
           controller.setExtensionActivity();
-          controller.setBusy(execution.pendingOperations.length > 0);
-          persistExecutionModes(controller);
         }
         let next = execution.pendingOperations.shift();
         while (next && !controller.isCurrent(next.generation)) {
@@ -2290,8 +2264,12 @@ async function runApplication(
             });
           next = execution.pendingOperations.shift();
         }
-        if (next && !abort.signal.aborted)
-          void executeOperation(controller, next);
+        const continuation = abort.signal.aborted ? undefined : next;
+        if (controller.isCurrent(requestGeneration)) {
+          controller.setBusy(!!continuation);
+          persistExecutionModes(controller);
+        }
+        if (continuation) void executeOperation(controller, continuation);
       }
     });
     execution.activeRun = work;

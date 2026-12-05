@@ -173,7 +173,7 @@ try {
     );
     await send("Этот запрос должен исчезнуть из очереди");
     await until(
-      () => setup.captureCharFrame().includes("Enter в очередь"),
+      () => !!setup.renderer.root.findDescendantById("chat-queue-open"),
       "Request not busy",
     );
     await capture(`receiving-${index}`);
@@ -187,7 +187,8 @@ try {
       return (
         saved.requestTimings?.filter((timing) => timing.status === "cancelled")
           .length ===
-          index + 1 && !setup.captureCharFrame().includes("Enter в очередь")
+          index + 1 &&
+        !setup.renderer.root.findDescendantById("chat-queue-open")
       );
     }, "Cancellation did not persist/finish");
     assert.equal(prompts.length, index + 1, "Cancelled queue reached provider");
@@ -197,7 +198,7 @@ try {
   await until(
     () =>
       setup.captureCharFrame().includes("Можно продолжать") &&
-      !setup.captureCharFrame().includes("Enter в очередь"),
+      !setup.renderer.root.findDescendantById("request-status"),
     "Next turn failed",
   );
   const summary = (await store.list())[0];

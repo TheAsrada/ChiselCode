@@ -199,9 +199,9 @@ async function until(ready: () => boolean, label: string) {
   }
   throw new Error(`${label}\n${ui.captureCharFrame()}`);
 }
-async function key(name: string) {
+async function key(name: string, ctrl = false) {
   await act(async () => {
-    ui.mockInput.pressKey(name);
+    ui.mockInput.pressKey(name, { ctrl });
   });
   await frame();
 }
@@ -301,6 +301,11 @@ try {
     "Нет главной",
   );
   await send("Изучи проект и запусти проверку");
+  await until(
+    () => !!ui.renderer.root.findDescendantById("session-tabs"),
+    "Нет вкладки",
+  );
+  await key("b", true);
   await until(
     () =>
       calls === 2 &&
@@ -402,6 +407,7 @@ try {
   assert.equal(calls, 4);
   await capture("saved-output");
   await click("action-group:actions:check-one-toggle");
+  await key("b", true);
   for (const [width, height] of [
     [80, 24],
     [40, 20],

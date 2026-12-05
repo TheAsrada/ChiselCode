@@ -234,7 +234,7 @@ try {
     JSON.stringify((await store.load(session.id)).messages),
     beforeCompact,
   );
-  await wait(() => testUi.captureCharFrame().includes("Enter отправить"));
+  await wait(() => !testUi.renderer.root.findDescendantById("request-status"));
   if (process.env.CHISEL_COMPACT_CAPTURES) {
     const output = process.env.CHISEL_COMPACT_CAPTURES;
     await mkdir(output, { recursive: true });

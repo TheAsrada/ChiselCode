@@ -1,11 +1,11 @@
 /** @jsxImportSource @opentui/react */
-import type { ImageRenderable } from "@opentui/core";
-import { type ReactNode, useCallback } from "react";
+import type { ReactNode } from "react";
 import { VERSION } from "../version.js";
-import type { Palette } from "./appearance.js";
-import { createLogoImage, LOGO_TERM_ROWS, LOGO_WIDTH } from "./logo.js";
+import type { Palette, ThemeName } from "./appearance.js";
+import { LOGO_TERM_ROWS, LOGO_WIDTH } from "./logo.js";
 import { UiSurface } from "./opentui-composition.js";
 import { DialogAction } from "./opentui-dialog.js";
+import { useHomeScene } from "./opentui-home-scene.js";
 import { ActivityIndicator } from "./opentui-motion.js";
 
 import { terminalLine } from "./terminal-text.js";
@@ -203,6 +203,8 @@ export function OpenTuiHome({
   width,
   height,
   palette,
+  theme,
+  paused,
   children,
   updateNotice,
   onUpdate,
@@ -215,6 +217,8 @@ export function OpenTuiHome({
   width: number;
   height: number;
   palette: Palette;
+  theme: ThemeName;
+  paused: boolean;
   children: ReactNode;
   updateNotice?: string;
   onUpdate?: () => void;
@@ -223,21 +227,16 @@ export function OpenTuiHome({
   onSessions?: () => void;
   onProjects?: () => void;
 }) {
-  const logoWidth = LOGO_WIDTH;
-  const { accent, text, bg } = palette;
-  const setLogo = useCallback(
-    (logo: ImageRenderable | null) => {
-      if (!logo) return;
-      const source = createLogoImage(accent, text, bg);
-      try {
-        logo.source = source;
-      } finally {
-        source.dispose();
-      }
-    },
-    [accent, text, bg],
-  );
-  const fullLogo = width >= logoWidth + 4 && height >= 18;
+  const fullLogo = width >= LOGO_WIDTH + 4 && height >= 18;
+  const sceneWidth = Math.min(220, width);
+  const sceneHeight = Math.min(62, Math.max(1, height - 2));
+  const { setWordmark, backdrop, content, showBackdrop } = useHomeScene({
+    width: sceneWidth,
+    height: sceneHeight,
+    palette,
+    theme,
+    paused,
+  });
   const contentWidth = Math.max(1, Math.min(86, width - (width >= 40 ? 4 : 0)));
   const version = `ChiselCode ${VERSION}`;
   const showVersion = width >= 50;
@@ -255,8 +254,23 @@ export function OpenTuiHome({
       paddingLeft={1}
       paddingRight={1}
     >
+      {fullLogo && showBackdrop && (
+        <text
+          id="home-backdrop"
+          ref={backdrop}
+          position="absolute"
+          zIndex={-1}
+          left={Math.floor((width - sceneWidth) / 2)}
+          top={Math.floor((height - 2 - sceneHeight) / 2)}
+          width={sceneWidth}
+          height={sceneHeight}
+          wrapMode="none"
+          selectable={false}
+        />
+      )}
       <box flexGrow={1} minHeight={0} />
       <box
+        ref={content}
         width={contentWidth}
         flexShrink={0}
         flexDirection="column"
@@ -264,17 +278,20 @@ export function OpenTuiHome({
       >
         <UiSurface name="HomeLogo">
           {fullLogo ? (
-            <image
+            <text
               id="welcome-logo"
-              ref={setLogo}
-              width={logoWidth}
+              key="full"
+              ref={setWordmark}
+              width={LOGO_WIDTH}
               height={LOGO_TERM_ROWS}
               flexShrink={0}
-              fit="fill"
+              wrapMode="none"
+              selectable={false}
             />
           ) : (
             <text
               id="welcome-logo"
+              key="compact"
               fg={palette.text}
               height={1}
               selectable={false}
