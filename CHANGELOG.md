@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-- English is now the default language for the README and documentation. The [documentation index](docs/README.md) links to the English and Russian guides.
+- The [main README](README.md) opens in English and lets you switch to Russian on the same page. The [documentation index](docs/README.md) links to the English and Russian guides.
 
 - [Configuring the connection](docs/getting-started.md) leads from choosing a service to the required fields and model. The buttons are framed, Enter performs the action with focus, and once configured, focus moves to “Use connection.” The button with an eye temporarily shows the entered API key.
 
