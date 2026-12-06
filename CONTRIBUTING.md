@@ -37,7 +37,7 @@ Full set: `bun scripts/prepare-lsp-tests.ts`, then `bun run test:full`. For text
 
 ## Documentation languages
 
-Write the canonical guides in English. The [English index](docs/en/README.md) links to the established guide paths under `docs/`. The [Russian index](docs/ru/README.md) links to translated guides that mirror those paths under `docs/ru/`. Update the corresponding translation when you change a guide. Add new guides to both indexes and reference the shared images in `docs/assets/`. Update both language sections in `README.md` when you change the repository homepage.
+Write the canonical guides in English. The [English index](docs/en/README.md) links to the established guide paths under `docs/`. The [Russian index](docs/ru/README.md) links to translated guides that mirror those paths under `docs/ru/`. Update the corresponding translation when you change a guide. Add new guides to both indexes and reference the shared images in `docs/assets/`. The two top-level READMEs link to each other.
 
 ## Bugs and suggestions
 

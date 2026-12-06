@@ -1,6 +1,6 @@
 # ChiselCode documentation
 
-[Home](../README.md) · [Главная](../README.md#russian)
+[Home](../README.md) · [Главная](../README.ru.md)
 
 - [English documentation](en/README.md)
 - [Документация на русском](ru/README.md)
