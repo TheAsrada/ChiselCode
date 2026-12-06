@@ -39,7 +39,7 @@ Canonical Home/extensions содержит packages/&lt;id&gt;/&lt;digest&gt;, .
 
 Install без trust создаёт disabled/untrusted selection без approvedAt. Trust относится к final installed location и exact tuple. Update не переносит source receipt и не выбирает новый digest без подтверждения. Enable не создаёт новый receipt. Rollback перепроверяет сохранённый location/digest/receipt; при утрате trust нужно новое exact acknowledgement.
 
-Imported module принадлежит frozen application boot identity. Update/disable/remove не hot-replace-ят его, themes или actions. Следующий startup использует новую committed selection. Удаление active/unknown bytes deferred; trusted raw timers/processes не считаются выгруженными.
+Модуль и его use lease принадлежат процессу приложения. При явном включении в OpenTUI проверенный стандартный пакет запускается в разрешённых рабочих областях. При выключении его регистрации и палитры убираются. OpenTUI заменяет работающую версию после просмотра и выдачи точного доверия. При сбое активации загрузчик может восстановить доступную доверенную версию. Изменения версии из отдельного процесса CLI применяются при следующем запуске. Занятые или неизвестные файлы защищены до завершения процесса и подтверждения освобождения.
 
 ## Миграция и ошибки
 

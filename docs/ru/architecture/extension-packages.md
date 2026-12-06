@@ -24,7 +24,7 @@ Recovery различает committed receipts, abandoned pre-commit candidates 
 
 ## Leases и restart
 
-До snapshot/import loader atomically сравнивает frozen boot tuple с текущей committed desired identity и создаёт version use lease. Lease принадлежит application instance, а не view/workspace. Private composition provenance привязывает loader disposal к ExtensionHost; внешний DTO не может добавить application resource.
+Перед snapshot/import загрузчик атомарно сверяет стартовый или явно выбранный в OpenTUI пакет с текущей записью реестра и создаёт version use lease. Lease принадлежит application instance, а не view/workspace. Private composition provenance привязывает loader disposal к ExtensionHost; внешний DTO не может добавить application resource.
 
 Lease удерживает installed/runtime bytes, в том числе после закрытия последнего root. Подтверждённый host shutdown отмечает shutdown_pending_exit; import/cleanup failure сохраняет recovery use. Imported module cache/raw effects не изображаются выгруженными пока OS process жив. Native birth identity (Linux boot/start ticks, Windows creation time, macOS process start) отличает PID reuse. Фактическая смерть без graceful shutdown остаётся unknown; PID/liveness alone не снимают recovery fence.
 

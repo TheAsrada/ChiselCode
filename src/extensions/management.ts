@@ -45,6 +45,7 @@ import {
 } from "./external/registry.js";
 import { frozenClone } from "./lifecycle.js";
 import { PackageManagementError } from "./packages/errors.js";
+import type { PackageOutcome } from "./packages/journal.js";
 import {
   PackageManagementService,
   type PreparedPackage,
@@ -155,7 +156,7 @@ interface Options {
   builtinRecovery?: (id: string, root?: string) => boolean;
   applyBuiltin?: (id: string) => Promise<void>;
   disableExternal?: (id: string) => Promise<void>;
-  enableExternal?: (id: string) => Promise<void>;
+  applyStandard?: (id: string, digest: string) => Promise<boolean>;
   automations?: (root: string) => ExtensionAutomations | undefined;
   externalNeedsRestart?: (id: string) => boolean;
 }
@@ -499,6 +500,8 @@ export class ExtensionManagementService {
               row.trusted &&
               row.compatible &&
               !row.removed &&
+              (!this.options.applyStandard ||
+                (!!root && this.options.scopeReady?.(root) === true)) &&
               (!actual ||
                 actual.state === "disabled" ||
                 actual.state === "not_trusted")));
@@ -577,7 +580,7 @@ export class ExtensionManagementService {
           : undefined;
       items.push({
         ...(settingsSection ? { settingsSection } : {}),
-        ...(liveUi && (failedAttempt || (actual && isActivationFailure(actual)))
+        ...(failedAttempt || (actual && isActivationFailure(actual))
           ? {
               updateHint:
                 "Исправьте пакет с тем же ID, затем выберите «Обновить из файла» и подтвердите доверие к новому SHA-256.",
@@ -867,7 +870,7 @@ export class ExtensionManagementService {
         ...(input.enable !== undefined ? { enabled: input.enable } : {}),
         signal: op.abort.signal,
       };
-      let result: ExtensionResult;
+      let result: PackageOutcome;
       if (op.candidate)
         result = await this.packages.commitCandidate(op.candidate, options);
       else if (review.kind === "trust")
@@ -889,6 +892,11 @@ export class ExtensionManagementService {
         () => "Очистка расширения не подтверждена; ресурсы защищены.",
       );
       this.notify(disabled ? { id: result.id } : undefined);
+      const appliedStandard = result.enabled
+        ? await this.options
+            .applyStandard?.(result.id, review.digest)
+            .catch(() => false)
+        : !disabled && !!this.options.applyStandard;
       const warning = await cleanup;
       const appliedUi = await this.options
         .applyUi?.(result.id)
@@ -898,7 +906,9 @@ export class ExtensionManagementService {
         phase: "completed",
         result: {
           id: result.id,
-          restartRequired: !!warning || (result.restartRequired && !appliedUi),
+          restartRequired:
+            !!warning ||
+            (result.restartRequired && !appliedUi && !appliedStandard),
           deferred: result.deferred,
           ...(warning || result.warning
             ? { warning: warning ?? result.warning }
@@ -1002,22 +1012,25 @@ export class ExtensionManagementService {
       input.enabled,
       input,
     );
-    const changing = input.enabled
-      ? this.options.enableExternal?.(result.id)
-      : this.options.disableExternal?.(result.id);
-    const cleanup = changing?.then(
-      () => undefined,
-      () =>
-        "Очистка или активация расширения не подтверждена; ресурсы защищены.",
-    );
+    const cleanup = input.enabled
+      ? undefined
+      : this.options
+          .disableExternal?.(result.id)
+          .catch(() => "Очистка расширения не подтверждена; ресурсы защищены.");
     this.notify(input.enabled ? undefined : { id: result.id });
+    const appliedStandard = input.enabled
+      ? await this.options
+          .applyStandard?.(result.id, input.digest)
+          .catch(() => false)
+      : false;
     const appliedUi = await this.options
       .applyUi?.(result.id)
       .catch(() => false);
     const warning =
       (await cleanup) ??
       (this.options.externalNeedsRestart?.(result.id) &&
-      appliedUi === false &&
+      !appliedUi &&
+      !appliedStandard &&
       input.enabled
         ? "Активация ждёт перезапуска."
         : undefined);
@@ -1029,6 +1042,7 @@ export class ExtensionManagementService {
         this.options.externalNeedsRestart?.(result.id) ||
         (result.restartRequired &&
           !appliedUi &&
+          !appliedStandard &&
           (input.enabled || !this.options.disableExternal)),
       deferred: result.deferred,
       ...(warning ? { warning } : {}),

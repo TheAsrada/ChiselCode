@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- In OpenTUI, standard and UI extension updates apply in the open workspace after exact-digest review. Enabling a standard extension also makes its commands and palettes available in the same process. [Package management](docs/extensions.md#enable-disable-and-delete)
+
 - English is now the default language for the README and documentation. The [documentation index](docs/README.md) links to the English and Russian guides.
 
 - [Configuring the connection](docs/getting-started.md) leads from choosing a service to the required fields and model. The buttons are framed, Enter performs the action with focus, and once configured, focus moves to “Use connection.” The button with an eye temporarily shows the entered API key.

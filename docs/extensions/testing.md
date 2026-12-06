@@ -36,7 +36,7 @@ Standalone `chisel extensions status` is passive and does not report active for 
 | --- | --- |
 | `ctx.ui.on.id` | Rename `oracle.next` to `oracle-next` and update `eventId` in action. |
 | `actions[].hotkey` | Move `hotkey` to node `type: "button"` in the snapshot. |
-| `ctx.add` | Pass object `{ dispose() {} }` or `{ dispose: cleanup }`. |
+| `ctx.add` | Pass `{ dispose() {} }` or `{ dispose: cleanup }`. Call `ctx.ui.register()` directly. It returns `void`. |
 
 Correct the files, save the manifest ID and use **Update from file** with the new confirmation SHA-256. The host issues a short prompt without the original exceptions or values ​​from the call.
 

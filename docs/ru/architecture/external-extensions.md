@@ -6,7 +6,7 @@
 
 Pipeline: registry/enabled → project narrowing → manifest/paths/compatibility/conflicts → exact trust receipt → verified snapshot → canonical dynamic import → default factory с injected SDK → public adapter → optional activation transaction → seal → active metadata. Inspect/trust/status/help/version/doctor/recovery не проходят import path.
 
-[Управление локальными пакетами](extension-packages.md) добавляет source capture, schema 1→2 migration, immutable versions, journals/CAS и application use lease до snapshot/import. Installer не ослабляет Home-only inspector и не делает пробный import. Текущая loaded identity сохраняется до restart; desired selection/trust/enabled отдельно.
+[Управление локальными пакетами](extension-packages.md) добавляет source capture, schema 1→2 migration, immutable versions, journals/CAS и application use lease до snapshot/import. Installer не ослабляет Home-only inspector и не делает пробный import. Реестр хранит выбранную версию, доверие и включённость. OpenTUI применяет явное включение, обновление и возврат версии в разрешённых рабочих областях. Команды пакетов из отдельного процесса CLI сохраняют выбор для следующего запуска.
 
 ## Integrity и snapshot
 

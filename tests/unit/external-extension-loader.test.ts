@@ -25,6 +25,7 @@ import {
   extensionRecords,
 } from "../../src/extensions/external/registry.js";
 import { ExtensionHost } from "../../src/extensions/host.js";
+import { PackageManagementService } from "../../src/extensions/packages/service.js";
 
 const keys = ["XDG_DATA_HOME", "LOCALAPPDATA"] as const;
 const saved = keys.map((key) => process.env[key]);
@@ -108,6 +109,96 @@ test("approved external module imports once, activates per canonical root; priva
     canonicalPath(await realpath(other)),
   );
   expect(loader.metadata()[0]?.state).toBe("active");
+});
+test("explicit standard enable preserves existing scopes, rolls back a failed version and respects project policy", async () => {
+  const f = await fixture();
+  const author = join(f.root, "author");
+  const blocked = join(f.root, "blocked");
+  const another = join(f.root, "another");
+  await Promise.all([mkdir(author), mkdir(blocked), mkdir(another)]);
+  await writeFile(
+    join(blocked, ".chiselrc"),
+    JSON.stringify({ externalExtensions: { disabled: true } }),
+  );
+  const source = async (version: string, fails: boolean) => {
+    await writeFile(
+      join(author, "chisel-extension.json"),
+      JSON.stringify({ ...f.manifest, version, kind: "standard" }),
+    );
+    await writeFile(
+      join(author, "index.mjs"),
+      `
+      import { appendFileSync } from "node:fs";
+      const marker = ${JSON.stringify(f.sentinel)};
+      export default ({ manifest }) => ({
+        id: manifest.id, version: manifest.version, entry: manifest.entry, apiVersion: 1,
+        activate(ctx) {
+          appendFileSync(marker, manifest.version + " activate\\n");
+          ctx.add({ dispose() { appendFileSync(marker, manifest.version + " dispose\\n"); } });
+          ctx.commands.register({ name: "standard-check", description: "Fixture command", parse: (text) => text, execute: () => ({ output: manifest.version }) });
+          ${fails ? 'throw Error("injected activation failure");' : ""}
+        }
+      });\n`,
+    );
+  };
+  const packages = new PackageManagementService();
+  await source("1.0.0", false);
+  const install = await packages.prepareInstall(author);
+  const digest = install.preview.digest;
+  const id = install.preview.id;
+  await packages.commitCandidate(install, {
+    digest,
+    acknowledgeProcessAccess: true,
+    enabled: true,
+  });
+  const boot = await ExternalExtensionLoader.create(() => {}, "standard");
+  const host = new ExtensionHost(boot.definitions([]));
+  hosts.push(host);
+  const first = await host.open(f.root);
+  let state = await packages.status(id);
+  await packages.setEnabled(id, false, { digest, revision: state.revision });
+  await host.suspendOwner(id);
+  const second = await host.open(another);
+  const restricted = await host.open(blocked);
+  const loader = ExternalExtensionLoader.interactive();
+  const enable = (selected: string) =>
+    host.applyExternalOwner(id, selected, () =>
+      loader.standardDefinition(id, selected),
+    );
+  expect(await enable(digest)).toBe(false);
+  await source("1.0.1", true);
+  const update = await packages.prepareUpdate(id, author);
+  const brokenDigest = update.preview.digest;
+  await packages.commitCandidate(update, {
+    digest: brokenDigest,
+    acknowledgeProcessAccess: true,
+  });
+  state = await packages.status(id);
+  expect(state.enabled).toBe(false);
+  await packages.setEnabled(id, true, {
+    digest: brokenDigest,
+    revision: state.revision,
+  });
+  expect(await enable(brokenDigest)).toBe(true);
+  state = await packages.status(id);
+  expect(state.selected?.digest).toBe(digest);
+  expect(state.failedVersion).toBe("1.0.1");
+  expect(await host.open(f.root)).toBe(first);
+  expect(await host.open(another)).toBe(second);
+  for (const scope of [first, second]) {
+    expect(scope.activation(id)).toBeDefined();
+    expect(
+      scope.externalDiagnostics().find((item) => item.id === id),
+    ).toMatchObject({ state: "active", packageDigest: digest });
+  }
+  expect(
+    restricted.externalDiagnostics().find((item) => item.id === id)?.state,
+  ).toBe("disabled");
+  const events =
+    "1.0.0 activate\n1.0.0 dispose\n1.0.1 activate\n1.0.1 dispose\n1.0.0 activate\n1.0.0 activate\n";
+  expect(await readFile(f.sentinel, "utf8")).toBe(events);
+  expect(await enable(digest)).toBe(true);
+  expect(await readFile(f.sentinel, "utf8")).toBe(events);
 });
 test("partial optional activation rolls back own registrations/resources; required linked failure remains strict", async () => {
   const f = await fixture(

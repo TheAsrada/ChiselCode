@@ -342,6 +342,24 @@ export class ExternalExtensionLoader {
   metadata(): readonly ExtensionDiagnostic[] {
     return frozenClone([...this.diagnostics.values()]);
   }
+  /** One application-owned loader for explicit live enables, sharing use leases. */
+  static interactive() {
+    return new ExternalExtensionLoader([], () => {});
+  }
+  async standardDefinition(id: string, digest: string) {
+    const row = (await readExtensionRegistry()).records.find(
+      (item) => item.id === id,
+    );
+    const record = row && runtimeRecord(row);
+    if (!record?.enabled || !record.approvedAt || record.digest !== digest)
+      return;
+    const kind =
+      (row && selectedVersion(row)?.extensionKind) ??
+      (await inspectPackage(record.location).catch(() => undefined))?.manifest
+        .kind;
+    if (kind === "ui") return;
+    return this.definitions([], [record])[0];
+  }
   private async use(
     record: ExtensionRecord,
     candidate: InspectedPackage,
@@ -391,9 +409,10 @@ export class ExternalExtensionLoader {
   }
   definitions(
     required: readonly ChiselExtension[],
+    records: readonly ExtensionRecord[] = this.records,
   ): readonly ChiselExtension[] {
     const ids = new Set(required.map((item) => item.id));
-    return this.records.flatMap((initial) => {
+    return records.flatMap((initial) => {
       let record = initial;
       const active = new Map<string, ExtensionRecord>();
       const plans = new Map<
@@ -409,14 +428,18 @@ export class ExternalExtensionLoader {
       }
       ids.add(record.id);
       const loadedRoots = new Set<string>();
+      const byRoot = new Map<string, ExtensionDiagnostic>();
       let themeDefinition: ChiselExtension | undefined;
       let themeName = record.id;
-      const report = (root: string, diagnostic: ExtensionDiagnostic) =>
-        this.diagnostics.set(`${record.id}/${root}`, {
+      const report = (root: string, diagnostic: ExtensionDiagnostic) => {
+        const detail = {
           ...diagnostic,
           workspaceRoot: root,
           packageDigest: active.get(root)?.digest ?? record.digest,
-        });
+        };
+        byRoot.set(root, detail);
+        this.diagnostics.set(`${record.id}/${root}`, detail);
+      };
       const wrapper: ChiselExtension = {
         id: record.id,
         activate: async (context) => {
@@ -548,19 +571,20 @@ export class ExternalExtensionLoader {
         return !!settled;
       });
       setApplicationResource(wrapper, this);
-      setOptionalDiagnostic(wrapper, (root) =>
-        this.diagnostics.get(`${record.id}/${root}`),
-      );
+      setOptionalDiagnostic(wrapper, (root) => byRoot.get(root));
       return [
         markOptional(wrapper, (state, root, issue) => {
           if (state === "cleanup_failed") this.failedCleanup.add(record.id);
           if (state === "activation_failed") loadedRoots.delete(root);
           if (state === "disposed") {
-            this.diagnostics.delete(`${record.id}/${root}`);
+            const key = `${record.id}/${root}`;
+            if (this.diagnostics.get(key) === byRoot.get(root))
+              this.diagnostics.delete(key);
+            byRoot.delete(root);
             loadedRoots.delete(root);
             return;
           }
-          const prior = this.diagnostics.get(`${record.id}/${root}`);
+          const prior = byRoot.get(root);
           if (
             !prior ||
             prior.state === "disabled" ||

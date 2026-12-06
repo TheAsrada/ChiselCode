@@ -340,20 +340,20 @@ if (phase < 0) {
       await click("extensions-trust");
       await click("extensions-commit");
       await until(
-        () => ui.captureCharFrame().includes("Нужен перезапуск"),
-        "Нет pending restart",
+        () => ui.captureCharFrame().includes("Сейчас: Работает"),
+        "Пакет не включился в текущем рабочем сеансе",
       );
       await search("демопараметры", true);
       await key("RETURN");
       await until(
         () =>
           !!ui.renderer.root.findDescendantById("extensions-setting-message"),
-        "Параметры до перезапуска",
+        "Параметры сразу после включения",
       );
       assert.equal(
-        await Bun.file(join(storage, "imports.txt")).exists(),
-        false,
-        "Навигация Settings выполнила код пакета",
+        await readFile(join(storage, "imports.txt"), "utf8"),
+        "import\n",
+        "Пакет должен импортироваться один раз после явного доверия",
       );
       await closeSettings();
       assert.match(ui.captureCharFrame(), /Черновик перед расширениями/);
@@ -438,6 +438,8 @@ if (phase < 0) {
           !ui.captureCharFrame().includes("Выполняется"),
         "Update не выбран",
       );
+      assert.match(ui.captureCharFrame(), /Сейчас: Работает/);
+      assert.doesNotMatch(ui.captureCharFrame(), /Нужен перезапуск/);
       await click("extensions-action-versions");
       await until(
         () => !!ui.renderer.root.findDescendantById("extensions-version-0"),
@@ -465,7 +467,8 @@ if (phase < 0) {
       );
       assert.equal((await readExtensionRegistry()).records[0]?.enabled, false);
       await capture("disabled-before-restart-120x36");
-      assert.match(ui.captureCharFrame(), /Нужен перезапуск/);
+      assert.match(ui.captureCharFrame(), /Сейчас: Выключено/);
+      assert.doesNotMatch(ui.captureCharFrame(), /Нужен перезапуск/);
       await search("демопараметры", false);
       await capture("section-disabled-search-120x36");
       await key("ESCAPE");
@@ -502,7 +505,7 @@ if (phase < 0) {
       await select();
       assert.equal(
         await readFile(join(storage, "imports.txt"), "utf8"),
-        "import\nimport\n",
+        "import\nimport\nimport\nimport\n",
         "Выключенная версия была импортирована",
       );
       await click("extensions-action-remove");

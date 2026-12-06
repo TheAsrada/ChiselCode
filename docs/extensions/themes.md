@@ -50,7 +50,7 @@ Up to 16 themes per extension and 256 extension themes per application. Identity
 
 The original theme colors are checked. The custom accent override is then applied separately and is not changed by the extension.
 
-[Update/disable/remove package](package-management.md) change the desired code, not the live catalog. After restart, the missing palette uses the previous fallback; installer does not overwrite the desired theme or accent.
+After [enabling a trusted package](package-management.md) in OpenTUI, its palettes appear in **Settings → Appearance → Theme**. Select a palette there to apply it to the whole interface. Disabling the owner removes its palettes and uses the default palette when needed. The saved theme and accent are preserved.
 
 <a name="lifecycle-и-совместимость"></a>
 
@@ -58,7 +58,7 @@ The original theme colors are checked. The custom accent override is then applie
 
 Metadata is captured and frozen. An external theme is included in the application catalog after the successful workspace seal of its extension; optional activation failure does not publish new topics. Closing the workspace does not delete already accepted static palettes. Project policy is checked before regular import; the catalog does not bypass it for the sake of preview.
 
-The changed package requires a new exact digest trust and a new launch. Do not change `themes` after factory and do not count on hot reload. Selecting a theme does not call activate/tools/model and does not save snapshots in Session/context.
+Updating a running standard package requires trust in the new exact digest. An update confirmed in OpenTUI replaces the contributed palettes after successful activation. A separate CLI process records the selection for the next launch. Keep `themes` immutable after the factory returns. Selecting a theme needs no activation, tool, or model request and stores no snapshot in the conversation.
 
 A test package with two options is located in [fixture source](../../tests/fixtures/extensions/themes/index.ts) and [manifest](../../tests/fixtures/extensions/themes/chisel-extension.json). It is not included in production defaults, npm packages or installers. [Distribution checks](testing.md) collect the author outside the checkout with the declarations of the installed SDK, and the TUI fixture passes the finished files to the ordinary loader after build/compile.
 

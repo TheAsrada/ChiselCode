@@ -270,6 +270,9 @@ jobs:
           bun build tests/fixtures/tui-extension-creator.ts --compile --outfile="$binary"
           "$binary"
           "$binary" composer
+          if [ "$RUNNER_OS" = Windows ]; then
+            CHISEL_CAPTURE_DIR=dist/chisel-t008-captures "$binary" diagnostics
+          fi
       - name: Compiled application startup and Settings
         shell: bash
         run: |

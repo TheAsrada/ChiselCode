@@ -50,7 +50,7 @@ Several identical instruments retain a common signature with the counter; differ
 
 Themes appear after the normal successful loading of the extension. The prepared external package must pass [verification and](extensions.md#verification-and-trust) trust confirmation. The directory is shared across the application: topics already loaded in an allowed project remain available when you switch projects or close a conversation. Browsing the directory does not reactivate the extension.
 
-Changes to code, trust, and extension enablement require a **restart of ChiselCode**, like the rest of the external package's capabilities. If the selected extension is disabled, removed, changed, or unavailable upon restart, Monochrome is used. In the current sources, the main one remains without a service message; You can check the available options in the design settings. The saved link to the theme remains in the settings: after the extension is restored, the next launch will be able to apply it again. To choose a different permanent option, apply the built-in theme.
+After you enable a trusted extension in OpenTUI, its palettes appear in the theme picker. If the selected palette becomes unavailable, ChiselCode uses Monochrome and preserves the saved selection and accent. A package update in OpenTUI refreshes its palettes after successful activation.
 
 The incorrect palette is rejected, other themes continue to work. The extension sets the colors of existing elements; dimensions, navigation and input are controlled by ChiselCode.
 

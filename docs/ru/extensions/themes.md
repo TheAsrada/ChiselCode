@@ -46,13 +46,13 @@ export default factory;
 
 Проверяются исходные цвета темы. Пользовательский accent override затем применяется отдельно и не изменяется расширением.
 
-[Update/disable/remove пакета](package-management.md) меняют desired code, а не live catalog. После restart missing palette использует прежний fallback; installer не переписывает желаемую тему или accent.
+После [включения доверенного пакета](package-management.md) в OpenTUI его палитры появляются в **Настройки → Внешний вид → Тема**. Выберите палитру, чтобы применить её ко всему интерфейсу. При выключении владельца палитры исчезают, а при необходимости применяется стандартная палитра. Сохранённые тема и акцент остаются в настройках.
 
 ## Lifecycle и совместимость
 
 Метаданные захватываются и замораживаются. Внешняя тема попадает в application catalog после successful workspace seal её расширения; optional activation failure не публикует новые темы. Закрытие workspace не удаляет уже принятые статические палитры. Project policy проверяется перед обычным import; каталог не обходит её ради предварительного просмотра.
 
-Изменённый package требует нового exact digest trust и нового запуска. Не меняйте `themes` после factory и не рассчитывайте на hot reload. Выбор темы не вызывает activate/tools/model и не сохраняет snapshots в Session/context.
+Обновление работающего стандартного пакета требует доверия к новому точному digest. После успешной активации OpenTUI заменяет его палитры. Отдельный процесс CLI сохраняет выбор версии для следующего запуска. После возврата из factory сохраняйте `themes` неизменным. Для выбора темы не требуется новая активация, инструмент или запрос к модели, а снимок темы не попадает в беседу.
 
 Тестовый пакет с двумя вариантами находится в [fixture source](../../../tests/fixtures/extensions/themes/index.ts) и [manifest](../../../tests/fixtures/extensions/themes/chisel-extension.json). Он не входит в production defaults, npm package или установщики. [Проверки распространения](testing.md) собирают автора вне checkout с declarations установленного SDK, а TUI fixture передаёт готовые файлы ordinary loader после build/compile.
 

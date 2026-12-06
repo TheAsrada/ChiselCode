@@ -23,8 +23,10 @@ These instructions are in English; generated extensions need not be.
    not register commands, services, agent event middleware, guards, context providers or themes. Their
    tools are UI actions, not additions to the model's tool catalog.
 3. For model-visible tools, slash commands, runtime hooks or application themes,
-   use a standard package (omit `kind`). It uses the existing restart lifecycle.
-   Explain that requirement honestly; do not promise live activation for it.
+   use a standard package (omit `kind`). Enabling an approved package in current
+   OpenTUI sources activates it in open, allowed workspaces. Reviewed package updates
+   also apply there. Changes to the settings of an already loaded standard module
+   apply at the next launch.
 4. Write a complete manifest and plain ESM `.mjs` files. Injected `sdk` provides
    runtime helpers. TypeScript may import **types only** from
    `chiselcode/extension-sdk`; bundle dependencies into `.mjs` before installing.
@@ -39,7 +41,7 @@ These instructions are in English; generated extensions need not be.
    added content alone. Use `replace` with one `native` to style
    `PromptHints` or to wrap `PromptControls`. Native props preserve the host's
    input callbacks, draft and permission prompts.
-6. Call `create_extension` with a single `files` object containing the complete
+6. For a new ID, call `create_extension` with a single `files` object containing the complete
    `chisel-extension.json`, `index.mjs`, and optional README/assets/modules.
    Each `files` value is a string. Serialize the manifest as JSON text.
    This passively parses JavaScript and validates paths/import closure, then uses the
@@ -47,6 +49,10 @@ These instructions are in English; generated extensions need not be.
    or grant trust. Bundle any macros before delivery; the tool rejects macro
    imports and never invokes a compiler on unapproved source. Do not write directly to the registry, approval receipts or
    managed store. Do not execute an unapproved package to "test" it.
+   For an installed ID, build the complete candidate in a separate folder the
+   host can read or as a ZIP. Keep the manifest ID, increment the version and give
+   the user the exact candidate path for Settings → Extensions → Update from file.
+   The review requests trust in the new SHA-256. A repeated install for that ID is rejected.
 7. Report the installed extension name and Settings → Extensions → Trust and
    enable. Loading, `activate(ctx)` and SDK registration are checked after
    approval. Ask the user to open a conversation and check the requested UI
@@ -262,6 +268,8 @@ Do not override normal text-editing chords. Core cancellation, tabs, settings
 and permission input retain priority.
 
 Register local handlers once with `ctx.ui.on("name",(binding,event,args)=>{})`.
+Call `ctx.ui.register()` directly. Its return type is `void` and the host owns
+the registration.
 Pass an object with a `dispose` method to `ctx.add({ dispose() {} })`.
 Wrap a cleanup function with `ctx.add({ dispose: cleanup })`.
 Inputs emit `change`/`submit` with `value`, selects emit `select` with `value`
@@ -283,6 +291,8 @@ or `.shell(command,options?)`; execute runs the captured plan through
 plans or mutate the workspace in preparation/provider callbacks.
 
 Optional manifest settings use `{fields:[{name,type,label,default,...}]}`.
+Use `type: "enum"` with `options: [{ value, label }]` for a choice in Settings.
+`select` is a UI node type.
 Read with `await sdk.settings.read()` inside activation. UI settings remount the
 UI scope with a fresh settings snapshot, not the application's core services.
 Keep local state in activation, never in module-global mutable singletons.
@@ -290,7 +300,7 @@ Keep local state in activation, never in module-global mutable singletons.
 ## Agent event middleware (standard packages)
 
 Require `agent.events`; do not use `kind:"ui"` for runtime hooks. The standard
-package may own both a pane and event handlers; explain the required restart.
+package may own both a pane and event handlers.
 `ctx.events.on(type,async(event,next)=>...)` receives frozen `data`, `sessionId`,
 optional `turnId`, `workspaceRoot`, and `signal`. Use `next()` or `next(data)`
 once during the handler, or return a synthetic decision without continuing.

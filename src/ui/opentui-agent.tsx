@@ -50,6 +50,7 @@ import {
   withOwnedExtensionHost,
 } from "../extensions/composition.js";
 import type { ChiselExtension } from "../extensions/contracts.js";
+import { ExternalExtensionLoader } from "../extensions/external/loader.js";
 import type { ExtensionHost } from "../extensions/host.js";
 import { abortable, safeDiagnostic } from "../extensions/lifecycle.js";
 import { ExtensionManagementService } from "../extensions/management.js";
@@ -151,6 +152,9 @@ export async function runOpenTuiAgent(
         host,
         rendererFactory,
         clipboard,
+        extensions === undefined && options.externalExtensions !== false
+          ? ExternalExtensionLoader.interactive()
+          : undefined,
       ),
   );
 }
@@ -163,6 +167,7 @@ async function runApplication(
   extensionHost: ExtensionHost,
   rendererFactory: typeof createCliRenderer,
   clipboard?: import("@opentui/core").ClipboardService,
+  liveStandard?: ExternalExtensionLoader,
 ): Promise<InteractiveExitReason> {
   const preferences = {
     activeOptions: { ...options, resume: undefined } as RunOptions,
@@ -219,7 +224,17 @@ async function runApplication(
       uiRuntime.suspend(id);
       return extensionHost.suspendOwner(id).finally(() => uiRuntime.publish());
     },
-    enableExternal: (id) => extensionHost.resumeOwner(id),
+    applyStandard:
+      liveStandard &&
+      (async (id, digest) => {
+        try {
+          return await extensionHost.applyExternalOwner(id, digest, () =>
+            liveStandard.standardDefinition(id, digest),
+          );
+        } finally {
+          uiRuntime.publish();
+        }
+      }),
     automations: (root) =>
       extensionHost.readyScopes().find((scope) => scope.workspaceRoot === root)
         ?.automations,

@@ -46,7 +46,7 @@ The kernel retains the native editor and secure permissions, trust and settings 
 
 A standard extension can intercept messages, model queries, and tool calls, return a local response, wait for user action in its panel, and observe execution. The modified tool goes through the usual checks. [Event contract](extensions/agent-events.md).
 
-An extension with agent commands, services, runtime hooks, context providers, or a common palette uses the normal lifecycle: such packages and their parameters are applied after a restart. The skill must select the appropriate type and name that condition.
+Use a standard package for agent commands, services, runtime hooks, context providers, or application themes. OpenTUI activates the reviewed package in the current workspace when you enable it. Reviewed updates also apply in the current workspace. Settings changes for an already loaded standard module apply at the next launch.
 
 Trusted JavaScript runs inside a process with user rights. UI-lifecycle isolation is not a system sandbox and does not unload already imported JS. Use `--no-external-extensions` to run the standard interface without external code; [restoration](extensions.md#startup-statuses-and-recovery).
 

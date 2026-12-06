@@ -37,7 +37,9 @@ Cards [LSP](lsp.md), subagents and background tasks remain in **Extensions**. En
 
 A trusted, enabled package that the project allows appears under **Package settings** and in the Settings search if it declares a settings section. The **Settings** action reads boolean, string, number, and enum fields from the manifest. The core validates and saves values automatically. If saving fails, the form keeps your input and **Retry** writes it again. **Restore defaults** resets known fields. Unknown fields survive updates and are listed separately. The form masks secret input and keeps stored values out of the form. Extensions without a schema show “This extension has no settings.”
 
-Starting with 0.6.33, UI packages with `kind: "ui"` are enabled, disabled and apply settings in OpenTUI without restarting. They can be created [through the built-in skill](ui-mods.md). When turned off in OpenTUI, the section disappears from navigation and search, the open page is closed, and new calls to commands, tools, and interface actions are blocked. ChiselCode clears registrations and frees up activation resources. Settings and secrets are saved. To load the standard package and completely free the already loaded code, a restart is required, as indicated by the card. Wait for tasks or stop them and background processes, then close the application. OpenTUI stores the unsubmitted draft in secure storage; the conversation's draft is restored when it is opened/`--resume`. Desktop offers an explicit restart and saves the selected conversation and draft. There is no automatic restart and unloading of JavaScript modules. Live UI removes its registrations and Disposables. Occupied files after deletion are held until confirmed release; user data and history remain.
+In OpenTUI, **Trust and enable** reviews the exact package digest and activates the package in allowed workspaces. Use **Enable** for a previously trusted package. Standard packages, including manifests without `kind`, register their commands, tools, services and themes in an open conversation when activation succeeds. The card reports the runtime state under **Now**.
+
+Both package types support updates and version rollback in OpenTUI. UI package settings apply immediately. Settings changes for an already loaded standard module take effect at the next launch. Disabling a package in OpenTUI revokes its registrations and releases its activation resources. Its settings, secrets, and unsubmitted draft are preserved. Loaded JavaScript and in-use files retain their process lifetime.
 
 The same scenario is in [Desktop](https://github.com/TheAsrada/ChiselCodeDesktop/blob/main/docs/extensions.md) settings: the source is selected by the system dialog. Catalog browsing, review, and package management do not invoke a model or run a package for the sake of browsing. In CLI the section is available from 0.6.30; Desktop is developed separately; the previous CLI commands remain available.
 
@@ -83,9 +85,9 @@ chisel extensions rollback author.feature СОХРАНЁННЫЙ_DIGEST --json
 
 Update accepts the same id and requires a new exact trust even if the version string is the same. By default, the user's login status is preserved; a previously disabled package does not turn on itself. Check, untrust, cancel and stale conflict keep the previously selected package. For intentional downgrade from a new source, you need `--allow-downgrade`; rollback explicitly selects the saved version and rechecks its receipt.
 
-The card shows the active and latest working versions. A change to the standard package awaits the next run of ChiselCode. OpenTUI prepares a new live UI activation and switches contributions after verification. If there is an error in loading, activation, or settings compatibility, the kernel reverts to an available working version with exact trust in effect. For manual return use **Version** or `extensions rollback`.
+The card shows the active and latest working versions. For an enabled package, OpenTUI applies the reviewed version in the open workspace. A standard update revokes the old owner before starting the new version. A UI update prepares the new mount before switching contributions. If there is an error in loading, activation, or settings compatibility, the kernel reverts to an available working version with exact trust in effect. For manual return use **Version** or `extensions rollback`.
 
-In the current sources, the result of UI package activation is visible in the “Now” line. If the update is rolled back, the card shows the working version and why the new version failed in the current work session. The corrected package with the same ID can be selected via **Update from file** and confirm trust in the new SHA-256. [Frequent registration errors](extensions/testing.md#activation-error-in-opentui).
+In the current sources, the result of package activation is visible in the “Now” line. If the update is rolled back, the card shows the working version and why the new version failed in the current work session. The corrected package with the same ID can be selected via **Update from file** and confirm trust in the new SHA-256. [Frequent registration errors](extensions/testing.md#activation-error-in-opentui).
 
 Up to four unused previous versions are saved automatically. Selected, last working, used and unknown recovery versions are protected. If the same digest matches multiple legacy locations, select the exact key from `versions`.
 
@@ -113,7 +115,7 @@ Conversations, artifacts, worktrees, tool results, user files, desired theme and
 
 ## Startup, statuses and recovery
 
-After changing the code, trust, or selected standard package version, restart the application. The following commands are available to diagnose packages:
+Restart to apply settings changes for an already loaded standard module or package version choices made from a separate CLI process. The following commands are available to diagnose packages:
 
 ```sh
 chisel extensions status --json
@@ -125,7 +127,7 @@ Status shows desired state and separately known version uses. It doesn't import 
 
 `--no-external-extensions` leaves built-in capabilities and eliminates external imports. Help/version/doctor and package-management commands also do not execute custom code and do not require the API key. An incorrect/future registry is not replaced with an empty one.
 
-A changed or disappeared extension theme after restart gives the built-in Obsidian with a notification. Desired theme and accent are not overwritten. While the application is running, its directory and actions belong to the downloaded version.
+When an extension palette is unavailable, the application uses the default palette. The saved theme and accent remain available for the next successful activation.
 
 The project only narrows the user choice in `.chiselrc`:
 
@@ -141,6 +143,6 @@ The project only narrows the user choice in `.chiselrc`:
 
 Loader/SDK are published in [0.6.25](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.25), themes - in [0.6.26](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.26). Local folder installation/ZIP, upgrade, version control, enable and remove are available with [0.6.27](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.27).
 
-No marketplace, download from npm/GitHub/URL, install scripts, runtime TS/JSX, native dependency resolver or sandbox sandboxed JS. Regular JS packages require a restart; UI packages use a separate live mount, described above. Memory and the transfer of all external UI contributions to Desktop are not included in this release.
+No marketplace, download from npm/GitHub/URL, install scripts, runtime TS/JSX, native dependency resolver or sandbox sandboxed JS. UI packages use a separate mount for live settings and version changes. Memory and the transfer of all external UI contributions to Desktop are not included in this release.
 
 Related topics: [interface themes](themes.md), [statuses and panels](interface-contributions.md), [permissions](permissions.md), [packaging and lifecycle](extensions/package-management.md), [bugs launch](troubleshooting.md).

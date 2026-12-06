@@ -4,7 +4,7 @@
 
 [Extension development](README.md) · [Tools and commands](tools-commands.md) · [Interactive panels](interactive-ui.md)
 
-The SDK v1 add-on is available starting from CLI 0.6.38. Add `"requires":["agent.events"]` to manifest. This is API of the standard package: UI package with `kind:"ui"` does not register runtime middleware. After enabling the standard package, a restart is required. It can simultaneously register the UI and hold the overall state of the handlers and panel inside activation.
+The SDK v1 add-on is available starting from CLI 0.6.38. Add `"requires":["agent.events"]` to manifest. This is API of the standard package: UI package with `kind:"ui"` does not register runtime middleware. Enabling a trusted standard package in OpenTUI registers its hooks for subsequent events in the workspace. It can simultaneously register the UI and hold the overall state of the handlers and panel inside activation.
 
 <a name="цепочка-обработчиков"></a>
 

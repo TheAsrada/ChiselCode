@@ -2,11 +2,19 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { ScrollBoxRenderable, type TextareaRenderable } from "@opentui/core";
+import {
+  type BoxRenderable,
+  RGBA,
+  ScrollBoxRenderable,
+  type TextareaRenderable,
+} from "@opentui/core";
 import { createTestRenderer } from "@opentui/core/testing";
 import { act } from "react";
 import { extensionRecords } from "../../src/extensions/external/registry.js";
+import { PackageManagementService } from "../../src/extensions/packages/service.js";
 import { projectSessionStore } from "../../src/sessions/project-store.js";
+import { THEME_TOKENS } from "../../src/themes/contracts.js";
+import { THEMES } from "../../src/themes/palettes.js";
 import { runOpenTuiAgent } from "../../src/ui/opentui-agent.js";
 
 const directory = await mkdtemp(join(tmpdir(), "chisel-ui-creator-"));
@@ -43,6 +51,20 @@ if (diagnostics)
     displayName: "Проверка активации UI",
     description: "Кнопка и счётчик в каждой беседе",
     requires: ["ui.controls"],
+    settings: {
+      fields: [
+        {
+          name: "palette",
+          type: "enum",
+          label: "Палитра счётчика",
+          default: "base",
+          options: [
+            { value: "base", label: "Базовая" },
+            { value: "mint", label: "Мятная" },
+          ],
+        },
+      ],
+    },
   });
 const moduleSource =
   archivedFiles?.["index.mjs"] ??
@@ -580,16 +602,69 @@ async function verifyDiagnostics() {
     ),
   );
   await expectFailure("ctx.add принимает", "activation-disposable");
-  await update("1.0.3", adviceModule);
+  await update(
+    "1.0.3",
+    adviceModule
+      .replace("    ctx.ui.register({", "    ctx.add(ctx.ui.register({")
+      .replace(
+        "    });\n    ctx.add({ dispose()",
+        "    }));\n    ctx.add({ dispose()",
+      ),
+  );
+  await expectFailure("ctx.add принимает", "activation-register-void");
+  const corrected = adviceModule
+    .replace("({ manifest })", "({ manifest, sdk })")
+    .replace(
+      "activate(ctx) {",
+      "async activate(ctx) {\n    const {palette} = await sdk.settings.read();",
+    )
+    .replace(
+      "Count: ${count}",
+      'Count: ${count}${palette === "mint" ? " · Мятная" : ""}',
+    );
+  await update("1.0.4", corrected);
   await until(
     () => ready() && frame().includes("Сейчас: Работает"),
     "Fixed package did not activate",
   );
   assert.doesNotMatch(frame(), /перезапуск|Ошибка активации/);
   await capture("activation-updated");
+  const packages = new PackageManagementService();
+  assert.equal((await packages.status(manifest.id)).selected?.version, "1.0.4");
+  await assert.rejects(
+    () => packages.prepareInstall(join(directory, "update")),
+    /id уже установлен/,
+  );
+  const invalid = JSON.stringify({ ...manifest, version: "1.0.5" }).replace(
+    '"type":"enum"',
+    '"type":"select"',
+  );
+  await writeFile(join(directory, "update", "chisel-extension.json"), invalid);
+  await assert.rejects(
+    () => packages.prepareUpdate(manifest.id, join(directory, "update")),
+    /enum/,
+  );
+  assert.equal((await packages.status(manifest.id)).selected?.version, "1.0.4");
+  await click("extensions-action-settings");
+  await click("extensions-setting-palette");
+  await key("ARROW_DOWN");
+  await key("RETURN");
+  await until(
+    () =>
+      frame().includes("Палитра счётчика: mint") &&
+      frame().includes("Сохранено"),
+    "Enum setting did not save",
+  );
+  await capture("activation-enum");
+  await closeSettings();
+  await until(
+    () => frame().includes("Count: 0 · Мятная"),
+    "Saved enum did not affect the live UI",
+  );
+  await settings();
   await update(
-    "1.0.4",
-    adviceModule.replace(
+    "1.0.5",
+    corrected.replace(
       "conversations.clear(); } });",
       'conversations.clear(); } }); throw new Error("fixture-private-message\\x1b]8;;private\\x07");',
     ),
@@ -598,14 +673,15 @@ async function verifyDiagnostics() {
     () =>
       ready() &&
       frame().includes("Сейчас: Работает") &&
-      frame().includes("Возврат после ошибки версии 1.0.4") &&
+      frame().includes("Возврат после ошибки версии 1.0.5") &&
       frame().includes("Проверьте функцию activate"),
     "Update failure lost the known reason or the working package",
   );
   assert.doesNotMatch(frame(), /перезапуск|fixture-private-message/);
+  assert.equal((await packages.status(manifest.id)).selected?.version, "1.0.4");
   await capture("activation-rollback");
   await closeSettings();
-  const count = (value: number) => frame().includes(`Count: ${value}`);
+  const count = (value: number) => frame().includes(`Count: ${value} · Мятная`);
   await until(
     () => count(0) && !!ui.renderer.currentFocusedEditor,
     "Fixed panel missing",
@@ -658,6 +734,210 @@ async function verifyDiagnostics() {
   );
   await capture("activation-disabled");
 }
+
+async function verifyStandardEnable() {
+  const id = "fixture.live-standard";
+  const author = join(directory, "standard");
+  const marker = join(directory, "standard-owners.txt");
+  const packages = new PackageManagementService();
+  await mkdir(author);
+  const colors = Object.fromEntries(
+    THEME_TOKENS.map((token) => [token, THEMES.paper[token]]),
+  );
+  const writeCandidate = async (
+    version: string,
+    label: string,
+    fails = false,
+  ) => {
+    await writeFile(
+      join(author, "chisel-extension.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        id,
+        version,
+        apiVersion: 1,
+        entry: "index.mjs",
+        displayName: "Палитра T008",
+      }),
+    );
+    await writeFile(
+      join(author, "index.mjs"),
+      `
+    import { appendFileSync } from "node:fs";
+    const marker = ${JSON.stringify(marker)};
+    export default ({ manifest }) => ({
+      id: manifest.id, version: manifest.version, entry: manifest.entry, apiVersion: 1,
+      themes: [{ id: "paper", name: ${JSON.stringify(label)}, description: "Светлая тестовая палитра", variant: "light", colors: ${JSON.stringify(colors)} }],
+      activate(ctx) {
+        appendFileSync(marker, "activate\\n");
+        ctx.add({ dispose() { appendFileSync(marker, "dispose\\n"); } });
+        ctx.commands.register({ name: "t008", description: "Команда T008", parse: (text) => text,
+          execute: () => ({ output: "T008: команда " + manifest.version }) });
+        ${fails ? 'throw Error("standard activation fixture");' : ""}
+      }
+    });\n`,
+    );
+  };
+  await writeCandidate("1.0.0", "Палитра T008");
+  const frame = ui.captureCharFrame;
+  const editor = () =>
+    ui.renderer.currentFocusedEditor as TextareaRenderable | undefined;
+  const originalDraft = editor()!.plainText;
+  const cursor = editor()!.cursorOffset;
+  const catalog = async () => {
+    await key("t", { ctrl: true });
+    await click("settings-route-extensions");
+  };
+  await catalog();
+  await click("extensions-install");
+  await act(async () => ui.mockInput.typeText(author));
+  await click("extensions-prepare");
+  await click("extensions-commit");
+  await until(
+    () =>
+      frame().includes("Установлено выключенным") &&
+      frame().includes("Палитра T008"),
+    "Standard installation was not passive",
+  );
+  assert.equal(await Bun.file(marker).exists(), false);
+  await capture("standard-installed");
+  await click("extensions-action-trust");
+  await click("extensions-trust");
+  await click("extensions-commit");
+  await until(
+    () => frame().includes("Сейчас: Работает"),
+    "New standard package did not activate in the conversation",
+  );
+  assert.doesNotMatch(frame(), /Нужен перезапуск/);
+  assert.equal(await readFile(marker, "utf8"), "activate\n");
+  await capture("standard-enabled");
+  await closeSettings();
+  await key("t", { ctrl: true });
+  await click(`settings-theme-extension:${id}:paper`);
+  await until(
+    () => frame().includes("Тема сохранена"),
+    "Shared palette could not be selected",
+  );
+  const popup = ui.renderer.root.findDescendantById(
+    "settings-popup",
+  ) as BoxRenderable;
+  assert.deepEqual(
+    popup.backgroundColor.toInts(),
+    RGBA.fromHex(THEMES.paper.surface).toInts(),
+  );
+  assert.equal(
+    JSON.parse(await readFile(configPath, "utf8")).ui.theme,
+    `extension:${id}:paper`,
+  );
+  await capture("standard-palette");
+  await closeSettings();
+  await until(
+    () => editor()?.plainText === originalDraft,
+    "Live enable disturbed the draft",
+  );
+  assert.equal(editor()!.cursorOffset, cursor);
+  await catalog();
+  await click(`extensions-item-${id}`);
+  const review = async () => {
+    await click("extensions-action-update");
+    await act(async () => ui.mockInput.typeText(author));
+    await click("extensions-prepare");
+    await until(
+      () => frame().includes("Новое содержимое"),
+      "No standard digest review",
+    );
+  };
+  const commit = async () => {
+    await click("extensions-trust");
+    await click("extensions-commit");
+  };
+  await writeCandidate("1.0.1", "Мята T008");
+  await review();
+  await capture("standard-review");
+  await key("ESCAPE");
+  assert.equal((await packages.status(id)).selected?.version, "1.0.0");
+  assert.equal(await readFile(marker, "utf8"), "activate\n");
+  await closeSettings();
+  await catalog();
+  await click(`extensions-item-${id}`);
+  await review();
+  await commit();
+  await until(
+    () =>
+      frame().includes("Последняя рабочая версия · 1.0.1") &&
+      !frame().includes("Выполняется"),
+    "Standard update needs to replace the running version",
+  );
+  assert.match(frame(), /Сейчас: Работает/);
+  assert.doesNotMatch(frame(), /Нужен перезапуск/);
+  assert.equal(await readFile(marker, "utf8"), "activate\ndispose\nactivate\n");
+  await capture("standard-updated");
+  await closeSettings();
+  await key("t", { ctrl: true });
+  await until(
+    () => frame().includes("Мята T008"),
+    "Updated palette missing in the same process",
+  );
+  await closeSettings();
+  await catalog();
+  await click(`extensions-item-${id}`);
+  await writeCandidate("1.0.2", "Неудачная палитра T008", true);
+  await review();
+  await commit();
+  await until(
+    () =>
+      frame().includes("Возврат после ошибки версии 1.0.2") &&
+      !frame().includes("Выполняется"),
+    "Failed standard update did not roll back",
+  );
+  assert.match(frame(), /Сейчас: Работает/);
+  assert.equal((await packages.status(id)).selected?.version, "1.0.1");
+  const afterRollback =
+    "activate\ndispose\nactivate\ndispose\nactivate\ndispose\nactivate\n";
+  assert.equal(await readFile(marker, "utf8"), afterRollback);
+  await capture("standard-rollback");
+  await click("extensions-action-disable");
+  await until(
+    () =>
+      frame().includes("Сейчас: Выключено") && !frame().includes("Выполняется"),
+    "Standard package did not disable",
+  );
+  assert.equal(await readFile(marker, "utf8"), afterRollback + "dispose\n");
+  await closeSettings();
+  await key("t", { ctrl: true });
+  assert.ok(
+    !ui.renderer.root.findDescendantById(
+      `settings-theme-extension:${id}:paper`,
+    ),
+  );
+  await closeSettings();
+  await catalog();
+  await click(`extensions-item-${id}`);
+  await click("extensions-action-enable");
+  await until(
+    () =>
+      frame().includes("Сейчас: Работает") && !frame().includes("Выполняется"),
+    "Previously disabled standard package did not reactivate",
+  );
+  assert.equal(
+    await readFile(marker, "utf8"),
+    afterRollback + "dispose\nactivate\n",
+  );
+  await closeSettings();
+  await until(
+    () => editor()?.plainText === originalDraft,
+    "Re-enable lost the draft",
+  );
+  assert.equal(editor()!.cursorOffset, cursor);
+  await key("a", { ctrl: true });
+  await key("k", { ctrl: true });
+  await send("/t008");
+  await until(
+    () => frame().includes("T008: команда 1.0.1"),
+    "Updated command did not run in the current conversation",
+  );
+  await capture("standard-command");
+}
 try {
   await act(async () => {
     application = runOpenTuiAgent(
@@ -698,8 +978,10 @@ try {
   await click("extensions-action-trust");
   await click("extensions-trust");
   await click("extensions-commit");
-  if (diagnostics) await verifyDiagnostics();
-  else {
+  if (diagnostics) {
+    await verifyDiagnostics();
+    await verifyStandardEnable();
+  } else {
     await until(
       () => ui.captureCharFrame().includes("Работает"),
       "Live enable did not activate",
@@ -727,7 +1009,7 @@ try {
   console.log(
     `Extension creator OpenTUI: ${
       diagnostics
-        ? "activation diagnostics, reviewed update, rollback, scoped hotkey and draft verified"
+        ? "activation diagnostics, live UI and standard update, rollback, theme, command and draft verified"
         : originalPackage
           ? "original Composer fallback verified"
           : composer

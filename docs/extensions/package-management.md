@@ -45,7 +45,7 @@ Canonical Home/extensions contains packages/<id>/<digest>, .staging/<operationId
 
 Install without trust creates disabled/untrusted selection without approvedAt. Trust refers to final installed location and exact tuple. Update does not transfer the source receipt and does not select a new digest without confirmation. Enable does not create a new receipt. Rollback rechecks the saved location/digest/receipt; if trust is lost, a new exact acknowledgment is needed.
 
-Imported module belongs to the frozen application boot identity. Update/disable/remove does not hot-replace it, themes or actions. The next startup uses the new committed selection. Removing active/unknown bytes deferred; trusted raw timers/processes are not considered unloaded.
+The module and its use lease belong to the application process. In OpenTUI, explicit enable starts the reviewed standard package in allowed workspaces. Disable revokes its registrations and removes its palettes. Updates made in OpenTUI replace the active standard version after review and exact trust. If activation fails, the loader can restore an available trusted version. Version changes made in a separate CLI process are applied at the next launch. Occupied or unknown bytes remain protected until the process exits and release is confirmed.
 
 <a name="миграция-и-ошибки"></a>
 

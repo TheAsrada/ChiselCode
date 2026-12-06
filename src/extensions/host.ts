@@ -521,6 +521,15 @@ export class WorkspaceExtensionScope implements Disposable {
     return this.cleanupErrors.has(id);
   }
 
+  async adoptOwner(definition: ChiselExtension, available: boolean) {
+    const { id } = definition;
+    this.definitions = [
+      ...this.definitions.filter((item) => item.id !== id),
+      definition,
+    ];
+    if (available) await this.setOwnerAvailable(id, true);
+  }
+
   async setOwnerAvailable(id: string, available: boolean): Promise<void> {
     this.assertUsable();
     const definition = this.definitions.find((item) => item.id === id);
@@ -635,11 +644,20 @@ export class ExtensionHost implements Disposable {
     return this.restart.has(id);
   }
 
+  private queueOwnerUpdate<T>(work: () => Promise<T>): Promise<T> {
+    const update = this.ownerUpdates.then(work);
+    this.ownerUpdates = update.then(
+      () => {},
+      () => {},
+    );
+    return update;
+  }
+
   private updateOwner(
     id: string,
     available: (root: string) => boolean | Promise<boolean>,
   ) {
-    const update = this.ownerUpdates.then(async () => {
+    return this.queueOwnerUpdate(async () => {
       const results = await Promise.allSettled(
         [...this.workspaces.values()].map(async (entry) => {
           const scope = await entry.pending.catch(() => undefined);
@@ -655,22 +673,102 @@ export class ExtensionHost implements Disposable {
       const failure = results.find((result) => result.status === "rejected");
       if (failure?.status === "rejected") throw failure.reason;
     });
-    this.ownerUpdates = update.catch(() => {});
-    return update;
   }
 
-  resumeOwner(id: string) {
-    if (this.cleanupBlocked.has(id)) return Promise.resolve();
+  /** Apply a reviewed standard selection in the existing workspace registries. */
+  applyExternalOwner(
+    id: string,
+    digest: string,
+    prepare: () => Promise<ChiselExtension | undefined>,
+  ): Promise<boolean> {
     this.suspended.delete(id);
-    this.restart.delete(id);
-    return this.refreshOwner(id).then(() => {
-      const definition = this.definitions.find((item) => item.id === id);
-      const source = definition && themeSource(definition);
-      if (source && this.readyScopes().some((scope) => scope.activation(id))) {
-        this.themes.accept(id, source.themes, source.name);
-        this.themeOwners.add(id);
+    return this.queueOwnerUpdate(async () => {
+      if (this.closed || this.suspended.has(id) || this.cleanupBlocked.has(id))
+        return false;
+      const current = this.definitions.find((item) => item.id === id);
+      if (current && !optionalOutcome(current)) return false;
+      const entries = [...this.workspaces.values()];
+      await Promise.allSettled(entries.map((entry) => entry.pending));
+      const scopes = this.readyScopes();
+      const active = scopes
+        .flatMap((scope) => scope.externalDiagnostics())
+        .filter((item) => item.id === id && item.state === "active");
+      if (
+        active.length &&
+        active.every((item) => item.packageDigest === digest)
+      )
+        return true;
+      const definition = await prepare();
+      if (!definition || this.closed || this.suspended.has(id)) return false;
+      const revoke = async () => {
+        this.themes.removeOwner(id);
+        this.themeOwners.delete(id);
+        for (const scope of scopes) scope.abortOwner(id);
+        return Promise.allSettled(
+          scopes
+            .filter((scope) => !scope.signal.aborted)
+            .map((scope) => scope.setOwnerAvailable(id, false)),
+        );
+      };
+      const blockAfterCleanupFailure = () => {
+        this.cleanupBlocked.add(id);
+        this.restart.add(id);
+        this.suspended.add(id);
+        return false;
+      };
+      const released = await revoke();
+      if (
+        released.some((item) => item.status === "rejected") ||
+        scopes.some((scope) => scope.ownerCleanupFailed(id))
+      )
+        return blockAfterCleanupFailure();
+      if (this.closed || this.suspended.has(id)) return false;
+      const resource = applicationResource(definition);
+      if (resource) this.applicationResources.add(resource);
+      this.definitions = [
+        ...this.definitions.filter((item) => item.id !== id),
+        definition,
+      ];
+      this.restart.delete(id);
+      // Let the first eligible scope settle the selected version before other
+      // scopes activate it. A rollback then gives them the same working bytes.
+      for (const scope of scopes) {
+        if (this.closed || this.suspended.has(id)) break;
+        if (scope.signal.aborted) continue;
+        const available = await this.ownerAvailable(id, scope.workspaceRoot);
+        if (this.closed || this.suspended.has(id) || scope.signal.aborted)
+          continue;
+        try {
+          await scope.adoptOwner(definition, available);
+        } catch (error) {
+          if (!scope.signal.aborted) throw error;
+        }
+        if (scope.ownerCleanupFailed(id)) {
+          await revoke();
+          return blockAfterCleanupFailure();
+        }
       }
+      if (!this.closed && !this.suspended.has(id))
+        this.publishThemes(definition);
+      return !this.closed && !this.suspended.has(id);
     });
+  }
+
+  private publishThemes(definition: ChiselExtension) {
+    const { id } = definition;
+    if (this.themeOwners.has(id)) return;
+    const source = themeSource(definition);
+    if (
+      source &&
+      this.readyScopes().some(
+        (scope) =>
+          optionalDiagnostic(definition, scope.workspaceRoot)?.state ===
+          "active",
+      )
+    ) {
+      this.themes.accept(id, source.themes, source.name);
+      this.themeOwners.add(id);
+    }
   }
 
   refreshOwner(id: string) {
@@ -678,20 +776,7 @@ export class ExtensionHost implements Disposable {
   }
 
   suspendOwner(id: string) {
-    const definition = this.definitions.find((item) => item.id === id);
-    if (!definition) return Promise.resolve();
     this.suspended.add(id);
-    if (
-      this.readyScopes().some((scope) =>
-        scope
-          .externalDiagnostics()
-          .some(
-            (diagnostic) =>
-              diagnostic.id === id && diagnostic.settingsRevision !== undefined,
-          ),
-      )
-    )
-      this.restart.add(id);
     this.themes.removeOwner(id);
     this.themeOwners.delete(id);
     for (const { scope } of this.workspaces.values()) scope.abortOwner(id);
@@ -782,6 +867,10 @@ export class ExtensionHost implements Disposable {
       scope.assertUsable();
       return scope;
     }
+    await abortable(() => this.ownerUpdates, signal);
+    if (this.closed)
+      throw new ExtensionLifecycleError("Extension host is closed.");
+    if (this.workspaces.has(canonical)) return this.open(canonical, signal);
     const scope: WorkspaceExtensionScope = new WorkspaceExtensionScope(
       canonical,
       () => {

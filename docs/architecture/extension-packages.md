@@ -32,7 +32,7 @@ Single locks order: **registry lock → operation/version/runtime/use metadata**
 
 ## Leases and restart
 
-Before snapshot/import, the loader atomically compares the frozen boot tuple with the current committed desired identity and creates a version use lease. Lease belongs to the application instance, not the view/workspace. Private composition provenance binds loader disposal to ExtensionHost; external DTO cannot add application resource.
+Before snapshot/import, the loader atomically compares the boot identity or the explicitly applied OpenTUI selection with the committed desired identity and creates a version use lease. Lease belongs to the application instance, not the view/workspace. Private composition provenance binds loader disposal to ExtensionHost; external DTO cannot add application resource.
 
 Lease holds installed/runtime bytes, including after the last root has been closed. Confirmed host shutdown flags shutdown_pending_exit; import/cleanup failure saves recovery use. Imported module cache/raw effects are not shown as unloaded while the OS process is alive. Native birth identity (Linux boot/start ticks, Windows creation time, macOS process start) distinguishes PID reuse. Actual death without a graceful shutdown remains unknown; PID/liveness alone does not remove the recovery fence.
 
