@@ -304,6 +304,20 @@ async function settings() {
   await click("settings-route-extensions");
   await click(`extensions-item-${manifest.id}`);
 }
+async function prepareSource(path: string) {
+  const editor = () => ui.renderer.currentFocusedEditor;
+  await until(
+    () => editor()?.id === "extensions-source",
+    "Source field is not focused",
+  );
+  await act(async () => ui.mockInput.typeText(path));
+  // The field scrolls horizontally when the path spans more terminal cells.
+  await until(
+    () => editor()?.plainText === path,
+    "Source field did not receive the full path",
+  );
+  await click("extensions-prepare");
+}
 async function closeSettings() {
   for (
     let tries = 0;
@@ -566,16 +580,7 @@ async function verifyDiagnostics() {
     );
     await writeFile(join(path, "index.mjs"), source);
     await click("extensions-action-update");
-    await until(
-      () => ui.renderer.currentFocusedEditor?.id === "extensions-source",
-      "Update source input is not focused",
-    );
-    await act(async () => ui.mockInput.typeText(path));
-    await until(
-      () => frame().includes(path),
-      "Update path did not reach the input",
-    );
-    await click("extensions-prepare");
+    await prepareSource(path);
     await until(
       () =>
         !!ui.renderer.root.findDescendantById("extensions-commit") &&
@@ -790,8 +795,7 @@ async function verifyStandardEnable() {
   };
   await catalog();
   await click("extensions-install");
-  await act(async () => ui.mockInput.typeText(author));
-  await click("extensions-prepare");
+  await prepareSource(author);
   await click("extensions-commit");
   await until(
     () =>
@@ -840,8 +844,7 @@ async function verifyStandardEnable() {
   await click(`extensions-item-${id}`);
   const review = async () => {
     await click("extensions-action-update");
-    await act(async () => ui.mockInput.typeText(author));
-    await click("extensions-prepare");
+    await prepareSource(author);
     await until(
       () => frame().includes("Новое содержимое"),
       "No standard digest review",

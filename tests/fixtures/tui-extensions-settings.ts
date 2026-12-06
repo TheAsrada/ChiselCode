@@ -246,6 +246,18 @@ if (phase < 0) {
       `Поиск Settings, запрос ${query}`,
     );
   };
+  const waitForAutomation = async () => {
+    const id = "extensions-automation-readme";
+    const automation = () => ui.renderer.root.findDescendantById(id);
+    await until(() => !!automation(), "Нет управления автоматизацией");
+    for (let parent = automation()?.parent; parent; parent = parent.parent)
+      if (parent instanceof ScrollBoxRenderable) parent.scrollChildIntoView(id);
+    await frame();
+    await until(
+      () => ui.captureCharFrame().includes("Последний запуск · Успешно"),
+      "Автоматизация не завершилась",
+    );
+  };
   const command = async (expected: string) => {
     await click("prompt-editor");
     const editor = ui.renderer.currentFocusedEditor as
@@ -343,6 +355,9 @@ if (phase < 0) {
         () => ui.captureCharFrame().includes("Сейчас: Работает"),
         "Пакет не включился в текущем рабочем сеансе",
       );
+      // Enable now starts the first due run in this process. Let it finish
+      // before shutdown so the next phase can verify the persisted result.
+      await waitForAutomation();
       await search("демопараметры", true);
       await key("RETURN");
       await until(
@@ -373,22 +388,7 @@ if (phase < 0) {
       await settings();
       await select();
       await capture("working-120x36");
-      await until(
-        () =>
-          !!ui.renderer.root.findDescendantById("extensions-automation-readme"),
-        "Нет управления автоматизацией",
-      );
-      const automation = ui.renderer.root.findDescendantById(
-        "extensions-automation-readme",
-      )!;
-      for (let parent = automation.parent; parent; parent = parent.parent)
-        if (parent instanceof ScrollBoxRenderable)
-          parent.scrollChildIntoView("extensions-automation-readme");
-      await frame();
-      await until(
-        () => ui.captureCharFrame().includes("Последний запуск · Успешно"),
-        "Автоматизация не завершилась",
-      );
+      await waitForAutomation();
       await capture("automation-active-120x36");
       await click("extensions-automation-readme");
       await until(
