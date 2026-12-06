@@ -1,71 +1,61 @@
-<a name="запуск-без-проекта-реализация-и-проверки"></a>
+# Запуск без проекта: реализация и проверки
 
-# Launch without a project: implementation and checks
+[Материалы для участников](../README.md) · [Принятое решение](../../architecture/project-startup.md) · [Исходный план](../plans/project-startup.md) · [Первый запуск](../../getting-started.md)
 
-[Materials for participants](../README.md) · [Decision made](../../architecture/project-startup.md) · [Initial plan](../plans/project-startup.md) · [First launch](../../getting-started.md)
+Реализация опубликована 1 ноября в CLI 0.6.44. Итоговые удалённые проверки, source и опубликованные файлы зафиксированы в [отчёте о выпуске](release-0.6.44.md). Ниже сохранены результаты локального этапа от 30 октября с его исходной версией и ограничениями.
 
-The implementation was published on November 1 in CLI 0.6.44. The resulting remote checks, source and published files are recorded in the [release report](release-0.6.44.md). Below are the results of the local stage from October 30 with its original version and restrictions.
+Дата: 30 октября 2026 года. Основание реализации — `main`, source `d7fe083679a655732e89eaf2dd7d2303f3045a97` и последующие изменения рабочего дерева этого задания. Это состояние `Unreleased`, а не новый опубликованный выпуск. Версия пакета остаётся 0.6.43; release source и обязательный удалённый CI для него ещё не зафиксированы.
 
-Date: October 30, 2026. The implementation basis is `main`, source `d7fe083679a655732e89eaf2dd7d2303f3045a97` and subsequent changes to the work tree of this task. This is condition `Unreleased` and not a new published release. The package version remains 0.6.43; The release source and the required remote CI for it have not yet been committed.
+## Реализованное поведение
 
-<a name="реализованное-поведение"></a>
+- Главная имеет отдельный черновик без executor и подставного root. Настройки, модель, библиотека, история и обновления доступны на уровне приложения.
+- Явный `--cwd`, папка терминала и `--launcher` сохраняют своё происхождение. Общий допуск проверяет root до project config, instructions и активации workspace. Файловые инструменты исключают служебные поддеревья и при более широком проекте; проверенные managed worktrees используют существующие registry, Git и leases.
+- Picker принимает полный путь, показывает недавние проекты и ограниченные страницы каталогов. Открытие имеет владельца, отмену и deadline. Выбор сохраняет ввод и возвращает фокус; отправка требует отдельного Enter.
+- Защищённые черновики используют отдельные identity и revision-specific payload. Конфликт сохраняет оба текста. Старые служебные сессии доступны только для чтения; resume сохраняет исходный root и проверяет canonical identity.
+- Runtime получает identity текущего процесса и фактической модели запроса. Ephemeral снимок OpenTUI относится только к владельцу и не сохраняется в истории. Точные HTML-токены переноса корректно отображаются в Markdown, включая таблицы.
+- Windows-ярлыки, finish-page и updater без проекта используют общий `--launcher`. Перезапуск с настоящим проектом сохраняет `--cwd` и session.
 
-## Implemented Behavior
+Пользовательские инструкции обновлены в руководствах [запуска](../../getting-started.md), [CLI](../../cli.md), [интерактивного режима](../../interactive.md), [сессий](../../sessions.md), [установки](../../installation.md), [безопасности](../../security.md) и [клавиш](../../keybindings.md). Исходные планы сохранены как история решения; текущие контракты вынесены в архитектуру.
 
-- The main one has a separate draft without executor and dummy root. Settings, model, library, history and updates are available at the application level.
-- Explicit `--cwd`, terminal folder and `--launcher` retain their origin. General permission checks root to project config, instructions and workspace activation. File-based tools eliminate utility subtrees for a broader project as well; verified managed worktrees use existing registry, Git and leases.
-- Picker accepts full path, shows recent projects and limited directory pages. Opening has owner, cancellation and deadline. Selecting saves your input and returns focus; sending requires a separate Enter.
-- Protected drafts use separate identity and revision-specific payload. The conflict saves both texts. Old service sessions are read-only; resume preserves the original root and checks the canonical identity.
-- Runtime gets the identity of the current process and the actual request model. An OpenTUI Ephemeral snapshot is specific to the owner only and is not stored in history. The exact HTML transfer tokens are displayed correctly in Markdown, including tables.
-- Windows shortcuts, finish-page and updater without a project use the common `--launcher`. Restarting with the real project saves `--cwd` and session.
+## Локальные результаты Windows x64
 
-User instructions have been updated in the manuals [startup](../../getting-started.md), [CLI](../../cli.md), [interactive mode](../../interactive.md), [sessions](../../sessions.md), [installation](../../installation.md), [safety](../../security.md) and [keys](../../keybindings.md). The original plans are saved as solution history; current contracts are included in the architecture.
+Среда: Windows, Bun 1.4.2, зависимости из закреплённого lockfile. Проверки выполнялись на рабочем дереве задания; они не являются результатом Native validation на release commit.
 
-<a name="локальные-результаты-windows-x64"></a>
-
-## Local results Windows x64
-
-Environment: Windows, Bun 1.4.2, dependencies from pinned lockfile. Checks were performed on the job's working tree; they are not the result of Native validation on the release commit.
-
-| Check | Result and coverage |
+| Проверка | Результат и покрытие |
 | --- | --- |
-| `bun run test:fast` | 488 pass, 0 fail, 3433 assertions, 50 files, 4.50 sec. Includes tolerance and context logic; renderer and processes have not been added to fast. |
-| `bun run typecheck`, `bun run lint`, `bun run build` | Successful. Lint without errors, with warnings. JS CLI and public SDK are compiled by a standard script. |
-| `bun run docs:check` | 124 pages, 1361 local links, 0 errors; checked anchors, images and reachability of new pages. |
-| Access and encrypted drafts | Full files `project-admission.test.ts`, `terminal-drafts.test.ts`: 11 pass, 0 fail in the final run. Real junction, directory replacement, late A after B, default config in the absence of `APPDATA`, failure of atomic metadata publication and two processes with conflicting texts. |
-| OpenTUI and context | Final run of the eight affected files: 61 pass, 0 fail, 569 assertions, 14.89 sec, including tolerance and drafts above. The real `project-startup.test.ts` with HTTP SSE checks the archive without extensions/model and session changes, selecting a folder without Git and saving text without sending. The next Enter makes one request with an identity/UI snapshot; snapshot is missing from the saved session. Additionally, you can enter global settings without a project and a API key. |
-| Git/worktrees | All 15 tests of `worktrees-runtime.test.ts` passed on Windows: real Git, ownership, leases, transfer, conflict and cleanup. Production worktree manager also received real approvals. |
-| Model hooks and Settings | 36 pass, 0 fail in an additional run of four files: `extension-agent-events`, `opentui-navigation`, `runtime-environment`, `settings-tools-runtime`. The routing model after the hook and both Settings themes have been tested. |
-| Installed npm package | Isolated `npm pack` / `npm install`, then `manifest-cli.ts`: launcher failure before inference and real SSE → tool → model → persisted source. The custom installation was not replaced. |
-| Compiled CLI and OpenTUI | Real Windows EXE passed manifest smoke. A separate compiled production composition was launched without a project, native picker, saved as a draft and sent explicitly. The complete source script of the archive is not repeated in compiled smoke. |
-| NSIS launcher | Real `.lnk`, COM-check TargetPath/Arguments/WorkingDirectory, launch both shortcuts via ShellExecute and a common finish-page handler. All actions are isolated from user shortcuts. |
-| Full installer script | `installer/chiselcode.nsi` is compiled with the real compiled CLI in a separate staging directory. The installer was not executed; the installation and user registry were not changed. |
-| NSIS updater | Production OpenTUI → verified download → exit/cleanup → real replacement EXE → new console. Passed EXE lock with old file saving, error/recovery, drive root, session resume and temporary data. |
+| `bun run test:fast` | 488 pass, 0 fail, 3433 assertions, 50 файлов, 4,50 с. Включает логику допуска и контекста; renderer и процессы в fast не добавлены. |
+| `bun run typecheck`, `bun run lint`, `bun run build` | Успешны. Lint без ошибок, с предупреждениями. JS CLI и публичные SDK собраны штатным script. |
+| `bun run docs:check` | 124 страницы, 1361 локальная ссылка, 0 ошибок; проверены anchors, изображения и достижимость новых страниц. |
+| Допуск и encrypted drafts | Полные файлы `project-admission.test.ts`, `terminal-drafts.test.ts`: 11 pass, 0 fail в итоговом прогоне. Реальные junction, замена каталога, поздний A после B, default config при отсутствии `APPDATA`, отказ atomic metadata publication и два процесса с конфликтующими текстами. |
+| OpenTUI и контекст | Итоговый прогон восьми затронутых файлов: 61 pass, 0 fail, 569 assertions, 14,89 с, включая допуск и drafts выше. Настоящий `project-startup.test.ts` с HTTP SSE проверяет архив без extensions/model и изменения session, выбор папки без Git и сохранение текста без отправки. Следующий Enter делает один запрос с identity/UI snapshot; snapshot отсутствует в сохранённой сессии. Дополнительно пройден вход в глобальные настройки без проекта и API-ключа. |
+| Git/worktrees | Все 15 тестов `worktrees-runtime.test.ts` прошли на Windows: настоящий Git, ownership, leases, перенос, конфликт и cleanup. Production worktree manager также прошёл с реальными approvals. |
+| Model hooks и Settings | 36 pass, 0 fail в дополнительном прогоне четырёх файлов: `extension-agent-events`, `opentui-navigation`, `runtime-environment`, `settings-tools-runtime`. Проверены routing модели после hook и обе темы Settings. |
+| Установленный npm-пакет | Изолированный `npm pack` / `npm install`, затем `manifest-cli.ts`: отказ launcher до inference и настоящий SSE → tool → model → persisted source. Пользовательская установка не заменялась. |
+| Compiled CLI и OpenTUI | Настоящий Windows EXE прошёл manifest smoke. Отдельная compiled production composition прошла запуск без проекта, native picker, сохранение draft и явную отправку. Полный source-сценарий архива в compiled smoke не повторяется. |
+| NSIS launcher | Настоящие `.lnk`, COM-проверка TargetPath/Arguments/WorkingDirectory, запуск обоих ярлыков через ShellExecute и общий finish-page handler. Все действия изолированы от пользовательских ярлыков. |
+| Полный installer script | `installer/chiselcode.nsi` собран с настоящим compiled CLI в отдельном staging-каталоге. Установщик не исполнялся; установка и пользовательский реестр не менялись. |
+| NSIS updater | Production OpenTUI → проверенное скачивание → выход/cleanup → настоящая замена EXE → новая консоль. Пройдены блокировка EXE с сохранением старого файла, ошибка/восстановление, drive root, session resume и временные данные. |
 
-During preparation, the found errors of approval priority over history, early Esc when saving Settings and several quick Tab in picker were corrected. Narrow frames required expecting a visible archive marker instead of a cropped title. The first launcher runs revealed PowerShell encoding and cleanup of a still terminating process: fixture now reads UTF-8, waits for the actual exit and repeats only file cleanup to a limited extent. Assertions are not disabled, production deadlines are not reduced.
+При подготовке исправлены найденные ошибки приоритета approval над историей, раннего Esc во время сохранения Settings и нескольких быстрых Tab в picker. Узкие кадры потребовали ожидать видимый маркер архива вместо обрезанного заголовка. Первые launcher-прогоны выявили кодировку PowerShell и очистку ещё завершающегося процесса: fixture теперь читает UTF-8, ждёт фактического выхода и ограниченно повторяет только файловую очистку. Assertions не отключены, production deadlines не сокращены.
 
-<a name="настоящие-кадры-opentui"></a>
+## Настоящие кадры OpenTUI
 
-## Real OpenTUI footage
+PNG получены из `captureSpans()` production composition через `tests/fixtures/project-startup.ts`; размеры и содержимое терминала сохранены. Данные проектов и провайдера синтетические. Это кадры renderer, а не сгенерированные макеты или проверка физического терминала.
 
-PNG obtained from `captureSpans()` production composition via `tests/fixtures/project-startup.ts`; the dimensions and contents of the terminal are preserved. Project and provider data are synthetic. These are renderer frames, not generated layouts or physical terminal testing.
+![Главная без проекта, 80×24](../../assets/project-startup/home-80x24.png)
 
-![Home without project, 80×24](../../assets/project-startup/home-80x24.png)
+![Отказ служебной папки, 40×12](../../assets/project-startup/private-refusal-40x12.png)
 
-![Service folder failure, 40×12](../../assets/project-startup/private-refusal-40x12.png)
+![Picker с полным путём, 120×40](../../assets/project-startup/private-refusal-120x40.png)
 
-![Picker with full path, 120×40](../../assets/project-startup/private-refusal-120x40.png)
+Дополнительные кадры: [главная 40×12](../../assets/project-startup/home-40x12.png), [проект выбран и текст сохранён](../../assets/project-startup/project-ready-80x24.png), [компактный режим 24×8](../../assets/project-startup/home-24x8.png).
 
-Additional frames: [main 40×12](../../assets/project-startup/home-40x12.png), [project selected and text saved](../../assets/project-startup/project-ready-80x24.png), [compact mode 24×8](../../assets/project-startup/home-24x8.png).
+## Границы результата
 
-<a name="границы-результата"></a>
+Изолированные копии npm-пакетов и staging установщика сохранены в `.git/startup-*`: автоматическая проверка отклонила их очистку с причиной `blocked by policy`. Это не отказ runtime cleanup в перечисленных тестах.
 
-## Result limits
+Linux/macOS, удалённые Quick CI и Native validation на итоговом source в этой локальной работе не запускались. Полный source-набор Windows целиком не запускался; выполнены затронутые файлы и перечисленные native smoke. CI дополнен platform subset, проверкой ярлыков и коротким compiled startup smoke, но наличие workflow не означает успешный run.
 
-Isolated copies of npm packages and installer staging are stored in `.git/startup-*`: automatic check rejected their cleanup with reason `blocked by policy`. This is not a runtime cleanup failure in the listed tests.
+Не проверены недоступный сетевой UNC share и все физические терминалы. UNC ожидание в UI ограничено, но ОС может завершить underlying I/O позже. Контролируемый HTTP-провайдер подтверждает payload и runtime-путь; качество ответа живой модели на вопрос о собственной среде требует отдельного ручного прогона. OS shell, доверенный JS и сторонние MCP/LSP не превращаются в файловую песочницу.
 
-Linux/macOS, remote Quick CI and Native validation on the final source were not run in this local work. The full Windows source set did not run entirely; affected files and listed native smoke executed. CI is complemented by a platform subset, label checking and a short compiled startup smoke, but the presence of a workflow does not mean a successful run.
-
-The inaccessible network UNC share and all physical terminals have not been checked. UNC waiting in the UI is limited, but the OS may complete the underlying I/O later. The controlled HTTP provider confirms the payload and runtime path; The quality of a living model's response to a question about its own environment requires a separate manual run. OS shell, trusted JS and third-party MCP/LSP do not turn into a file sandbox.
-
-To release on a separate order, you need a selected release source, successful mandatory native jobs on it and the usual publication procedure. Tags, assets, published by CLI and the separate Desktop concept were not changed by this task.
+Для выпуска по отдельному поручению нужен выбранный release source, успешные обязательные native jobs на нём и обычный порядок публикации. Tags, assets, опубликованный CLI и отдельный концепт Desktop этим заданием не изменялись.

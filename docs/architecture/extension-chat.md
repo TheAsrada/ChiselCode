@@ -1,20 +1,16 @@
-<a name="отображение-расширений-в-чате"></a>
+# Отображение расширений в чате
 
-# Displaying extensions in chat
+[Оглавление](../README.md) · [Обзор архитектуры](../architecture.md) · [Пользовательская справка](../subagents.md)
 
-[Contents](../en/README.md) · [Architecture Overview](../architecture.md) · [User Help](../subagents.md)
+Расширение описывает представление данных, а OpenTUI рисует его в выбранной теме. Интерфейс не проверяет ID конкретного расширения и не знает имён его инструментов. Контракт связанных расширений также используется [публичным SDK](../extensions/contributions.md) через [external adapter](external-extensions.md).
 
-The extension describes the data representation, and OpenTUI draws it in the selected theme. The interface does not check the ID of a specific extension and does not know the names of its tools. The bundled extensions contract is also used by [public SDK](../extensions/contributions.md) via [external adapter](external-extensions.md).
+Основной контракт доступен начиная с **0.6.22**. Target `background_task` и управляемые действия входят в **0.6.23**; статус публикации — на [странице выпуска](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.23).
 
-The main contract is available starting from **0.6.22**. Target `background_task` and guided actions are included in **0.6.23**; publication status is on the [issue page](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.23).
+## Регистрация
 
-<a name="регистрация"></a>
+`ctx.chat.register({ id, render })` регистрирует синхронный форматтер в текущем workspace. ID принадлежит расширению: два расширения могут использовать одинаковый `id`. Регистрация участвует в staging, rollback и dispose вместе с инструментами и командами. После activation новые регистрации закрыты; метаданные и ссылки на функции фиксируются при регистрации.
 
-## Registration
-
-`ctx.chat.register({ id, render })` registers a synchronous formatter with the current workspace. The ID belongs to the extension: two extensions can use the same `id`. Registration is involved in staging, rollback and dispose along with tools and commands. After activation, new registrations are closed; metadata and function references are captured during registration.
-
-The tool specifies `spec.chat`, the command specifies `chat`:
+Инструмент указывает `spec.chat`, команда — `chat`:
 
 ```ts
 ctx.chat.register({
@@ -49,36 +45,30 @@ ctx.tools.register(defineTool(
 ));
 ```
 
-`title` specifies the call signature, `inputField` adds the string argument value, and `view` selects the result formatter. The same contract is used for the team. In OpenTUI, a separate command window uses the card text and summary. If there is no registration, `output` is taken. Types `ChatStyle`, `ChatPresentation`, `ChatCard` and `ExtensionChatView` are exported from `src/extensions/index.ts`.
+`title` задаёт подпись вызова, `inputField` добавляет строковое значение аргумента, а `view` выбирает форматтер результата. Для команды используется тот же контракт. В OpenTUI отдельное окно команды использует текст карточек и сводку. При отсутствии оформления берётся `output`. Типы `ChatStyle`, `ChatPresentation`, `ChatCard` и `ExtensionChatView` экспортируются из `src/extensions/index.ts`.
 
-<a name="данные-и-обновления"></a>
+## Данные и обновления
 
-## Data and updates
+`ChatPresentation` содержит `summary` и/или `cards`. Карточка задаёт `title`, необязательные `subtitle`, `description`, `detail`, а также статус `{ label, tone }`. Тона `muted`, `accent`, `success`, `warning`, `error` получают цвета из темы. Размеры, переносы, терминальные символы и управляющие последовательности обрабатывает общий renderer.
 
-`ChatPresentation` contains `summary` and/or `cards`. The card specifies `title`, optional `subtitle`, `description`, `detail`, as well as the status `{ label, tone }`. The tones `muted`, `accent`, `success`, `warning`, `error` receive colors from the theme. Dimensions, hyphens, terminal characters and escape sequences are handled by the common renderer.
+`id` и `revision` позволяют обновлять одну карточку. Ключ включает владельца расширения, поэтому чужая карточка с тем же ID не заменяется. Старые и повторные ревизии игнорируются. Обновление оставляет основной поток ответа, черновик и фокус на месте. Данные ограничены схемой: максимум 32 карточки в представлении, заголовок до 240 символов, описание до 8192 символов.
 
-`id` and `revision` allow you to update one card. The key includes the owner of the extension, so someone else's card with the same ID is not replaced. Old and repeated revisions are ignored. The update leaves the main response thread, draft, and focus in place. Data is limited by design: maximum 32 cards per view, title up to 240 characters, description up to 8192 characters.
+Для живого источника приложение вызывает `scope.chat.render(extensionId, view, data)` и передаёт полученное представление вместе с событием. Расширение получает замороженную копию данных и возвращает DTO. `builtin.subagents` использует представление `task` для событий задачи и отдельные представления для запуска, списка, ожидания, результата и остановки. Русские подписи и правила статусов находятся в самом расширении. `target: { type: "subagent", id }` открывает принадлежащую текущему разговору задачу через существующий порт просмотра; карточка не исполняет инструменты.
 
-For a live source, the application calls `scope.chat.render(extensionId, view, data)` and passes the resulting view along with the event. The extension receives a frozen copy of the data and returns DTO. `builtin.subagents` uses the `task` view for task events and separate views for start, list, wait, result, and stop. Russian signatures and status rules are in the extension itself. `target: { type: "subagent", id }` opens a task belonging to the current conversation through an existing browsing port; the card does not play instruments.
+## Хранение и ошибки
 
-<a name="хранение-и-ошибки"></a>
+`ToolSource.chat` сохраняет подпись вызова; `ToolExecutionResult.presentation` содержит проверенные данные и владельца, назначенного host. Инструмент не может подменить владельца через возвращённый DTO. Основной `output` и provider messages сохраняют исходное значение. Метаданные оформления не включаются в определения инструментов для модели.
 
-## Storage and errors
+Результаты инструментов сохраняются в `runtime.invocations`. OpenTUI проводит ручные действия через обычную очередь, подтверждения и checkpoints. Панели получают состояния своих действий, команды без панели используют отдельное окно. Старые `Session.chatPresentations` остаются в хранилище и пропускаются при восстановлении ленты OpenTUI. Снимки помощников и фоновых задач по-прежнему сохраняются в `ChildReceipt.presentation` и `Session.backgroundTasks`. Карточки ручных запусков доступны из специализированных окон, вызовы агента также видны в его ленте.
 
-`ToolSource.chat` saves the call signature; `ToolExecutionResult.presentation` contains verified data and the owner assigned to host. The tool cannot change the owner through the returned DTO. The main `output` and provider messages retain the original value. Design metadata is not included in model tool definitions.
+Ошибка или некорректный DTO форматтера возвращают существующее отображение; выполненный инструмент сохраняет свой результат. Ошибки инструментов и запросы разрешения проходят обычный путь и не превращаются в успешные карточки.
 
-The tool results are saved in `runtime.invocations`. OpenTUI handles manual actions through a regular queue, confirmations and checkpoints. Panels receive states for their actions; commands without a panel use a separate window. Old `Session.chatPresentations`s remain in storage and are skipped when restoring the OpenTUI tape. Snapshots of assistants and background tasks are still saved in `ChildReceipt.presentation` and `Session.backgroundTasks`. Cards for manual launches are available from specialized windows; agent calls are also visible in his feed.
+Проверки: `extension-chat.test.ts`, `opentui-chat-card.test.tsx`, настоящий `tui-command-contributions.ts` с отдельным расширением отчёта и `tui-subagents.ts` с живыми задачами и `/resume`. Эти же сценарии выполняются для установленного пакета и compiled-сборок.
 
-Error or invalid formatter DTO returns existing mapping; the executed tool saves its result. Tool errors and permission requests go through the usual path and do not turn into successful cards.
+## Цели фоновых команд
 
-Checks: `extension-chat.test.ts`, `opentui-chat-card.test.tsx`, real `tui-command-contributions.ts` with a separate report extension and `tui-subagents.ts` with live tasks and `/resume`. The same scripts are executed for the installed package and compiled assemblies.
+`target: { type: "background_task", id }` адресует core task UUID, не child ID/PID. Карточка может содержать до трёх действий `open`, `promote`, `stop`, `wait` с typed target; dispatcher проверяет live root owner/child scope через core port перед async действием. Сохранённый DTO не выдаёт права на запуск/kill. После promotion исходная карточка обновляется тем же ID; busy resource card содержит действия просмотра/остановки/ожидания. Ошибка форматтера не меняет errorCode или результат инструмента.
 
-<a name="цели-фоновых-команд"></a>
+Связанные темы: [Архитектура фоновых задач](background-tasks.md), [Помощники](subagents.md), [Справка](../background-tasks.md).
 
-## Goals of background commands
-
-`target: { type: "background_task", id }` addresses core task UUID, not child ID/PID. A card can contain up to three actions `open`, `promote`, `stop`, `wait` with a typed target; dispatcher checks live root owner/child scope via core port before async action. The saved DTO does not grant permission to run/kill. After promotion, the original card is updated with the same ID; busy resource card contains watch/stop/wait actions. A formatter error does not change the tool's errorCode or result.
-
-Related topics: [Background Task Architecture](background-tasks.md), [Helpers](subagents.md), [Help](../background-tasks.md).
-
-Cards and typed targets use a common owned dispatcher: [UI contributions](ui-contributions.md).
+Карточки и typed targets используют общий owned dispatcher: [UI contributions](ui-contributions.md).

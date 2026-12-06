@@ -1,20 +1,16 @@
-<a name="кадры-искры-активного-запроса"></a>
+# Кадры искры активного запроса
 
-# Active Request Spark Frames
+[Отчёт и проверки](../../contributors/reports/request-activity.md) · [Документация](../../README.md)
 
-[Report and checks](../../contributors/reports/request-activity.md) [Documentation](../../en/README.md)
+## Текущие исходники
 
-<a name="текущие-исходники"></a>
+Запрос «Сделай лендинг для студии дизайна» в OpenTUI 0.5.12. Локальный endpoint передаёт события рассуждения, вызова и ответа. Временный проект читается в штатном runtime, после подтверждения создаётся `index.html` и выполняется команда.
 
-## Current sources
+![Строка запроса в Obsidian](obsidian-stages.gif)
 
-Request “Make a landing page for a design studio” in OpenTUI 0.5.12. The local endpoint passes the reasoning, challenge, and response events. The temporary project is read in the regular runtime, after confirmation `index.html` is created and the command is executed.
+![Строка запроса в Paper](paper-stages.gif)
 
-![Query string in Obsidian](obsidian-stages.gif)
-
-![Query string in Paper](paper-stages.gif)
-
-Commands from the repository root:
+Команды из корня репозитория:
 
 ```bash
 CHISEL_DESIGN_CAPTURES=dist/activity-captures bun tests/fixtures/tui-ui-design.ts
@@ -27,11 +23,11 @@ python scripts/render-terminal-animation.py dist/activity-status paper-journey- 
 
 ## CLI 0.6.41
 
-Filmed October 25, 2026 on Linux/Bun 1.4.4, OpenTUI 0.5.12. These are real `runOpenTuiAgent`, SDK and native `captureSpans`; the local endpoint specifies the sequence of actions, the tools actually read, search, write the file and launch the shell after confirmation. No user data.
+Снято 25 октября 2026 года на Linux/Bun 1.4.4, OpenTUI 0.5.12. Это настоящий `runOpenTuiAgent`, SDK и native `captureSpans`; локальный endpoint задаёт последовательность действий, инструменты действительно читают, ищут, записывают файл и запускают shell после подтверждения. Пользовательских данных нет.
 
-`obsidian-reading` and `paper-editing` retain full 120x36 viewport in JSON, TXT and PNG. `*-journey-00..21.json` - precise cuts of the native area `request-status` 44 cells wide. `sourceRegion` specifies the original frame name and coordinates; colors, text and `capturedAtMs` are preserved. GIF are assembled from these JSON with capture intervals limited by the existing exporter to 30–1000 ms. The font PNG/GIF belongs to the exporter; the physical terminal uses its own font.
+`obsidian-reading` и `paper-editing` сохраняют полный viewport 120×36 в JSON, TXT и PNG. `*-journey-00..21.json` — точные вырезки native области `request-status` шириной 44 клетки. `sourceRegion` указывает исходное имя кадра и координаты; цвета, текст и `capturedAtMs` сохранены. GIF собраны из этих JSON с интервалами capture, ограниченными существующим экспортёром до 30–1000 мс. Шрифт PNG/GIF принадлежит экспортёру; физический терминал использует свой шрифт.
 
-Export requires Python, Pillow, DejaVu Sans Mono/Sans and Noto Sans CJK. Braille uses Sans: Mono does not have these glyphs. The saved rows are re-exported without starting the application:
+Для экспорта нужны Python, Pillow, DejaVu Sans Mono/Sans и Noto Sans CJK. Для Braille используется Sans: в Mono этих глифов нет. Повторный экспорт сохранённых строк выполняется без запуска приложения:
 
 ```bash
 python scripts/render-terminal-animation.py docs/assets/request-activity obsidian-journey- dist/obsidian-spark.gif

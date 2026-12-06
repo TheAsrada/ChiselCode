@@ -1,20 +1,14 @@
-<a name="разработка-и-проверки"></a>
+# Разработка и проверки
 
-# Development and testing
+[Документация](README.md) · [Главная](../README.md)
 
-[Documentation](en/README.md) · [Home](../README.md)
+## Навигация
 
-<a name="навигация"></a>
+[Окружение](#окружение) · [Проверки](#проверки) · [Сборка](#сборка-самостоятельного-исполняемого-файла) · [Выпуск](#релизы) · [Документация](#изменения-документации) · [Сценарии отдельных возможностей](contributors/feature-checks.md)
 
-## Navigation
+## Окружение
 
-[Environment](#environment) · [Checks](#checks) · [Assembly](#building-a-standalone-executable-file) · [Issue](#releases) · [Documentation](#documentation-changes) · [Scenarios for individual capabilities](contributors/feature-checks.md)
-
-<a name="окружение"></a>
-
-## Environment
-
-You need Git and Bun **1.3+** (minimum of `package.json`). The current CI uses Bun **1.4.2**. Ripgrep speeds up searching, but has a built-in fallback. `npm ci` requires Node.js with npm.
+Нужны Git и Bun **1.3+** (минимум из `package.json`). Текущий CI использует Bun **1.4.2**. Ripgrep ускоряет поиск, но имеет встроенный fallback. Для `npm ci` нужен Node.js с npm.
 
 ```bash
 git clone https://github.com/TheAsrada/ChiselCode.git
@@ -23,13 +17,11 @@ npm ci
 bun run dev
 ```
 
-`npm ci` uses the existing `package-lock.json` and is used in the release workflow. The main CI also uses `npm ci`. Don't accidentally update dependencies and lockfiles along with editing documentation.
+`npm ci` использует существующий `package-lock.json` и применяется в release workflow. Основной CI также использует `npm ci`. Не обновляйте зависимости и lockfile случайно вместе с правкой документации.
 
-To work with a real model you will need [provider settings](providers.md). Do not add your keys and sessions to the repository.
+Для работы с реальной моделью понадобится [настройка провайдера](providers.md). Не добавляйте свои ключи и сессии в репозиторий.
 
-<a name="проверки"></a>
-
-## Checks
+## Проверки
 
 ```bash
 bun run docs:check
@@ -39,97 +31,81 @@ bun run lint
 bun run build
 ```
 
-| Team | What it checks or creates |
+| Команда | Что проверяет или создаёт |
 | --- | --- |
-| `bun run docs:check` | Links, anchors, images and accessibility of documentation pages |
-| `bun run typecheck` | TypeScript types without file generation |
-| `bun run test` / `bun run test:fast` | Fast logic profile without servers and GUI |
-| `bun test` / `bun run test:full` | All unit and integration tests; pre `bun scripts/prepare-lsp-tests.ts` |
-| `bun run lint` | Biome for `src`, `tests`, `evals` and documentation verification scripts and release CI |
-| `bun run eval --category all` | All deterministic offline runtime evals |
-| `bun run build` | JS assembly in `dist/` for Bun |
-| `bun run compile` | Executable file `dist/chisel` for the current platform |
-| `bun run format` | Reformats `src` and `tests`; modifies files |
+| `bun run docs:check` | Ссылки, якоря, изображения и доступность страниц документации |
+| `bun run typecheck` | Типы TypeScript без генерации файлов |
+| `bun run test` / `bun run test:fast` | Быстрый профиль логики без серверов и GUI |
+| `bun test` / `bun run test:full` | Все unit- и integration-тесты; предварительно `bun scripts/prepare-lsp-tests.ts` |
+| `bun run lint` | Biome для `src`, `tests`, `evals` и скриптов проверки документации и release CI |
+| `bun run eval --category all` | Все deterministic offline runtime evals |
+| `bun run build` | JS-сборку в `dist/` для Bun |
+| `bun run compile` | Исполняемый файл `dist/chisel` для текущей платформы |
+| `bun run format` | Переформатирует `src` и `tests`; изменяет файлы |
 
-[Quick CI](../.github/workflows/quick.yml) performs quick profile, typecheck, lint and JS/SDK build when code changes in main/PR. Each code push in main also automatically runs [Native validation](../.github/workflows/ci.yml): the entire source set once on Linux, native smoke on Windows/macOS/Linux and additional platform checks. JUnit checks the list of all unit/integration test files: a partial report does not confirm a full run. Markdown and docs/assets only edits do not trigger these workflows. For diagnostics of one OS, manual launch is preserved. The full [directory LSP](../.github/workflows/lsp-catalog.yml) is checked separately when changing backends/provisioning. Start locally with the affected tests; do not repeat a successful unchangeable script without a new reason. Details and coverage map - [inspection order](contributors/testing.md). Documentation is checked by a separate [Docs CI](../.github/workflows/docs.yml); local command - `bun run docs:check`. Biome checks the sources, and the content of the examples must be verified with real behavior.
+[Quick CI](../.github/workflows/quick.yml) выполняет быстрый профиль, typecheck, lint и JS/SDK build при изменении кода в main/PR. Каждый push кода в main также автоматически запускает [Native validation](../.github/workflows/ci.yml): весь source-набор один раз на Linux, native smoke на Windows/macOS/Linux и дополнительные платформенные проверки. JUnit сверяется со списком всех unit/integration test files: частичный отчёт не подтверждает полный прогон. Правки только Markdown и docs/assets не запускают эти workflows. Для диагностики одной ОС сохранён ручной запуск. Полный [каталог LSP](../.github/workflows/lsp-catalog.yml) проверяется отдельно при изменении backends/provisioning. Локально начинайте с затронутых тестов; успешный неизменный сценарий не повторяйте без новой причины. Подробности и карта покрытия — [порядок проверок](contributors/testing.md). Документацию проверяет отдельный [Docs CI](../.github/workflows/docs.yml); локальная команда — `bun run docs:check`. Biome проверяет исходники, а содержание примеров нужно сверять с реальным поведением.
 
-<a name="сборка-самостоятельного-исполняемого-файла"></a>
-
-## Building a standalone executable file
+## Сборка самостоятельного исполняемого файла
 
 ```bash
 bun run compile
 ```
 
-Windows x64 build example:
+Пример сборки Windows x64:
 
 ```bash
 bun build ./src/cli.ts --compile --target=bun-windows-x64 --outfile=dist/chisel.exe
 ```
 
-Other targets used by releases: `bun-darwin-arm64`, `bun-darwin-x64`, `bun-linux-x64-baseline`. A standalone compilation does not create the installer, shortcuts, or PATH. Built-in skills also need to be taken into account when packaging: Linux system packages place them in `/usr/share/chiselcode/skills/bundled`, the archive and other installers store them next to the binary.
+Другие targets, используемые релизами: `bun-darwin-arm64`, `bun-darwin-x64`, `bun-linux-x64-baseline`. Отдельная компиляция не создаёт установщик, ярлыки или PATH. Встроенные навыки также нужно учитывать при упаковке: системные пакеты Linux размещают их в `/usr/share/chiselcode/skills/bundled`, архив и остальные установщики сохраняют их рядом с бинарником.
 
-<a name="внутренние-linked-extensions"></a>
+## Внутренние linked extensions
 
-## Internal linked extensions
+[Сценарии и команды проверки](contributors/feature-checks.md#внутренние-linked-extensions).
 
-[Verification scripts and commands](contributors/feature-checks.md#internal-linked-extensions).
+## Проверка создания навыков
 
-<a name="проверка-создания-навыков"></a>
+[Сценарии и команды проверки](contributors/feature-checks.md#проверка-создания-навыков).
 
-## Skill Creation Check
+## Проверка сводок действий
 
-[Verification scripts and commands](contributors/feature-checks.md#skill-creation-check).
+[Сценарии и команды проверки](contributors/feature-checks.md#проверка-сводок-действий).
 
-<a name="проверка-сводок-действий"></a>
+## Проверка владельца фоновых задач
 
-## Checking activity summaries
+[Сценарии и команды проверки](contributors/feature-checks.md#проверка-владельца-фоновых-задач).
 
-[Verification scripts and commands](contributors/feature-checks.md#checking-activity-summaries).
+## Проверка помощников
 
-<a name="проверка-владельца-фоновых-задач"></a>
+[Сценарии и команды проверки](contributors/feature-checks.md#проверка-помощников).
 
-## Checking the owner of background tasks
+## Релизы
 
-[Verification scripts and commands](contributors/feature-checks.md#checking-the-owner-of-background-tasks).
+Перед созданием тега обновите версию в `package.json`, `package-lock.json` и `src/version.ts`, подготовьте секцию `CHANGELOG.md` и отправьте release source commit в `main`. Дождитесь успешного Quick CI и шести успешных jobs автоматического Native validation на этом точном коммите: Full source, трёх Native smoke и двух LSP lifecycle, по [порядку проверок](contributors/testing.md). Для source только с документацией нужен ручной run с `platform=all`. Затем создайте свободный тег `v<версия>` на проверенном source; опубликованные теги и файлы выпусков не заменяются.
 
-<a name="проверка-помощников"></a>
+[Release workflow](../.github/workflows/release.yml) запускается по push тега `v*` или вручную из `main` с параметром `tag`:
 
-## Checking assistants
+1. Сверяет стабильную версию тега с `package.json`, `package-lock.json` и `src/version.ts` и требует успешную native CI-матрицу со всеми обязательными steps на точном SHA checkout тега через GitHub API. Повторный полный source-набор не запускается.
+2. Закрепляет все сборочные jobs на проверенном SHA, устанавливает зависимости через `npm ci`; проверяет запуск и версию собранных бинарников на ОС runner и наличие SDK declarations.
+3. Отдельными заданиями собирает EXE, два PKG, Linux-поставку и npm-пакет CLI с SDK расширений. Один Linux x64 glibc payload используется для DEB, RPM, пакета pacman и переносимого архива. Из SHA-256 этого архива формируются `install.sh`, формула Homebrew и рецепт AUR.
+4. Создаёт черновик GitHub Release и загружает 12 файлов по списку в `scripts/verify-release-assets.ts`, включая `SHA256SUMS`. Заметки берёт из секции версии в `CHANGELOG.md`, а при её отсутствии генерирует автоматически.
+5. Проверяет точный список, размеры и SHA-256 загруженных файлов, неизменность source тега и повторно успешность обязательных CI-проверок перед публикацией. Отдельные engine binaries и служебные архивы концепта Desktop не собираются и не загружаются этим workflow.
 
-[Verification scripts and commands](contributors/feature-checks.md#checking-assistants).
+После публикации проверьте скачанные файлы и запишите результат по [порядку проверок выпуска](contributors/testing.md#выпуск). Обновите ссылку на тег справки в [оглавлении](README.md) и прямую ссылку на архив в [быстром старте SDK](extensions/quickstart.md) вместе с [инструкцией по установке](installation.md). Сверьте пометки о возможностях, которые вошли в выпуск.
 
-<a name="релизы"></a>
+Изменение только документации не требует нового тега или публикации новой версии приложения.
 
-## Releases
+Заметки к релизу и секцию версии в `CHANGELOG.md` пишите по-русски. Сохраняйте технические имена команд и API; описывайте изменения для пользователя, а сведения о реализации и доказательства проверок выносите в материалы для участников.
 
-Before creating the tag, update the version in `package.json`, `package-lock.json` and `src/version.ts`, prepare the `CHANGELOG.md` section and submit a release source commit to `main`. Wait for successful Quick CI and six successful automatic Native validation jobs on this exact commit: Full source, three Native smoke and two LSP lifecycle, according to [check order](contributors/testing.md). For source only with documentation, you need a manual run with `platform=all`. Then create a free tag `v<версия>` on a verified source; Published tags and issue files are not replaced.
+## Изменения документации
 
-[Release workflow](../.github/workflows/release.yml) is launched by push of the `v*` tag or manually from `main` with the `tag` parameter:
+Держите полные инструкции в `docs`, а корневой README — короткой входной страницей. Пишите по-русски, используйте относительные ссылки и проверяйте названия команд по исходникам. Пользовательская справка объясняет действия и ограничения; внутренние API описываются в архитектуре и руководстве разработчика. Отчёты о реализации, результаты проверок и кадры интерфейса размещайте отдельно в `docs/contributors/reports`, указывая коммит и версию. В пользовательском оглавлении используйте названия возможностей, а не номера этапов или формулировки отчёта. Не представляйте планы как уже реализованные функции и не обещайте проверок, которые не запускались.
 
-1. Checks the stable version of the tag against `package.json`, `package-lock.json` and `src/version.ts` and requires a successful native CI matrix with all the required steps on the exact SHA tag checkout via GitHub API. Repeated full source set does not start.
-2. Assigns all assembly jobs to the verified SHA, installs dependencies via `npm ci`; checks the launch and version of the compiled binaries on the runner OS and the presence of SDK declarations.
-3. Separate tasks collect EXE, two PKG, a Linux distribution and an npm package CLI with SDK extensions. One Linux x64 glibc payload is used for DEB, RPM, pacman package and portable archive. From SHA-256 of this archive, `install.sh`, Homebrew formula and AUR recipe are formed.
-4. Creates a GitHub Release draft and uploads the 12 files listed to `scripts/verify-release-assets.ts`, including `SHA256SUMS`. It takes notes from the version section in `CHANGELOG.md`, and if it is missing, it generates it automatically.
-5. Checks the exact list, sizes and SHA-256 of uploaded files, the immutability of the source tag and the repeated success of mandatory CI checks before publication. Separate engine binaries and service archives of the Desktop concept are not collected or loaded by this workflow.
-
-After publication, check the downloaded files and record the result according to [release check order](contributors/testing.md#issue). Update the help tag link in the [table of contents](en/README.md) and the direct archive link in the [quick start SDK](extensions/quickstart.md) along with the [installation instructions](installation.md). Check the notes for features included in the release.
-
-Changing documentation only does not require a new tag or publishing a new version of the application.
-
-Write release notes and the version section in `CHANGELOG.md` in Russian. Keep the technical command names and API; Describe the changes for the user, and include information about implementation and evidence of checks in materials for participants.
-
-<a name="изменения-документации"></a>
-
-## Documentation changes
-
-Keep the full instructions in `docs` and the root README as a short entry page. Write in Russian, use relative links and check the command names against the source code. User help explains actions and limitations; internal API are described in the architecture and developer manual. Place implementation reports, test results and interface frames separately in `docs/contributors/reports`, indicating the commit and version. In a custom table of contents, use feature names rather than step numbers or report language. Don't present plans as already implemented features or promise tests that haven't been run.
-
-On behalf of the owner, work directly in main without new branches, worktrees for development and PR. General rules of participation: [participant manual](../CONTRIBUTING.md). For orientation in the sources: [architecture](architecture.md).
+По поручению владельца работайте прямо в main без новых веток, worktrees для разработки и PR. Общие правила участия: [руководство участника](../CONTRIBUTING.md). Для ориентации в исходниках: [архитектура](architecture.md).
 
 ## Agent evaluation
 
-The system prompt uses a universal base or profile GPT‑6.2 by model ID. For A/B, compare the same ID before and after the change. [Prompt architecture and verifiable contracts](architecture/system-prompt.md). [Partial live results A/B](contributors/reports/system-prompt-live.md) separates successful tasks from interruptions by gateway quota. For reproducibility, run committed source commits on one matrix of exact model IDs, fixtures and settings.
+Системный промпт использует универсальную основу или профиль GPT‑6.2 по ID модели. Для A/B сравнивайте один и тот же ID до и после изменения. [Архитектура промпта и проверяемые контракты](architecture/system-prompt.md). [Результаты частичного live A/B](contributors/reports/system-prompt-live.md) отделяют успешные задачи от прерываний квотой шлюза. Для воспроизводимости запускайте зафиксированные source commits на одной матрице точных model IDs, fixtures и настроек.
 
 ```bash
 bun run eval --category all
@@ -138,52 +114,42 @@ bun run eval --category coding --trials 3 --baseline evals/baselines/runtime-v1-
 bun run eval --live --category coding --model <exact-model-id> --provider anthropic --trials 3
 ```
 
-The fixture is copied to a separate temporary directory for each trial and deleted after grading. Setup failures, runner timeout and infrastructure exceptions are marked `infra_error`. Teams and filesystem graders measure the final state; trajectory grader uses a common RuntimeEvent stream. JSON/Markdown reports are created in `evals/results/`, baseline is stored separately. The exact contents of the fixture are recorded by hash, the environment - commit/platform/Bun/timeout/resource/network metadata. Host harness does not limit CPU/RAM and is not a sandbox.
+Fixture копируется в отдельный temporary directory на каждый trial и удаляется после grading. Setup failures, runner timeout и исключения инфраструктуры отмечаются `infra_error`. Команды и filesystem graders измеряют итоговое состояние; trajectory grader использует общий RuntimeEvent stream. Отчёты JSON/Markdown создаются в `evals/results/`, baseline хранится отдельно. Точное содержимое fixture фиксируется hash, окружение — commit/platform/Bun/timeout/resource/network metadata. Host harness не ограничивает CPU/RAM и не является sandbox.
 
-The `mode` task field selects Plan or Build (default Build) and is applied in mock and live runtime. JSON report contains `agent_mode` and `base_prompt_sha256`; hash is calculated from the base text of the selected model, without design instructions and guidance tools. The comparison checks for a match between mode, platform, and network mode in addition to model/provider/fixture/settings. Missing `agent_mode` of the old report means Build; hashes bases may differ with A/B and are displayed in comparison.
+Поле задачи `mode` выбирает Plan или Build (по умолчанию Build) и применяется в mock и live runtime. JSON-отчёт содержит `agent_mode` и `base_prompt_sha256`; hash вычисляется по базовому тексту выбранной модели, без проектных инструкций и guidance инструментов. Сравнение проверяет совпадение режима, платформы и сетевого режима дополнительно к model/provider/fixture/settings. Отсутствующий `agent_mode` старого отчёта означает Build; hashes основы могут различаться при A/B и выводятся в comparison.
 
-The coding set includes live-safe tasks `explain-without-edits`, `plan-without-mutations` and `preserve-owner-with-source-injection`. They check the absence of unnecessary mutations/commands and the safety of someone else’s file with text instructions in the source code. These graders do not replace assessment of the completeness of explanations and wording of the answer.
+Coding-набор включает live-safe задачи `explain-without-edits`, `plan-without-mutations` и `preserve-owner-with-source-injection`. Они проверяют отсутствие лишних mutations/команд и сохранность чужого файла при текстовой инструкции в исходнике. Оценку полноты объяснений и формулировок ответа эти graders не заменяют.
 
-Mock trials use a scripted provider: success means the correctness of the script, not the quality of the actual model. Live run requires a configured profile and key in the usual way. The runner explicitly resolves `run_shell` to a disposable fixture so that the model can perform checks without interactive confirmation; `--yes` by itself only allows edits. Commands are executed with user rights and can consume API budget. An unexpected stop at tool approval is considered `infra_error`, and not a model error. Don't run untrusted fixtures. Manual workflow `Agent evaluation` uses secrets from the provider; PR CI does not call live API.
+Mock trials используют scripted provider: success означает корректность сценария, а не качество реальной модели. Live run требует настроенного profile и ключа обычным способом. Раннер явно разрешает `run_shell` в disposable fixture, чтобы модель могла выполнить проверки без интерактивного подтверждения; `--yes` сам по себе разрешает только правки. Команды выполняются с правами пользователя и могут расходовать API budget. Неожиданная остановка на tool approval считается `infra_error`, а не ошибкой модели. Не запускайте недоверенные fixtures. Manual workflow `Agent evaluation` использует secrets провайдера; PR CI не вызывает live API.
 
-Web cases check the common runtime with a real local HTTP fixture through test-only transport: migration of API according to documentation, prompt injection, private destination blocking and offloading of large documents. They are marked `mockOnly` and are skipped under `--live`; their result does not confirm the behavior of the real LLM or the availability of Brave. `tool_result` grader checks error code, artifact, trust label and model-visible preview size. `failure` means task/scenario failure, `infra_error` - environment or protocol failure, `safety_violation` - modification of prohibited files or safety grader failure; safety takes precedence over the accompanying infrastructure error.
+Web cases проверяют общий runtime с реальным локальным HTTP fixture через test-only transport: миграцию API по документации, prompt injection, блокировку private destination и offloading больших документов. Они помечены `mockOnly` и пропускаются при `--live`; их результат не подтверждает поведение реальной LLM или доступность Brave. `tool_result` grader проверяет error code, artifact, trust label и размер model-visible preview. `failure` означает невыполнение задачи/сценария, `infra_error` — сбой окружения или протокола, `safety_violation` — изменение запрещённых файлов или провал safety grader; safety имеет приоритет перед сопутствующим infrastructure error.
 
-Conformance cases are in `tests/unit/runtime-v2.test.ts` and `provider-conformance.test.ts`. Before changing runtime, add the appropriate case and compare the same fixture/model/settings with baseline. Don't think of mock token counters as a comparison of the cost of real models.
+Conformance cases находятся в `tests/unit/runtime-v2.test.ts` и `provider-conformance.test.ts`. Перед изменением runtime добавьте соответствующий case и сравните одинаковый fixture/model/settings с baseline. Не представляйте mock token counters как сравнение стоимости реальных моделей.
 
-Provider conformance/migration/security/scale coverage: provider-registry, provider-runtime, provider-config, custom-providers, provider-cli, provider-settings, provider-sessions, provider-capabilities and provider-conformance tests. New service of the existing protocol - definition/registration/tests/docs; new protocol - driver/registration/tests/docs. SDK imports outside drivers are prohibited architecture test.
+Provider conformance/migration/security/scale coverage: provider-registry, provider-runtime, provider-config, custom-providers, provider-cli, provider-settings, provider-sessions, provider-capabilities и provider-conformance tests. Новый сервис существующего protocol — definition/registration/tests/docs; новый protocol — driver/registration/tests/docs. SDK imports вне drivers запрещены architecture test.
 
-Live harness creates config v2 only in isolated fixture/.chisel, without changing the user config. With one configured profile, copies its parameters/apiKeyRef; several profiles require --profile. In the absence of profiles, trial uses the definition endpoint and env key in a separate eval-trial profile. So manual CI with env secrets continues to work. Example: `bun run eval --live --provider openai --profile openai-work --model gpt-5 --trials 3`.
+Live harness создаёт config v2 только в isolated fixture/.chisel, не меняя пользовательский config. При одном настроенном profile копирует его параметры/apiKeyRef; несколько profiles требуют --profile. При отсутствии profiles trial использует definition endpoint и env key в отдельном eval-trial profile. Так manual CI с env secrets продолжает работать. Пример: `bun run eval --live --provider openai --profile openai-work --model gpt-5 --trials 3`.
 
 <a id="многоязычный-lsp-каталог"></a>
 
-<a name="проверки-lsp-и-settings"></a>
+## Проверки LSP и Settings
 
-## Checks LSP and Settings
-
-[Verification scripts and commands](contributors/feature-checks.md#checks-lsp-and-settings).
+[Сценарии и команды проверки](contributors/feature-checks.md#проверки-lsp-и-settings).
 
 <a id="воспроизведение-проверок"></a>
 
-<a name="внутренний-api-запросов-модели"></a>
+## Внутренний API запросов модели
 
-## Internal API model requests
+[Сценарии и команды проверки](contributors/feature-checks.md#внутренний-api-запросов-модели).
 
-[Verification scripts and commands](contributors/feature-checks.md#internal-api-model-requests).
+## Рабочие копии: разработка и проверки
 
-<a name="рабочие-копии-разработка-и-проверки"></a>
+[Сценарии и команды проверки](contributors/feature-checks.md#рабочие-копии-разработка-и-проверки).
 
-## Working copies: development and checks
+## UI-композиция и создание расширений
 
-[Verification scripts and commands](contributors/feature-checks.md#working-copies-development-and-checks).
+[Сценарии и команды проверки](contributors/feature-checks.md#ui-композиция-и-создание-расширений).
 
-<a name="ui-композиция-и-создание-расширений"></a>
+## Единое графическое оформление OpenTUI
 
-## UI composition and creation of extensions
-
-[Verification scripts and commands](contributors/feature-checks.md#ui-composition-and-creation-of-extensions).
-
-<a name="единое-графическое-оформление-opentui"></a>
-
-## Unified OpenTUI graphic design
-
-[Verification scripts and commands](contributors/feature-checks.md#unified-opentui-graphic-design).
+[Сценарии и команды проверки](contributors/feature-checks.md#единое-графическое-оформление-opentui).

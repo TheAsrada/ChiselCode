@@ -1,18 +1,14 @@
-<a name="участие-в-chiselcode"></a>
+# Участие в ChiselCode
 
-# Contributing to ChiselCode
+Помочь проекту можно исправлением ошибки, улучшением интерфейса, тестов или документации. Полное руководство по окружению и сборке находится в [docs/development.md](docs/development.md).
 
-You can help the project by fixing a bug, improving the interface, tests or documentation. A complete environment and build guide can be found in [docs/development.md](docs/development.md).
+## Первый pull request
 
-<a name="первый-pull-request"></a>
-
-## First pull request
-
-1. Create a fork and a branch from `main`.
-2. Set up the [development environment](docs/development.md).
-3. Make a complete change with a clear purpose. To change the behavior, add a suitable check.
-4. Refresh the corresponding page in `docs`; if necessary - README and CHANGELOG.
-5. Select checks for [changed behavior and risk](docs/contributors/testing.md) and describe the actual result in the PR. Quick CI checks the quick profile in PR and main. Each code push in main additionally runs the entire source set on Linux and native checks of the three operating systems; Before release, all six jobs on its exact commit are required. For a regular local check:
+1. Создайте fork и ветку от `main`.
+2. Подготовьте [окружение разработки](docs/development.md).
+3. Внесите законченное изменение с понятной целью. Для изменения поведения добавьте подходящую проверку.
+4. Обновите соответствующую страницу в `docs`; при необходимости — README и CHANGELOG.
+5. Выберите проверки по [изменённому поведению и риску](docs/contributors/testing.md) и опишите фактический результат в PR. Quick CI проверяет быстрый профиль в PR и main. Каждый push кода в main дополнительно запускает весь source-набор на Linux и native-проверки трёх ОС; перед релизом обязательны все шесть jobs на его точном коммите. Для обычной локальной проверки:
 
 ```bash
 bun run typecheck
@@ -21,26 +17,18 @@ bun run lint
 bun run build
 ```
 
-Full set: `bun scripts/prepare-lsp-tests.ts`, then `bun run test:full`. For text-only edits, check Markdown links, commands, and display. Indicate what checks were actually performed and what restrictions remained.
+Полный набор: `bun scripts/prepare-lsp-tests.ts`, затем `bun run test:full`. Для правки только текста проверьте ссылки, команды и отображение Markdown. Укажите, какие проверки действительно выполнялись и какие ограничения остались.
 
-<a name="что-важно-при-ревью"></a>
+## Что важно при ревью
 
-## What is important when reviewing
+- Объясните проблему, внесённое изменение и результат для пользователя.
+- Сохраните модель подтверждений по умолчанию и проверки путей проекта.
+- Не добавляйте API-ключи, `.env`, сессии, `node_modules` и сгенерированные бинарники.
+- Пишите пользовательскую документацию по-русски; названия команд и идентификаторы сохраняйте как в коде.
+- Не смешивайте обновление зависимостей с несвязанными исправлениями.
 
-- Explain the problem, the change made, and the result for the user.
-- Keep the default confirmation model and project path checks.
-- Do not add API keys, `.env`, sessions, `node_modules` and generated binaries.
-- Use the exact command names and identifiers from the implementation.
-- Don't mix dependency updates with unrelated fixes.
+## Ошибки и предложения
 
-<a name="ошибки-и-предложения"></a>
+Используйте [формы GitHub Issues](https://github.com/TheAsrada/ChiselCode/issues/new/choose). Для воспроизводимого бага приложите версию, ОС, шаги и ожидаемый результат. Перед публикацией удалите секреты и приватные данные.
 
-## Documentation languages
-
-Write the canonical guides in English. The [English index](docs/en/README.md) links to the established guide paths under `docs/`. The [Russian index](docs/ru/README.md) links to translated guides that mirror those paths under `docs/ru/`. Update the corresponding translation when you change a guide. Add new guides to both indexes and reference the shared images in `docs/assets/`. The two top-level READMEs link to each other.
-
-## Bugs and suggestions
-
-Use the [GitHub Issues](https://github.com/TheAsrada/ChiselCode/issues/new/choose) form. For a reproducible bug, please attach the version, OS, steps and expected result. Remove secrets and private data before publishing.
-
-Report suspected vulnerabilities according to [SECURITY.md](SECURITY.md), and not in a public issue.
+О предполагаемых уязвимостях сообщайте согласно [SECURITY.md](SECURITY.md), а не в публичном issue.

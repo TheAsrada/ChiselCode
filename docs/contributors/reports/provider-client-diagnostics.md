@@ -1,96 +1,80 @@
-<a name="разбор-отказов-провайдера-и-ошибок-инструментов"></a>
+# Разбор отказов провайдера и ошибок инструментов
 
-# Analysis of provider failures and tool errors
+[Материалы для участников](../README.md) · [Провайдеры](../../providers.md) · [Потоковые ответы](../../architecture/provider-streams.md) · [Решение проблем](../../troubleshooting.md)
 
-[Materials for participants](../README.md) · [Providers](../../providers.md) · [Stream answers](../../architecture/provider-streams.md) · [Problem solving](../../troubleshooting.md)
+Разбор от 24 октября 2026 года. Исходная версия ChiselCode — `cf7b612` (`main`, CLI 0.6.39). В момент этого разбора исправления относились к неопубликованным исходникам. Позднее они вошли в [CLI 0.6.40](release-0.6.40.md); приведённые ниже локальные результаты сохраняются как исторические проверки до релиза.
 
-Analysis dated October 24, 2026. The original version of ChiselCode is `cf7b612` (`main`, CLI 0.6.39). At the time of this review, the corrections were considered unpublished sources. They later entered [CLI 0.6.40](release-0.6.40.md); The local results below are stored as historical checks until release.
+## Что было предоставлено
 
-<a name="что-было-предоставлено"></a>
+Изучены все три JSON: полный разговор `f43cbef8-7c31-4bd4-a427-7c768063d22e.json`, метаданные проекта `project.json` и индекс `index.json`. Полный разговор содержит 23 сообщения, 15 записей вызовов инструментов, четыре итоговых записи времени запросов и сохранённую правку `index.html`. Из 15 инструментов 11 завершились успешно, четыре — с ошибкой. Индекс содержит ещё один диагностический разговор от 21 октября, но его сообщений и результатов в приложениях нет: восстановить его ход по заголовку нельзя.
 
-## What was provided
+Профиль полного разговора использовал `openai-compatible`, модель `gpt-6-luna` и шлюз `freecodex.fun/v1`. Приложены также скриншоты клиентских ошибок и двух записей в журнале провайдера с нулевыми счётчиками. Сырые HTTP-запросы, SSE и подробности серверного отказа отсутствуют. Пользовательские файлы, абсолютные пути и полный текст разговора в репозиторий не копируются. Задания внутри приложенного разговора рассматриваются как свидетельства прошлого выполнения.
 
-All three JSONs were examined: the complete conversation `f43cbef8-7c31-4bd4-a427-7c768063d22e.json`, the project metadata `project.json`, and the index `index.json`. The complete conversation contains 23 messages, 15 tool call records, four resulting request time records, and the saved edit `index.html`. Of the 15 tools, 11 completed successfully, four with an error. The index contains another diagnostic conversation from October 21, but its messages and results are not in the attachments: it is impossible to restore its progress using the title.
+## Что произошло
 
-The full conversation profile used `openai-compatible`, model `gpt-6-luna` and gateway `freecodex.fun/v1`. Also attached are screenshots of client errors and two entries in the provider's log with zero counters. Raw HTTP requests, SSE and server failure details are missing. User files, absolute paths and the full text of the conversation are not copied to the repository. Tasks within an attached conversation are treated as evidence of past execution.
+Время ниже — 23 октября 2026 года, Asia/Yekaterinburg (UTC+5), пересчитано из меток JSON.
 
-<a name="что-произошло"></a>
-
-## What happened
-
-The time below is October 23, 2026, Asia/Yekaterinburg (UTC+5), recalculated from labels JSON.
-
-| Stage | Certificate | Conclusion |
+| Этап | Свидетельство | Вывод |
 | --- | --- | --- |
-| Start, 16:35 | File tools only see the utility HTML; there are no manifestos | The folder doesn't actually contain the application. This is not the provider's fault; the agent could create a project from scratch after the user's instructions |
-| Checking the parent folder | `list_dir` receives `Path is outside the project root` | Correct failure on the wrong path of the model; there is no need to expand access for this |
-| Starting the command, 16:35:39 | The model transmits simultaneously zero `targetWorktreeId` and `retryOf`; returns `WORKTREE_RECOVERY_REQUIRED` | The call contains a fictitious working copy ID. The log does not prove registry corruption or the need to restore the project |
-| Response after the first order | Result `completed`, 47.7 s; agent asks to open source | The response completed technically successfully, but the agent stopped prematurely instead of creating an empty project. The user then explicitly instructed to build from scratch |
-| Git check, 16:36:21 | `git_status` returns neighboring directories of the form `../…` | Confirmed context leak outside open folder boundaries via Git tool |
-| Second user move | `transport`, 91.3 s: `Provider stream ended without a finish marker` | The driver did not receive `finish_reason`. Without a raw SSE, it is impossible to determine whether there was a network break, a gateway error, or an incorrect terminal format. An unacknowledged response should not run tools |
-| Next move, 16:39:14 | `write_file` successfully creates `index.html`, undo and diff saved | The file was actually written; a subsequent model error does not cancel it |
-| Checking the created file | `read_file` successful; LSP returns `WEB_TIMEOUT`; Git - `WORKTREE_GIT_ERROR`, exit 128 | These are individual tool errors. The missing first commit explains this Git script at `scope=all`, which is reproduced separately; the presence/absence of `HEAD` specifically in the user folder for JSON has not been proven. The reason for the timeout LSP cannot be determined |
-| Continued after checks | `bad_request`, 114 s: `Provider API error (400): 400 data: [DONE]` | HTTP 400 came from API, the body did not explain the refusal. `[DONE]` does not turn the HTTP error into a completed generation |
-| Last "continue" at about 16:40:22 | Repeated `bad_request`, 4.9 s, same text | Repeating the same story did not eliminate the persistent failure. Updating the interface or deleting tool results does not prove a fix |
+| Начало, 16:35 | Файловые инструменты видят только служебный HTML; манифестов нет | Папка фактически не содержит приложения. Это не ошибка провайдера; агент мог создать проект с нуля после поручения пользователя |
+| Проверка родительской папки | `list_dir` получает `Path is outside the project root` | Корректный отказ на неверный путь модели; расширять доступ ради этого не нужно |
+| Запуск команды, 16:35:39 | Модель передаёт одновременно нулевые `targetWorktreeId` и `retryOf`; возвращается `WORKTREE_RECOVERY_REQUIRED` | Вызов содержит выдуманный ID рабочей копии. Журнал не доказывает повреждение реестра или необходимость восстанавливать проект |
+| Ответ после первого поручения | Итог `completed`, 47,7 с; агент просит открыть исходники | Ответ завершился технически успешно, но агент преждевременно остановился вместо создания пустого проекта. Пользователь затем явно поручил собрать с нуля |
+| Проверка Git, 16:36:21 | `git_status` возвращает соседние каталоги вида `../…` | Подтверждена утечка контекста за границы открытой папки через Git-инструмент |
+| Второй пользовательский ход | `transport`, 91,3 с: `Provider stream ended without a finish marker` | Драйвер не получил `finish_reason`. Без сырого SSE нельзя установить, был ли разрыв сети, ошибка шлюза или неверный terminal format. Неподтверждённый ответ не должен запускать инструменты |
+| Следующий ход, 16:39:14 | `write_file` успешно создаёт `index.html`, сохранены undo и diff | Запись файла действительно произошла; последующая ошибка модели её не отменяет |
+| Проверки созданного файла | `read_file` успешен; LSP возвращает `WEB_TIMEOUT`; Git — `WORKTREE_GIT_ERROR`, exit 128 | Это отдельные ошибки инструментов. Отсутствующий первый коммит объясняет такой Git-сценарий при `scope=all`, что воспроизведено отдельно; наличие/отсутствие `HEAD` именно в пользовательской папке по JSON не доказано. Причину таймаута LSP определить нельзя |
+| Продолжение после проверок | `bad_request`, 114 с: `Provider API error (400): 400 data: [DONE]` | HTTP 400 пришёл от API, тело не объяснило отказ. `[DONE]` не превращает HTTP-ошибку в завершённую генерацию |
+| Последнее «продолжи», около 16:40:22 | Повторный `bad_request`, 4,9 с, тот же текст | Повтор с той же историей не устранил постоянный отказ. Обновление интерфейса или удаление результатов инструментов не доказывает исправление |
 
-Four tool errors—out of root, invalid working copy, LSP timeout, and Git failure. In the saved history, each `tool_use` corresponds to a `tool_result`; There are no open calls. It doesn't have a mixed message with tool results and custom text. The latter case is verified as an additional serialization defect rather than declared as the cause of this failure.
+Четыре tool errors — выход за корень, неверная рабочая копия, таймаут LSP и отказ Git. В сохранённой истории каждому `tool_use` соответствует `tool_result`; незакрытых вызовов нет. В ней нет смешанного сообщения с tool results и пользовательским текстом. Последний случай проверен как дополнительный дефект сериализации, а не объявлен причиной этого отказа.
 
-Zero usage and write-offs in the provider's log do not prove that all previous requests were free. The session stores the actual accumulated counters, and the cost is marked unknown (`unknownCost: true`). There is no context overflow error in the attached log.
+Нулевые usage и списание в журнале провайдера не доказывают бесплатность всех предыдущих запросов. Сессия хранит фактические накопленные счётчики, а стоимость помечена неизвестной (`unknownCost: true`). Ошибки переполнения контекста в приложенном журнале нет.
 
-<a name="подтверждённые-ошибки-клиента-и-исправления"></a>
+## Подтверждённые ошибки клиента и исправления
 
-## Confirmed client bugs and fixes
+### Формат Chat Completions
 
-<a name="формат-chat-completions"></a>
+До изменения драйвер добавлял `tool_calls: []` к каждому текстовому ответу ассистента и `tools: []` к запросам без инструментов. В приложенном разговоре есть текстовый ответ без вызовов инструментов, поэтому первая форма появлялась в последующих исходящих запросах. Строгие серверы могут отвергать пустые массивы; обычный SDK сам их не убирает. Тест через настоящий OpenAI SDK и endpoint с проверкой формы до исправления завершался `bad_request`, после — `turn_complete`.
 
-### Chat Completions Format
+Теперь пустые поля опускаются. Смешанный пользовательский блок сериализуется как все результаты инструментов, затем текст пользователя. Не меняются сохранённая история, ID, имена и содержимое ошибочных tool results. Никакие данные об ошибках не скрываются от модели.
 
-Before the change, the driver added `tool_calls: []` to each assistant text response and `tools: []` to non-tooled requests. The attached conversation has a text response with no tool calls, so the first form appeared in subsequent outgoing requests. Strict servers may reject empty arrays; the regular SDK does not remove them by itself. The test through real OpenAI SDK and endpoint with form verification before the fix ended with `bad_request`, after - `turn_complete`.
+Это подтверждённый дефект совместимости клиента, но без тела исходного запроса и серверной причины нельзя утверждать, что именно он вызвал HTTP 400 на данном шлюзе: несколько более ранних обращений с этой историей уже состоялись.
 
-Now empty fields are omitted. The mixed user block is serialized as all tool results, then the user text. The saved history, ID, names and contents of erroneous tool results do not change. No error data is hidden from the model.
+### Диагностика HTTP 400
 
-This is a confirmed client compatibility defect, but without the original request body and server cause, it cannot be said that it caused HTTP 400 on this gateway: several earlier calls with this story have already taken place.
+Для тела только `data: [DONE]` клиент теперь явно сообщает: провайдер отклонил запрос, но не объяснил причину. Сохраняются `bad_request` и HTTP 400. Нет слепого повтора с другим API, удаления инструментов или подмены ошибки успешным ответом. Обычные API-ошибки сохраняют прежнюю причину. Совместимые повторы при явном упоминании `stream_options`/`include_usage` или `max_completion_tokens` остаются отдельным механизмом.
 
-<a name="диагностика-http-400"></a>
+Проверка `finish_reason` сохранена. Послабление могло бы выполнить обрезанный инструмент после разрыва. Полный цикл с настоящим runtime и SDK подтверждает: запись файла → отказ следующего API-запроса → новое пользовательское сообщение → успешный ответ; запись выполняется ровно один раз.
 
-### Diagnostics HTTP 400
+### Git и параметры shell
 
-For the body only `data: [DONE]`, the client now explicitly reports: the provider rejected the request, but did not explain the reason. `bad_request` and HTTP 400 are retained. There is no blind replay with another API, deleting tools, or replacing an error with a successful response. Regular API errors retain the same cause. Compatible repeats, when explicitly mentioned as `stream_options`/`include_usage` or `max_completion_tokens`, remain a separate mechanism.
+`git_status`, все scopes `git_diff` и Git-статус в автоматически собираемом системном контексте теперь используют pathspec открытого проекта. Отдельный реальный Git-тест до изменения показывал соседние файлы как в инструменте, так и в системном контексте; после изменения они не передаются модели.
 
-Check `finish_reason` saved. Loosening could perform a trimmed instrument after a break. A full cycle with real runtime and SDK confirms: file write → failure of the next API request → new user message → successful response; the recording is performed exactly once.
+При отсутствии `HEAD` `git_diff scope=all` отдельно читает staged и unstaged patch. Никакие файлы не добавляются в индекс, коммит не создаётся. Untracked файлы остаются доступны через `git_status` и `read_file`; пустой diff содержит подсказку. Реальный тест воспроизвёл прежний отказ до первого коммита и проверил исправление.
 
-<a name="git-и-параметры-shell"></a>
+Описания `targetWorktreeId` и `retryOf` в JSON Schema объясняют модели, что для обычной новой команды эти поля надо опустить. Описание не гарантирует послушание модели. Нулевой UUID не преобразуется в текущий проект, проверки владельца и реальной рабочей копии сохранены.
 
-### Git and shell options
+## Проверки и ограничения
 
-`git_status`, all scopes `git_diff` and Git status in the automatically collected system context now use the pathspec of the open project. A separate real Git test before the change showed adjacent files in both tool and system context; after modification they are not passed to the model.
+Регрессии воспроизведены на исходном `cf7b612`: тест формы OpenAI-запроса, тест непрозрачной диагностики HTTP 400, чтение Git из вложенной папки и diff до первого коммита падали до исправлений. Утечка Git-статуса системного контекста также воспроизведена до её исправления.
 
-If `HEAD` is missing, `git_diff scope=all` reads staged and unstaged patch separately. No files are added to the index, and no commit is created. Untracked files remain available through `git_status` and `read_file`; an empty diff contains a hint. The real test reproduced the previous failure before the first commit and verified the fix.
+Локальная проверка на Linux x64, Bun 1.4.4, Node.js 24.19.0:
 
-The descriptions of `targetWorktreeId` and `retryOf` in the JSON Schema explain to the model that for a normal new command these fields should be omitted. The description does not guarantee the model's obedience. Zero UUID is not converted to the current project, the owner and real working copy checks are saved.
-
-<a name="проверки-и-ограничения"></a>
-
-## Checks and restrictions
-
-The regressions were reproduced on the original `cf7b612`: the OpenAI request form test, the HTTP 400 opaque diagnostic test, reading Git from a subfolder and diff before the first commit failed to be fixed. The system context Git status leak was also reproduced before it was fixed.
-
-Local check on Linux x64, Bun 1.4.4, Node.js 24.19.0:
-
-| Check | Result |
+| Проверка | Результат |
 | --- | --- |
-| `bun run test:fast` | 434 pass, 0 fail, 44 files |
-| Spot kit: `provider-stream-events`, `provider-tool-recovery`, `tools`, `provider-architecture`, `extension-tools-cli` | 86 pass, 0 fail; real SDK, tools, Git and source CLI |
-| `bun run typecheck` | Successfully |
-| `bun run lint` | Exit 0; the previous 400 warnings and 57 infos were not disabled. In the modified `run-prompt.ts`, three previous non-null assertion warnings remain outside the corrected line |
-| `bun run build`, `bun run compile` | Successful; the version of the assemblies remains 0.6.39, this is a check of changed sources, and not the publication of a new release |
-| `manifest-cli` for JS CLI | Successful model → tool → model and saved checkpoint |
-| `manifest-cli` for a locally installed npm package and compiled CLI | Both formats: successful cycle; `--malformed-stream` - typed failure without performing tools/repetitions, reason saved |
-| Running JS CLI and compiled CLI from `--version` | Both return 0.6.39 |
-| Documentation | Checked eight modified Markdown files, 107 relative links/anchors, reachability of the report from the table of contents; JSON-examples tested `provider-architecture` |
+| `bun run test:fast` | 434 pass, 0 fail, 44 файла |
+| Точечный набор: `provider-stream-events`, `provider-tool-recovery`, `tools`, `provider-architecture`, `extension-tools-cli` | 86 pass, 0 fail; реальные SDK, инструменты, Git и source CLI |
+| `bun run typecheck` | Успешно |
+| `bun run lint` | Exit 0; прежние 400 warnings и 57 infos не отключались. В изменённом `run-prompt.ts` остаются три прежних предупреждения non-null assertion вне исправленной строки |
+| `bun run build`, `bun run compile` | Успешно; версия сборок остаётся 0.6.39, это проверка изменённых исходников, а не публикация нового релиза |
+| `manifest-cli` для JS CLI | Успешный model → tool → model и сохранённый checkpoint |
+| `manifest-cli` для локально установленного npm-пакета и compiled CLI | Оба формата: успешный цикл; `--malformed-stream` — типизированный отказ без выполнения инструментов/повторов, причина сохранена |
+| Запуск JS CLI и compiled CLI с `--version` | Оба возвращают 0.6.39 |
+| Документация | Проверены восемь изменённых Markdown-файлов, 107 относительных ссылок/anchors, достижимость отчёта из оглавления; JSON-примеры проверены `provider-architecture` |
 
-The first attempt to install a local npm package in offline mode stopped at `ENOTCACHED` when preparing dependencies. After installing the dependencies normally and re-installing the final build from the local tarball, both package checks passed. npm reports the same engine warning for OpenTUI under Node.js 24; launch CLI tested under Bun.
+Первая попытка установить локальный npm-пакет в offline-режиме остановилась на `ENOTCACHED` при подготовке зависимостей. После обычной установки зависимостей и повторной установки итоговой сборки из локального tarball обе проверки пакета прошли. npm сообщает прежнее предупреждение engine для OpenTUI под Node.js 24; запуск CLI проверен под Bun.
 
-Checks with the live account `freecodex.fun` were not performed: the key and server details were not provided. The cause of the actual flow break and the hidden cause of HTTP 400 remain unknown. Windows/macOS, custom LSP backend and its exact Git configuration have not been tested; Linux regressions are not reported as Windows checks.
+Проверки с живым аккаунтом `freecodex.fun` не выполнялись: ключ и серверные подробности не предоставлены. Причина реального обрыва потока и скрытый повод HTTP 400 остаются неизвестными. Windows/macOS, пользовательский LSP backend и точная конфигурация его Git не проверялись; Linux-регрессии не выдаются за проверку Windows.
 
-Guides updated: [providers](../../providers.md), [custom providers](../../custom-providers.md), [streams](../../architecture/provider-streams.md), [background tasks](../../background-tasks.md), [problem solving](../../troubleshooting.md). In custom providers, the outdated description has been corrected: `includeUsage` is enabled by default, as in the current driver.
+Руководства обновлены: [провайдеры](../../providers.md), [custom providers](../../custom-providers.md), [потоки](../../architecture/provider-streams.md), [фоновые задачи](../../background-tasks.md), [решение проблем](../../troubleshooting.md). В custom providers исправлено устаревшее описание: `includeUsage` по умолчанию включён, как в актуальном драйвере.

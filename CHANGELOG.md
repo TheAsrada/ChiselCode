@@ -1,1558 +1,1316 @@
-<a name="история-изменений"></a>
+# История изменений
 
-# History of changes
+Здесь перечислены заметные изменения ChiselCode.
 
-Notable changes to ChiselCode are listed here.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
+Формат основан на [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), версии следуют [семантическому версионированию](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-- In OpenTUI, standard and UI extension updates apply in the open workspace after exact-digest review. Enabling a standard extension also makes its commands and palettes available in the same process. [Package management](docs/extensions.md#enable-disable-and-delete)
+- В OpenTUI обновления стандартных и UI-расширений применяются в открытой рабочей области после проверки точного digest. При включении стандартного пакета его команды и палитры доступны в том же процессе. [Управление пакетами](docs/extensions.md#включение-выключение-и-удаление)
 
-- English is now the default language for the README and documentation. The [documentation index](docs/README.md) links to the English and Russian guides.
+- [Настройка подключения](docs/getting-started.md) ведёт от выбора сервиса к обязательным полям и модели. Кнопки выделены рамками, Enter выполняет действие в фокусе, а после настройки фокус переходит на «Использовать подключение». Кнопка с глазом временно показывает введённый API-ключ.
 
-- [Configuring the connection](docs/getting-started.md) leads from choosing a service to the required fields and model. The buttons are framed, Enter performs the action with focus, and once configured, focus moves to “Use connection.” The button with an eye temporarily shows the entered API key.
+- Убраны тонкие полосы на логотипе Coder Mini на главной. Перелив букв и тематический фон сохранены. [Темы и анимации](docs/themes.md#анимации-и-плавность).
 
-- Removed thin stripes on the Coder Mini logo on the main page. The overflow of letters and thematic background are preserved. [Themes and animations](docs/themes.md#animations-and-smoothness).
+- Встроенный `extension-creator` поставляется с примерами однофайлового и модульного расширений, путей импорта и передачи файлов в `create_extension`. [Структура пакета](skills/bundled/extension-creator/references/package-layout.md).
 
-- The built-in `extension-creator` comes with examples of single-file and modular extensions, import paths, and file transfers in the `create_extension`. [Package structure](skills/bundled/extension-creator/references/package-layout.md).
+- Settings показывает причину отказа активации UI-расширения и путь к обновлению с новым доверием. `create_extension` объясняет, что остаётся проверить после пассивной установки, а `extension-creator` содержит рабочий пример кнопки, события и очистки. [Диагностика UI-пакетов](docs/extensions/testing.md#ошибка-активации-в-opentui).
 
-- Settings shows the reason for failure to activate the UI extension and the path to update with the new trust. `create_extension` explains what remains to be checked after passive installation, and `extension-creator` contains a working example of a button, event, and cleanup. [Diagnostics of UI packages](docs/extensions/testing.md#activation-error-in-opentui).
+- Фильтры `web_search` принимают домены в Unicode и Punycode. Если сохранённый результат по `tool-result://` отсутствует, `read_tool_result` предлагает сверить точный URI. [Поиск и чтение страниц](docs/web.md#что-видит-агент-и-чат).
 
-- `web_search` filters accept domains in Unicode and Punycode. If there is no saved result for `tool-result://`, `read_tool_result` offers to check the exact URI. [Search and read pages](docs/web.md#what-the-agent-and-chat-see).
+- Чат занимает всю доступную ширину слева. Действия сворачиваются, статус закреплён над вводом, а боковая панель открывается по Ctrl+B. Сочетания для чата перечислены в справке. Alt+Q открывает очередь вкладки, Delete снимает выбранное сообщение до запуска. [Интерактивный режим](docs/interactive.md) · [Горячие клавиши](docs/keybindings.md).
 
-- The chat takes up the entire available width on the left. Actions are collapsed, the status is pinned above the input, and the sidebar opens with Ctrl+B. Chat shortcuts are listed in the help. Alt+Q opens the tab queue, Delete clears the selected message before running. [Interactive mode](docs/interactive.md) · [Hot keys](docs/keybindings.md).
+- На главной по логотипу Coder Mini проходит блик, от букв расходятся искры, а на фоне у каждой встроенной темы свой эффект. На главной и в чате обновлено поле ввода с общей панелью действий. [Темы и анимации](docs/themes.md#анимации-и-плавность) · [Интерактивный режим](docs/interactive.md#главная-и-вкладки).
 
-- On the main page, there is a glare across the Coder Mini logo, sparks radiate from the letters, and each built-in theme has its own effect in the background. On the main page and in the chat, the input field with a common action panel has been updated. [Themes and animations](docs/themes.md#animations-and-smoothness) · [Interactive mode](docs/interactive.md#home-and-tabs).
+- [Scratch Workspace](docs/scratch-workspace.md) сохраняет и запускает временные скрипты, даже когда открытая папка проекта содержит ChiselCode Home.
 
-- [Scratch Workspace](docs/scratch-workspace.md) saves and runs temporary scripts even when the open project folder contains ChiselCode Home.
+- Команды расширений и кнопки их интерфейса показывают результаты и ошибки в своих панелях или отдельном окне. `/browser` сразу открывает панель справа в широком терминале, а установка Chromium и открытие страниц показывают ход работы и ошибки внутри панели. [Команды расширений](docs/interactive.md#дополнительные-команды) · [Браузер](docs/browser.md).
 
-- Extension commands and interface buttons show results and errors in their panels or a separate window. `/browser` immediately opens a panel on the right in a wide terminal, and the Chromium installation and opening pages show progress and errors within the panel. [Extension commands](docs/interactive.md#additional-commands) · [Browser](docs/browser.md).
+- При временном сбое ChiselCode повторяет запрос к модели в том же ходе, в том числе через подписку ChatGPT. До двух повторов учитывают `Retry-After`. Результаты инструментов сохраняются, а текст прерванной попытки отбрасывается. [Повтор запроса к модели](docs/providers.md#повтор-запроса-к-модели).
 
-- If there is a temporary failure, ChiselCode repeats the request to the model in the same turn, including through the ChatGPT subscription. Up to two repetitions count `Retry-After`. The results of the tools are saved and the text of the aborted attempt is discarded. [Repeat request to model](docs/providers.md#repeating-a-request-to-the-model).
+- В терминальном чате можно прикреплять PNG, JPEG и WebP из файла или системного буфера. Черновики и история сохраняют фото, а Kitty Graphics и Sixel показывают превью в сообщениях. [Фото в сообщениях](docs/interactive.md#фото-в-сообщениях).
 
-- In terminal chat you can attach PNG, JPEG and WebP from a file or system buffer. Drafts and History save photos, and Kitty Graphics and Sixel show previews in messages. [Photo in messages](docs/interactive.md#photos-in-messages).
+- Явно вызванный локальный навык может читать свои справочные файлы в текущем запросе. YAML-шапка учитывает комментарии и отклоняет неверные настройки вызова. Библиотека показывает все корректные навыки, а модель получает компактный список и поиск `search_skills`. [Навыки](docs/skills.md).
 
-- An explicitly called local skill can read its help files in the current request. YAML header takes into account comments and rejects incorrect call settings. The library shows all the correct skills, and the model gets a compact list and search `search_skills`. [Skills](docs/skills.md).
-
-- The skills of connected MCP servers appear in the shared library and in command tooltips. Calling `/сервер:навык` loads the verified `SKILL.md`, and help files are downloaded upon request. [Skills from MCP](docs/skills.md#skills-from-mcp).
+- Навыки подключённых MCP-серверов появляются в общей библиотеке и в подсказках команд. Вызов `/сервер:навык` загружает проверенный `SKILL.md`, а справочные файлы загружаются по запросу. [Навыки из MCP](docs/skills.md#навыки-из-mcp).
 
 ## [0.6.59] - 2026-11-27
 
-- GPT‑6.2 Sol, Astra and known `gpt-latest` aliases automatically receive the [adapted system prompt](docs/architecture/system-prompt.md). The profile clarifies the requirements for completing and checking the task, working with the code, and the final answer. For other models, the same universal text is used.
+- GPT‑6.2 Sol, Astra и известные `gpt-latest`-алиасы автоматически получают [адаптированный системный промпт](docs/architecture/system-prompt.md). В профиле уточнены требования к завершению и проверке задачи, работе с кодом и итоговому ответу. Для остальных моделей используется прежний универсальный текст.
 
-- Added built-in [Transfer Center](docs/migration.md) on the first launch and through `/import`. From Claude Code, Codex CLI and OpenCode you can transfer history, user instructions, skills, MCP servers and API keys. In Smooth mode, the window shows a five-second wave of particles with a percentage in the center.
+- Добавлен встроенный [Центр переноса](docs/migration.md) на первом запуске и через `/import`. Из Claude Code, Codex CLI и OpenCode можно перенести историю, пользовательские инструкции, навыки, MCP-серверы и API-ключи. В режиме «Плавные» окно показывает пятисекундную волну частиц с процентом в центре.
 
-- Added built-in [Browser](docs/browser.md) for frontend QA on Linux x64: OpenTUI panel, form steps, viewport, diagnostics and private snapshots of the local application. Chromium is installed by explicit action.
+- Добавлен встроенный [Браузер](docs/browser.md) для frontend QA на Linux x64: панель OpenTUI, шаги формы, viewport, диагностика и приватные снимки локального приложения. Chromium устанавливается по явному действию.
 
-- The [ChatGPT subscription adapter](docs/architecture/chatgpt.md) sends the GPT‑6.2 system prompt as the first `developer` message so the service can cache it between steps.
+- Адаптер [подписки ChatGPT](docs/architecture/chatgpt.md) передаёт системный промпт GPT‑6.2 первым сообщением `developer`, чтобы сервис мог кэшировать его между шагами.
 
 ## [0.6.58] - 2026-11-25
 
-- [Welcome to the first launch](docs/themes.md#animations-and-smoothness) shows a Coder Mini splash screen lasting about 3.2 seconds. When "Press any key" appears, the particles continue to move until a key is pressed. After clicking, “Connections” opens. In reduced motion mode, the greeting immediately shows a static logo and a tooltip.
+- [Приветствие первого запуска](docs/themes.md#анимации-и-плавность) показывает заставку Coder Mini длительностью около 3,2 секунды. Когда появляется «Press any key», частицы продолжают двигаться до нажатия клавиши. После нажатия открываются «Подключения». В режиме reduced motion приветствие сразу показывает статичный логотип и подсказку.
 
 ## [0.6.57] - 2026-11-24
 
-- The first interactive launch shows ['s ChiselCode intro and opens "Connections"](docs/getting-started.md). You can set up your profile now or later. CLI offers ID, saves completed steps and opens the first task entry after activation. The color flows through the strokes of the Coder Mini, and particles radiate from the letters. Esc skips the intro, and `ui.motion = "reduced"` immediately shows the form.
-- Added standard black and white theme [Monochrome](docs/themes.md). The explicitly selected theme is retained when updating.
+- Первый интерактивный запуск показывает [интро ChiselCode и открывает «Подключения»](docs/getting-started.md). Можно настроить профиль сейчас или позже. CLI предлагает ID, сохраняет пройденные шаги и открывает ввод первой задачи после активации. Цвет проходит по штрихам Coder Mini, от букв расходятся частицы. Esc пропускает интро, а `ui.motion = "reduced"` сразу показывает форму.
+- Добавлена стандартная чёрно-белая тема [Monochrome](docs/themes.md). Явно выбранная тема сохраняется при обновлении.
 
-- SDK v1 supports [one-time and interval automation](docs/extensions/automations.md) for built-in extensions and standard packages. The OpenTUI card shows the next run, pause and last result.
-- [Extension Manager](docs/extensions.md) confirms the working version after activation and returns it on update failure if compatibility and precise trust are in effect. Shutting down removes activation contributions and cancels its pending and background operations, preserving settings, secrets and history.
+- SDK v1 поддерживает [разовые и интервальные автоматизации](docs/extensions/automations.md) для встроенных расширений и стандартных пакетов. Карточка OpenTUI показывает следующий запуск, паузу и последний результат.
+- [Менеджер расширений](docs/extensions.md) подтверждает рабочую версию после активации и возвращает её при ошибке обновления, если действуют совместимость и точное доверие. Выключение снимает вклады активации и отменяет её ожидающие и фоновые операции, сохраняя настройки, секреты и историю.
 
-- `run_shell` returns `INVALID_TOOL_INPUT` with reason if the directory [`cwd`](docs/background-tasks.md) is not on disk or the path points to a file. After such a refusal, you can run the command with the correct path in the same conversation.
+- `run_shell` возвращает `INVALID_TOOL_INPUT` с причиной, если каталог [`cwd`](docs/background-tasks.md) отсутствует на диске или путь указывает на файл. После такого отказа можно запустить команду с корректным путём в том же разговоре.
 
-- On Linux, `run_shell` releases the project after the entire command tree has completed, including if `npm test` waited for a child in a separate session. The command exit code is retained regardless of clear confirmation.
+- На Linux `run_shell` освобождает проект после завершения всего дерева команды, в том числе если `npm test` дождался потомка в отдельной сессии. Код выхода команды сохраняется независимо от подтверждения очистки.
 
-- In [session consumption](docs/interactive.md#context-and-expense) the input includes all tokens, including the Anthropic cache. Cache reads and writes are shown separately, and the flow rate is updated after each model call until the tool is run.
+- В [расходе сессии](docs/interactive.md#контекст-и-расход) вход включает все токены, в том числе кэш Anthropic. Чтение и запись кэша показаны отдельно, расход обновляется после каждого вызова модели до запуска инструмента.
 
-- Fixed [chatGPT](docs/architecture/chatgpt.md#model-context-window) subscription context window. Model selection, sidebar and request budget use the work window from the current account's Codex directory. If there is no data, the limit of the OpenAI API model of the same name is not substituted.
+- Исправлено [окно контекста подписки ChatGPT](docs/architecture/chatgpt.md#окно-контекста-модели). Выбор модели, боковая панель и бюджет запроса используют рабочее окно из каталога Codex текущего аккаунта. При отсутствии данных лимит одноимённой модели OpenAI API не подставляется.
 
 ## [0.6.56] - 2026-11-23
 
-- The [working copy manager](docs/worktrees.md) loads the list and comparison at agent request time. Esc closes the window and cancels the pending Git checkout. The agent continues to work.
+- Менеджер [рабочих копий](docs/worktrees.md) загружает список и сравнение во время запроса агента. Esc закрывает окно и отменяет ожидающую проверку Git. Агент продолжает работу.
 
-- In OpenTUI, extensions can declare [their Settings](docs/extensions/settings.md#section-in-the-main-opentui-menu) section in manifest. General navigation and search shows sections for available packages, LSP, subagents and background tasks. Shutting down closes the page and blocks new calls to the extension. The settings remain saved and the package can be re-enabled from **Extensions**. The card indicates if the standard package requires a restart.
+- В OpenTUI расширения могут объявлять [свой раздел Settings](docs/extensions/settings.md#раздел-в-основном-меню-opentui) в manifest. Общая навигация и поиск показывают разделы доступных пакетов, LSP, субагентов и фоновых задач. Выключение закрывает страницу и блокирует новые вызовы расширения. Параметры остаются сохранёнными, а пакет можно снова включить из **Расширений**. Карточка показывает, если стандартному пакету требуется перезапуск.
 
-- On a clean run [code analysis LSP](docs/lsp.md) is disabled. The switch in the settings saves the selection. When Off, servers are stopped and LSP tools are excluded from model queries. Saved Auto and Custom strategies remain in effect.
+- На чистом запуске [анализ кода LSP](docs/lsp.md) выключен. Переключатель в настройках сохраняет выбор. При Off серверы останавливаются, а инструменты LSP исключаются из запросов к модели. Сохранённые стратегии Auto и Custom продолжают действовать.
 
-- Reworked [query string](docs/interactive.md#request-status). Waiting, Reasoning, Call Assembly, Tool Running, and Streaming Response have different animations. For ChatGPT and Anthropic, “I think” appears at the start of reasoning, even when the text has not yet arrived.
-- Added [Scratch Workspace](docs/scratch-workspace.md) for temporary files and runs of Python, JavaScript and other available runtimes. The folder belongs to the project and conversation, is retained when resumed, and is purged upon request or when the retention period expires.
-- Help for LSP is collected in one manual. In the table of contents there is a link to the documentation of the published CLI, and in the SDK quick start there is a link to an archive with extension types.
+- Переработана [строка запроса](docs/interactive.md#состояние-запроса). Ожидание, рассуждение, сборка вызова, работа инструмента и потоковый ответ получили разные анимации. Для ChatGPT и Anthropic «Думаю» появляется по сигналу начала рассуждения, даже когда текст ещё не поступил.
+- Добавлен [Scratch Workspace](docs/scratch-workspace.md) для временных файлов и запусков Python, JavaScript и других доступных runtime. Папка принадлежит проекту и разговору, сохраняется при возобновлении и очищается по запросу или по истечении срока хранения.
+- Справка по LSP собрана в одном руководстве. В оглавлении есть ссылка на документацию опубликованного CLI, а в быстром старте SDK — на архив с типами расширений.
 
 ## [0.6.55] - 2026-11-22
 
-- Added [`/effort`](docs/model-picker.md#depth-of-reasoning) command to select the reasoning depth of the active model. The level is stored in the conversation by profile and model, is valid for all request rounds, and is fixed for messages in the queue. Auto leaves the choice to API. ChatGPT takes levels from the account directory, and custom gateways declare support in `provider.json`. Without confirmed levels, the window shows the reason, the request is sent without the effort field.
-- Fixed live eval: runner explicitly allows shell checks in temporary fixtures; stopping at instrument confirmation is counted as an infrastructure failure. Added regression test via real provider driver and shell executor.
-- The general system prompt for all models has been reworked: saving other people's changes, explicit assignment boundaries and instructions priorities, checking the actual result and responding in the user's language have been added. There are no separate model versions.
-- Skill and shell instructions are sent only when a tool is available. Assistants receive a catalog and regular reading of skills without installation or write rights. The environment is separated into a screened JSON image; Git state is not considered always up-to-date.
-- Added eval scenarios for explaining without edits, requesting implementation in Plan and saving someone else's file with instructions in the source code. The reports record the mode and hash of the common prompt basis for comparing versions.
-- Added working Refined Composer example. `extension-creator` shows the exact layout of the border, padding and `native`. If the composition fails, OpenTUI indicates the contribution, section and problem fields of SDK, while maintaining the standard interface.
-- The recursive `grep`, `glob` and `list_dir` continue traversal if the detected subdirectory has disappeared. Access errors and the absence of an explicitly requested directory remain visible.
-- ChatGPT helpers are launched through the driver of the selected subscription profile. For an individual order, you can specify the exact model ID via `/agent readonly --model ID`, `/agent coding --model ID`, or the `model` parameter of the launch tools. SDK v1 announces the `subagents.modelOverride` feature.
-- In `/model` and ChatGPT settings, the selected account directory with the Codex protocol version is loaded. An incorrect entry no longer hides other models, and if the catalog is empty, the reason is shown.
+- Добавлена команда [`/effort`](docs/model-picker.md#глубина-рассуждений) для выбора глубины рассуждений активной модели. Уровень хранится в разговоре по профилю и модели, действует на все раунды запроса и фиксируется для сообщений в очереди. Auto оставляет выбор за API. ChatGPT берёт уровни из каталога аккаунта, а пользовательские шлюзы объявляют поддержку в `provider.json`. Без подтверждённых уровней окно показывает причину, запрос отправляется без поля effort.
+- Исправлен live eval: раннер явно разрешает shell-проверки во временных fixtures; остановка на подтверждении инструмента учитывается как сбой инфраструктуры. Добавлен регрессионный тест через настоящий provider driver и shell executor.
+- Переработан общий системный промпт для всех моделей: добавлены сохранение чужих изменений, явные границы поручения и приоритеты инструкций, проверка фактического результата и ответ на языке пользователя. Отдельных модельных версий нет.
+- Инструкции навыков и shell передаются только при доступном инструменте. Помощники получают каталог и штатное чтение навыков без права установки или записи. Окружение отделено в экранированный JSON-снимок; Git-состояние не считается постоянно актуальным.
+- Добавлены eval-сценарии объяснения без правок, запроса реализации в Plan и сохранения чужого файла при инструкции в исходнике. Отчёты фиксируют режим и hash общей основы промпта для сравнения версий.
+- Добавлен рабочий пример Refined Composer. `extension-creator` показывает точную схему рамки, отступов и `native`. При отказе композиции OpenTUI указывает вклад, участок и проблемные поля SDK, сохраняя штатный интерфейс.
+- Рекурсивные `grep`, `glob` и `list_dir` продолжают обход, если обнаруженный подкаталог исчез. Ошибки доступа и отсутствие явно запрошенного каталога остаются видимыми.
+- Помощники ChatGPT запускаются через драйвер выбранного профиля подписки. Для отдельного поручения можно задать точный ID модели через `/agent readonly --model ID`, `/agent coding --model ID` или параметр `model` инструментов запуска. SDK v1 объявляет возможность `subagents.modelOverride`.
+- В `/model` и настройках ChatGPT загружается каталог выбранного аккаунта с версией протокола Codex. Некорректная запись больше не скрывает остальные модели, а при пустом каталоге показана причина.
 
 ## [0.6.54] - 2026-11-13
 
-- On Linux, the usual `run_shell` releases the project after the confirmed completion of commands with GNU `timeout`. The stop spans groups in a team session. If completion is not confirmed, the tools return `BACKGROUND_RECOVERY_REQUIRED` with the original task ID and the lock is retained.
+- На Linux обычный `run_shell` освобождает проект после подтверждённого завершения команд с GNU `timeout`. Остановка охватывает группы в сессии команды. Если завершение не подтверждено, инструменты возвращают `BACKGROUND_RECOVERY_REQUIRED` с ID исходной задачи, а блокировка сохраняется.
 
-- The original Coder Mini logo on the main page is drawn using OpenTUI graphics. In Sixel or Kitty terminals, strokes are drawn pixel by pixel, which eliminates stripes and light spots from half-block glyphs.
+- Исходный логотип Coder Mini на главной рисуется через графику OpenTUI. В терминалах с Sixel или Kitty штрихи рисуются попиксельно, что убирает полосы и светлые точки от глифов полублоков.
 
-- The shared `ProcessLog` has been moved from the background service to the process layer. Background tasks and HostSandboxExecutor use the same module for capturing, cleaning and reading output; behavior and public contracts are preserved.
+- Общий `ProcessLog` перенесён из фонового сервиса в процессный слой. Фоновые задачи и HostSandboxExecutor используют тот же модуль захвата, очистки и чтения вывода; поведение и публичные контракты сохранены.
 
 ## [0.6.53] - 2026-11-11
 
-- `run_shell` distinguishes between non-zero output, observed signal, timeout, cancel, output limit and capture failure. The unknown exit code remains `null`; the conditional code is not calculated based on the signal number.
-- Upon timeout and cancellation, the available cleared output is retained. A short summary of the reason, code, signal, measured wait, specified limit and cleanup remains visible to the model after transferring the log to artifact. Transferring a full captured log is different from an incomplete capture.
-- Foreground and standby HostSandboxExecutor use the same ManagedOutcome transformation. A confirmed outcome is not replaced by a late cancellation or formatting hook; cancellation status, permissions, cleanup and security locks are preserved. The result contract and SDK are compatible with legacy sessions.
+- `run_shell` различает ненулевой выход, наблюдавшийся сигнал, тайм-аут, отмену, лимит вывода и сбой захвата. Неизвестный exit code остаётся `null`; условный код по номеру сигнала не вычисляется.
+- При тайм-ауте и отмене сохраняется доступный очищенный вывод. Короткая сводка причины, кода, сигнала, измеренного ожидания, заданного лимита и cleanup остаётся видна модели после переноса лога в artifact. Перенос полного захваченного лога отличается от неполного захвата.
+- Foreground и резервный HostSandboxExecutor используют одно преобразование ManagedOutcome. Подтверждённый исход не заменяется поздней отменой или форматирующим hook; состояние отмены, разрешения, cleanup и защитные блокировки сохранены. Контракт результата и SDK совместимы с прежними сессиями.
 
 ## [0.6.52] - 2026-11-10
 
-- For Linux x64 with glibc, RPM for Fedora, pacman package for Arch, portable archive and `install.sh` have been added. All four formats, including the former DEB, use the same binary and a set of built-in skills. The script checks the SHA-256 archive and switches the user `chisel` atomically.
-- `chisel update` and `/update` use the same plan for the installed copy channel. Added Homebrew and AUR recipes with an attached archive. npm and Bun install CLI from the previous archive with SDK.
-- Release approval requires verification of installation, updating and removal of Linux packages on the exact SHA. Release checks the exact names, sizes and SHA-256 files in the draft before publishing.
+- Для Linux x64 с glibc добавлены RPM для Fedora, пакет pacman для Arch, переносимый архив и `install.sh`. Все четыре формата, включая прежний DEB, используют один бинарник и набор встроенных навыков. Скрипт проверяет SHA-256 архива и переключает пользовательский `chisel` атомарно.
+- `chisel update` и `/update` используют один план по каналу установленной копии. Добавлены рецепты Homebrew и AUR с закреплённым архивом. npm и Bun устанавливают CLI из прежнего архива с SDK.
+- Допуск релиза требует проверки установки, обновления и удаления Linux-пакетов на точном SHA. Release сверяет точные имена, размеры и SHA-256 файлов в черновике перед публикацией.
 
-- Fixed Ctrl+C in terminals with the Kitty protocol for Russian and other non-Latin layouts: stop takes into account the base code of the C key. Cancel the current tab and its queue, owners of open windows and separate copying via Ctrl+Shift+C are preserved.
+- Исправлен Ctrl+C в терминалах с протоколом Kitty при русской и других нелатинских раскладках: остановка учитывает базовый код клавиши C. Сохранены отмена текущей вкладки и её очереди, владельцы открытых окон и отдельное копирование через Ctrl+Shift+C.
 
-- Fixed loss of completed results of a parallel batch when waiting for confirmation: all results are saved until the pause by original ID. Resume executes only incomplete calls, does not add duplicates, and returns the results to the provider in the order of the original packet.
+- Исправлена потеря завершённых результатов параллельного пакета при ожидании подтверждения: все результаты сохраняются до паузы по исходным ID. Возобновление выполняет только незавершённые вызовы, не добавляет дубли и передаёт провайдеру результаты в порядке исходного пакета.
 
-- Navigation of projects and history, discovery of models, Settings adapters, subscriptions and terminal composer, connection status, reading the results of working copies, shell-policy and background task log, cache of LSP documents are separated. Owners of permissions, generations, processes, locks and cleanup are preserved; the interface and data formats have not changed.
+- Разделены навигация проектов и истории, discovery моделей, адаптеры Settings, подписки и композер терминала, состояние подключений, чтение результатов рабочих копий, shell-policy и журнал фоновых задач, cache документов LSP. Владельцы разрешений, поколений, процессов, блокировок и cleanup сохранены; интерфейс и форматы данных не менялись.
 
-- Connection help has been verified with `/settings`: logging into ChatGPT and changing your account describes the auto-saving of parameters and a separate selection through “Use connection”. Updated related guides for Settings, Themes, Web, Skills, and Extensions.
+- Справка подключений сверена с `/settings`: вход в ChatGPT и смена аккаунта описывают автосохранение параметров и отдельный выбор через «Использовать подключение». Обновлены связанные руководства по настройкам, темам, Web, навыкам и расширениям.
 
-- The seams inside the large logo on the main logo in Linux terminals have been removed: solid blocks are filled with the background of the cells, the joints of half-blocks maintain continuity. The shape, colors, centering and compact signature are preserved.
+- Убраны швы внутри крупного логотипа на главной в Linux-терминалах: сплошные блоки заливаются фоном ячеек, стыки полублоков сохраняют непрерывность. Форма, цвета, центрирование и компактная подпись сохранены.
 
 ## [0.6.51] - 2026-11-09
 
-- The model request fails with error `timeout` if the content flow has not started or has been interrupted for 60 seconds. In the terminal, waiting for a response, model reasoning, call preparation, and tool execution are shown separately. Completed actions are saved in the conversation.
-- Preparation timeout LSP reports loading and allows the analysis to be repeated without a manual restart. If the process did end, the menu shows the reason and action for restarting.
-- The command error summary shows the exception string, for example `HTTP Error 403`, even if the long traceback is output as a separate output.
+- Запрос модели завершается с ошибкой `timeout`, если содержательный поток не начался или прервался на 60 секунд. В терминале ожидание ответа, рассуждение модели, подготовка вызова и выполнение инструмента показаны отдельно. Завершённые действия сохраняются в разговоре.
+- Тайм-аут подготовки LSP сообщает о загрузке и позволяет повторить анализ без ручного перезапуска. Если процесс действительно завершился, меню показывает причину и действие перезапуска.
+- В сводке ошибки команды показывается строка исключения, например `HTTP Error 403`, даже если длинный traceback вынесен в отдельный вывод.
 
-- Settings are saved automatically: the sequential queue completes valid input before moving on and closing, saves new edits on delayed responses, and retains input on errors. Removed separate saving/applying and the need for Ctrl+S; login, checkout, install, trust, and delete remain explicit actions.
-- A clean install and deleting the last profile shows "No connections". The provider directory is no longer passed off as user profiles. Viewing a profile does not change the conversation pattern; the connection is selected explicitly. Saved parameters without a key are marked as requiring configuration, baseline is updated after switching the profile.
+- Настройки сохраняются автоматически: последовательная очередь завершает валидный ввод перед переходом и закрытием, сохраняет новые правки при задержанных ответах и оставляет ввод при ошибке. Убраны отдельные сохранение/применение и необходимость Ctrl+S; вход, проверка, установка, доверие и удаление остаются явными действиями.
+- Чистая установка и удаление последнего профиля показывают «Нет подключений». Каталог провайдеров больше не выдаётся за пользовательские профили. Просмотр профиля не меняет модель беседы; подключение выбирается явно. Сохранённые параметры без ключа отмечаются как требующие настройки, baseline обновляется после переключения профиля.
 
-- Added standard ChatGPT extension: login by code, separate account profiles, automatic token renewal, model catalog and Responses stream with tools. The context panel displays the remaining subscription limits and reset time.
-- The “Connections” section combines the profiles of all services: creating an account, name, switching with the end of recording, disabling a subscription and confirmed deletion of a profile. SDK v1 is supplemented with readonly projection of the selected model and visibility of UI contributions.
+- Добавлено стандартное расширение ChatGPT: вход по коду, отдельные профили аккаунтов, автоматическое обновление токенов, каталог моделей и поток Responses с инструментами. В панели контекста отображаются остаток лимитов подписки и время сброса.
+- Раздел «Подключения» объединяет профили всех сервисов: создание аккаунта, название, переключение с завершением записи, отключение подписки и подтверждаемое удаление профиля. SDK v1 дополнен readonly проекцией выбранной модели и видимостью UI contributions.
 
 ## [0.6.50] - 2026-11-04
 
-- The last explicitly selected profile and model are saved between runs, including before the first conversation. The CLI parameters and the restored conversation model retain priority; The default connection keys and values ​​are not changed by quick selection.
-- The `/cwd` window has been simplified: path field, folder list and separate open and cancel actions. Removed recent projects, re-paths and sidebar explanation. Folders are updated as you type, partial paths show matches; reading occurs in chunks with cancellation of outdated queries and limited cache. Completed `/cwd` no longer remains in draft after restart.
+- Последний явно выбранный профиль и модель сохраняются между запусками, в том числе до первого разговора. Параметры CLI и модель восстановленного разговора сохраняют приоритет; ключи и значения подключения по умолчанию быстрым выбором не меняются.
+- Упрощено окно `/cwd`: поле пути, список папок и отдельные действия открытия и отмены. Убраны недавние проекты, повторные пути и боковое пояснение. Папки обновляются при вводе, неполный путь показывает совпадения; чтение идёт порциями с отменой устаревших запросов и ограниченным кешем. Выполненная `/cwd` больше не остаётся в черновике после перезапуска.
 
-- Fixed restoration of project busyness after an interrupted command: confirmed completion of processes is saved regardless of the application and is used after a restart. Normal and background commands are not re-run; Without confirmation, the security lock remains. The interface and set of commands have not changed.
+- Исправлено восстановление занятости проекта после прерванной команды: подтверждённое завершение процессов сохраняется независимо от приложения и используется после перезапуска. Обычные и фоновые команды не запускаются повторно; без подтверждения защитная блокировка сохраняется. Интерфейс и набор команд не менялись.
 
 ## [0.6.49] - 2026-11-03
 
-- Built-in menus have moved to Tab/Shift+Tab, arrows and named actions. Models, skills, history, Settings/MCP, working copies, helpers and background are available without local mnemonics; The compact line preserves access to operations on the small screen.
-- Removed F2, F3 and local combinations of update, manual ID, instructions, rename, delete and task management. Ctrl+F search Settings and Ctrl+S current form are saved. The sidebar strip is selected via Tab and ←/→. The global chat and confirmation keys have not changed.
-- Preserved previous permissions, root/revision checks, atomic write, undo and cleanup. Added native size checks 120×40–32×10 and OpenTUI frames before/after; Help has been updated.
+- Встроенные меню перешли на Tab/Shift+Tab, стрелки и именованные действия. Модели, навыки, история, Settings/MCP, рабочие копии, помощники и фон доступны без локальных мнемоник; компактная строка сохраняет доступ к операциям на малом экране.
+- Удалены F2, F3 и локальные сочетания обновления, ручного ID, инструкций, переименования, удаления и управления задачами. Ctrl+F поиска Settings и Ctrl+S текущей формы сохранены. Полоса боковой панели выбирается через Tab и ←/→. Глобальные клавиши чата и подтверждения не изменены.
+- Сохранены прежние разрешения, проверки root/revision, атомарная запись, отмена и cleanup. Добавлены native проверки размеров 120×40–32×10 и кадры OpenTUI до/после; справка обновлена.
 
-- Each code push in main automatically runs the entire source set on Linux and native checks of the three OSes. JUnit checks all test files; Release requires successful mandatory jobs and steps on the exact source, commits the builds to this SHA and repeats the check before publishing. Native clipboard is additionally tested on Windows/macOS.
-- Fixed general processing of tool arguments: optional `null` and single-digit string numbers/booleans are cast by JSON Schema before standard validation and permissions. Commands, paths, file contents and UUID are not replaced; information about the corrected fields is saved in the result.
-- Protection against identical failed calls now covers invalid arguments and unknown tools. After a warning, the model can correct the call; repeated looping is stopped and the results are saved. Eight consecutive steps with only errors also stops the request, even if the agent changes tools and arguments.
-- A blank response after tools is no longer considered task completion based on the agent's previous comment. The instructions for starting local work and the real names of file tools in shell prompts have been clarified.
-- Testing through a real OneKey API revealed an ambiguous Git message: `git_status` and `git_diff` in the non-repository folder now return an explicit no-Git state, preserving normal file handling. Corrupt metadata remains an error; commit without a repository is rejected. In the shell scheme, the working folder has been clarified when selecting worktree.
-- In a folder without Git, the model no longer receives local Git/worktree tools and a coding assistant that requires a Git copy. The catalog and instructions are updated before request, including from assistants; after `git init` the possibilities return. Calling a hidden tool from old history is rejected to prepare/approval/execute. File tools and the normal shell are preserved.
+- Каждый push кода в main автоматически запускает весь source-набор на Linux и native-проверки трёх ОС. JUnit сверяется со всеми test files; Release требует успешных обязательных jobs и steps на точном source, закрепляет сборки на этом SHA и повторяет проверку перед публикацией. Native clipboard дополнительно проверяется на Windows/macOS.
+- Исправлена общая обработка аргументов инструментов: необязательные `null` и однозначные строковые числа/boolean приводятся по JSON Schema до штатной валидации и разрешений. Команды, пути, содержимое файлов и UUID не подменяются; сведения об исправленных полях сохраняются в результате.
+- Защита от одинаковых неуспешных вызовов теперь охватывает неверные аргументы и неизвестные инструменты. После предупреждения модель может исправить вызов; повторное зацикливание останавливается с сохранением результатов. Восемь последовательных шагов только с ошибками также останавливают запрос, даже если агент меняет инструменты и аргументы.
+- Пустой ответ после инструментов больше не считается завершением задачи на основании предыдущего комментария агента. Уточнены инструкции начала локальной работы и реальные имена файловых инструментов в подсказках shell.
+- Проверка через реальный OneKey API выявила неоднозначное сообщение Git: `git_status` и `git_diff` в папке без репозитория теперь возвращают явное состояние отсутствия Git, сохраняя обычную работу с файлами. Повреждённые метаданные остаются ошибкой; commit без репозитория отклоняется. В схеме shell уточнена рабочая папка при выборе worktree.
+- В папке без Git модель больше не получает локальные Git/worktree-инструменты и coding-помощника, требующего Git-копию. Каталог и инструкции обновляются перед запросом, в том числе у помощников; после `git init` возможности возвращаются. Вызов скрытого инструмента из старой истории отклоняется до prepare/approval/execute. Файловые инструменты и обычный shell сохраняются.
 
 ## [0.6.48] - 2026-11-03
 
-- A single menu “Code Analysis · LSP” opens from the panel, F9 and Settings. General and individual switches are saved immediately; catalog, search, cards of all roots, diagnostics with freshness, manual form and recovery after an error are available. Settings and trust are saved when Off → On; turning it on leaves startup lazy.
-- Added strict global/project `enabled` and `serverOverrides`, narrow atomic patches with revisions and saving foreign sections/drafts. General Off takes precedence. Shutdown blocks all affected instances until cleanup, cancels provisioning/initialize/queries, and discards late results; neighboring servers continue to work.
-- Removed custom `/lsp-status` and `/lsp-restart`. Six instruments are retained; the buttons use the same `ui_tool`/ToolExecutor with the same Build/permissions, owner checks and checkpoints, without asking for a model.
-- `AGENTS.md` assigns `opentui` from opentui.com, `opentui-design` and `tui-visual-design` with separate roles; React and project dependencies are preserved.
+- Единое меню «Анализ кода · LSP» открывается из панели, F9 и Settings. Общий и индивидуальные переключатели сохраняются сразу; доступны каталог, поиск, карточки всех корней, диагностика со свежестью, ручная форма и восстановление после ошибки. Настройки и доверие сохраняются при Off → On; включение оставляет запуск ленивым.
+- Добавлены строгие global/project `enabled` и `serverOverrides`, узкие атомарные patches с revisions и сохранением чужих секций/черновиков. Общий Off имеет приоритет. Выключение блокирует все затронутые экземпляры до cleanup, отменяет подготовку/initialize/запросы и исключает поздние результаты; соседние серверы продолжают работу.
+- Удалены пользовательские `/lsp-status` и `/lsp-restart`. Шесть инструментов сохранены; кнопки используют общий `ui_tool`/ToolExecutor с прежними Build/permissions, проверкой владельца и checkpoints, без запроса модели.
+- В `AGENTS.md` закреплены `opentui` с opentui.com, `opentui-design` и `tui-visual-design` с отдельными ролями; React и зависимости проекта сохранены.
 
-- A separate square icon has been removed from the `/resume` header; The window has become more compact and leaves more space for the list of conversations.
+- Из заголовка `/resume` убрана отдельная квадратная иконка; окно стало компактнее и оставляет больше места списку разговоров.
 
 ## [0.6.47] - 2026-11-02
 
-- The `/home` and `/sessions` commands have been removed: the main one is available via Ctrl+G, the single history is accessible via `/resume`.
-- `/resume` opens a window with a search for all projects from any folder and without a selected project. Added cards, details and latest messages on a wide screen, native search field, list pages, buttons and keyboard navigation. The full history is opened by F3 or Ctrl+P.
-- Selecting a session restores the runtime of the original project; the open tab is selected without launching again. Renaming and deleting regular sessions is available between projects. Archive and inaccessible folders are preserved for viewing without execution and root substitution.
+- Удалены команды `/home` и `/sessions`: главная доступна по Ctrl+G, единая история — через `/resume`.
+- `/resume` открывает окно с поиском по всем проектам из любой папки и без выбранного проекта. Добавлены карточки, сведения и последние сообщения на широком экране, native-поле поиска, страницы списка, кнопки и клавиатурная навигация. Полная история открывается по F3 или Ctrl+P.
+- Выбор сессии восстанавливает runtime исходного проекта; открытая вкладка выбирается без повторного запуска. Переименование и удаление обычных сессий доступны между проектами. Архив и недоступные папки сохраняют просмотр без исполнения и подмены root.
 
 ## [0.6.46] - 2026-11-02
 
-- Fixed `/compact` after the usual message: compression saves the owner of the conversation, assistant connections and background tasks; re-command and continuation no longer receive the error “Conversation has been replaced; the old port is no longer operational.”
-- The catalog of exact IDs DeepSeek V4.1 Flash/1017, Gemini, Grok and GLM for gateways without limit metadata has been added. Data API retains priority. For an unknown window, the panel shows the manual setting field in `.chiselrc`.
-- The wide block “Open folder / Change folder” between the logo and the task field on the main page has been removed. The compact `/cwd` button has been moved to the project folder at the bottom of the screen; recent projects are available in the selection window. The “Project not selected” state is shown once, and in a narrow window the version gives way to a folder and a button.
+- Исправлен `/compact` после обычного сообщения: сжатие сохраняет владельца разговора, подключения помощников и фоновых задач; повторная команда и продолжение больше не получают ошибку «Разговор заменён; старый порт больше не действует».
+- Дополнен каталог точных ID DeepSeek V4.1 Flash/1017, Gemini, Grok и GLM для шлюзов без метаданных лимитов. Данные API сохраняют приоритет. Для неизвестного окна панель показывает поле ручной настройки в `.chiselrc`.
+- Убран широкий блок «Открыть папку / Сменить папку» между логотипом и полем задачи на главной. Компактная кнопка `/cwd` перенесена к папке проекта внизу экрана; недавние проекты доступны в окне выбора. Состояние «Проект не выбран» показывается один раз, а в узком окне версия уступает место папке и кнопке.
 
 ## [0.6.45] - 2026-11-02
 
-- The `/mode`, `/ask` and `/auto` commands have been removed: the agent mode is selected via `/plan`, `/build` or Shift+Tab, permissions – via `/permissions` or F4.
-- The duplicate `/new` and command `/sidebar` have been removed. A new conversation is opened via `/clear` or “+”, the sidebar is controlled via Ctrl+B and the `x` button.
-- Added `/compact` command to explicitly compress the history of the current conversation. The result is shown by a card with the number of tokens; the command is not sent to the model as a new request and does not run the tools.
-- Fixed repeated auto-compression of the restored session when the provider declares a maximum response the size of the entire context window. Compression for a complete response is performed only when the reserve is achievable; If there is not enough space for mandatory input, the final diagnosis is saved.
+- Удалены команды `/mode`, `/ask` и `/auto`: режим агента выбирается через `/plan`, `/build` или Shift+Tab, разрешения — через `/permissions` или F4.
+- Удалены дублирующая `/new` и команда `/sidebar`. Новый разговор открывается через `/clear` или «+», боковая панель управляется через Ctrl+B и кнопку `x`.
+- Добавлена команда `/compact` для явного сжатия истории текущего разговора. Результат показывается карточкой с числом токенов; команда не отправляется модели как новый запрос и не запускает инструменты.
+- Исправлено повторное автосжатие восстановленной сессии, когда провайдер заявляет максимальный ответ размером со всё окно контекста. Сжатие ради полного ответа выполняется только при достижимом резерве; при нехватке места для обязательного ввода сохраняется конечная диагностика.
 
 ## [0.6.44] - 2026-11-01
 
-- Home OpenTUI works without a project: `--launcher`, selecting a folder and recent projects, saving text without automatically sending. Global settings, model and library are available before the workspace is opened.
-- General project permission protects ChiselCode Home, configuration and installed copy; checks canonical identity and managed worktrees. Structured search and read eliminates overhead within the wider project.
-- Added separate identity of the main draft, saving conflicting texts and viewing archived/inaccessible history without execution. Windows shortcuts and updater convey explicit launch intent.
-- The request context tells VERSION, the captured model/profile/modes and the temporary state of its OpenTUI without other people's tabs. The exact HTML tokens `<br>`, `<br/>`, `<br />` are displayed by transfers; code and history are not rewritten.
-- Fixed early initialization of project selection; a compact stub with a small terminal size is limited to the main one without a project, so as not to hide the working interface and draft.
-- Canceling opening a project returns the editor without an error window; expiration of the deadline remains an obvious refusal, and a late result does not change the choice.
+- Главная OpenTUI работает без проекта: `--launcher`, выбор папки и недавние проекты, сохранение текста без автоматической отправки. Глобальные настройки, модель и библиотека доступны до открытия workspace.
+- Общий допуск проекта защищает ChiselCode Home, конфигурацию и установленную копию; проверяет canonical identity и управляемые worktree. Structured поиск и чтение исключают служебные данные внутри более широкого проекта.
+- Добавлены отдельная identity главного черновика, сохранение конфликтующих текстов и просмотр архивной/недоступной истории без исполнения. Windows-ярлыки и updater передают явное намерение запуска.
+- Контекст запроса сообщает VERSION, захваченные модель/профиль/режимы и временное состояние своего OpenTUI без чужих вкладок. Точные HTML-токены `<br>`, `<br/>`, `<br />` отображаются переносами; код и история не переписываются.
+- Исправлена ранняя инициализация выбора проекта; компактная заглушка при малом размере терминала ограничена главной без проекта, чтобы не скрывать рабочий интерфейс и черновик.
+- Отмена открытия проекта возвращает редактор без окна ошибки; истечение deadline остаётся явным отказом, а поздний результат не меняет выбор.
 
-- Added a short outline of Agent Context and Markdown: Request Authorities, OpenTUI Time Snapshot, and Handle Transfers in Tables. The contract has been moved out of the general launch plan into a separate document.
-- For UI/UX tasks of the terminal client, the `AGENTS.md` uses the OpenTUI skill. Added architectural plan for launching and selecting a project: main without a working folder, separation of service data and workspace, allowing managed copies, saving history/drafts and application context for the agent.
+- Добавлен короткий план контекста агента и Markdown: достоверные сведения о запросе, временный снимок OpenTUI и обработка переносов в таблицах. Контракт вынесен из общего плана запуска в отдельный документ.
+- Для задач UI/UX терминального клиента в `AGENTS.md` закреплено использование скилла OpenTUI. Добавлен архитектурный план запуска и выбора проекта: главная без рабочей папки, разделение служебных данных и workspace, допуск управляемых копий, сохранение истории/черновиков и контекст приложения для агента.
 
 ## [0.6.43] - 2026-10-28
 
-- Fixed setting skills for fictitious `revision`: null SHA is rejected to the network with a hint to remove the optional field; no value and `null` allow the client to determine the actual commit. The real version is returned as a separate field, the explicit user SHA is retained, conflicting versions are rejected.
-- If the names match, the skill is selected from the standard `skills/<имя>`, and the full path allows you to explicitly select a different package. Unresolved ambiguity returns only matching variants with a commit for the next call. The path in `skill` may qualify the same name from the `npx skills add` command.
-- GitHub bugs API retain limited service explanation and `Retry-After`. Reading the JSON error is limited by size and time; HTML and other response fields are not shown. The pass-through CLI script verifies that the null SHA is corrected, the default directory is selected, and the installation continues through the real SDK.
+- Исправлена установка навыков при фиктивном `revision`: нулевой SHA отклоняется до сети с подсказкой убрать необязательное поле; отсутствие значения и `null` позволяют клиенту определить настоящий коммит. Реальная версия возвращается отдельным полем, явный пользовательский SHA сохраняется, противоречащие друг другу версии отклоняются.
+- При совпадении имён навык выбирается из стандартного `skills/<имя>`, а полный путь позволяет явно выбрать другую упаковку. Неразрешённая неоднозначность возвращает только подходящие варианты с коммитом для следующего вызова. Путь в `skill` может уточнять то же имя из команды `npx skills add`.
+- Ошибки GitHub API сохраняют ограниченное пояснение сервиса и `Retry-After`. Чтение JSON ошибки ограничено размером и временем; HTML и остальные поля ответа не показываются. Сквозной CLI-сценарий проверяет исправление нулевого SHA, выбор стандартного каталога и продолжение установки через настоящий SDK.
 
 ## [0.6.42] - 2026-10-25
 
-- The agent installs external skills via `inspect_skills` and `install_skill`: public GitHub, `owner/repo`, `npx skills add … --skill …` commands and direct HTTPS links to `SKILL.md` are supported. The installation passes standard network permissions and `library_write`, without running an external installer, scripts or dependencies.
-- GitHub packages are committed, files are checked against blob SHA and published atomically to the shared library. Existing skills and local edits are preserved. Ambiguous choices, dangerous paths, references, and case conflicts are rejected; When loading in parallel, the original cause of the error is preserved.
-- The new skill and its help files are available via `load_skill` in the same task, without restarting. The installation does not change the assignment and settings of manual or automatic calling. Added checks for sources, permissions, conflicts, cancellation and HTTPS-script installed/compiled CLI.
-- The documentation is divided by user tasks and development materials: the table of contents has been organized, README has been abbreviated, and model selection help has been added. Fixed requirements for ripgrep, description of new conversations and checking of provider tables. `bun run docs:check` and separate Docs CI check local links, anchors, images and page accessibility.
+- Агент устанавливает внешние навыки через `inspect_skills` и `install_skill`: поддерживаются публичный GitHub, `owner/repo`, команды `npx skills add … --skill …` и прямые HTTPS-ссылки на `SKILL.md`. Установка проходит штатные сетевые разрешения и `library_write`, без запуска внешнего установщика, скриптов и зависимостей.
+- GitHub-пакеты закреплены на коммите, файлы сверяются с blob SHA и публикуются атомарно в общей библиотеке. Существующие навыки и локальные правки сохраняются. Неоднозначный выбор, опасные пути, ссылки и конфликты регистра отклоняются; при параллельной загрузке сохраняется исходная причина ошибки.
+- Новый навык и его справочные файлы доступны через `load_skill` в той же задаче, без перезапуска. Установка не меняет закрепление и настройки ручного или автоматического вызова. Добавлены проверки источников, разрешений, конфликтов, отмены и HTTPS-сценария установленного/compiled CLI.
+- Документация разделена по задачам пользователя и материалам разработки: упорядочены оглавления, сокращён README, добавлена справка выбора модели. Исправлены требования к ripgrep, описание новых разговоров и проверка таблиц провайдеров. `bun run docs:check` и отдельный Docs CI проверяют локальные ссылки, якоря, изображения и доступность страниц.
 
 ## [0.6.41] - 2026-10-25
 
-- The active request line received branded brackets with a spark, a soft overflow of the signature and a transition to the icon of a working tool. Signatures are taken from runtime: read, search, edit, code review, Git, Web and model response. Concurrent calls are counted independently; confirmation, error and cancellation stop the movement. The timer is fixed to the right, narrow windows and the “Minimum” mode maintain a readable status. Added [real footage and GIF](https://github.com/TheAsrada/ChiselCode/blob/v0.6.41/docs/contributors/reports/request-activity.md).
+- Строка активного запроса получила фирменные скобки с искрой, мягкий перелив подписи и переход в значок работающего инструмента. Подписи берутся из runtime: чтение, поиск, редактирование, проверка кода, Git, Web и ответ модели. Параллельные вызовы учитываются независимо; подтверждение, ошибка и отмена останавливают движение. Таймер закреплён справа, узкие окна и режим «Минимум» сохраняют читаемый статус. Добавлены [настоящие кадры и GIF](https://github.com/TheAsrada/ChiselCode/blob/v0.6.41/docs/contributors/reports/request-activity.md).
 
-- Removed slash commands `/status` and `/doctor` along with the text dashboard. Home no longer shows the service output ribbon below the input: `/worktree` command, path and argument errors are available in a closable scrollable window. `/cwd` prepares path input without arguments; closing the error returns focus without a new tab or model query.
+- Удалены slash-команды `/status` и `/doctor` вместе с текстовым дашбордом. Главная больше не показывает ленту служебного вывода под вводом: ошибки команд, путей и аргументов `/worktree` доступны в закрываемом окне с прокруткой. `/cwd` без аргументов готовит ввод пути; закрытие ошибки возвращает фокус без новой вкладки или запроса модели.
 
-- Updated OpenTUI interface for OpenCode exploration: calm composer, active tab line, larger close areas, limited length of response lines and quick home navigation. General actions received hover and short color transitions, windows - the appearance of darkening at a constant position.
-- Added tab indicators, native scroll acceleration, and persisted selection `ui.motion: full/reduced`. Animations use one clock with task release at rest, preserving native input, draft, cursor and finished text.
-- The menu searches for actions by name, description and shortcut, opens the selected one by Enter/Space and retains ownership of the input. On narrow screens, the placement of the submit and exit prompt has been corrected. Added [research, real footage and GIF](https://github.com/TheAsrada/ChiselCode/blob/v0.6.41/docs/contributors/reports/interface-design.md).
+- Обновлён интерфейс OpenTUI по исследованию OpenCode: спокойный композер, активная линия вкладок, увеличенные области закрытия, ограниченная длина строк ответа и быстрые переходы на главной. Общие действия получили hover и короткие цветовые переходы, окна — появление затемнения на неизменной позиции.
+- Добавлены индикаторы вкладок, штатное ускорение прокрутки и сохраняемый выбор `ui.motion: full/reduced`. Анимации используют один clock с освобождением задач в покое, сохраняя native ввод, черновик, курсор и готовый текст.
+- Меню ищет действия по названию, описанию и shortcut, открывает выбранное по Enter/Space и сохраняет владение вводом. На узких экранах исправлены размещение отправки и подсказки выхода. Добавлены [исследование, настоящие кадры и GIF](https://github.com/TheAsrada/ChiselCode/blob/v0.6.41/docs/contributors/reports/interface-design.md).
 
 ## [0.6.40] - 2026-10-24
 
-- `/worktree` opens the OpenTUI graphical manager: the main project, copies of ChiselCode and other copies of Git are shown separately. You can create from a local database, open and return to the main project, view and select changes, transfer through standard permissions, close tabs and safely delete a clean copy. Search, keyboard, mouse and narrow screens are supported; The manager's actions do not call the model and do not clutter its history with repeated lists.
-- Fixed "External (View Only)" confusion: manager restrictions do not declare the original project prohibited from normal file work. Null shells UUID are rejected with a hint to omit the optional parameter; unknown ID is different from registry corruption. Before transferring, the fingerprints of the selected files from the viewed result are checked. Changing the copy after viewing stops recording; rights, ownership, conflict checking and cleanup are preserved.
-- Fixed OpenAI Chat Completions serialization: empty `tools`/`tool_calls` are omitted, tool results are passed before user text in mixed message. For HTTP 400 with body only `data: [DONE]`, an explanation for the missing failure reason has been added; an error is not considered a successful response and does not cause a blind retry. Checked continuation through real SDK without re-writing an already saved file.
-- `git_status`, `git_diff` and the Git status of the system context are limited to the open project folder. `git_diff scope=all` works until the first commit; untracked files are not added to the index. Updated [working copies manual](docs/worktrees.md), [session analysis](docs/contributors/reports/worktree-session-review.md) and implementation materials with frames of this interface.
+- `/worktree` открывает графический менеджер OpenTUI: основной проект, копии ChiselCode и другие копии Git показаны отдельно. Доступны создание от локальной базы, открытие и возврат в основной проект, просмотр и выбор изменений, перенос через штатные разрешения, закрытие вкладок и безопасное удаление чистой копии. Поиск, клавиатура, мышь и узкие экраны поддерживаются; действия менеджера не вызывают модель и не засоряют её историю повторными списками.
+- Исправлена путаница «Внешняя (только просмотр)»: ограничения менеджера не объявляют исходный проект запрещённым для обычной работы с файлами. Нулевые shell UUID отклоняются с подсказкой опустить необязательный параметр; неизвестный ID отличается от повреждения реестра. Перед переносом сверяются отпечатки выбранных файлов из просмотренного результата. Изменение копии после просмотра останавливает запись; права, владение, проверка конфликтов и cleanup сохраняются.
+- Исправлена сериализация OpenAI Chat Completions: пустые `tools`/`tool_calls` опускаются, результаты инструментов передаются до текста пользователя в смешанном сообщении. Для HTTP 400 с телом только `data: [DONE]` добавлено объяснение отсутствующей причины отказа; ошибка не считается успешным ответом и не вызывает слепого повтора. Проверено продолжение через настоящий SDK без повторной записи уже сохранённого файла.
+- `git_status`, `git_diff` и Git-статус системного контекста ограничены открытой папкой проекта. `git_diff scope=all` работает до первого коммита; untracked файлы не добавляются в индекс. Обновлены [руководство рабочих копий](docs/worktrees.md), [разбор сессии](docs/contributors/reports/worktree-session-review.md) и материалы реализации с кадрами настоящего интерфейса.
 
 ## [0.6.39] - 2026-10-23
 
-- `web_fetch` diagnostics have been clarified: HTTP errors contain a domain and a reason, site failures 401/403/451 differ from internal policies and quotas. Pages with scripts and only headers/links receive a warning about limited static content; it is stored in cache and history. Fixed cropping of UTF-8 in the preview of long tool results: Russian letters and emoji are not replaced with `�`, the full artifact is preserved.
+- Уточнена диагностика `web_fetch`: HTTP-ошибки содержат домен и причину, отказы сайта 401/403/451 отличаются от внутренней политики и квот. Страницы со скриптами и только заголовками/ссылками получают предупреждение об ограниченном статическом содержимом; оно сохраняется в кеше и истории. Исправлена обрезка UTF-8 в превью длинных результатов инструментов: русские буквы и emoji не заменяются на `�`, полный artifact сохраняется.
 
 ## [0.6.38] - 2026-10-21
 
-- SDK extensions are complemented by input fields, selection, Markdown, code, images and interactive color areas. Standalone panels work with the sidebar closed and float above the input on the narrow screen. Local handlers, focus, hotkeys, element design and standard input properties are available. Fixed edition of stable UI keys; Form drafts are separated by conversation and item instance.
-- Standard extensions receive event chains for message, model request and response, tool call and result, and runtime monitoring. Modified calls undergo normal checks; saved calls do not repeat handlers, cancel stops waiting, usage accounting preserves the actual model. Manifest `requires` checks the required capabilities of SDK before import. Updated `extension-creator`, help and ready-made example “Note Studio”.
+- SDK расширений дополнен полями ввода, выбором, Markdown, кодом, изображениями и интерактивными цветными областями. Самостоятельные панели работают при закрытой боковой панели и переносятся над вводом на узком экране. Доступны локальные обработчики, фокус, горячие клавиши, оформление элементов и свойства штатного ввода. Исправлена редакция стабильных UI-ключей; черновики форм разделены по беседам и экземплярам элементов.
+- Стандартные расширения получают цепочки событий для сообщения, запроса и ответа модели, вызова и результата инструмента, а также наблюдение за runtime. Изменённые вызовы проходят обычные проверки; сохранённые вызовы не повторяют обработчики, отмена прекращает ожидание, учёт usage сохраняет фактическую модель. Manifest `requires` проверяет необходимые возможности SDK до импорта. Обновлены `extension-creator`, справка и готовый пример «Студия заметок».
 
 ## [0.6.37] - 2026-10-20
 
-- Fixed bug `undefined is not an object (evaluating 'chunk.choices[0]')`: OpenAI driver accepts usage events without `choices` and termination events without `delta`. Both protocol drivers check the structure of consumed events before assembling the response, store partial usage, and return a typed error if the stream is corrupted. The cancellation at the border EOF is saved as a cancellation; pending tool calls are not executed.
+- Исправлена ошибка `undefined is not an object (evaluating 'chunk.choices[0]')`: OpenAI-драйвер принимает usage-события без `choices` и завершающие события без `delta`. Оба протокольных драйвера проверяют структуру потребляемых событий до сборки ответа, сохраняют частичный usage и возвращают типизированную ошибку при повреждённом потоке. Отмена на границе EOF сохраняется как отмена; незавершённые вызовы инструментов не выполняются.
 
 ## [0.6.36] - 2026-10-19
 
-- The service buttons “Background”, LSP, “Agents” and “More” under the input on the main page and in the chat have been removed. F7 opens agents, F8 — background tasks, F9 — service states; statuses are also available from the menu. The session panel is automatically shown when you enter a conversation on a wide screen, without intercepting input. The old global `ui.sidebarMode` no longer carries over closing the panel to other conversations.
+- Убраны служебные кнопки «Фон», LSP, «Агенты» и «Ещё» под вводом на главной и в чате. F7 открывает агентов, F8 — фоновые задачи, F9 — состояния сервисов; статусы доступны также из меню. Панель сеанса автоматически показывается при входе в беседу на широком экране, без перехвата ввода. Старое глобальное `ui.sidebarMode` больше не переносит закрытие панели на другие беседы.
 
-- Removed internal Web quotas for the move, minute and individual parallelism, including artificial delays and accounting for service MCP requests. Old quota settings migrate automatically. Search Car without a key remembers the working service and switches when it fails; Exa and Parallel connect via supported handshake without any additional request `server/discover`. Network permissions, SSRF, TLS, cancellation and size limits are preserved.
+- Удалены внутренние квоты Web на ход, минуту и отдельную параллельность, включая искусственные задержки и учёт служебных MCP-запросов. Старые настройки квот мигрируют автоматически. Поиск Авто без ключа запоминает рабочий сервис и переключается при его отказе; Exa и Parallel подключаются через поддерживаемый handshake без лишнего запроса `server/discover`. Сетевые разрешения, SSRF, TLS, отмена и пределы размера сохраняются.
 
-- On behalf of the owner, separate assistant quotas for moves, tools, calls to the model, time, order size, number of tasks and parallelism have been removed. Cost accounting, cancellation, rights and recovery are preserved; old quota fields are read without losing history and are deleted when saving. Settings contains enablement globally and for the project.
-- The reason for the unsuccessful request is saved after editing the secrets and is restored in the history outside the model messages. Old posts remain readable for no reason.
-- Web Fetch fetches the body of a MediaWiki article to the text limit, without a long menu of languages. The boundaries for downloading and recording created text have been clarified.
-- The built-in extension-creator correctly indicates support for UI composition with 0.6.33 and explains the boundaries of standard input design. The failure of LSP when the service data folder is open prompts you to select the project folder, while maintaining the external runtime check.
+- По поручению владельца удалены отдельные квоты помощников на ходы, инструменты, обращения к модели, время, размер поручения, число задач и параллельность. Учёт расходов, отмена, права и recovery сохраняются; старые поля квот читаются без потери истории и удаляются при сохранении. Settings содержит включение глобально и для проекта.
+- Причина неудачного запроса сохраняется после редакции секретов и восстанавливается в истории вне сообщений модели. Старые записи без причины остаются читаемыми.
+- Web Fetch извлекает тело статьи MediaWiki до ограничения текста, без длинного меню языков. Уточнены границы скачивания и записи созданного текста.
+- Встроенный extension-creator правильно указывает поддержку UI-композиции с 0.6.33 и объясняет границы оформления штатного ввода. Отказ LSP при открытой папке служебных данных подсказывает выбрать папку проекта, сохраняя проверку внешнего runtime.
 
 ## [0.6.35] - 2026-10-18
 
-- Fixed restart after `/update` on Windows: data saving and cleanup are completed before exiting without Enter pause; The installer waits for the process to exit, replaces the binary, preserving the old file when blocked, and opens a new console. The installation error is saved in `update.log` and is shown at the next startup.
+- Исправлен перезапуск после `/update` на Windows: сохранение данных и cleanup завершаются до выхода без паузы Enter; установщик ждёт выхода процесса, заменяет бинарник с сохранением прежнего файла при блокировке и открывает новую консоль. Ошибка установки сохраняется в `update.log` и показывается при следующем запуске.
 
 ## [0.6.34] - 2026-10-17
 
-- The OpenTUI extensions section has been redesigned: search and filter in the catalog, a separate card on click, a clear action menu and collapsed technical information. Arrows and Enter select visible actions, Esc returns back; The letter commands for enable, update and delete have been removed. View doesn't run the code; trust and package operations retain the same checks.
+- Раздел расширений OpenTUI переработан: поиск и фильтр в каталоге, отдельная карточка по нажатию, понятное меню действий и свёрнутые технические сведения. Стрелки и Enter выбирают видимые действия, Esc возвращает назад; буквенные команды включения, обновления и удаления убраны. Просмотр не запускает код; доверие и операции пакетов сохраняют прежние проверки.
 
-- Saving settings and MCP on Windows uses limited retry of atomic replacement when the file is temporarily blocked by the reader or antivirus. The original file remains intact; A persistent error is saved as an error. Generic helper saves session storage owner checks.
+- Сохранение настроек и MCP на Windows использует ограниченный повтор атомарной замены при временной блокировке файла читателем или антивирусом. Исходный файл остаётся целым; постоянная ошибка сохраняется как ошибка. Общий helper сохраняет проверки владельца session storage.
 
-- The MCP and Skills sections are built into Settings: Connections, Tools, Permissions, Search and Pin open in the same area. General settings navigation has been saved; `/mcp` and `/skills` still open separate windows. MCP drafts survive transitions between sections; hidden fields do not intercept input. Selecting a skill prepares a message only after closing settings and checking unsaved forms.
+- Разделы MCP и «Навыки» встроены в Settings: подключения, инструменты, разрешения, поиск и закрепление открываются в той же области. Общая навигация настроек сохранена; `/mcp` и `/skills` по-прежнему открывают отдельные окна. MCP-черновики переживают переходы между разделами; скрытые поля не перехватывают ввод. Выбор навыка подготавливает сообщение только после закрытия настроек и проверки несохранённых форм.
 
-- The interactive interface is left only with the graphic design of OpenTUI: Coder Mini, rounded frames, chevrons and a native slider. ASCII option and Graphics switch have been removed. The old field `ui.unicodeDecorations` no longer affects the UI and is removed when saving without losing other settings.
+- Интерактивный интерфейс оставлен только с графическим оформлением OpenTUI: Coder Mini, округлые рамки, шевроны и нативный ползунок. ASCII-вариант и переключатель «Графика» удалены. Старое поле `ui.unicodeDecorations` больше не влияет на UI и удаляется при сохранении без потери остальных настроек.
 
 ## [0.6.33] - 2026-10-16
 
-- UI composition SDK v1/OpenTUI: 29 named sections, adding, hiding, replacing and wrapping through verifiable trees; semantic colors, Unicode/ASCII, Alt+U for actions, native fallback and saving protected input/errors.
-- `kind: "ui"` enables and updates a separate UI mount without restarting the core and neighboring extensions. The native tool buttons retain the usual guards, permissions, Plan, cancel, queue and checkpoints.
-- The built-in `/extension-creator` is accessible to the agent and manually; `create_extension` checks and atomically installs the ESM package disabled, without execution and trust. The inclusion remains in Settings review. Added documentation, ready-made example and real OpenTUI frames.
+- UI-композиция SDK v1/OpenTUI: 29 именованных участков, добавление, скрытие, замена и обёртки через проверяемые деревья; семантические цвета, Unicode/ASCII, Alt+U для действий, native fallback и сохранение защищённого ввода/ошибок.
+- `kind: "ui"` включает и обновляет отдельный UI mount без перезапуска core и соседних расширений. Кнопки собственных инструментов сохраняют обычные guards, разрешения, Plan, отмену, очередь и checkpoints.
+- Встроенный `/extension-creator` доступен агенту и вручную; `create_extension` проверяет и атомарно устанавливает ESM-пакет выключенным, без исполнения и доверия. Включение остаётся в Settings review. Добавлены документация, готовый пример и настоящие кадры OpenTUI.
 
-- Added a separate hotkey reference with tables for focus and windows; links are provided in README, table of contents and interactive mode manual.
+- Добавлен отдельный справочник горячих клавиш с таблицами по фокусу и окнам; ссылки вынесены в README, оглавление и руководство интерактивного режима.
 
-- The built-in `skill-creator` is translated into English and is available to the agent through the catalog / `load_skill`, as well as manually through `/skill-creator`. New skills are created in the user's language, with priority given to explicitly specifying the language; technical identifiers are retained. The slash command arguments are placed in a separate current request. The JS/npm distribution includes the built-in `SKILL.md` and finds them next to the package.
+- Встроенный `skill-creator` переведён на английский и доступен агенту через каталог/`load_skill`, а также вручную через `/skill-creator`. Новые навыки создаются на языке пользователя, с приоритетом явного указания языка; технические идентификаторы сохраняются. Аргументы slash-команды вынесены в отдельный текущий запрос. JS/npm-поставка включает встроенные `SKILL.md` и находит их рядом с пакетом.
 
 ## [0.6.32] - 2026-10-16
 
-- In OpenTUI, sequential technical calls are collected into expandable “Agent Actions” with categories, counters, states, and full stored output. `load_skill` skills are shown as a separate compact line with description and source; reading is not marked as applied. Errors are visible without expansion, diff/confirmations/helpers/background tasks and content cards remain independent. Added general grouping of live work and history, keyboard/mouse, persistent expansion by conversation, large group pages, and native theme/narrow screen frames.
-- Diagnostics `run_shell`: fallback no longer cuts traceback, file, line and tested condition from failed tests. Hint CMD recognizes calls to Unix utilities in the pipeline even with unreadable error text. General instructions recommend running the tests separately and reading large output from the artifact so that the last pipeline command does not replace the test code.
-- Fixed the error “The owner of background tasks has changed” when continuing a restored conversation: the paths of one project are brought to a common identity, taking into account Windows case, links and junctions. Simultaneous session connections no longer overwrite the owner, and a canceled restore does not leave it registered; tools and taskbar use one conversation generation. History, running commands and resource locks are saved.
-- Regular CI uses quick logic checks. The complete source set is performed separately once on Linux; native smoke remains on three OSes, the full catalog LSP is available for a separate launch. Repeated scripts for processes, assistants, and worktrees have been reduced, and real stale lock expectations in crash tests have been removed. Release requires successful full checks of the exact tag commit and does not iterate the entire set.
+- В OpenTUI последовательные технические вызовы собраны в раскрываемые «Действия агента» с категориями, счётчиками, состояниями и полным сохранённым выводом. Навыки `load_skill` показаны отдельной компактной строкой с описанием и источником; чтение не помечается как применение. Ошибки видны без раскрытия, diff/подтверждения/помощники/фоновые задачи и содержательные карточки остаются самостоятельными. Добавлены общая группировка живой работы и истории, клавиатура/мышь, устойчивое раскрытие по беседам, страницы больших групп и нативные кадры тем/узкого экрана.
+- Диагностика `run_shell`: fallback больше не вырезает из упавших тестов traceback, файл, строку и проверяемое условие. Подсказка CMD распознаёт вызов Unix-утилит в pipeline даже при нечитаемом тексте ошибки. Общие инструкции рекомендуют запускать проверки отдельно и читать большой вывод из artifact, чтобы последняя команда pipeline не подменяла код тестов.
+- Исправлена ошибка «Владелец фоновых задач изменился» при продолжении восстановленного разговора: пути одного проекта приводятся к общей идентичности с учётом регистра Windows, ссылок и junction. Одновременные подключения сессии больше не перезаписывают владельца, отменённое восстановление не оставляет его зарегистрированным; инструменты и панель задач используют одно поколение разговора. История, работающие команды и блокировки ресурсов сохраняются.
+- Обычный CI использует быстрые проверки логики. Полный source-набор выполняется отдельно один раз на Linux; native smoke остаётся на трёх ОС, полный каталог LSP — по отдельному запуску. Сокращены повторные сценарии процессов, помощников и worktrees, убраны реальные ожидания stale lock в crash-тестах. Release требует успешные полные проверки точного коммита тега и не повторяет весь набор.
 
 ## [0.6.31] - 2026-10-15
 
-- Added `web_download` built into the kernel: streaming HTTP(S)-download without shell, progress and cancel, limited retries with Retry-After, size/timeout, atomic saving without overwriting by default, absolute path and SHA-256. Desktop and boot are determined by OS, including redirections and XDG. Plan/readonly do not receive the entry.
-- Removed separate subagent token quotas for input, response, one assistant and group. Real model limits and automatic compression are used; old configs and records are migrated while keeping records. Larger results are available through artifacts; wait/status returns compact information. Concurrency, timing, steps, and tooling restrictions are maintained.
-- Desktop concept service files have been removed from CLI releases: separate engine binaries, Desktop SDK, skills archive and manifest. The release workflow publishes four installers and an npm package CLI with SDK extensions.
+- Добавлен встроенный в ядро `web_download`: потоковое HTTP(S)-скачивание без shell, прогресс и отмена, ограниченные повторы с Retry-After, размер/таймаут, атомарное сохранение без перезаписи по умолчанию, абсолютный путь и SHA-256. Рабочий стол и загрузки определяются по ОС, включая перенаправления и XDG. Plan/readonly не получают запись.
+- Удалены отдельные токенные квоты субагентов на ввод, ответ, одного помощника и группу. Используются реальные пределы модели и автоматическое сжатие; старые конфиги и записи мигрируют с сохранением учёта. Большие результаты доступны через артефакты, wait/status возвращают компактные сведения. Ограничения параллелизма, времени, шагов и инструментов сохранены.
+- Из CLI-релизов убраны служебные файлы концепта Desktop: отдельные engine binaries, Desktop SDK, архив навыков и manifest. Release workflow публикует четыре установщика и npm-пакет CLI с SDK расширений.
 
 ## [0.6.30] - 2026-10-14
 
-- "Settings → Extensions" in OpenTUI and public desktop API: general directory of built-in/installed features, search, filters, details and actual state of the current session. Folder/ZIP, exact review/trust, update, versions/rollback, inclusion and removal use PackageManagementService; cancel and CAS keep the previous version.
-- Declarative settings in manifest and SDK API v1: boolean/string/number/enum, defaults/validation, global per-ID values, protected secrets, saving unknown fields. Changes to external parameters are applied after restart.
-- Desktop SDK 1.1.0 / protocol 1.1 declares capabilities extension-management/extension-settings and typed operations; existing packages, events and session schema are compatible. Builtin forms use the former core stores and project ceilings.
-- Unsent OpenTUI drafts are saved in secure storage separate from model history and are restored when opening a conversation after a restart. Added real source/compiled TUI lifecycle and adapter/SDK regressions without model requests.
+- «Настройки → Расширения» в OpenTUI и публичный desktop API: общий каталог встроенных/установленных возможностей, поиск, фильтры, сведения и фактическое состояние текущего сеанса. Папка/ZIP, exact review/trust, update, версии/rollback, включение и удаление используют PackageManagementService; отмена и CAS сохраняют прежнюю версию.
+- Декларативные settings в manifest и SDK API v1: boolean/string/number/enum, defaults/validation, global per-ID значения, защищённые секреты, сохранение неизвестных полей. Изменения внешних параметров применяются после restart.
+- Desktop SDK 1.1.0 / protocol 1.1 объявляет capabilities extension-management/extension-settings и typed operations; существующие пакеты, events и session schema совместимы. Builtin формы используют прежние core stores и project ceilings.
+- Неотправленные OpenTUI drafts сохраняются в защищённом хранилище отдельно от model history и восстанавливаются при открытии беседы после restart. Добавлены реальный source/compiled TUI lifecycle и adapter/SDK regressions без model requests.
 
 ## [0.6.29] - 2026-10-14
 
-- Desktop inspector respects the overall background output page limit of 32 KiB. Added compiled/source check for real long-lived process, reading output, busy during update and address stop with confirmed cleanup.
-- Added local desktop app-server: standalone kernel and JSON-RPC 2.0 via stdio, typed SDK, handshake version and API projects, history, models, permissions, Git, MCP and commands. The same runtime, tools, checkpoints and session schema are used.
-- Execution of CLI and desktop tasks is coordinated between processes at the project root/Git; a busy project returns WORKSPACE_BUSY. Single process tabs retain the existing coordinator.
-- Patch settings and credentials entries are consistent with an interprocess storage lock. Added real checks for stream response, diff acknowledge, reject, cancel, save history and second process.
-- The release contains four CLI installers and an npm package with SDK extensions.
-- The text result of the foreground command is saved as UI presentation outside the provider messages; desktop restores it after completion. Added live viewing and targeted stopping of background processes through the previous controller.
+- Desktop inspector соблюдает общий лимит страницы фонового вывода 32 KiB. Добавлена compiled/source проверка настоящего долгоживущего процесса, чтения вывода, занятости при обновлении и адресной остановки с подтверждённой очисткой.
+- Добавлен локальный desktop app-server: автономное ядро и JSON-RPC 2.0 через stdio, типизированный SDK, handshake версии и API проектов, истории, моделей, разрешений, Git, MCP и команд. Используются прежние runtime, tools, checkpoints и session schema.
+- Выполнение задач CLI и desktop согласуется между процессами по корню проекта/Git; занятый проект возвращает WORKSPACE_BUSY. Вкладки одного процесса сохраняют существующий coordinator.
+- Patch настроек и записи credentials согласуются межпроцессным storage lock. Добавлены реальные проверки потокового ответа, подтверждения diff, отказа, отмены, сохранения истории и второго процесса.
+- Релиз содержит четыре установщика CLI и npm-пакет с SDK расширений.
+- Текстовый результат foreground-команды сохраняется как UI presentation вне provider messages; desktop восстанавливает его после завершения. Добавлены live просмотр и адресная остановка фоновых процессов через прежний controller.
 
-Version 0.6.28 was not published: its changes are included in 0.6.29 after fixing the background output limit. Git tag 0.6.28 saved as intermediate.
+Версия 0.6.28 не публиковалась: её изменения включены в 0.6.29 после исправления лимита фонового вывода. Git-тег 0.6.28 сохранён как промежуточный.
 
 ## [0.6.27] - 2026-10-13
 
-- Local extensions are installed from a prepared folder or ZIP without executing code. General service and production CLI provide install/update/enable/disable/versions/rollback/remove/recover; The default setting is disabled without trust, the new digest is confirmed separately.
-- Immutable managed versions, atomic selection, CAS, reservations and journals preserve the working setting in case of failure/error. Registry schema 1 migrates without a new trust and without manually deleting prepared folders; crash recovery does not re-run the code.
-- Application use leases protect downloaded versions and runtime snapshots from remove/GC. Changes take effect after restart; unknown owner saves bytes. Themes, accent, conversations, artifacts, worktrees and tool results are saved.
-- Added real standalone author/SDK, folder/streaming ZIP, cross-process/fault, installed/compiled CLI and native TUI checks. Fixed SDK quickstart version and description of chat.register return value. Full Settings → Extensions, marketplace and network installer remain separate steps.
+- Локальные расширения устанавливаются из подготовленной папки или ZIP без выполнения кода. Общий сервис и production CLI предоставляют install/update/enable/disable/versions/rollback/remove/recover; установка по умолчанию выключена без доверия, новый digest отдельно подтверждается.
+- Immutable managed versions, атомарный выбор, CAS, reservations и journals сохраняют рабочую установку при отказе/ошибке. Registry schema 1 мигрирует без нового trust и без удаления вручную подготовленных папок; crash recovery не запускает код повторно.
+- Application use leases защищают загруженные версии и runtime snapshots от remove/GC. Изменения действуют после restart; неизвестный владелец сохраняет bytes. Темы, accent, беседы, artifacts, worktrees и результаты инструментов сохраняются.
+- Добавлены настоящие standalone author/SDK, папка/streaming ZIP, cross-process/fault, installed/compiled CLI и native TUI проверки. Исправлены SDK quickstart version и описание возвращаемого значения chat.register. Full Settings → Extensions, marketplace и сетевой installer остаются отдельными этапами.
 
 ## [0.6.26] - 2026-10-13
 
-- Extension topics are connected through the common declarative contract linked API and public SDK. Core checks a full range of semantic colors, text contrast, highlighting, errors and resolutions; renderer, CSS and layout are not passed to the extension.
-- “Settings → Appearance → Theme” combines built-in and external themes: source, search, real preview, apply and undo. The selection is saved, the user accent remains; Switching a project preserves directory, draft, focus, and running tasks.
-- If the selected extension is not available after a restart, Obsidian will apply with a notification. Old settings and packages are compatible; browsing the directory does not trigger the model, commands, or reactivation.
-- Added a separate external test package with two themes, real native frames of light/dark design and installed/compiled checks. The package is not included in production defaults. Fixed live tail check in Windows promotion fixture without unchecking early saved output.
+- Темы расширений подключаются через общий декларативный контракт linked API и публичного SDK. Core проверяет полный набор семантических цветов, контраст текста, выделения, ошибок и разрешений; renderer, CSS и компоновка расширению не передаются.
+- «Настройки → Внешний вид → Тема» объединяют встроенные и внешние темы: источник, поиск, настоящий предпросмотр, применение и отмена. Выбор сохраняется, пользовательский акцент остаётся; переключение проекта сохраняет каталог, черновик, фокус и работающие задачи.
+- При недоступности выбранного расширения после перезапуска применяется Obsidian с уведомлением. Старые настройки и пакеты совместимы; просмотр каталога не вызывает модель, команды или повторную activation.
+- Добавлены отдельный внешний тестовый пакет с двумя темами, реальные native кадры светлого/тёмного оформления и installed/compiled проверки. Пакет не входит в production defaults. Исправлена проверка live tail в Windows promotion fixture без снятия проверки раннего сохранённого вывода.
 
 ## [0.6.25] - 2026-10-13
 
-- External self-contained ESM extensions are loaded from ChiselCode Home after checking the manifest, compatibility and explicit trust of the exact SHA-256 of all files. `extensions path/inspect/status/approve` work without executing code; `--no-external-extensions` retains built-in capabilities when restoring startup.
-- Published SDK v1 `chiselcode/extension-sdk`: injected factory, JSON Schema tools, prepared read/write/shell operations, commands and side requests of the model, context/guards/chat and three UI slots. Permissions and ownership are checked by the regular runtime; API is not an OS sandbox for trusted JavaScript.
-- An optional extension's error rolls back its own registrations, preserving healthy builtins. Code/trust/enabled are applied after restart; installation, update, removal and Settings → Extensions remain the next steps.
-- Concurrent readers share one session index recovery, reducing the queue before helpers' checkpoints. Windows sharing errors during atomic replacement of Session/index are repeated to a limited extent, with the lease being checked and the old file being saved until the rename is successful. Fixed checking canonical Home for system aliases of the macOS path; added real external authoring/import, file/checkpoint, child/background/worktree, installed/compiled and native TUI checks.
-- POSIX stop waits for the confirmed exit of the process group after SIGKILL in the previous general limit of 10 seconds; An intermediate snapshot of a still-finishing child no longer terminates the check prematurely.
-- The Windows shell, after the confirmed exit of the command, EOF and the absence of children, terminates the service transport according to its exit/pipe events; the extra CIM check no longer delays the result of the background helper command.
-- The release includes an npm tarball with public declarations SDK and CLI in addition to four installers. The author's example and test extensions are not included in the standard set.
+- Внешние самодостаточные ESM-расширения загружаются из ChiselCode Home после проверки manifest, совместимости и явного доверия точному SHA-256 всех файлов. `extensions path/inspect/status/approve` работают без выполнения кода; `--no-external-extensions` сохраняет встроенные возможности при восстановлении запуска.
+- Опубликован SDK v1 `chiselcode/extension-sdk`: injected factory, JSON Schema tools, подготовленные операции чтения/записи/shell, команды и побочные запросы модели, context/guards/chat и три UI slots. Разрешения и владение проверяются штатным runtime; API не является OS sandbox для доверенного JavaScript.
+- Ошибка optional расширения откатывает его собственные регистрации, сохраняя исправные builtins. Code/trust/enabled применяются после перезапуска; установка, обновление, удаление и Settings → Extensions остаются следующими этапами.
+- Одновременные читатели разделяют одно восстановление индекса сессий, снижая очередь перед checkpoints помощников. Windows sharing errors при атомарной замене Session/index повторяются ограниченно, с проверкой lease и сохранением старого файла до успешного rename. Исправлена проверка canonical Home при системных aliases пути macOS; добавлены настоящие external authoring/import, file/checkpoint, child/background/worktree, installed/compiled и native TUI проверки.
+- POSIX остановка ждёт подтверждённого выхода группы процессов после SIGKILL в прежнем общем лимите 10 секунд; промежуточный снимок ещё завершающегося потомка больше не завершает проверку преждевременно.
+- Windows shell после подтверждённого выхода команды, EOF и отсутствия потомков завершает служебный transport по его exit/pipe events; лишняя CIM-проверка больше не задерживает результат фоновой команды помощника.
+- Релиз включает npm tarball с публичными декларациями SDK и CLI в дополнение к четырём установщикам. Пример автора и тестовые расширения не входят в стандартный набор.
 
 ## [0.6.24] - 2026-10-12
 
-- The assistant's summary is published after cleanup; the error of freeing a copy preserves the recovery state and is not masked by cancellation.
+- Итог помощника публикуется после cleanup; ошибка освобождения копии сохраняет recovery state и не маскируется отменой.
 
-- The common interface of internal extensions: status, context section, menu item and native details are registered through a single typed API. Core manages the theme, dimensions, focus, owner binding, and actions.
-- Code analysis shows passive cache, known diagnostics and outdated data without running the backend when viewing. Background tasks and helpers use the registered menu/status and retain their own windows, runtimes and restrictions.
-- Space opens the selected menu item; Enter remains absorbed. Added bounded details with selection, search and pages, overflow statuses and safe own-tool actions via regular permissions/checkpoints.
-- Added structural docs, independent linked consumer to ordinary TUI, real policy/LSP/file fixtures and installed/compiled checks. OpenTUI remains 0.5.12; installation of external extensions and Memory are not added.
+- Общий интерфейс внутренних расширений: status, раздел контекста, пункт меню и native подробности регистрируются через единый typed API. Core управляет темой, размерами, фокусом, owner binding и действиями.
+- Анализ кода показывает passive cache, известные диагностики и устаревшие данные без запуска backend при просмотре. Фоновые задачи и помощники используют registered menu/status и сохраняют собственные окна, runtime и ограничения.
+- Space открывает выбранный пункт меню; Enter остаётся поглощённым. Добавлены bounded details с выбором, поиском и страницами, overflow статусов и безопасные own-tool actions через обычные permissions/checkpoints.
+- Добавлены structural docs, независимый linked consumer в ordinary TUI, реальные policy/LSP/file fixtures и installed/compiled проверки. OpenTUI остаётся 0.5.12; установка внешних расширений и Memory не добавлены.
 
 ## [0.6.23] - 2026-10-12
 
-- Background tasks: Long-running commands continue between agent responses; launch, transfer of an already running process without restarting, saved stream output, waiting and stopping the selected task are available. The “Menu → Background tasks” button and `/tasks` open a native window with a list of owners, details and logs. The original three panel tabs are retained.
-- Background commands go through normal shell permissions and keep files/Git busy until processes are confirmed to be cleaned up. Working copies, bounded assistant commands, history without restarting after a failure, time/output restrictions and settings in the “Tools” section are included. Viewing logs does not call the model and does not stop the command when closing the window.
-- Fixed shell behavior on Windows: the model gets the actual CMD syntax instead of the PowerShell/Bash assumption. The backend explicitly runs a consistent shell and configures UTF-8 for CMD and Python; Missing commands and invalid separator errors `;` now have clear hints. Commands are not rewritten or re-run; the actual exit code is retained.
-- Enter in the Menu section no longer opens the selected item and does not interfere with sending a message. Actions are available by clicking and existing commands/hotkeys; after returning to the editor, Enter sends the draft as before.
-- Added real process, Unicode, persistence, CLI/TUI and installed/compiled checks, topical help, architectural document and native window frames in four themes.
+- Фоновые задачи: длительные команды продолжаются между ответами агента; доступны запуск, перевод уже работающего процесса без повторного запуска, сохранённый потоковый вывод, ожидание и остановка выбранной задачи. Кнопка «Меню → Фоновые задачи» и `/tasks` открывают нативное окно со списком владельцев, деталями и логами. Исходные три вкладки панели сохранены.
+- Фоновые команды проходят обычные shell-разрешения и сохраняют занятость файлов/Git до подтверждённой очистки процессов. Подключены рабочие копии, bounded-команды помощников, история без повторного запуска после сбоя, ограничения времени/вывода и настройки в разделе «Инструменты». Просмотр логов не вызывает модель и не останавливает команду при закрытии окна.
+- Исправлена работа shell на Windows: модель получает фактический синтаксис CMD вместо предположения о PowerShell/Bash. Backend явно запускает согласованную оболочку и настраивает UTF-8 для CMD и Python; ошибки отсутствующих команд и неверного разделителя `;` получили понятные подсказки. Команды не переписываются и не запускаются повторно; настоящий код завершения сохраняется.
+- Enter в разделе «Меню» больше не открывает выбранный пункт и не пересекается с отправкой сообщения. Действия доступны щелчком и существующими командами/горячими клавишами; после возврата в редактор Enter отправляет черновик как прежде.
+- Добавлены реальные process, Unicode, persistence, CLI/TUI и installed/compiled проверки, тематическая справка, архитектурный документ и нативные кадры окна в четырёх темах.
 
 ## [0.6.22] - 2026-10-11
 
-- The right panel received permanent tabs “Menu”, “Context” and “Agents”, neat blocks of model, expense, project and Git, a tree of assistants and actions on tasks. Switching is available with mouse and keyboard; scroll, selected task and draft are saved. On narrow screens, the panel opens on top of the chat, including compact terminals.
-- The creation of a new conversation has been removed from the “Menu” section. The new tab button and existing hotkeys remain available.
-- Extensions can customize the appearance of their tools and chat commands through the common API `ctx.chat.register` and `chat`: clear captions, summary results and status cards. The design is checked and saved with the session; a formatting error does not interrupt the executed tool or change the data passed to the model.
-- Assistant calls are displayed by cards with the order, mode, model, status and current step. Progress updates an existing card; "Open" shows the details of the task. Running, waiting and getting the result have clear labels; `/resume` restores the last saved design.
-- Fixed `resize` subscriptions accumulating during long conversations and switching tabs causing `MaxListenersExceededWarning`. Fixed LSP optional data serialization causing session validation to reject `undefined`; Fixed race in CI check of outdated revision LSP.
+- Правая панель получила постоянные вкладки «Меню», «Контекст» и «Агенты», аккуратные блоки модели, расхода, проекта и Git, дерево помощников и действия над задачами. Переключение доступно мышью и клавиатурой; прокрутка, выбранная задача и черновик сохраняются. На узких экранах панель открывается поверх чата, включая компактные терминалы.
+- Из раздела «Меню» убрано создание новой беседы. Кнопка новой вкладки и существующие горячие клавиши остаются доступны.
+- Расширения могут настраивать оформление своих инструментов и команд в чате через общий API `ctx.chat.register` и `chat`: понятные подписи, краткие результаты и карточки со статусом. Оформление проверяется и сохраняется с сессией; ошибка форматирования не прерывает выполненный инструмент и не меняет данные, передаваемые модели.
+- Вызовы помощников отображаются карточками с поручением, режимом, моделью, состоянием и текущим шагом. Прогресс обновляет существующую карточку; «Открыть» показывает подробности задачи. Запуск, ожидание и получение результата получили понятные подписи; `/resume` восстанавливает последнее сохранённое оформление.
+- Исправлено накопление подписок `resize` при длинных разговорах и переключении вкладок, вызывавшее `MaxListenersExceededWarning`. Исправлена сериализация необязательных данных LSP, из-за которой проверка сессии отклоняла `undefined`; устранена гонка в CI-проверке устаревшей ревизии LSP.
 
 ## [0.6.21] - 2026-10-11
 
-- Added helpers for reading and implementing in separate Git working copies without new branches. Each assignment uses a chosen model and its own tool cycle, history, permissions and limited budget. Plan is read-only; changes to the original project are transferred separately.
-- The “Agents / Context” panel appeared on the right: a tree of tasks, states and current operations. F7 opens controls; Enter - progress of work, changes and result; S stops the selected assistant. Closing the view saves the task, main draft, and neighbors' work.
-- `/agent` manages tasks; state, wait, result and stop are available when the primary agent is busy. Settings → Tools → Subagents sets inclusion and limits. Settings is again displayed in a central popup with a chat background and saved grouped navigation.
-- Stories and expenses are saved separately, the total conversation expense includes assistants and side issues without re-accounting. Aborted tasks and operations with an unknown outcome do not automatically continue. Copies are not deleted upon cancellation; Until the completion of operations is confirmed, transfer and deletion are blocked.
-- Tested true child loops, isolated Git changes, parallel TUI, OpenAI and Anthropic protocols, HTTP hit limits, permissions, persistence, and windows up to 24x8. The user manual, internal API and inspection report are divided into subject documents.
+- Добавлены помощники для чтения и реализации в отдельных рабочих копиях Git без новых веток. Каждое поручение использует выбранную модель и собственный цикл инструментов, историю, разрешения и ограниченный бюджет. В Plan доступно только чтение; изменения исходного проекта переносятся отдельно.
+- Справа появилась панель «Агенты / Контекст»: дерево задач, состояния и текущие операции. F7 открывает управление; Enter — ход работы, изменения и итог; S останавливает выбранного помощника. Закрытие просмотра сохраняет задачу, основной черновик и работу соседей.
+- `/agent` управляет задачами; состояние, ожидание, результат и остановка доступны при занятом основном агенте. Настройки → Инструменты → Субагенты задаёт включение и пределы. Настройки снова отображаются центральным всплывающим окном с фоном чата и сохранённой сгруппированной навигацией.
+- Истории и расходы сохраняются отдельно, общий расход разговора включает помощников и побочные вопросы без повторного учёта. Прерванные задачи и операции с неизвестным исходом автоматически не продолжаются. Копии не удаляются при отмене; пока завершение операций не подтверждено, перенос и удаление блокируются.
+- Проверены настоящие дочерние циклы, изолированные изменения Git, параллельный TUI, протоколы OpenAI и Anthropic, ограничения обращений HTTP, разрешения, сохранение и окна до 24×8. Пользовательское руководство, внутренний API и отчёт проверки разделены по тематическим документам.
 
-<a name="не-выпущено"></a>
-
-## [Unreleased]
+## [Не выпущено]
 
 ## [0.6.20] - 2026-10-09
 
-- Isolated working copies for independent tasks: `/worktree create/list/status/diff/open/apply/remove`. The copy opens in a separate tab with its files, conversation and code analysis; create does not add a new Git branch.
-- The result can be viewed and explicitly transferred to the original project with the usual confirmation. Text files supported UTF-8; a conflict or change in files after viewing stops the transfer. The branch, HEAD, Git index, and extraneous edits to the original project are preserved.
-- Closing the tab and restarting the application saves working copies. Deletion is blocked for occupied or modified folders, including new and ignored files. New commits are stored in an internal link until they are safely deleted.
-- Added checks on real Git repositories, integration with LSP and OpenTUI frames, including small terminals. Installed packages and compiled assemblies are tested in CI on Windows, macOS and Linux.
+- Изолированные рабочие копии для независимых задач: `/worktree create/list/status/diff/open/apply/remove`. Копия открывается в отдельной вкладке со своими файлами, разговором и анализом кода; создание не добавляет новую ветку Git.
+- Результат можно просмотреть и явно перенести в исходный проект с обычным подтверждением. Поддерживаются текстовые файлы UTF-8; конфликт или изменение файлов после просмотра останавливает перенос. Ветка, HEAD, индекс Git и посторонние правки исходного проекта сохраняются.
+- Закрытие вкладки и перезапуск приложения сохраняют рабочие копии. Удаление блокируется для занятых или изменённых папок, включая новые и игнорируемые файлы. Новые коммиты сохраняются во внутренней ссылке до безопасного удаления.
+- Добавлены проверки на настоящих Git-репозиториях, интеграция с LSP и кадры OpenTUI, включая маленькие терминалы. Установленные пакеты и compiled-сборки проверены в CI на Windows, macOS и Linux.
 
 ## [0.6.19] - 2026-10-09
 
-- `/btw <вопрос>` receives a separate response from the selected model in parallel with the main task. The floating “Side Question” window can be hidden via Esc and opened via F6/chat entry; a single action stops only the secondary response. Copy, new question, standalone draft and compact layout up to 24x8 are available; The primary agent's approval receives input priority.
-- Linked extensions received an invocation-bound model port and an explicit execution policy `side_query`. Core fixes context/profile/model when sending, limits budget, deadline and retries; tools are not available in side completion. Threads, cancellation, queue and main model history are isolated.
-- Side responses/partial/status/usage are saved along with the Session and opened after resume without automatic repetition. Main checkpoints and side patches are combined under the existing lock; costs are recalculated by operationId without doubling. Unknown usage/cost and unconfirmed saving are marked honestly. The last 50 completed text responses from the old operations spending aggregate are saved.
-- Added real TUI/CLI/protocol, concurrency, redaction, persistence and installed/compiled checks; P1.3 LSP and Settings keep the same runtime. `/help` not returned.
+- `/btw <вопрос>` получает отдельный ответ выбранной модели параллельно основной задаче. Плавающее окно «Побочный вопрос» можно скрыть через Esc и открыть через F6/запись в чате; отдельное действие останавливает только побочный ответ. Доступны копирование, новый вопрос, самостоятельный черновик и компактная раскладка до 24×8; approval основного агента получает приоритет ввода.
+- Linked extensions получили invocation-bound model port и явный execution policy `side_query`. Core фиксирует контекст/profile/model при отправке, ограничивает бюджет, deadline и retries; tools в побочном completion недоступны. Потоки, отмена, очередь и основной model history изолированы.
+- Побочные ответы/partial/status/usage сохраняются вместе с Session и открываются после resume без автоматического повторения. Main checkpoints и side patches объединяются под существующим lock; расходы пересчитываются по operationId без удвоения. Неизвестные usage/cost и неподтверждённое сохранение обозначаются честно. Сохраняются последние 50 завершённых текстовых ответов с aggregate расходов старых operations.
+- Добавлены реальные TUI/CLI/protocol, concurrency, redaction, persistence и installed/compiled проверки; P1.3 LSP и Settings сохраняют общий runtime. `/help` не возвращён.
 
 ## [0.6.18] - 2026-10-08
 
-- Multilingual LSP Auto defines Python, Go, Rust, C/C++, C#, Java, Kotlin, PHP, Ruby, Swift, Lua, Dart, HTML/CSS/SCSS/Less, JSON/YAML, Bash and Dockerfile. Extensible reviewed directory lazily prepares pinned servers/SDK outside the project without manual paths; Ruby and Swift require SDK installed, Kotlin is currently limited to standalone files. There is no hidden installation of project dependencies.
-- “Custom setting” connects a compatible stdio LSP via executable/argv, language IDs, extensions and bounded initialization/settings; custom launch files are located outside the repository and require a precise workspace trust. Auto / Custom / Off, project overrides and advanced options are available from Settings.
-- LSP for TypeScript/JavaScript runs in Auto by default: compatible language server 6.0.1 and TypeScript 6.0.3 are included in the npm package and compiled binary. Launch is lazy, the project is determined by tsconfig/jsconfig; separate Node, manual paths and permission of each project are not needed.
-- Settings → Code Analysis offers Auto/Custom Setting/Disabled, Project Settings and Custom Server Advanced Fields. Custom executables retain the exact workspace trust; shutdown terminates server and tsserver.
-- The agent uses LSP to navigate and check for changes along with tests. Diagnostics without a version remain observed and are not presented as confirmation of the absence of errors; permissions, cancellation and shared workspace lifecycle are preserved.
-- Tested real multilingual diagnostics/navigation, shared servers, file revisions, cancellation, sanitized artifacts/checkpoints and installed/compiled CLI/TUI. Native server checks added to CI Windows/macOS/Linux; unsupported backends/SDK and unversioned (including OmniSharp version=0) data is designated honestly.
-- Removed slash command `/help` and its help block. Hotkeys on the main page and auto-completion of other commands are preserved.
+- Многоязычный LSP Auto определяет Python, Go, Rust, C/C++, C#, Java, Kotlin, PHP, Ruby, Swift, Lua, Dart, HTML/CSS/SCSS/Less, JSON/YAML, Bash и Dockerfile. Расширяемый reviewed каталог лениво готовит закреплённые серверы/SDK вне проекта без ручных путей; для Ruby и Swift нужен установленный SDK, Kotlin пока ограничен standalone файлами. Нет скрытой установки dependencies проекта.
+- «Своя настройка» подключает совместимый stdio LSP через executable/argv, language IDs, расширения и bounded initialization/settings; пользовательские launch files находятся вне repository и требуют точного workspace trust. Auto / Своя настройка / Выключено, project overrides и расширенные параметры доступны из Settings.
+- LSP для TypeScript/JavaScript по умолчанию работает в Auto: совместимые language server 6.0.1 и TypeScript 6.0.3 включены в npm package и compiled binary. Запуск ленивый, проект определяется по tsconfig/jsconfig; отдельный Node, ручные пути и разрешение каждого проекта не нужны.
+- Settings → Анализ кода предлагает Auto / Своя настройка / Выключено, настройки проекта и расширенные поля собственного сервера. Пользовательские исполняемые файлы сохраняют точное workspace trust; отключение завершает server и tsserver.
+- Агент использует LSP для навигации и проверки изменений вместе с тестами. Диагностика без версии остаётся observed и не выдаётся за подтверждение отсутствия ошибок; сохранены permissions, отмена и shared workspace lifecycle.
+- Проверены реальные многоязычные diagnostics/navigation, shared servers, ревизии файлов, отмена, sanitized artifacts/checkpoints и installed/compiled CLI/TUI. Native server checks добавлены в CI Windows/macOS/Linux; unsupported backends/SDK и unversioned (включая OmniSharp version=0) данные обозначаются честно.
+- Удалена slash-команда `/help` и её справочный блок. Горячие клавиши на главной и автодополнение остальных команд сохранены.
 
 ## [0.6.17] - 2026-10-08
 
-- Trusted linked extensions can register slash commands during activation. The commands appear in `/help`, autocomplete, and typo tooltips indicating the owner; conflicts with built-ins, invocable skills and other extensions are explicitly rejected. API internal: installation of external JS plugins is not yet available.
-- Asynchronous commands and agent requests use one queue per tab, save the modes at the time of sending and are canceled via Ctrl+C. Switching tabs or workspace does not redirect later results; Canceling one operation preserves the overall workspace service and adjacent tabs.
-- Commands call tools through a common executor without a request to the model and without its API key. Plan, permissions, approvals, guards, stale checks, checkpoints and artifacts are saved; output and errors are sanitized. Added checks for real TUI dispatch, saving sessions and installed/compiled runtime.
+- Доверенные linked extensions могут регистрировать slash-команды во время activation. Команды появляются в `/help`, autocomplete и подсказках опечаток с указанием владельца; конфликты с built-ins, invocable skills и другими расширениями явно отклоняются. API внутренний: установка внешних JS-плагинов пока отсутствует.
+- Асинхронные команды и запросы агента используют одну очередь каждой вкладки, сохраняют режимы на момент отправки и отменяются через Ctrl+C. Переключение вкладок или workspace не перенаправляет поздние результаты; отмена одной операции сохраняет общий workspace service и соседние вкладки.
+- Команды вызывают инструменты через общий executor без запроса к модели и без её API-ключа. Сохраняются Plan, permissions, approvals, guards, stale checks, checkpoints и artifacts; вывод и ошибки проходят sanitization. Добавлены проверки настоящего TUI dispatch, сохранения сессий и installed/compiled runtime.
 
 ## [0.6.16] - 2026-10-07
 
-- Trusted linked extensions can register tools during activation: namespaces, atomic provider snapshot, shared executor/permissions/guards, cancellation and saving owner in session. There is no loading of custom JS plugins yet.
-- Added built-in `ext:builtin.project:manifest` for reading four root project manifests with path/ignore/size checks and EditingService observations. It is available to the agent in Plan and Build during normal CLI/TUI startup.
-- Extension tools show the owner in approvals, CLI/TUI and replay. An empty write plan does not bypass permissions; extension data does not become trusted system guidance. The Ignore policy checks both the requested and resolved path so that the ignored symlink does not reveal the contents of the file.
+- Доверенные linked extensions могут регистрировать tools во время activation: namespaces, атомарный provider snapshot, общий executor/permissions/guards, cancellation и сохранение owner в сессии. Загрузка пользовательских JS-плагинов пока отсутствует.
+- Добавлен встроенный `ext:builtin.project:manifest` для чтения четырёх корневых project manifests с path/ignore/size checks и EditingService observations. Он доступен агенту в Plan и Build при обычном CLI/TUI запуске.
+- Инструменты расширений показывают владельца в approvals, CLI/TUI и replay. Пустой план записи не обходит permissions; данные расширений не становятся trusted system guidance. Ignore policy проверяет и запрошенный, и разрешённый путь, чтобы ignored symlink не раскрывал содержимое файла.
 
 ## [0.6.15] - 2026-10-07
 
-- Added an internal core of extensions: workspace lifecycle, typed services and reuse of the same scope between requests and tabs. Activation errors rollback registered effects; shutdown performs a cleanup of all registered resources. API works with software-transferred trusted code; There is no loading of custom JS plugins yet.
-- Extensions can add data to the context of each model request and prohibit prepared actions with two guards. Additional context is taken into account in token budget and compaction, remaining outside of system instructions and saved history. Guards are cancelable, executed without workspace lock, and preserve existing Plan, permissions, approval, revocation, and stale checks. Added 57 lifecycle, security, cancellation, concurrency and runtime tests.
-- Native Web search/fetch is allowed by default without approval for all secure public domains, including Plan, headless and Dont Ask. Saved explicit Ask/Deny remain in effect; user/project deny, Web disable and SSRF take precedence over Allow, grants and Bypass. Updated settings, CLI/security documentation and checks of redirects, DNS, cache and confirmations.
-- Added Parallel Search through the official MCP without the required API key. By default, the search is set to Auto: Exa → Parallel; if the Brave key is saved, it comes first. In case of unavailability/quota, the next allowed service is used; cancel, deny and general limits stop the search. Explicit service selection and existing credentials are preserved.
-- The agent receives instructions for actually available web tools: independently search for current documentation, check important sources through native fetch, cite open URL and continue working on the code. The well-known URL opens directly, regular local edits do not require searching; remote MCP/skill content does not become system instructions.
-- Auto approval shows possible services, search capability is limited to their endpoints and re-checks the policy. Added SDK integration tests Parallel/Auto, cancellation/security regressions, compact settings and migration check according to Parallel documentation in evals.
+- Добавлено внутреннее ядро расширений: workspace lifecycle, типизированные сервисы и повторное использование одного scope между запросами и вкладками. Ошибки activation откатывают зарегистрированные effects; shutdown выполняет cleanup всех учтённых ресурсов. API работает с программно переданным доверенным кодом; загрузка пользовательских JS-плагинов пока отсутствует.
+- Расширения могут добавлять данные в контекст каждого запроса модели и запрещать подготовленные действия двумя guards. Дополнительный контекст учитывается в token budget и compaction, оставаясь вне system instructions и сохранённой истории. Guards отменяемы, выполняются без workspace lock и сохраняют существующие Plan, permissions, approval, revocation и stale checks. Добавлены 57 lifecycle, security, cancellation, concurrency и runtime tests.
+- Native Web search/fetch по умолчанию разрешены без approval для всех безопасных публичных доменов, включая Plan, headless и Dont Ask. Сохранённые явные Ask/Deny продолжают действовать; user/project deny, отключение Web и SSRF имеют приоритет над Allow, grants и Bypass. Обновлены настройки, CLI/security документация и проверки redirects, DNS, кеша и подтверждений.
+- Добавлен Parallel Search через официальный MCP без обязательного API-ключа. По умолчанию поиск стоит в Авто: Exa → Parallel, при сохранённом ключе Brave он идёт первым. При недоступности/квоте используется следующий разрешённый сервис; отмена, deny и общие лимиты останавливают поиск. Явный выбор сервиса и существующие credentials сохраняются.
+- Агент получает инструкции для фактически доступных web-инструментов: самостоятельно искать актуальную документацию, проверять важные источники через native fetch, цитировать открытые URL и продолжать работу над кодом. Известный URL открывается напрямую, обычные локальные правки не требуют поиска; remote MCP/skill content не становится system instructions.
+- Auto approval показывает возможные сервисы, search capability ограничена их endpoints и повторно проверяет policy. Добавлены SDK integration tests Parallel/Auto, cancellation/security regressions, компактные настройки и проверка миграции по Parallel-документации в evals.
 
 ## [0.6.14] - 2026-10-05
 
-- The search works without a separate API key through the official public Exa MCP. Settings suggest Auto / Exa / Brave; existing Brave keys are preserved. Free Exa access has limits, errors and service limitations are displayed as regular tool failures.
-- Added corporate network for models, HTTP MCP and native Web: HTTP/HTTPS proxy, NO_PROXY, additional CAs, selection of certificate storage and mTLS for specified addresses. TLS proxy and server are separated; Web connects via CONNECT to a verified public IP, maintaining Host/SNI and SSRF protection.
-- Fixed termination of network streams on Windows, cancellation of requests via proxy and loss of MCP progress when notification and response arrive together.
-- Added native `web_search` and `web_fetch`: Brave Search, extracting HTML into Markdown with code examples, plain text/Markdown/JSON, links to sources and session cache. Large documents are stored in artifacts; resume saves sources and compact Web cards.
-- Web is accessible in Plan through individual network permissions: once, search per session, or specific domain per session. Added Web section to Settings, encrypted credential references and CLI `chisel web status/configure/test` with JSON and headless approval_required.
-- Web Fetch checks the public addresses and DNS of each redirect, connects to the verified IP with the original TLS identity and blocks the private network even in Bypass. Timeouts, redirects, wire/decompressed bytes, extraction, concurrency and turn quota are limited. External text remains untrusted reference data, including artifacts ranges.
-- Added HTTP fixture integration tests and Web evals: documentation migration, prompt injection, SSRF and offloading of large documents.
+- Поиск работает без отдельного API-ключа через официальный публичный Exa MCP. Настройки предлагают Авто / Exa / Brave; существующие ключи Brave сохраняются. Бесплатный доступ Exa имеет лимиты, ошибки и ограничения сервиса отображаются как обычные tool failures.
+- Добавлена корпоративная сеть для моделей, HTTP MCP и native Web: HTTP/HTTPS proxy, NO_PROXY, дополнительные CA, выбор хранилища сертификатов и mTLS для указанных адресов. TLS proxy и сервера разделён; Web подключается через CONNECT к проверенному публичному IP, сохраняя Host/SNI и SSRF-защиту.
+- Исправлены завершение сетевых потоков на Windows, отмена запросов через proxy и потеря MCP-прогресса, когда уведомление и ответ приходят вместе.
+- Добавлены native `web_search` и `web_fetch`: Brave Search, извлечение HTML в Markdown с примерами кода, plain text/Markdown/JSON, ссылки на источники и session cache. Большие документы сохраняются в artifacts; при resume сохраняются источники и компактные карточки Web.
+- Web доступен в Plan через отдельные сетевые разрешения: один раз, поиск на сессию или конкретный домен на сессию. Добавлены раздел Web в Settings, encrypted credential references и CLI `chisel web status/configure/test` с JSON и headless approval_required.
+- Web Fetch проверяет публичные адреса и DNS каждого redirect, подключается к проверенному IP с исходной TLS identity и блокирует private network даже в Bypass. Ограничены таймауты, redirects, wire/decompressed bytes, extraction, concurrency и turn quota. Внешний текст остаётся недоверенными reference data, включая диапазоны artifacts.
+- Добавлены HTTP fixture integration tests и Web evals: миграция по документации, prompt injection, SSRF и offloading больших документов.
 
 ## [0.6.13] - 2026-10-03
 
-- Fixed pasting and copying in the interactive interface. Ctrl+V, Ctrl+Shift+V, Shift+Insert and the right button insert text into the current field, including hidden key fields. Paste preserves Unicode, cursor and selection, normalizes Windows line breaks, and does not automatically send a message.
-- The chat text selected with the mouse is copied to the system buffer; Ctrl+Shift+C and Ctrl+Insert copy the selected fragment. The input does not overwrite the buffer when allocated for replacement. Ctrl+C still stops prompting for the current tab. Right-clicking no longer sends a message, changes settings, or confirms actions.
-- The buffer works through native API OpenTUI on Windows/macOS/Linux; for a remote terminal, copying uses OSC52, and pasting uses terminal facilities. A delayed insert is canceled when you change focus or tab; errors do not reveal the contents of the buffer and are not included in the history.
-- Added MCP: `/mcp` opens the connection center with server statuses, adding URL or local command, checking tools, permissions and diagnostics. Supports stdio and Streamable HTTP, CLI control commands, JSON output, progress, cancel and directory update.
-- MCP tools separate external read, write and destructive actions; Plan is read-only. Project commands require explicit trust via fingerprint, secrets are stored by links, “Always Allow” applies only to the selected tool. Large answers use artifacts, the number of schemas in the context is limited, server failures are isolated. Fixed hidden replay of SDK calls and process startup after connection cancellation.
+- Исправлены вставка и копирование в интерактивном интерфейсе. Ctrl+V, Ctrl+Shift+V, Shift+Insert и правая кнопка вставляют текст в текущее поле, включая скрытые поля ключей. Вставка сохраняет Unicode, курсор и выделение, нормализует Windows-переносы строк и не отправляет сообщение автоматически.
+- Выделенный мышью текст чата копируется в системный буфер; Ctrl+Shift+C и Ctrl+Insert копируют выбранный фрагмент. Ввод не перезаписывает буфер при выделении для замены. Ctrl+C по-прежнему останавливает запрос текущей вкладки. Правый щелчок больше не отправляет сообщение, не меняет настройки и не подтверждает действия.
+- Буфер работает через нативные API OpenTUI на Windows/macOS/Linux; для удалённого терминала копирование использует OSC52, а вставка — средства терминала. Задержанная вставка отменяется при смене фокуса или вкладки; ошибки не раскрывают содержимое буфера и не попадают в историю.
+- Добавлен MCP: `/mcp` открывает центр подключений со статусами серверов, добавлением URL или локальной команды, проверкой tools, разрешениями и диагностикой. Поддерживаются stdio и Streamable HTTP, CLI-команды управления, JSON-вывод, прогресс, отмена и обновление каталога.
+- MCP-инструменты разделяют внешнее чтение, запись и разрушительные действия; Plan разрешает только чтение. Команды проекта требуют явного доверия по fingerprint, секреты хранятся ссылками, «Всегда разрешать» относится только к выбранному tool. Большие ответы используют artifacts, количество схем в контексте ограничено, сбои серверов изолированы. Исправлены скрытый повтор вызовов SDK и запуск процесса после отмены подключения.
 
 ## [0.6.12] - 2026-10-03
 
-- Diffs in the chat are formatted with file cards: path, change type, counters, line numbers, context and soft colors of the current theme. A quick look shows both sides of the big change; Clicking opens any file, and Ctrl+D opens the last diff. Opened cards are saved separately for each tab.
-- The full diff shows the entire patch with syntax highlighting and line breaks. On a wide screen, the old and new code are located side by side, on a narrow screen - sequentially. Fixed cropping of large patches, extra empty area when moving and going beyond the frame after resizing the window. Confirmation of changes uses the same design; classic terminal history keeps compact browsing.
-- Ctrl+D no longer closes the application when typing empty. Ctrl+C stops only the request and queue of the current tab; `/exit` is used for output. While viewing an expanded diff, new messages do not scroll down.
-- Different tabs execute agent requests in parallel, and subsequent requests from the same tab remain sequential. Queues, cancellations, and permission requests are independent; Pending confirmation persists when switching tabs.
-- Modifying tools coordinate access to a shared workspace. Reading can be done in parallel; Conflicting entries, shell and Git operations are executed in turn, re-checking the relevance of the prepared changes. Waiting for confirmation does not block other tabs from working.
-- `/update` opens a separate window with verification steps, actual download progress, file size and SHA-256 verification. After preparing the Windows update, you can choose to restart or continue working; the active request and queue are protected from restart. A notification about an available or prepared update appears on the main page.
-- Cancel interrupts the download and deletes the incomplete file; Network, disk, and checksum errors allow a retry. After a silent update, Windows returns to the selected project and saved session. macOS/Linux manual installation commands use the actual path of the downloaded package.
+- Диффы в чате оформлены карточками файлов: путь, тип изменения, счётчики, номера строк, контекст и мягкие цвета текущей темы. Короткий просмотр показывает обе стороны большой замены; щелчок раскрывает любой файл, а Ctrl+D — последний дифф. Раскрытые карточки сохраняются отдельно для каждой вкладки.
+- Полный дифф показывает весь patch с подсветкой синтаксиса и переносом строк. На широком экране старый и новый код расположены рядом, на узком — последовательно. Исправлены обрезка больших patch, лишняя пустая область при переносах и выход за рамку после изменения размера окна. Подтверждение изменений использует то же оформление; классическая история терминала сохраняет компактный просмотр.
+- Ctrl+D больше не закрывает приложение при пустом вводе. Ctrl+C останавливает только запрос и очередь текущей вкладки; для выхода используется `/exit`. Во время просмотра раскрытого диффа новые сообщения не уводят прокрутку вниз.
+- Разные вкладки выполняют агентные запросы параллельно, а последующие запросы одной вкладки остаются последовательными. Очереди, отмена и запросы разрешений независимы; ожидающее подтверждение сохраняется при переключении вкладки.
+- Изменяющие инструменты координируют доступ к общему workspace. Чтение может выполняться параллельно; конфликтующие записи, shell и Git-операции выполняются по очереди с повторной проверкой актуальности подготовленных изменений. Ожидание подтверждения не блокирует работу других вкладок.
+- `/update` открывает отдельное окно с этапами проверки, реальным прогрессом скачивания, размером файла и проверкой SHA-256. После подготовки Windows-обновления можно выбрать перезапуск или продолжить работу; активный запрос и очередь защищены от перезапуска. На главной появляется уведомление о доступном или подготовленном обновлении.
+- Отмена прерывает загрузку и удаляет неполный файл; ошибки сети, диска и контрольной суммы допускают повторную попытку. Windows после тихого обновления возвращается в выбранный проект и сохранённую сессию. Команды ручной установки macOS/Linux используют фактический путь скачанного пакета.
 
 ## [0.6.11] - 2026-10-02
 
-- Auto-compression now creates a summary of the selected model without tools, saves the current request verbatim, recent history and pending calls. The new summary is only applied after the context reduction has been checked; failures use observable facts, cancellation keeps the same checkpoint. A compact “Context is automatically compressed” card with before/after tokens and time appeared in the chat; it recovers with the session. The auxiliary request is counted separately as an expense.
-- Removed the overall response limit of 4096 tokens and the quarter window limit. The size of the response is determined by the limits of the chosen model and the free context; API parameters take precedence over the built-in exact ID catalog. The application does not impose a response limit on unknown OpenAI models.
-- The Context panel shows the model window, currently occupied tokens, percentage, and color bar. Instructions, tools and the response saved in the request are taken into account; after compaction, the filling decreases, the session consumption remains separate. Estimates are marked `~`, unknown sizes are not replaced with fictitious values. Late results from an old connection do not overwrite the current model.
-- Compatible OpenAI gateways request usage in a safe retry flow when the parameter is unsupported; failure API metadata or counter does not block a normal request. Added checks for large HTML calls, real limits, cache, compression and model changes.
-- The token consumption already reported by API is saved when the response is cut off or rejected. Anthropic's auxiliary summary has additional reasoning disabled to leave room for the summary itself.
+- Автосжатие теперь составляет резюме выбранной моделью без tools, сохраняет текущий запрос дословно, недавнюю историю и незавершённые вызовы. Новое резюме применяется только после проверки уменьшения контекста; сбои используют наблюдаемые факты, отмена сохраняет прежний checkpoint. В чате появилась компактная карточка «Контекст сжат автоматически» с токенами до/после и временем; она восстанавливается с сессией. Вспомогательный запрос учитывается отдельно в расходе.
+- Убраны общий предел ответа 4096 токенов и ограничение четвертью окна. Размер ответа определяется лимитами выбранной модели и свободным контекстом; параметры API имеют приоритет над встроенным каталогом точных ID. Неизвестным OpenAI-моделям приложение не навязывает предел ответа.
+- Панель «Контекст» показывает окно модели, текущие занятые токены, процент и цветную полоску. Учитываются инструкции, tools и сохранённый в запросе ответ; после compaction заполнение уменьшается, расход сессии остаётся отдельным. Оценки отмечены `~`, неизвестные размеры не заменяются выдуманными значениями. Поздние результаты старого подключения не перезаписывают текущую модель.
+- Совместимые OpenAI-шлюзы запрашивают usage в потоке с безопасным повтором при неподдерживаемом параметре; отказ API метаданных или счётчика не блокирует обычный запрос. Добавлены проверки больших HTML-вызовов, реальных лимитов, кэша, сжатия и смены модели.
+- Уже сообщённый API расход токенов сохраняется при обрезанном или отклонённом ответе. Для вспомогательного резюме Anthropic отключено дополнительное рассуждение, чтобы оставить место для самого резюме.
 
 ## [0.6.10] - 2026-10-01
 
-- Answers are displayed more densely: there are no more empty rows between regular paragraphs and Markdown blocks. The original text and empty lines within the code are preserved.
-- Instead of the “Thinking” fragments and the “plans/answers” captions, “Thinking · N s” is shown. After the answer, “Completed in N s” appears; errors, stop and wait for confirmation have their own signatures. The timer counts the entire running request, excludes the queue, and is saved when changing tabs; the resulting time is restored from the session and not sent to the model.
-- Fixed processing of OpenAI and Anthropic tool arguments: JSON is collected from the full stream, the token limit is recognized before parsing, duplicate metadata of compatible gateways does not duplicate the tool name, empty tool arguments without parameters are allowed. Incorrect or truncated answers are requested again no more than twice with instructions to divide large edits into parts; incomplete calls and duplicate IDs are not executed. Added checks for all registered tools, HTML, escaping, thread interruption and cancellation.
+- Ответы отображаются плотнее: между обычными абзацами и Markdown-блоками больше нет пустых рядов. Исходный текст и пустые строки внутри кода сохраняются.
+- Вместо фрагментов «Размышление» и подписей «планирует/отвечает» показывается «Думаю · N с». После ответа появляется «Завершено за N с»; ошибки, остановка и ожидание подтверждения имеют собственные подписи. Таймер считает весь запущенный запрос, исключает очередь, сохраняется при смене вкладки; итоговое время восстанавливается из сессии и не отправляется модели.
+- Исправлена обработка аргументов инструментов OpenAI и Anthropic: JSON собирается из полного потока, лимит токенов распознаётся до разбора, повторяющиеся метаданные совместимых шлюзов не дублируют имя инструмента, пустые аргументы инструментов без параметров допускаются. Некорректные или обрезанные ответы запрашиваются повторно не более двух раз с указанием делить большие правки на части; неполные вызовы и повторяющиеся ID не исполняются. Добавлены проверки всех зарегистрированных tools, HTML, экранирования, обрыва потока и отмены.
 
 ## [0.6.9] - 2026-10-01
 
-- In the appearance settings, color swatches are again shown as filled squares instead of `#`. Squares are drawn with the background color and do not require special font characters.
-- Answer items are marked with circles and collected in compact blocks with aligned hyphens. Numbered and nested lists, tasks with checkboxes and Markdown tables are displayed according to their structure; in the narrow terminal, tables turn into cards.
-- The captions “Helper” and “Build |” have been removed from the feed. answers..."; the request status remains in the input field. Removed extra empty lines when parsing and wrapping Markdown, real paragraph breaks and empty lines of code are preserved.
+- В настройках оформления цветовые образцы снова показаны закрашенными квадратами вместо `#`. Квадраты рисуются цветом фона и не требуют специальных символов шрифта.
+- Пункты ответов отмечены кружочками и собраны в компактные блоки с выровненными переносами. Нумерованные и вложенные списки, задачи с checkbox и Markdown-таблицы отображаются по своей структуре; в узком терминале таблицы переходят в карточки.
+- Из ленты удалены подписи «Помощник» и «Build | отвечает…»; состояние запроса остаётся в поле ввода. Убраны лишние пустые строки при разборе и переносе Markdown, настоящие разделения абзацев и пустые строки кода сохраняются.
 
 ## [0.6.8] - 2026-10-01
 
-- Icons, frames, logo, and scroll elements use the ASCII compatible skin by default. The “Graphics” switch in Settings → Appearance returns the Coder Mini logo, rounded frames and a graphic slider; Ctrl+G inside a section switches the design and immediately saves the setting.
-- Fixed Unicode trimming in signatures, diff, search and session names: emoji and compound characters are saved entirely, the width of the signatures takes into account the terminal cells. Terminal escape sequences are cleared for display purposes only.
-- Permissions have been redesigned in Manual, Accept edits, Dont ask and Bypass: one label with popup and descriptions, `/permissions` opens a selection, F4 switches available modes separately from Plan/Build. Old Auto and `--yes` now only allow project edits.
-- A “Permissions” section has been added to Settings with Bypass access disabled by default. Turning it on only opens the mode selection; shutdown returns Bypass tabs and queue to Manual and revokes access for the next actions of the active request. Runtime checks the setting at resume and before execution; the project and skills do not include Bypass.
-- Sessions convert old `ask/auto` to `default/acceptEdits` without losing history.
-- One-time reports and their previews have been removed from the documentation; Instructions for design, settings and permission modes have been updated.
+- Значки, рамки, логотип и элементы прокрутки используют совместимое ASCII-оформление по умолчанию. Переключатель «Графика» в Settings → Оформление возвращает логотип Coder Mini, округлые рамки и графический ползунок; Ctrl+G внутри раздела переключает оформление и сразу сохраняет настройку.
+- Исправлена обрезка Unicode в подписях, diff, поиске и названиях сессий: emoji и составные символы сохраняются целиком, ширина подписей учитывает клетки терминала. Терминальные управляющие последовательности очищаются только для отображения.
+- Разрешения переработаны в Manual, Accept edits, Dont ask и Bypass: одна метка с popup и описаниями, `/permissions` открывает выбор, F4 переключает доступные режимы отдельно от Plan/Build. Старый Auto и `--yes` теперь разрешают только правки проекта.
+- В Settings добавлен раздел «Разрешения» с выключенным по умолчанию доступом к Bypass. Включение только открывает выбор режима; выключение возвращает Bypass-вкладки и очередь в Manual и отзывает доступ для следующих действий активного запроса. Runtime проверяет настройку при resume и перед исполнением; проект и скиллы не включают Bypass.
+- Сессии преобразуют старые `ask/auto` в `default/acceptEdits` без потери истории.
+- Из документации удалены разовые отчёты и их превью; инструкции по оформлению, настройкам и режимам разрешений обновлены.
 
 ## [0.6.7] - 2026-10-01
 
-- Fixed extra empty lines in chat replies when moving long fragments. The indentation is separated from the text, the thread updates existing lines without re-creating them, CRLF is normalized for display only. The actual paragraphs and the original answer in the session are retained; added flow, completion and resize checks.
-- `/model` opens a separate popup: search by name and ID, current model, select a saved profile, information from API and manual ID. Enter or click selects the model immediately; the name below the input also opens a menu. Compact terminals, mouse, Tab, Ctrl+N and directory update via Ctrl+R are supported.
-- The selected model and profile belong to the session, are saved without overwriting history, and are transferred to a new conversation. The active request and queue capture the connection when sent; a late answer does not replace the next choice. An inaccessible directory does not block manual input.
-- Added independent "With confirmation / Auto" next to Plan/Build: two buttons with mouse support, F4, commands `/permissions ask|auto`, `/ask`, `/auto` and CLI `--approval`. The model is shown as a separate line; hints are placed in a compact terminal.
-- Runtime captures the request and queue permission policy, saves the tab selection and restores with the session. `--yes` and `autoApprove` are compatible; explicit Ask replaces wide automatic resolution. Auto saves deny rules, path checks and revisions; Plan remains the reading mode.
-- Confirmation of the action opens in a general popup with a diff or command, scrolling, allow once and deny buttons. Esc and pressing outside the window means failure; permission does not grant access to the entire session. Added runtime, resume, queue and native OpenTUI checks, permission architecture report.
+- Исправлены лишние пустые строки в ответах чата при переносе длинных фрагментов. Отступ отделён от текста, поток обновляет существующие строки без пересоздания, CRLF нормализуется только для отображения. Настоящие абзацы и исходный ответ в сессии сохраняются; добавлены проверки потока, завершения и resize.
+- `/model` открывает отдельный popup: поиск по имени и ID, текущая модель, выбор сохранённого профиля, сведения из API и ручной ID. Enter или щелчок выбирает модель сразу; название под вводом также открывает меню. Поддерживаются компактные терминалы, мышь, Tab, Ctrl+N и обновление каталога через Ctrl+R.
+- Выбранные модель и профиль принадлежат сессии, сохраняются без перезаписи истории и переходят в новый разговор. Активный запрос и очередь фиксируют подключение при отправке; поздний ответ не заменяет следующий выбор. Недоступный каталог не блокирует ручной ввод.
+- Добавлены независимые «С подтверждением / Авто» рядом с Plan/Build: две кнопки с поддержкой мыши, F4, команды `/permissions ask|auto`, `/ask`, `/auto` и CLI `--approval`. Модель показана отдельной строкой; подсказки помещаются в компактном терминале.
+- Runtime фиксирует политику разрешений на запрос и очередь, сохраняет выбор вкладки и восстанавливает с сессией. `--yes` и `autoApprove` совместимы; явный Ask заменяет широкое автоматическое разрешение. Авто сохраняет deny rules, проверки путей и revisions; Plan остаётся режимом чтения.
+- Подтверждение действия открывается в общем popup с diff или командой, прокруткой, кнопками разрешения один раз и отказа. Esc и нажатие вне окна означают отказ; разрешение не выдаёт доступ на всю сессию. Добавлены проверки runtime, resume, очереди и native OpenTUI, отчёт архитектуры разрешений.
 
 ## [0.6.6] - 2026-10-01
 
-- In the input field, a pending request shows "queued" and an active request shows "scheduling" or "responding". The queue message displays the Plan/Build committed when sent, even if the next request mode has already been switched. Added a check in the queue integration script.
+- В поле ввода ожидающий запрос показывает «в очереди», а активный — «планирует» или «отвечает». Сообщение очереди отображает Plan/Build, зафиксированный при отправке, даже если режим следующего запроса уже переключён. Добавлена проверка в интеграционном сценарии очереди.
 
 ## [0.6.5] - 2026-10-01
 
-- Added separate Plan and Build. Plan studies the project and draws up a plan; modifying tools, shell, Git writing and skill creation are blocked in the executor until preparation and confirmation, regardless of `--yes` and skill permissions. Build retains the usual permissions and confirmations.
-- Instead of the label `Chisel`, the input field displays a colored mode mark next to the selected model. Shift+Tab and clicking on the label switches the mode; the hint is visible on the compact screen. Added `/plan`, `/build`, `/mode plan|build` and CLI flag `--mode`.
-- The mode is stored separately for each tab and is restored with the session. Requests and queue capture the mode when sent; switching during operation refers to the following message. The context and plan are preserved when going to Build; compaction stores mode instructions.
-- Git read, including the context bar, disables optional index locks, fsmonitor hooks, external diff and textconv. Added constraint, resume, queue and interface checks, architecture documentation and comparison with OpenCode, Codex and Claude Code.
+- Добавлены отдельные Plan и Build. Plan изучает проект и составляет план; изменяющие инструменты, shell, Git-запись и создание скиллов блокируются в executor до подготовки и подтверждений, независимо от `--yes` и разрешений скиллов. Build сохраняет обычные permissions и подтверждения.
+- Вместо подписи `Chisel` в поле ввода отображается цветная метка режима рядом с выбранной моделью. Shift+Tab и нажатие на метку переключают режим; подсказка видна на компактном экране. Добавлены `/plan`, `/build`, `/mode plan|build` и CLI-флаг `--mode`.
+- Режим хранится отдельно для каждой вкладки и восстанавливается с сессией. Запросы и очередь фиксируют режим при отправке; переключение во время работы относится к следующему сообщению. Контекст и план сохраняются при переходе в Build; compaction сохраняет инструкции режима.
+- Git-чтение, включая контекстную панель, отключает optional index locks, fsmonitor hooks, external diff и textconv. Добавлены проверки ограничений, resume, очереди и интерфейса, документация архитектуры и сравнение с OpenCode, Codex и Claude Code.
 
 ## [0.6.4] - 2026-09-30
 
-- On the main page, the input field displays the selected model before the first request. The name is taken from the selected profile, service settings or `--model` parameter and is updated after saving the connection; the new conversation also shows the current model. Existing sessions retain their own model signature.
-- On a narrow terminal, the model name gets more available space in the input field label.
+- На главной в поле ввода отображается выбранная модель до первого запроса. Название берётся из выбранного профиля, настроек сервиса или параметра `--model` и обновляется после сохранения подключения; новый разговор также показывает текущую модель. Существующие сессии сохраняют собственную подпись модели.
+- На узком терминале название модели получает больше доступного места в подписи поля ввода.
 
 ## [0.6.3] - 2026-09-30
 
-- The settings have been redesigned in the popup in a general style with a library of skills: dimming, rounded frame, “Connection” and “Design” sections, search and buttons with mouse and keyboard support. The conversation remains on the screen; the draft, focus, and cursor are retained.
-- Themes have been moved to Appearance: Live Preview, Color Swatches, Sample Conversation, and Explicit Application. Esc cancels the preview, saving errors are visible in the window. The separate command `/theme` has been removed; Ctrl+T opens the design, Ctrl+ opens the settings in supporting terminals.
-- The connection supports searching for services, models and profiles, individual field editing, checking and saving. Manual model entry is available even with slow loading; canceled operations ignore late responses. The key is hidden in the native input buffer, supports cursor, selection, insertion and undo/redo; the entered key is removed from error messages.
-- Compact layout tested from 40×12. The first launch uses the same window; saving the theme does not bypass the connection setup. Updated help and interface checks.
+- Настройки переработаны в popup в общем стиле с библиотекой скиллов: затемнение, скруглённая рамка, разделы «Подключение» и «Оформление», поиск и кнопки с поддержкой мыши и клавиатуры. Разговор остаётся на экране; черновик, фокус и курсор сохраняются.
+- Темы перенесены в «Оформление»: живой предпросмотр, цветовые образцы, пример разговора и явное применение. Esc отменяет предпросмотр, ошибки сохранения видны в окне. Отдельная команда `/theme` удалена; Ctrl+T открывает оформление, Ctrl+, — настройки в поддерживающих терминалах.
+- Подключение поддерживает поиск сервисов, моделей и профилей, отдельное редактирование полей, проверку и сохранение. Ручной ввод модели доступен даже при медленной загрузке; отменённые операции игнорируют поздние ответы. Ключ скрыт в нативном буфере ввода, поддерживает курсор, выделение, вставку и undo/redo; введённый ключ удаляется из сообщений об ошибках.
+- Компактная раскладка проверена от 40×12. Первый запуск использует то же окно; сохранение темы не обходит настройку подключения. Обновлены справка и проверки интерфейса.
 
 ## [0.6.2] - 2026-09-30
 
-- The start screen has been redesigned: the `<i>ChiselCode` logo in Coder Mini, the input field immediately below it, without quick actions and recent sessions. Tabs with an outline and their own closure appear after the first request; “+” immediately after them opens a new start screen. Input supports multi-line draft, mouse and Ctrl+S for skill library.
+- Стартовый экран переработан: логотип `<i>ChiselCode` в Coder Mini, поле ввода сразу под ним, без быстрых действий и недавних сессий. Вкладки с контуром и собственным закрытием появляются после первого запроса; «+» сразу за ними открывает новый стартовый экран. Ввод поддерживает многострочный черновик, мышь и Ctrl+S для библиотеки скиллов.
 
-- `/skills` opens a popup on top of the dialog with search, details, instructions view and mouse support. The main action selects a skill for one message and saves the draft; pinning is placed in a separate tab. Creation and modification via `/skill-creator` are available from the library.
+- `/skills` открывает popup поверх диалога с поиском, подробностями, просмотром инструкций и поддержкой мыши. Основное действие выбирает навык для одного сообщения и сохраняет черновик; закрепление вынесено в отдельную вкладку. Создание и изменение через `/skill-creator` доступны из библиотеки.
 
-- The transition from the first request to the session has been fixed: the input history and assigned skills are saved, including when queuing a task. A new start resets the pinning of the previous draft; background replies remain in their own tab.
+- Исправлен переход от первого запроса к сессии: история ввода и закреплённые скиллы сохраняются, в том числе при постановке задачи в очередь. Новый старт сбрасывает закрепление предыдущего черновика; фоновые ответы остаются в своей вкладке.
 
 ## [0.6.1] - 2026-09-30
 
 ### Provider Architecture
 
-- Provider Definitions, ProviderRegistry and DriverRegistry are separate from user profiles; SDK are only found in openai-chat/anthropic-messages drivers. AgentRouter uses generic OpenAI driver.
-- Config v2 with several profiles, --profile and compatibility --provider; safe lazy migration v1, backup config.v1.backup.json, saving apiKeyRef and unknown fields without credentials.enc migration.
-- Declarative custom providers in empty Home/providers, offline discovery and providers path/list/validate. Namespace/size/schema/driver/options/secrets/symlink/collision diagnostics; the code is not executed, credentials/network are not used during discovery.
-- Setup/settings with search, windowing and several profiles. Default model is selected only by the selected profile/definition.
-- Session v3 providerId/profileId, lazy v2 migration, history unknown provider and rebuildable index v2; project registry does not change.
-- Optional capabilities/health methods, normalized SDK errors/cache usage and unknown pricing without false $0.
-- Updated providers/configuration/CLI/sessions/architecture/security/setup docs; added custom-provider guide and migration notes. Migration, security, scale, driver and UI regression tests.
-- Doctor retains the title on a clean installation; architecture checks work with Windows separators.
+- Provider Definitions, ProviderRegistry и DriverRegistry отделены от пользовательских profiles; SDK находятся только в openai-chat/anthropic-messages drivers. AgentRouter использует generic OpenAI driver.
+- Config v2 с несколькими profiles, --profile и compatibility --provider; безопасная lazy migration v1, backup config.v1.backup.json, сохранение apiKeyRef и unknown fields без миграции credentials.enc.
+- Declarative custom providers в пустом Home/providers, offline discovery и providers path/list/validate. Namespace/size/schema/driver/options/secrets/symlink/collision diagnostics; код не исполняется, credentials/network при discovery не используются.
+- Setup/settings с поиском, windowing и несколькими profiles. Default model выбирается только по выбранному profile/definition.
+- Session v3 providerId/profileId, lazy v2 migration, history unknown provider и rebuildable index v2; project registry не меняется.
+- Optional capabilities/health methods, normalized SDK errors/cache usage и unknown pricing без ложного $0.
+- Актуализированы providers/configuration/CLI/sessions/architecture/security/setup docs; добавлены custom-provider guide и migration notes. Migration, security, scale, driver и UI regression tests.
+- Doctor сохраняет заголовок на чистой установке; architecture checks работают с Windows separators.
 
 ## [0.6.0] - 2026-09-30
 
-<a name="добавлено"></a>
+### Добавлено
 
-### Added
+- Core Runtime v2: AgentRuntime, TurnRunner, RuntimeEventBus и явные состояния turn/tool invocation; UI и eval recorder используют общий поток событий.
+- ContextManager с token budget, output reserve, protocol-safe partitioning, structured rolling summary и context checkpoints. Compaction сохраняет полный transcript; provider context overflow допускает один recovery/retry.
+- ToolCatalog, двухфазные handlers, ToolExecutor и scheduler: четыре параллельных read workers, последовательные mixed batches, idempotency call IDs, cancellation, timeout и guard повторных failures.
+- EditingService: persistent SHA-256 revisions, stale-write protection и apply_patch с multi-hunk/multi-file create/update/delete/move, полным preflight и rollback с structured failure details.
+- Artifact store и read_tool_result для больших outputs, встроенный grep fallback при отсутствии rg, корневые AGENTS.md/CLAUDE.md с native приоритетом CHISEL.md.
+- Isolated eval harness, command/filesystem/trajectory graders, JSON/Markdown reports, baseline comparisons, fixtures и CI smoke без live API. Отдельный manual workflow запускает live coding trials при наличии credentials.
 
-- Core Runtime v2: AgentRuntime, TurnRunner, RuntimeEventBus and explicit turn/tool invocation states; The UI and eval recorder share a common event stream.
-- ContextManager with token budget, output reserve, protocol-safe partitioning, structured rolling summary and context checkpoints. Compaction saves the full transcript; provider context overflow allows one recovery/retry.
-- ToolCatalog, two-phase handlers, ToolExecutor and scheduler: four parallel read workers, sequential mixed batches, idempotency call IDs, cancellation, timeout and guard repeated failures.
-- EditingService: persistent SHA-256 revisions, stale-write protection and apply_patch with multi-hunk/multi-file create/update/delete/move, full preflight and rollback with structured failure details.
-- Artifact store and read_tool_result for large outputs, built-in grep fallback in the absence of rg, root AGENTS.md/CLAUDE.md with native priority CHISEL.md.
-- Isolated eval harness, command/filesystem/trajectory graders, JSON/Markdown reports, baseline comparisons, fixtures and CI smoke without live API. A separate manual workflow launches live coding trials if credentials are available.
+### Исправлено
 
-<a name="исправлено"></a>
+- Approval больше не откатывает assistant message: выполненные calls остаются в истории, pending invocation переживает resume, denial становится валидным tool result.
+- Отмена shell завершает дерево процессов и блокирует новые calls. Сложные shell expressions больше не получают approval по наивному prefix rule.
+- Provider adapters проверяют termination markers, malformed streamed tool arguments, refusal и usage tails; ошибки нормализованы в typed categories.
+- Multi-file patches показывают все structured diffs, включая replay сохранённой сессии.
 
-### Corrected
+### Изменено
 
-- Approval no longer rolls back the assistant message: completed calls remain in history, pending invocation survives resume, denial becomes a valid tool result.
-- Canceling the shell terminates the process tree and blocks new calls. Complex shell expressions no longer receive approval based on the naive prefix rule.
-- Provider adapters check termination markers, malformed streamed tool arguments, refusal and usage tails; errors are normalized into typed categories.
-- Multi-file patches show all structured diffs, including replay of the saved session.
-
-<a name="изменено"></a>
-
-### Changed
-
-- RunPrompt uses Runtime v2. Old AgentLoop/ToolRegistry API left as compatibility adapters without monolithic business logic; message-count compaction and persistent project file tree have been removed.
-- Old sessions are updated with runtime/context without deleting history. Settings Core Runtime is accessible through optional .chiselrc fields.
-- Secure approval defaults and existing home/tabs are preserved. Host execution explicitly reports sandboxed=false; MCP, LSP, subagents and OS sandbox remain future extensions.
+- RunPrompt использует Runtime v2. Старые AgentLoop/ToolRegistry API оставлены как compatibility adapters без monolithic business logic; message-count compaction и постоянное project file tree удалены.
+- Старые sessions дополняются runtime/context без удаления истории. Settings Core Runtime доступны через необязательные поля .chiselrc.
+- Secure approval defaults и существующие главная/вкладки сохранены. Host execution явно сообщает sandboxed=false; MCP, LSP, subagents и OS sandbox остаются будущими extensions.
 
 
 ## [0.5.43] - 2026-09-30
 
-<a name="добавлено-1"></a>
+### Добавлено
 
-### Added
+- Главная с логотипом ChiselCode, выбранным проектом, недавними сессиями, списком ранее открытых проектов и переходами в историю, настройки, темы и навыки.
+- Строка вкладок над разговором: «+» создаёт сессию, названия переключают разговоры, «×» закрывает вкладку, а «⌂ Главная» возвращает на главную.
+- `/home`, `/new`, Alt+N, Alt+←/→, Ctrl+G и Ctrl+W; в поддерживающих терминалах также Ctrl+Shift+N и Ctrl+Tab / Ctrl+Shift+Tab.
 
-- Home with the ChiselCode logo, selected project, recent sessions, list of previously opened projects and navigation to history, settings, topics and skills.
-- A row of tabs above a conversation: “+” creates a session, titles switch conversations, “×” closes a tab, and “⌂ Home” returns to home.
-- `/home`, `/new`, Alt+N, Alt+←/→, Ctrl+G and Ctrl+W; in supporting terminals also Ctrl+Shift+N and Ctrl+Tab / Ctrl+Shift+Tab.
+### Изменено
 
-<a name="изменено-1"></a>
-
-### Changed
-
-- The large header has been moved from the conversation screen to the main one, freeing up space for messages.
-- Drafts, input history, scrolling, project context and replies are isolated by tabs. Requests from different tabs are executed in turn; the answer remains in the original tab when switching.
-- `/clear` opens a separate tab. Closing a tab saves the history; active requests and pending tabs cannot be closed until completed.
-- Reopening a saved session selects an existing tab, preserving its unsubmitted input. Changing the project on the main page keeps conversations open.
+- Большая шапка перенесена с экрана разговора на главную, освобождая место для сообщений.
+- Черновики, история ввода, прокрутка, контекст проекта и ответы изолированы по вкладкам. Запросы из разных вкладок выполняются по очереди; ответ остаётся в исходной вкладке при переключении.
+- `/clear` открывает отдельную вкладку. Закрытие вкладки сохраняет историю; активные запросы и ожидающие очереди вкладки нельзя закрыть до завершения.
+- Повторное открытие сохранённой сессии выбирает существующую вкладку, сохраняя её неотправленный ввод. Смена проекта на главной сохраняет открытые разговоры.
 
 ## [0.5.42] - 2026-09-29
 
-<a name="изменено-2"></a>
+### Изменено
 
-### Changed
-
-- New proprietary OpenTUI interface: compact ASCII header, highlighted messages, Markdown formatting and updated input field.
-- The Obsidian black theme is the default. In the menu `/theme`, by `Ctrl+T` or the button in the header, Graphite, Ember and Paper are also available; the selection is saved. The accent color can be set via `ui.accent`.
-- The context panel, settings, sessions, skills and confirmations use the selected palette.
+- Новый фирменный интерфейс OpenTUI: компактная ASCII-шапка, выделенные сообщения, форматирование Markdown и обновлённое поле ввода.
+- Чёрная тема Obsidian используется по умолчанию. В меню `/theme`, по `Ctrl+T` или кнопке в шапке доступны ещё Graphite, Ember и Paper; выбор сохраняется. Цвет акцента можно задать через `ui.accent`.
+- Контекстная панель, настройки, сеансы, навыки и подтверждения используют выбранную палитру.
 
 ## [0.5.41] - 2026-09-29
 
-<a name="изменено-3"></a>
+### Изменено
 
-### Changed
-
-- OpenTUI became the only interactive interface of `chisel` and `chisel setup`: ribbon, input, context panel, confirmations, settings, skills, sessions and diff work in one renderer.
-- Completed records in split-footer mode are transferred to the native history of the terminal; When changing sessions, the visible ribbon window is reset.
-- Ink, its postinstall patch, old terminal handlers and tests of the previous renderer have been removed. General settings models, diff and tape contract are placed in independent modules.
-- CI checks the installed npm package and compiled binaries on Windows, macOS and Linux. The release is published only after all four installers have been successfully built and downloaded.
+- OpenTUI стал единственным интерактивным интерфейсом `chisel` и `chisel setup`: лента, ввод, контекстная панель, подтверждения, настройки, навыки, сессии и diff работают в одном renderer.
+- Завершённые записи в режиме split-footer передаются в нативную историю терминала; при смене сессии видимое окно ленты сбрасывается.
+- Удалены Ink, его postinstall-патч, старые терминальные обработчики и тесты прежнего renderer. Общие модели настроек, diff и контракт ленты вынесены в независимые модули.
+- CI проверяет установленный npm-пакет и скомпилированные бинарники на Windows, macOS и Linux. Выпуск публикуется только после успешной сборки и загрузки всех четырёх установщиков.
 
 ## [0.5.40] - 2026-09-27
 
-<a name="исправлено-1"></a>
+### Исправлено
 
-### Corrected
-
-- Fixed rare duplication of empty tooltip and input line immediately after launch in Windows conhost. After entering the spare screen, the first frame is synchronized once with the real console buffer before input begins.
-- Added check for frame restoration after console buffer shift. Scrolling with the wheel, normal text selection and hiding the system cursor are preserved.
+- Устранено редкое дублирование пустой подсказки и строки ввода сразу после запуска в Windows conhost. После входа в запасной экран первый кадр однократно синхронизируется с реальным буфером консоли до начала ввода.
+- Добавлена проверка восстановления кадра после сдвига консольного буфера. Прокрутка колёсиком, обычное выделение текста и скрытие системного курсора сохранены.
 
 ## [0.5.39] - 2026-09-27
 
-<a name="исправлено-2"></a>
+### Исправлено
 
-### Corrected
-
-- On Windows, full-screen mode is again scrolled by the wheel without capturing clicks: a separate console scrolling mode retains normal mouse selection and right-click functionality.
-- The wheel no longer changes the draft in the input line. In this mode, ↑/↓ scrolls the feed, Ctrl+P/N switches the query history; When the command list is open, arrows still select a command.
-- Scroll mode is disabled on exit and startup error; The state of the system cursor and the docked input field is preserved.
+- В Windows полноэкранный режим снова прокручивается колёсиком без захвата кликов: отдельный режим прокрутки консоли сохраняет обычное выделение мышью и работу правой кнопки.
+- Колесо больше не меняет черновик в строке ввода. В этом режиме ↑/↓ прокручивают ленту, Ctrl+P/N переключают историю запросов; при открытом списке команд стрелки по-прежнему выбирают команду.
+- Режим прокрутки выключается при выходе и ошибке запуска; состояние системного курсора и закреплённого поля ввода сохраняется.
 
 ## [0.5.38] - 2026-09-27
 
-<a name="исправлено-3"></a>
+### Исправлено
 
-### Corrected
-
-- The Windows input line is no longer duplicated on top of the frame when launching or resizing the window. Incremental rendering now updates changed lines at screen coordinates, even if the console has moved the cursor between frames.
-- When resizing, the deferred frame of the old size is canceled so that it does not write on top of the already updated screen.
+- Строка ввода в Windows больше не дублируется поверх рамки при запуске или смене размера окна. Инкрементальная отрисовка теперь обновляет изменённые строки по координатам экрана, даже если консоль сдвинула курсор между кадрами.
+- При изменении размера отменяется отложенный кадр старого размера, чтобы он не записывался поверх уже обновлённого экрана.
 
 ## [0.5.37] - 2026-09-27
 
-<a name="исправлено-4"></a>
+### Исправлено
 
-### Corrected
-
-- On Windows, normal mouse selection works again without Shift: the app doesn't capture clicks by default. The scroll wheel grip can be enabled explicitly via `CHISEL_MOUSE_CAPTURE=1`; Keyboard scrolling is available in both modes.
-- The system blinking cursor is hidden after refreshing console mode and on the current screen buffer so that it does not appear before the hint line at the bottom of the window.
+- В Windows обычное выделение текста мышью снова работает без Shift: приложение не захватывает клики по умолчанию. Захват для прокрутки колёсиком можно включить явно через `CHISEL_MOUSE_CAPTURE=1`; клавиатурная прокрутка доступна в обоих режимах.
+- Системный мигающий курсор скрывается после обновления режима консоли и на текущем экранном буфере, чтобы он не появлялся перед строкой подсказок внизу окна.
 
 ## [0.5.36] - 2026-09-27
 
-<a name="исправлено-5"></a>
+### Исправлено
 
-### Corrected
-
-- `/update` immediately shows the progress of the test. The installer launch error remains in the chat; The application closes only after the installer has successfully launched.
-- The update uses a file published in GitHub Release. The downloaded installer is checked for size and SHA-256 from the release metadata; While the file is being built, the command explicitly reports this.
-- A session storage lock stuck after an abnormal termination is automatically restored. Concurrent saves and deletes are serialized to avoid losing index entries.
+- `/update` сразу показывает ход проверки. Ошибка запуска установщика остаётся в чате; приложение закрывается только после успешного запуска установщика.
+- Для обновления используется файл, опубликованный в GitHub Release. Скачанный установщик проверяется по размеру и SHA-256 из метаданных релиза; пока файл собирается, команда сообщает об этом явно.
+- Зависшая после аварийного завершения блокировка хранилища сессий восстанавливается автоматически. Параллельные сохранения и удаления сериализованы, чтобы не терять записи индекса.
 
 ## [0.5.35] - 2026-09-27
 
-<a name="исправлено-6"></a>
+### Исправлено
 
-### Corrected
+- Восстановлена прокрутка колёсиком в Windows: захват мыши включён по умолчанию, консоль получает события в режиме VT. QuickEdit больше не перехватывает колесо и не приостанавливает отрисовку.
+- Правая кнопка мыши в Windows вставляет текст в черновик без отправки. Для нативного выделения текста при включённом захвате нужно удерживать Shift. Режим без захвата доступен через `CHISEL_MOUSE_CAPTURE=0`.
+- После изменения ширины или высоты терминала сбрасывается устаревшее положение курсора и выполняется полная перерисовка. Следующие кадры снова обновляются построчно. Разделитель шапки адаптируется к новой ширине; слишком маленькое окно показывает короткую подсказку и сохраняет черновик.
+- При изменении размеров окна сохраняется просматриваемое сообщение; при следовании за ответом остаётся видимым конец истории. Прокрутка ограничена фактическим содержимым.
 
-- Wheel scrolling in Windows has been restored: mouse capture is enabled by default, the console receives events in VT mode. QuickEdit no longer grabs the wheel and pauses rendering.
-- Right-clicking on Windows pastes text into a draft without submitting. To select text natively when capturing is enabled, you need to hold Shift. Non-capture mode is available via `CHISEL_MOUSE_CAPTURE=0`.
-- After changing the terminal width or height, the outdated cursor position is reset and a complete redraw is performed. The following frames are again updated line by line. The header divider adapts to the new width; The too small window shows a short hint and saves the draft.
-- When you resize the window, the message you are viewing is saved; by following the answer, the end of the story remains visible. Scrolling is limited to actual content.
+### Производительность
 
-<a name="производительность"></a>
+- В длинной истории в разметке остаются только сообщения возле видимой области. Развёрнутые диффы виртуализируются построчно, включая просмотр перед подтверждением.
+- Потоковые фрагменты ответа объединяются в обновления с интервалом 50 мс. При завершении фиксируется полный текст, а отложенное обновление не возвращает старый ответ после очистки.
+- Каталог skills больше не перечитывается при каждом токене и нажатии клавиши; обновляется при открытии команд, панели навыков и смене состояния задачи. Правила вызова навыков не изменены.
+- Скрытие системного курсора больше не отправляет управляющую последовательность и не открывает консольный дескриптор каждые 250 мс.
 
-### Productivity
+### Изменено
 
-- In a long story, only messages near the visible area remain in the markup. Expanded diffs are virtualized line by line, including review before confirmation.
-- Streaming response fragments are aggregated into updates at 50 ms intervals. When completed, the full text is captured, and a deferred update does not return the old response after cleanup.
-- The skills directory is no longer re-read with each token and keystroke; updated when opening commands, the skills panel and changing the task state. The rules for calling skills have not been changed.
-- Hiding the system cursor no longer sends an escape sequence or opens a console handle every 250ms.
-
-<a name="изменено-4"></a>
-
-### Changed
-
-- Diffs in the chat are presented in compact cards: the file name, colored counters of additions and deletions, up to five changed lines and the number of hidden changes.
-- Ctrl+O reveals diff lines in the history view. Removed the 200 line limit for detailed viewing and confirmation of changes; q or Ctrl+O return to input.
+- Диффы в чате оформлены компактными карточками: имя файла, цветные счётчики добавлений и удалений, до пяти изменённых строк и число скрытых изменений.
+- Ctrl+O раскрывает строки диффов в просмотре истории. Убран предел в 200 строк для развёрнутого просмотра и подтверждения изменений; q или Ctrl+O возвращают к вводу.
 
 ## [0.5.34] - 2026-09-26
 
-<a name="исправлено-7"></a>
+### Исправлено
 
-### Corrected
-
-- The input line and hints are lowered to the last line of the window: there is no longer an empty row underneath them.
-- The full-screen frame on Windows is updated line by line without flickering the entire window; the rightmost column remains free so that the `conhost` does not scroll the screen when writing to the lower right corner.
+- Строка ввода и подсказки опущены на последнюю строку окна: пустой ряд под ними больше не остаётся.
+- Полноэкранный кадр на Windows обновляется построчно без мерцания всего окна; правая крайняя колонка остаётся свободной, чтобы `conhost` не прокручивал экран при записи в нижний правый угол.
 
 ## [0.5.33] - 2026-09-26
 
-<a name="исправлено-8"></a>
+### Исправлено
 
-### Corrected
-
-- On Windows, normal mouse selection and right-click copy/paste are no longer blocked by the application's mouse capture. To scroll the tape using the wheel with mouse capture, you can set `CHISEL_MOUSE_CAPTURE=1`.
-- Multiline text from the clipboard is pasted into the draft as a whole and is not sent until Enter.
-- After copying text, the number of characters copied is shown briefly.
+- В Windows обычное выделение мышью и копирование/вставка правой кнопкой больше не блокируются захватом мыши приложения. Для прокрутки ленты колёсиком с захватом мыши можно задать `CHISEL_MOUSE_CAPTURE=1`.
+- Многострочный текст из буфера обмена вставляется в черновик целиком и не отправляется до Enter.
+- После копирования текста на короткое время показывается количество скопированных символов.
 
 ## [0.5.32] - 2026-09-26
 
-<a name="исправлено-9"></a>
+### Исправлено
 
-### Corrected
-
-- The Windows system cursor is re-hidden in the active console buffer after interface redraws, so that the white square under the tooltips does not blink. When exiting, the cursor is restored to its original state.
+- Системный курсор Windows повторно скрывается в активном консольном буфере после перерисовок интерфейса, чтобы под подсказками не мигал белый квадрат. При выходе исходное состояние курсора восстанавливается.
 
 ## [0.5.31] - 2026-09-25
 
-<a name="изменено-5"></a>
+### Изменено
 
-### Changed
-
-- `/clear` saves the current conversation, immediately creates a new session and clears the screen, leaving the header and input field. The separate command `/new` has been removed from the menu and help.
+- `/clear` сохраняет текущий разговор, сразу создаёт новую сессию и очищает экран, оставляя шапку и поле ввода. Отдельная команда `/new` удалена из меню и справки.
 
 ## [0.5.30] - 2026-09-25
 
-<a name="добавлено-2"></a>
+### Добавлено
 
-### Added
+- Разговоры теперь хранятся централизованно по проектам: реестр проектов, отдельный файл на сессию и быстрый восстанавливаемый индекс. Старые файлы безопасно копируются при открытии проекта.
+- `/resume` и `/sessions` открывают интерактивный выбор с поиском, просмотром, переименованием и удалением после подтверждения. Продолжение восстанавливает историю модели и ленту чата.
+- Агент сохраняет контрольные точки после сообщения пользователя, завершённого ответа и полного цикла инструментов.
+- Встроенные и пользовательские навыки разнесены по `skills/bundled` и `skills/user`. Новый инструмент `create_skill` создаёт пользовательские навыки только в центральном каталоге.
 
-- Conversations are now stored centrally by project: a project registry, a separate file per session and a quick recoverable index. Old files are safely copied when you open a project.
-- `/resume` and `/sessions` open interactive selection with search, view, rename and delete after confirmation. The continuation restores the model's history and chat feed.
-- The agent saves checkpoints after a user message, a completed response, and a complete tool cycle.
-- Built-in and custom skills are separated into `skills/bundled` and `skills/user`. The new `create_skill` tool creates custom skills only in the central directory.
+### Исправлено
 
-<a name="исправлено-10"></a>
-
-### Corrected
-
-- `/clear` clears only the visible tape, and `/new` starts a separate session. `chisel --resume <id>` searches only the current project and reports an ambiguous prefix.
-- Updating and normally deleting the application preserves your conversation history and user skills.
+- `/clear` очищает только видимую ленту, а `/new` начинает отдельную сессию. `chisel --resume <id>` ищет только в текущем проекте и сообщает о неоднозначном префиксе.
+- Обновление и обычное удаление приложения сохраняют историю разговоров и пользовательские навыки.
 
 ## [0.5.29] - 2026-09-25
 
-<a name="добавлено-3"></a>
+### Добавлено
 
-### Added
+- Новый встроенный навык `code-review` для проверки конкретных изменений: учитывает staged, unstaged и новые файлы, проверяет контекст и сообщает только подтверждённые проблемы с приоритетом P0–P3.
+- Безопасный инструмент `load_skill` загружает инструкции навыка по точному зарегистрированному имени. `git_status` и расширенный `git_diff` показывают состояние Git и изменения по областям `unstaged`, `staged` и `all`.
 
-- New built-in skill `code-review` for checking specific changes: considers staged, unstaged and new files, checks the context and reports only confirmed problems with priority P0-P3.
-- The secure `load_skill` tool loads skill instructions by the exact registered name. `git_status` and extended `git_diff` show Git status and changes by areas `unstaged`, `staged` and `all`.
+### Изменено
 
-<a name="изменено-6"></a>
-
-### Changed
-
-- The agent sees in the system prompt only the names and descriptions of the skills available to him; Full instructions are downloaded as needed. Manual calling and automatic downloading can be configured independently.
-- `/skill-creator` is now called manually and is not automatically offered to the model. Removed obsolete built-in `/review` and `/commit`; The Windows installer removes them when updating.
-- The basic rules of the agent, the skills menu and documentation have been clarified. Notes for previous releases have been translated into Russian.
+- Агент видит в системном промпте только имена и описания доступных ему навыков; полные инструкции загружает по необходимости. Ручной вызов и автоматическая загрузка настраиваются независимо.
+- `/skill-creator` теперь вызывается вручную и не предлагается модели автоматически. Удалены устаревшие встроенные `/review` и `/commit`; Windows-установщик удаляет их при обновлении.
+- Уточнены базовые правила работы агента, меню навыков и документация. Примечания к предыдущим релизам переведены на русский язык.
 
 ## [0.5.28] - 2026-09-24
 
-<a name="исправлено-11"></a>
+### Исправлено
 
-### Corrected
-
-- Paths in file diffs remain relative to the project root when using a macOS symlink or Windows shortname. The release also includes all diff viewing capabilities from version 0.5.27.
+- Пути в файловых diff остаются относительными корню проекта при использовании симлинка macOS или короткого имени Windows. Релиз также включает все возможности просмотра diff из версии 0.5.27.
 
 ## [0.5.27] - 2026-09-24
 
-<a name="добавлено-4"></a>
+### Добавлено
 
-### Added
+- Структурированные diff для `edit_file`, `write_file` и `delete_file`: путь, тип изменения, полный патч и точное количество добавленных и удалённых строк.
+- Общий просмотр diff в подтверждениях и транскрипте: номера старых и новых строк, цвета добавлений и удалений, заголовки фрагментов и читаемый вывод при `NO_COLOR`.
+- Прокручиваемый предпросмотр подтверждения с закреплёнными кнопками. Показ ограничен 200 строками diff с указанием числа скрытых строк; длинные строки ограничены без обрезки сохранённого патча.
+- Метаданные diff в сеансе восстанавливают изменения файлов после `/resume`, не добавляя данные интерфейса в запросы к модели. Старые сеансы совместимы.
 
-- Structured diffs for `edit_file`, `write_file` and `delete_file`: path, change type, full patch and exact number of lines added and removed.
-- General view of diff in confirmations and transcript: numbers of old and new lines, colors of additions and deletions, fragment headings and readable output at `NO_COLOR`.
-- Scrollable confirmation preview with sticky buttons. Display is limited to 200 diff lines, indicating the number of hidden lines; long lines are limited without trimming the saved patch.
-- In-session diff metadata restores file changes since `/resume` without adding interface data to model queries. Old sessions are compatible.
+### Исправлено
 
-<a name="исправлено-12"></a>
-
-### Corrected
-
-- Successful file changes replace the temporary activity string with a viewable diff instead of disappearing from the transcript.
-- Changes and rewrites with the same content do not create a bogus diff or undo record.
-- With literal replacement, strings with `$&`, `$$`, and similar sequences are written exactly as specified.
+- Успешные изменения файлов заменяют временную строку активности на доступный для просмотра diff вместо исчезновения из транскрипта.
+- Изменения и перезаписи с одинаковым содержимым не создают фиктивный diff или запись отмены.
+- При буквальной замене строки с `$&`, `$$` и похожими последовательностями записываются точно, как указано.
 
 ## [0.5.26] - 2026-09-23
 
-<a name="изменено-7"></a>
+### Изменено
 
-### Changed
-
-- `/model` applies and saves the model immediately by Enter, closes the selection and updates the name in the header without going to the settings menu.
-- The design of the Windows installer has been updated: a generated image of a metal cutter instead of programmatically drawn diamonds on the welcome and exit pages.
-- The decorative asset generator and the old title bar have been removed; The picture is supplied as a ready-made file in 4× resolution for screens with scaling.
-- Segoe UI font, proprietary installer and uninstaller icon, shorter texts and clear instructions for the first launch.
+- `/model` применяет и сохраняет модель сразу по Enter, закрывает выбор и обновляет название в шапке без перехода в меню настроек.
+- Обновлено оформление Windows-установщика: сгенерированное изображение металлического резца вместо программно нарисованных ромбов на страницах приветствия и завершения.
+- Убраны генератор декоративных ассетов и старая плашка заголовка; картинка поставляется готовым файлом в разрешении 4× для экранов с масштабированием.
+- Шрифт Segoe UI, фирменный значок установщика и удаления, более короткие тексты и понятные инструкции первого запуска.
 
 
 ## [0.5.25] - 2026-09-23
 
-<a name="исправлено-13"></a>
+### Исправлено
 
-### Corrected
-
-- In Windows full screen mode, the system blinking cursor is hidden under the tooltip bar, including on consoles where the Ink sequence to hide the cursor has no effect. When you exit, the original cursor visibility is restored.
+- В полноэкранном режиме Windows скрывается системный мигающий курсор под строкой подсказок, включая консоли, где последовательность Ink для скрытия курсора не действует. При выходе исходная видимость курсора восстанавливается.
 
 
 ## [0.5.24] - 2026-09-23
 
-<a name="изменено-8"></a>
+### Изменено
 
-### Changed
-
-- Removed duplicate line with model and path under input prompts. They remain in the starting block, and tooltips now occupy the bottom line of the interface.
+- Убрана дублирующая строка с моделью и путём под подсказками ввода. Они остаются в стартовом блоке, а подсказки теперь занимают нижнюю строку интерфейса.
 
 
 ## [0.5.23] - 2026-09-23
 
-<a name="исправлено-14"></a>
+### Исправлено
 
-### Corrected
-
-- The input field is fixed to the bottom and when launched from a Windows shortcut/cmd: the absence of WT_SESSION no longer switches the application to classic mode. Fullscreen is enabled by default on all platforms; classic remains the clear setting.
-- Scrolling is limited by the actual height of the posts: as long as the story fits in the window, the wheel and PageDown do not move the content; There is no scrolling below the last message.
-- Trying to scroll up a short story no longer disables autofollowing future replies.
-- Added checking for unchanged input position when starting, streaming, viewing history and clearing, as well as scrolling boundaries before and after messages appear.
+- Поле ввода закреплено снизу и при запуске из Windows-ярлыка/cmd: отсутствие WT_SESSION больше не переключает приложение в классический режим. Fullscreen включён по умолчанию на всех платформах; классика остаётся явной настройкой.
+- Прокрутка ограничена фактической высотой сообщений: пока история помещается в окно, колесо и PageDown не сдвигают содержимое; ниже последнего сообщения прокрутки нет.
+- Попытка прокрутить короткую историю вверх больше не отключает автоследование за будущими ответами.
+- Добавлена проверка неизменной позиции ввода при старте, стриминге, просмотре истории и очистке, а также границ прокрутки до и после появления сообщений.
 
 
 ## [0.5.22] - 2026-09-23
 
-<a name="исправлено-15"></a>
+### Исправлено
 
-### Corrected
+- Скролл теперь идёт по реальным строкам терминала, а не целыми сообщениями. Длинные ответы и блоки кода доступны полностью, включая конец потокового ответа.
+- Размер ленты определяется фактической раскладкой Ink: переносы, рамки, Unicode и высота ввода больше не зависят от приблизительной сметы.
+- Просмотр истории остаётся на выбранной строке при новых сообщениях и стриминге; End возвращает слежение за последним ответом.
+- Shift+колесо сохраняет направление прокрутки; просмотр Ctrl+O поддерживает построчный скролл внутри длинных сообщений и открывается в классическом режиме.
+- Длинный ввод ограничен по высоте и прокручивается к курсору, не выталкивая строку статуса за экран. Список команд адаптирован к высоте окна.
+- На Windows размер окна синхронизируется и при пропущенном событии resize; захват мыши отключается до перехода в резервный интерфейс.
 
-- Scrolling now follows real terminal lines, rather than entire messages. Long answers and code blocks are available in their entirety, including the end of the threaded answer.
-- Ribbon size is determined by the actual Ink layout: hyphens, borders, Unicode, and input height are no longer affected by estimates.
-- Viewing history remains on the selected line during new messages and streaming; End returns tracking of the last response.
-- Shift+wheel preserves scroll direction; viewing Ctrl+O supports line-by-line scrolling within long messages and opens in classic mode.
-- Long input is limited in height and scrolls toward the cursor without pushing the status bar off the screen. The list of commands is adapted to the height of the window.
-- On Windows, the window size is synchronized even when the resize event is missed; mouse capture is disabled before switching to the backup interface.
+### Изменено
 
-<a name="изменено-9"></a>
-
-### Changed
-
-- The starting cap is at the beginning of the story without a fixed take. The input field and status bar are docked at the bottom of the full screen mode.
+- Стартовая шапка находится в начале истории без закреплённого дубля. Поле ввода и строка статуса закреплены снизу полноэкранного режима.
 
 
-<a name="добавлено-5"></a>
+### Добавлено
 
-### Added
-
-- Scroll with the mouse wheel (SGR 1006, only press+wheel without motion spam): speed `CHISEL_SCROLL_SPEED` 1..20 (default 3, like Claude's vim step), Shift+wheel - jerk half the screen; native selection when capturing - via Shift. Rollback: `CHISEL_NO_MOUSE=1` / `CHISEL_DISABLE_MOUSE=1`.
-- Transcript pager Ctrl+O like Claude: full-screen feed view (`j/k`, arrows, PgUp/PgDn, `g/G`, Home/End, Ctrl+U/D, `{`/`}` by prompts, `/` + `n`/`N` search, `q`/Esc/Ctrl+O - back); The person who receives approval closes the pager himself.
-- Legacy conhost without `WT_SESSION` (old Windows consoles): automatic classic instead of alt-screen - history in scrollback with native scrolling; boost `CHISEL_FORCE_ALT=1`.
+- Скролл колесом мыши (SGR 1006, только press+wheel без motion-спама): скорость `CHISEL_SCROLL_SPEED` 1..20 (дефолт 3, как шаг vim у Claude), Shift+колесо — рывок на пол-экрана; нативное выделение при захвате — через Shift. Откат: `CHISEL_NO_MOUSE=1` / `CHISEL_DISABLE_MOUSE=1`.
+- Транскрипт-пейджер Ctrl+O как у Claude: полноэкранный просмотр ленты (`j/k`, стрелки, PgUp/PgDn, `g/G`, Home/End, Ctrl+U/D, `{`/`}` по промптам, `/` + `n`/`N` поиск, `q`/Esc/Ctrl+O — назад); пришедший approval сам закрывает пейджер.
+- Legacy conhost без `WT_SESSION` (старые консоли Windows): автоматическая классика вместо alt-screen — история в scrollback с нативной прокруткой; форсирование `CHISEL_FORCE_ALT=1`.
 
 ## [0.5.21] - 2026-09-20
 
-<a name="добавлено-6"></a>
+### Добавлено
 
-### Added
+- Полный alt-screen как у нового Claude Code (`/tui fullscreen`): отдельный буфер DEC 1049, закреплённая шапка `</> ChiselCode · модель · путь · версия` всегда сверху, лента диалога с внутренним скроллом, ввод зафиксирован снизу.
+- Внутренний скролл ленты: PgUp/PgDn — пол-экрана, Ctrl+U/D — ±10 строк, Home — верх, End — возврат к вводу. Скролл вверх ставит follow на паузу: новые сообщения копятся в пилюлю `↑ N новых · End — вниз`, вьюпорт не дёргается.
+- Откат к scrollback: `CHISEL_ALT_SCREEN=0` или `CHISEL_NO_ALT_SCREEN=1`.
+- Чистые хелперы скролла (`clampHideNewest`, `scrollPageStep`, `applyHideDelta`, `sliceTranscript`) покрыты тестами, скролл-пилюля покрыта рендер-тестом.
 
-- Full alt-screen like the new Claude Code (`/tui fullscreen`): separate buffer DEC 1049, fixed header `</> ChiselCode · модель · путь · версия` always on top, dialog ribbon with internal scrolling, input fixed at the bottom.
-- Internal scrolling of the tape: PgUp/PgDn - half screen, Ctrl+U/D - ±10 lines, Home - top, End - return to input. Scrolling up pauses follow: new messages are accumulated in the `↑ N новых · End — вниз` pill, the viewport does not twitch.
-- Rollback to scrollback: `CHISEL_ALT_SCREEN=0` or `CHISEL_NO_ALT_SCREEN=1`.
-- Pure scroll helpers (`clampHideNewest`, `scrollPageStep`, `applyHideDelta`, `sliceTranscript`) are covered with tests, the scroll pill is covered with render tests.
+### Изменено
 
-<a name="изменено-10"></a>
+- Статус-строка `модель · путь` переехала под ввод (как dim-футер Claude), подсказка скролла — в закреплённой шапке; `/help` и README описывают внутренние клавиши скролла.
+- `<Static>` из чата удалён: в alt-screen он толкал живую зону и провоцировал полный clear каждый кадр.
 
-### Changed
+### Исправлено
 
-- The `модель · путь` status line has moved under the input (like the Claude dim footer), the scroll tooltip is in the pinned header; `/help` and README describe the internal scroll keys.
-- `<Static>` was removed from the chat: in the alt-screen he pushed the live zone and provoked a complete clear every frame.
-
-<a name="исправлено-16"></a>
-
-### Corrected
-
-- Ghosts of input boxes from the screenshot: width/height are taken only from Ink `useWindowSize` (Yoga and erasing dynamics are calculated using the same numbers), live syscall is only pushed into stdout up to `render()`.
-- The hat no longer floats away: it is fixed on top, and is not printed into the ribbon.
-- Hint and spinner - strictly one line `truncate-end`, the height of the dynamics is stable.
+- Призраки боксов ввода со скриншота: ширина/высота берутся только из Ink `useWindowSize` (Yoga и стирание динамики считают по тем же числам), живой сисколл только проталкивается в stdout до `render()`.
+- Шапка больше не уплывает: закреплена сверху, а не печатается в ленту.
+- Подсказка и спиннер — строго одна строка `truncate-end`, высота динамики стабильна.
 
 ## [0.5.20-hotfix.2] - 2026-09-20
 
-<a name="исправлено-17"></a>
+### Исправлено
 
-### Corrected
-
-- The starting block is again visible immediately at the entrance: the filler-indent calculated the height according to `stdout.rows`, and on conhost it is the height of the BUFFER (300+), and not the window - hundreds of empty lines were printed and the header flew far up from view. Now the height is taken only from the live syscall `getWindowSize()` (`liveWindowRows`), without it the filler is turned off. Tested with a frame dump in a buffer of 300 with a window of 30 and covered with tests.
+- Стартовый блок снова виден сразу при входе: filler-отступ считал высоту по `stdout.rows`, а на conhost это высота БУФЕРА (300+), а не окна — печатались сотни пустых строк и шапка улетала далеко вверх из вида. Теперь высота берётся только из живого сисколла `getWindowSize()` (`liveWindowRows`), без него filler выключается. Проверено дампом кадра в условиях буфера 300 при окне 30 и покрыто тестами.
 
 ## [0.5.20-hotfix.1] - 2026-09-20
 
-<a name="исправлено-18"></a>
+### Исправлено
 
-### Corrected
-
-- The Windows installer is built again for versions with the suffix (`-hotfix`): NSIS `VIProductVersion` only accepts the numbers `X.X.X.X`, so the workflow now transmits `VERSION_NUMERIC` separately (the suffix is cut off, parts are padded with zeros); display names and versions remain complete.
+- Windows-установщик снова собирается для версий с суффиксом (`-hotfix`): NSIS `VIProductVersion` принимает только цифры `X.X.X.X`, поэтому workflow теперь передаёт отдельно `VERSION_NUMERIC` (суффикс отрезан, части добиты нулями); отображаемые имена и версии остались полными.
 
 ## [0.5.20-hotfix] - 2026-09-20
 
-<a name="добавлено-7"></a>
+### Добавлено
 
-### Added
+- Ввод зафиксирован внизу как в Claude Code: при коротком диалоге filler-отступ (замер зон через `useBoxMetrics`) добивает пустотой до нижней кромки окна, при длинном работает нативный скролл. Поле ввода больше не исчезает во время работы агента — спиннер «Думаю…» вынесен отдельной строкой выше, печатать можно всегда.
+- Очередь follow-up запросов как в Claude Code: Enter во время работы встаёт в очередь (видно строкой «В очереди (N)») и уходит следующим по порядку, включая вызовы скиллов. Чистые хелперы `computeFillRows`/`QueuedPrompt` покрыты тестами.
 
-- The input is fixed at the bottom as in Claude Code: with a short dialogue, the filler-indentation (measuring zones via `useBoxMetrics`) adds empty space to the bottom edge of the window, with a long one, native scrolling works. The input field no longer disappears while the agent is running - the “I Think...” spinner is placed on a separate line above, so you can always type.
-- The queue of follow-up requests as in Claude Code: Enter enters the queue during operation (visible by the line “In Queue (N)”) and leaves next in order, including skill calls. Pure helpers `computeFillRows`/`QueuedPrompt` are covered with tests.
+### Исправлено
 
-<a name="исправлено-19"></a>
-
-### Corrected
-
-- Skill hints are also visible while the agent is working (needed to queue skills).
-- README and comments are synchronized with scrollback mode (native scrolling/copying, Enter queue).
+- Подсказки скиллов видны и во время работы агента (нужно для постановки скиллов в очередь).
+- README и комментарии синхронизированы со scrollback-режимом (нативный скролл/копирование, очередь Enter).
 
 ## [0.5.20] - 2026-09-20
 
-<a name="изменено-11"></a>
+### Изменено
 
-### Changed
+- TUI переведено на classic-режим Claude Code: обычный scrollback-буфер терминала вместо alternate screen. Стартовый блок (арт-логотип, модель/путь/версия, подсказки) печатается один раз и уплывает вверх вместе с диалогом — закреплённой шапки больше нет. Завершённые сообщения уходят в Ink `<Static>`: скролл колесом и выделение/копирование текста — нативные терминальные. Панели `/settings`, `/skills` и мастер настройки рисуются в динамической зоне под историей, не размонтируя её.
+- Кастомный скролл удалён полностью: колесо мыши, Shift+↑/↓, Home/End, Esc-вниз, mouse-трекинг (`src/ui/mouse.ts`), смета высоты и оконная математика транскрипта. Вместе с ними ушёл опрос размера окна и клампы кадра — переносом строк занимается сам Ink. Над вводом добавлена дим статус-строка `модель · ~/путь` (контекст виден всегда, как футер Claude Code).
+- `/help` и подсказка под вводом обновлены: журнал листается самим терминалом.
 
-- TUI switched to classic Claude Code mode: regular terminal scrollback buffer instead of alternate screen. The starting block (art logo, model/path/version, tooltips) is printed once and floats up along with the dialogue - there is no longer a pinned header. Completed messages go to Ink `<Static>`: scrolling with the wheel and selecting/copying text - native terminal ones. The `/settings`, `/skills` panels and the setup wizard are drawn in the dynamic zone under the history without unmounting it.
-- Custom scrolling has been completely removed: mouse wheel, Shift+↑/↓, Home/End, Esc-down, mouse-tracking (`src/ui/mouse.ts`), height estimate and transcript window mathematics. Along with them, the polling of the window size and frame clamps went away - Ink itself handles line wrapping. A dim status line `модель · ~/путь` has been added above the input (the context is always visible, like the Claude Code footer).
-- `/help` and the hint under the input have been updated: the magazine is leafed through the terminal itself.
+### Удалено
 
-<a name="удалено"></a>
-
-### Deleted
-
-- Pinned header, alternate screen, internal scrollback and related tests: removed `Header`, line measurement (`expandLineRows`, `wrap*`, `estimate*`), `visibleTranscriptWindow`, `useLiveViewport`, `clampViewportToTerminal`, custom scroll tests. Net size helpers for `chisel doctor` (`resolveTerminalSize`, `syncTerminalSizeToStdout`, `describeTerminalSize`) are saved.
+- Pinned header, alternate screen, внутренний скроллбэк и связанные тесты: удалены `Header`, измерение строк (`expandLineRows`, `wrap*`, `estimate*`), `visibleTranscriptWindow`, `useLiveViewport`, `clampViewportToTerminal`, кастомные скролл-тесты. Чистые помощники размера для `chisel doctor` (`resolveTerminalSize`, `syncTerminalSizeToStdout`, `describeTerminalSize`) сохранены.
 
 ## [0.5.19] - 2026-09-20
 
-<a name="изменено-12"></a>
+### Изменено
 
-### Changed
+- Логотип шапки — ASCII-арт `<i>ChiselCode` шрифтом Coder Mini с TAAG (patorjk): встроен буквально в `src/ui/logo.ts` (только пробелы и half-блоки `█▀▄`, монохром). Порог арт-режима: ≥76 колонок и ≥20 строк.
 
-- Header logo - ASCII-art `<i>ChiselCode` in Coder Mini font with TAAG (patorjk): literally built into `src/ui/logo.ts` (only spaces and half-blocks `█▀▄`, monochrome). Art mode threshold: ≥76 columns and ≥20 lines.
+### Исправлено
 
-<a name="исправлено-20"></a>
-
-### Corrected
-
-- Top padding in the header: the zero line is always empty (like `paddingTop` in OpenCode), block art no longer rests on the top edge of the window. Slim - 3 lines, art - 8 lines; The layout estimate considers the actual height.
+- Отступ сверху в шапке: нулевая строка всегда пустая (как `paddingTop` у OpenCode), блочный арт больше не упирается в верхний край окна. Слим — 3 строки, арт — 8 строк; смета layout считает фактическую высоту.
 
 ## [0.5.18] - 2026-09-20
 
-<a name="добавлено-8"></a>
+### Добавлено
 
-### Added
+- Пиксельный ASCII-арт логотип `</> ChiselCode` в шапке TUI: собственный шрифт 5×7, упаковка half-блоками (`█▀▄`, 7px → 4 строки терминала) — строго монохром, без анимации и цветов. Новый модуль `src/ui/logo.ts` с чистыми хелперами (`logoPixelGrid`, `packPixelPair`, `renderLogoRows`, `LOGO_WIDTH`), покрыт тестами.
 
-- Pixel art ASCII logo `</> ChiselCode` in the header TUI: custom font 5x7, packaged in half-blocks (`█▀▄`, 7px → 4 terminal lines) - strictly monochrome, without animation or colors. New module `src/ui/logo.ts` with clean helpers (`logoPixelGrid`, `packPixelPair`, `renderLogoRows`, `LOGO_WIDTH`), covered with tests.
+### Изменено
 
-<a name="изменено-13"></a>
-
-### Changed
-
-- The header has become responsive like the multi-size logos of the Gemini CLI: on wide and tall windows (≥75 columns, ≥16 lines) - art logo + dim line `модель · ~/путь · vверсия` + separator (6 lines), on narrow/low windows - the previous slim line `</> ChiselCode · модель · путь · версия` (2 lines). The history estimate and scroll are calculated from the actual height of the header, there is no desynchronization. The brand mark everywhere in the header has been replaced from `◈` to `</>`.
+- Шапка стала responsive как multi-size логотипы у Gemini CLI: на широких и высоких окнах (≥75 колонок, ≥16 строк) — арт-логотип + дим-строка `модель · ~/путь · vверсия` + разделитель (6 строк), на узких/низких — прежняя слим-строка `</> ChiselCode · модель · путь · версия` (2 строки). Смета истории и скролл считаются от фактической высоты шапки, рассинхрона нет. Марка бренда везде в шапке заменена с `◈` на `</>`.
 
 ## [0.5.17] - 2026-09-20
 
-<a name="изменено-14"></a>
+### Изменено
 
-### Changed
-
-- The TUI header has been redesigned in the style of the top CLI (OpenCode/Codex/Claude Code): the neuroslope animation (running impulse `●`, flashing spark-chisel with cyan/yellow/magenta tint) and multi-colors have been removed. Now a static monochrome: the `◈ ChiselCode` brand is bold in the default color of the terminal, the model is in a regular style, the path and version are dim, the separator is thin dim in full width. Without the `useAnimation` tick, the full-screen frame on Windows/conhost does not redraw or flicker. The provider has been removed from the header (visible in `/status`), format: `◈ ChiselCode · <model> · <~/cwd> · v<version>`. Pure helpers `formatHeaderTitle`/`headerSeparator` are covered with tests.
+- Шапка TUI переработана в стиле топовых CLI (OpenCode/Codex/Claude Code): убраны нейрослоп-анимация (бегущий импульс `●`, мигающая искра-стамеска с переливом cyan/yellow/magenta) и разноцветность. Теперь статичный монохром: бренд `◈ ChiselCode` жирным в дефолтном цвете терминала, модель обычным начертанием, путь и версия dim, разделитель тонкий dim во всю ширину. Без `useAnimation`-тика полноэкранный кадр на Windows/conhost не перерисовывается и не мерцает. Провайдер убран из шапки (виден в `/status`), формат: `◈ ChiselCode · <model> · <~/cwd> · v<version>`. Чистые хелперы `formatHeaderTitle`/`headerSeparator` покрыты тестами.
 
 ## [0.5.16] - 2026-09-20
 
-<a name="исправлено-21"></a>
+### Исправлено
 
-### Corrected
-
-- The label icon is larger: the transparent fields of the photo are cut off, the brand fills the entire tile. The installer resets the Explorer icon cache (SHChangeNotify) after creating the shortcuts, otherwise Windows would show the old diamond from the cache.
+- Значок ярлыков крупнее: прозрачные поля фотки обрезаны, марка заливает плитку целиком. Установщик после создания ярлыков сбрасывает кэш значков Explorer (SHChangeNotify), иначе Windows показывала бы старый ромб из кэша.
 
 ## [0.5.15] - 2026-09-19
 
-<a name="исправлено-22"></a>
+### Исправлено
 
-### Corrected
-
-- Tofu squares instead of symbols: spark tools and caps `⟡` (a rare math block, not in conhost fonts) were replaced by `◆`, braille spinner `⠋…⠏` - by circles `◐◑◒◓`. All interface glyphs are now from Geometric Shapes - they are in any console font.
+- Квадратики-тофу вместо символов: искра тулзов и шапки `⟡` (редкий математический блок, его нет в шрифтах conhost) заменена на `◆`, брайль-спиннер `⠋…⠏` — на кружки `◐◑◒◓`. Все глифы интерфейса теперь из Geometric Shapes — они есть в любом шрифте консоли.
 
 ## [0.5.14] - 2026-09-19
 
-<a name="изменено-15"></a>
+### Изменено
 
-### Changed
-
-- Redesign of the magazine on Codex/OpenCode/Claude Code techniques: the user’s message is a filled block with the prefix ❯, the assistant’s response is with a left accent line, the tool call is gutter “⟡ detail verb” with a bold verb in the color of the operation. There is now a project folder in the header (~/…), hotkeys under the input are with bold keys, a blank screen prompts Shift+Enter/Tab/wheel. The height estimate mirrors the new render one to one (the bubble is already 2 cells, the line is already a cell).
+- Редизайн журнала по приёмам Codex/OpenCode/Claude Code: сообщение юзера — залитый блок с префиксом ❯, ответ ассистента — с левой акцентной чертой, вызов инструмента — gutter «⟡ глагол детали» с жирным глаголом в цвете операции. В шапке теперь и папка проекта (~/…), хоткеи под вводом — с жирными клавишами, пустой экран подсказывает Shift+Enter/Tab/колесо. Смета высоты зеркалит новый рендер один в один (пузырь уже на 2 клетки, черта — на клетку).
 
 ## [0.5.13] - 2026-09-19
 
-<a name="исправлено-23"></a>
+### Исправлено
 
-### Corrected
-
-- Labels icon: all sizes icon.ico (16/32/48/256) - from the photo of the logo (small - slight unsharp against soap, no hand-drawn graphics). The installer resets the Explorer icon cache (SHChangeNotify) after creating the shortcuts, otherwise Windows would show the old diamond from the cache.
+- Значок ярлыков: все размеры icon.ico (16/32/48/256) — из фотки логотипа (мелким — лёгкий unsharp против мыла, никакой рисованной графики). Установщик после создания ярлыков сбрасывает кэш значков Explorer (SHChangeNotify), иначе Windows показывала бы старый ромб из кэша.
 
 ## [0.5.12] - 2026-09-19
 
-<a name="добавлено-9"></a>
+### Добавлено
 
-### Added
-
-- The official ChiselCode logo is a chisel between the code brackets (`installer/assets/logo.png` with a transparent background, source - `logo-source.png`). The icon for shortcuts, installer and “Add and remove programs” (`icon.ico` 16/32/48/256) is assembled from it by the `installer/assets/make-logo.ps1` script. The logo is also in the header README.
+- Официальный логотип ChiselCode — стамеска между скобками кода (`installer/assets/logo.png` с прозрачным фоном, исходник — `logo-source.png`). Значок ярлыков, установщика и «Установки и удаления программ» (`icon.ico` 16/32/48/256) собран из него скриптом `installer/assets/make-logo.ps1`. Логотип также в шапке README.
 
 ## [0.5.11] - 2026-09-19
 
-<a name="исправлено-24"></a>
+### Исправлено
 
-### Corrected
-
-- The journal scrolling is line-by-line, like in a browser: offset is now in terminal lines, not in entries. Wheel - a quarter of the visible height, Shift+↑/↓ - exactly the line, Home/End - edges. Responses above the screen are read in parts (the window borders are cut with a slice with the same id), previously high entries were skipped entirely and their middle was invisible.
-- The wheel no longer flickers: SGR flick events accumulate for 40 ms and are reset in one frame (change of direction is instantaneous, jump is no further than the screen).
-- Sticky-bottom: a new message and streaming chunks do not pull the reader up and down - the window stands, nailed to the bottom, following the new one as before.
-- The height estimate has been rewritten into an exact scan (expandLineRows = render length): wrapping by words and cells (CJK - 2), prefixes only in the first line, markdown on visible text without markup, tooltips - exactly a line per point, the cursor “█” and the stopwatch “I Think...” are taken into account with an upward margin. The hint is reserved for the worst case scenario - the scroll does not move the footer.
-- Double prefixes “✗ ✗ …” and “⚠ ⚠ …” in the magazine (cli sent the text with a prefix, view added its own).
+- Скролл журнала — построчный, как в браузере: offset теперь в строках терминала, а не в записях. Колесо — четверть видимой высоты, Shift+↑/↓ — ровно строка, Home/End — края. Ответы выше экрана читаются по частям (границы окна режутся срезом с тем же id), раньше высокие записи проскакивали целиком и их середина была невидима.
+- Колесо больше не мерцает: SGR-события флика копятся 40 мс и сбрасываются одним кадром (смена направления — мгновенно, прыжок — не дальше экрана).
+- Sticky-bottom: новое сообщение и чанки стриминга не дёргают читающего вверх вниз — окно стоит, прибитый ко дну следит за новым как раньше.
+- Смета высоты переписана в точную развёртку (expandLineRows = длина рендера): перенос по словам и клеткам (CJK — 2), префиксы только в первой строке, markdown по видимому тексту без разметки, подсказки — ровно строка на пункт, курсор «█» и секундомер «Думаю…» учтены с запасом вверх. Хинт резервируется по худшему варианту — скролл не двигает футер.
+- Двойные префиксы «✗ ✗ …» и «⚠ ⚠ …» в журнале (cli слал текст уже с префиксом, view добавлял свой).
 
 ## [0.5.10] - 2026-09-19
 
-<a name="добавлено-10"></a>
+### Добавлено
 
-### Added
-
-- Living hat: a spark chisel produces sparks (◈↔⟡ with a shimmer of color), and a light pulse runs along the separator. Everything is on one tick of the standard `useAnimation` Ink (180 ms) - there are no unnecessary redraws. The height of the header is the same (2 lines), the width of the lines is exactly the width of the window, so the history estimate and the Ink line counter on Windows do not suffer. Clean helpers (`headerMarkFrame`, `pulseSeparatorParts`, `animatedSeparator`) are covered with tests.
+- Живая шапка: искра-стамеска высекает искры (◈↔⟡ с переливом цвета), а по разделителю бежит световой импульс. Всё на одном тике штатного `useAnimation` Ink (180 мс) — лишних перерисовок нет. Высота шапки прежняя (2 строки), ширина строк — ровно ширина окна, так что смета истории и счётчик строк Ink на Windows не страдают. Чистые helpers (`headerMarkFrame`, `pulseSeparatorParts`, `animatedSeparator`) покрыты тестами.
 
 ## [0.5.9] - 2026-09-19
 
-<a name="исправлено-25"></a>
+### Исправлено
 
-### Corrected
-
-- The input is again pinned to the bottom as in Claude Code: the main view is back to a full-screen frame (`height={rows}` + nailed header + magazine + footer). Every frame is full screen - Ink on Windows does a full clear instead of line-by-line erasing, ghost input frames from v0.5.8 no longer move out.
-- Removed Ink `<Static>` from the main view (remained the worst of both worlds in `alternateScreen`: no scrollback, no full-clear) along with manual clearing of `\x1b[2J\x1b[3J\x1b[H`, which threw off the line counter.
-- Returned journal scrolling with the mouse wheel (SGR filter `mouse.ts`), line by line Shift+↑/↓, Home/End - beginning/end, Esc - back to input. Scroll and Ctrl+C work even while the assistant is busy.
-- Fixes v0.5.8 saved: guard repeated `/update`, check for installer presence in release, pause rendering before exit, Russian keyboard `y/н`, `n/т`.
+- Ввод снова закреплён снизу как в Claude Code: главный вид вернулся на полноэкранный кадр (`height={rows}` + прибитая шапка + журнал + футер). Каждый кадр во весь экран — Ink на Windows делает полную очистку вместо построчного стирания, ghost-рамки ввода из v0.5.8 больше не съезжают.
+- Убран Ink `<Static>` из основного вида (оставался худшим из двух миров в `alternateScreen`: ни скроллбэка, ни full-clear) вместе с ручной очисткой `\x1b[2J\x1b[3J\x1b[H`, сбивавшей счётчик строк.
+- Возвращены скролл журнала колесом мыши (SGR-фильтр `mouse.ts`), построчно Shift+↑/↓, Home/End — начало/конец, Esc — назад к вводу. Скролл и Ctrl+C работают, даже пока помощник занят.
+- Сохранены фиксы v0.5.8: guard повторного `/update`, проверка наличия установщика в релизе, пауза отрисовки перед выходом, русская раскладка `y/н`, `n/т`.
 
 ## [0.5.8] - 2026-09-18
 
-<a name="изменено-16"></a>
+### Изменено
 
-### Changed
+- Журнал как в Claude Code: вместо ручного windowed-скролла история уходит в нативный scrollback терминала через Ink `<Static>` — колесо/трекпад скроллят пропорционально, текст выделяется мышью. Кастомный SGR-режим мыши и `mouse.ts` удалены. Прибитой шапки больше нет: бренд печатается в историю при старте, после `/clear` и при смене сервиса/модели; `/clear` реально чистит экран. Клавиши PageUp/PageDown/Home/End/Esc для скролла убраны (листает сам терминал).
 
-- The journal is like in Claude Code: instead of manual windowed scrolling, the history goes to the native scrollback of the terminal via Ink `<Static>` - the wheel/trackpad scrolls proportionally, the text is selected with the mouse. Custom SGR mouse mode and `mouse.ts` have been removed. There is no longer a nailed header: the brand is printed into history at start, after `/clear` and when changing service/model; `/clear` really cleans the screen. The PageUp/PageDown/Home/End/Esc keys for scrolling have been removed (scrolling through the terminal itself).
+### Исправлено
 
-<a name="исправлено-26"></a>
-
-### Corrected
-
-- The list of services in `/settings` no longer merges into a mess: the tooltip is shown only for the service highlighted in cyan with the `└─` marker (like the descriptions of command tooltips), the height of the list is stable.
-- `/update` is repaired in batches: before downloading, the presence of the installer in the release is checked (instead of a bare 404 - “it’s being built, try again later”); downloading is streamed onto the disk rather than stored in memory; repeated `/update` during active politely refuses instead of freezing; the final lines have time to be drawn before exiting.
-- Confirmation `y/n` understands the Russian layout (`н`/`т`), in simple mode the typo `д` → `н` has been corrected.
-- Journal scrolling and Ctrl+C work while the assistant is busy (the behavior is the same on modal screens).
-- Version comparison understands prereleases (`0.5.8` is newer than `0.5.8-beta`), the version with the `v` prefix no longer gives `vv…`/404, the GitHub limit API is explained in the error text.
-- Launching the installer reports a clear error if the file does not start (antivirus, no rights), and does not crash silently.
-- `/update` in simple text mode now also installs the update (check → confirmation → download → silent installation), and not just checks.
-- The silent installer does not restart the old binary if the `chisel.exe` replacement fails (the file is busy for more than 10 seconds).
+- Список сервисов в `/settings` больше не сливается в кашу: подсказка показывается только у подсвеченного сервиса циановым с маркером `└─` (как описания у подсказок команд), высота списка стабильна.
+- `/update` чинится пачкой: перед скачиванием проверяется наличие установщика в релизе (вместо голого 404 — «собирается, попробуйте позже»); скачивание льётся потоком на диск, а не копится в памяти; повторный `/update` во время активного вежливо отказывает вместо зависания; финальные строки успевают отрисоваться до выхода.
+- Подтверждение `y/n` понимает русскую раскладку (`н`/`т`), в простом режиме исправлена опечатка `д` → `н`.
+- Скролл журнала и Ctrl+C работают, пока помощник занят (на модальных экранах поведение прежнее).
+- Сравнение версий понимает пререлизы (`0.5.8` новее `0.5.8-beta`), версия с `v`-префиксом больше не даёт `vv…`/404, лимит GitHub API объясняется в тексте ошибки.
+- Запуск установщика сообщает понятную ошибку, если файл не стартует (антивирус, нет прав), а не падает молча.
+- `/update` в простом текстовом режиме теперь тоже ставит обновление (проверка → подтверждение → скачивание → тихая установка), а не только проверяет.
+- Тихий установщик не перезапускает старый бинарь, если замена `chisel.exe` не удалась (файл занят дольше 10 секунд).
 
 ## [0.5.7] - 2026-09-18
 
-<a name="исправлено-27"></a>
+### Исправлено
 
-### Corrected
-
-- Garbage in the input field when scrolling with the wheel: SGR mouse sequences are now cleared by a filter between stdin and Ink (the wheel is in scroll mode, clicks are swallowed), only the keyboard gets into the input.
-- The counters “… ↑ N more records above” / “… ↓ N more records below” have been removed: the entire viewport is given over to the content, with a slight overflow you can see everything at once. Back down - Esc (the footer tooltip changes to "Esc - down" while the magazine is scrolled).
-- The freezing `gh release upload` no longer hangs the release: loading occurs with a timeout of 300s and up to 3 attempts on all platforms.
+- Мусор в поле ввода при прокрутке колесом: SGR-последовательности мыши теперь вычищаются фильтром между stdin и Ink (колесо — в скролл, клики глотаются), в ввод попадает только клавиатура.
+- Убраны счётчики «… ↑ ещё N записей выше» / «… ↓ ещё N записей ниже»: весь вьюпорт отдан контенту, при небольшом переполнении видно всё сразу. Назад вниз — Esc (подсказка в футере меняется на «Esc — вниз», пока журнал прокручен).
+- Зависающий `gh release upload` больше не вешает релиз: загрузка идёт с таймаутом 300с и до 3 попыток на всех платформах.
 
 ## [0.5.6] - 2026-09-18
 
-<a name="изменено-17"></a>
+### Изменено
 
-### Changed
+- `skill-creator` дописан до полного цикла: выяснение намерения, интервью, черновик SKILL.md с «настойчивым» description, анатомия скилла и прогрессивное раскрытие, безопасность, стиль инструкций, проверка на 2–3 промптах с baseline-сравнением, итерации по фидбеку и ручная оптимизация description. Всё адаптировано под ChiselCode: без subagents и внешних скриптов, новые скиллы — только в личную папку.
 
-- `skill-creator` has been completed to the full cycle: clarification of intent, interview, draft SKILL.md with a “persistent” description, anatomy of a skill and progressive disclosure, safety, style of instructions, testing on 2–3 prompts with a baseline comparison, iterations based on feedback and manual optimization of the description. Everything is adapted for ChiselCode: without subagents and external scripts, new skills - only in your personal folder.
+### Исправлено
 
-<a name="исправлено-28"></a>
-
-### Corrected
-
-- Loading assets into a release with `--clobber`: rerunning the build does not crash if the file is already partially loaded (Windows build v0.5.5 stuck on upload and was repaired by rerun).
+- Загрузка ассетов в релиз с `--clobber`: повторный прогон сборки не падает, если файл уже частично загружен (Windows-сборка v0.5.5 зависла на upload и чинилась рераном).
 
 ## [0.5.5] - 2026-09-18
 
-<a name="добавлено-11"></a>
+### Добавлено
 
-### Added
+- Прокрутка журнала колесом мыши (SGR-режим терминала включается на время сессии и выключается при выходе).
 
-- Scrolling through the log with the mouse wheel (SGR terminal mode is turned on for the duration of the session and turns off when exiting).
+### Удалено
 
-<a name="удалено-1"></a>
+- Листание журнала через PgUp/PgDn (заменено колесом; построчно — Shift+↑/↓, начало/конец — Home/End).
 
-### Deleted
+### Изменено
 
-- Flipping through the magazine via PgUp/PgDn (replaced by a wheel; line by line - Shift+↑/↓, start/end - Home/End).
-
-<a name="изменено-18"></a>
-
-### Changed
-
-- `skill-creator` is called again as command `/skill-creator`.
+- `skill-creator` снова вызывается как команда `/skill-creator`.
 
 ## [0.5.4] - 2026-09-18
 
-<a name="добавлено-12"></a>
+### Добавлено
 
-### Added
+- Задействование скиллов через мини-меню `/skills`: Enter включает скилл для всей сессии (инструкции прикладываются к каждому запросу маркированным блоком, `●` — активен), повторный Enter отключает. В журнале — только короткие запросы, при `/resume` инструкции скрываются.
+- Флаг `user-invocable: false` во frontmatter прячет скилл из slash-команд: `skill-creator` теперь только в каталоге и `/skills`, как команда не вызывается.
 
-- Using skills through the mini-menu `/skills`: Enter enables the skill for the entire session (instructions are attached to each request as a marked block, `●` is active), repeated Enter disables it. The log contains only short requests; with `/resume` the instructions are hidden.
-- The `user-invocable: false` flag in frontmatter hides the skill from slash commands: `skill-creator` is now only in the directory and `/skills` is not called as a command.
+### Изменено
 
-<a name="изменено-19"></a>
-
-### Changed
-
-- Personal skills folder for all projects: `%LOCALAPPDATA%\ChiselCode\skills\<имя>\` (Windows) - ALL new skills are saved only there; reading - from there plus project and general sources.
+- Личная папка скиллов для всех проектов: `%LOCALAPPDATA%\ChiselCode\skills\<имя>\` (Windows) — ВСЕ новые скиллы сохраняются только туда; чтение — оттуда плюс проектные и общие источники.
 
 ## [0.5.3] - 2026-09-18
 
-<a name="добавлено-13"></a>
+### Добавлено
 
-### Added
+- Команда /model теперь выбирает модель интерактивно из доступных по API: список подтягивается под текущий сервис, адрес и введённый ключ, текущая модель — первой с пометкой ✓, остальные по алфавиту. Стрелки — навигация, печать — поиск по списку, Enter — выбрать; пустой поиск вводит набранное как свою модель, строка «Ввести вручную» — свободный ввод. Если список недоступен (нет ключа, нет сети) — сразу ручной ввод с причиной, без тупика.
+- Система скиллов как в Claude Code (открытый стандарт Agent Skills) вместо своих markdown-команд: скилл — папка с `SKILL.md` (frontmatter `name`/`description` + инструкции) и необязательными `scripts/`, `references/`, `assets/`. Агент видит каталог скиллов в системном промпте и сам открывает нужный `SKILL.md`, когда задача совпадает с описанием; вручную — вызов `/имя args` и браузер `/skills` (список, стрелки, Enter — детали). Источники: `.chisel/skills/` проекта → `.agents/skills/` (общий стандарт) → `skills/` рядом с конфигом → встроенные (`/review`, `/commit`, `/skill-creator`).
 
-- The /model command now selects a model interactively from those available by API: the list is adjusted to the current service, address and entered key, the current model is the first with the mark ✓, the rest are in alphabetical order. Arrows - navigation, print - search in the list, Enter - select; an empty search enters what was typed as its model, the line “Enter manually” is a free input. If the list is not available (no key, no network) - immediately manual input with the reason, without a dead end.
-- The skill system is like in Claude Code (open standard Agent Skills) instead of its own markdown commands: skill - a folder with `SKILL.md` (frontmatter `name`/`description` + instructions) and optional `scripts/`, `references/`, `assets/`. The agent sees the catalog of skills in the system prompt and opens the required `SKILL.md` when the task matches the description; manually - call `/имя args` and browser `/skills` (list, arrows, Enter - details). Sources: `.chisel/skills/` project → `.agents/skills/` (general standard) → `skills/` next to the config → built-in (`/review`, `/commit`, `/skill-creator`).
+### Удалено
 
-<a name="удалено-2"></a>
-
-### Deleted
-
-- Custom slash commands from `.chisel/commands/*.md` (replaced with skills; the installer cleans the legacy folder `commands/`).
+- Свои slash-команды из `.chisel/commands/*.md` (заменены скиллами; установщик чистит legacy-папку `commands/`).
 
 ## [0.5.2] - 2026-09-17
 
-<a name="исправлено-29"></a>
+### Исправлено
 
-### Corrected
-
-- Selecting a command using arrows as in Claude Code: ↑/↓ moves the highlight in the list of hints, Tab accepts the highlighted one, Enter on a prefix accepts a command and sends it on an exact match, Esc closes the list. Commands with arguments (/cwd, /resume, your own) are preceded by a trailing space. Removed the old Tab loop via completeRef.
-- The text of the neuron’s response moves out: the entire onText stream goes into one unfinished line via appendToLast - the first chunk is no longer recorded as a separate entry (single “I”/“The” on the screen). The result.text fallback is now only when there was no text at all, without duplicates after the instruments.
-- Hints in /settings: the "Enter - open" double in the header has been removed, there is a different footer for each screen (input - without the false "↑/↓ - select", busy - "Wait..."), the provider's hint is also visible for the selected one (the height of the list is stable), the █ cursor is visible in the input fields, the error is cleared when navigating and printing, the menu index is clamped when changing provider.
+- Выбор команды стрелочками как в Claude Code: ↑/↓ двигают подсветку в списке подсказок, Tab принимает подсвеченную, Enter на префиксе принимает команду а на точном совпадении отправляет, Esc закрывает список. Команды с аргументами (/cwd, /resume, свои) подставляются с trailing-пробелом. Убран старый Tab-цикл через completeRef.
+- Съезжание текста ответа нейронки: весь стрим onText идёт в одну незавершённую строку через appendToLast — первый чанк больше не фиксируется отдельной записью (одиночные «I»/«The» на скрине). Фолбэк result.text теперь только когда текста не было вообще, без дублей после инструментов.
+- Подсказки в /settings: убран дубль «Enter — открыть» в шапке, футер свой на каждый экран (ввод — без лживого «↑/↓ — выбор», busy — «Подождите…»), подсказка провайдера видна и у выбранного (высота списка стабильна), в полях ввода виден курсор █, ошибка гасится при переходе и печати, индекс меню зажимается при смене провайдера.
 
 ## [0.5.1] - 2026-09-17
 
-<a name="изменено-20"></a>
+### Изменено
 
-### Changed
-
-- Entering commands has become predictable and unloaded: Enter always sends what you typed (there is no longer a hidden “add instead of send” - only Tab complements), Tab follows the prompts in a circle, substituting the highlighted one. A maximum of 6 hints are visible (the rest are marked with a counter “...and N more”), the description is only for the highlighted line. A typo in the command answers "Perhaps you meant /name?" instead of the dead-end “Unknown command”.
+- Ввод команд стал предсказуемым и ненагруженным: Enter всегда отправляет набранное (больше нет скрытого «дополнить вместо отправки» — дополняет только Tab), Tab ходит по подсказкам по кругу, подставляя подсвеченную. Подсказок видно максимум 6 (остальные — счётчиком «…и ещё N»), описание — только у подсвеченной строки. Опечатка в команде отвечает «Возможно, вы имели в виду /имя?» вместо тупикового «Неизвестная команда».
 
 ## [0.5.0] - 2026-09-17
 
-<a name="добавлено-14"></a>
+### Добавлено
 
-### Added
-
-- Your own slash commands from markdown files: the file name gives the name (`review.md` → `/review`), the body is the prompt template, `$ARGUMENTS` substitutes the arguments, the header `description:` is the description. Sources by priority: `.chisel/commands/` of the project → `commands/` next to the config → built-in from the installer (`/review`, `/commit` out of the box). Built-in commands cannot be overridden; a short `/имя args` is visible in the log; tooltips and `/help` (the “Custom commands” section) pick up new files immediately.
-- The installed client has been expanded: `commands/` with examples, `LICENSE.txt`, `README.txt` with a folder map. The uninstaller deletes exactly the installed files - the user’s commands survive the deletion.
+- Свои slash-команды из markdown-файлов: имя файла даёт имя (`review.md` → `/review`), тело — шаблон промпта, `$ARGUMENTS` подставляет аргументы, шапка `description:` — описание. Источники по приоритету: `.chisel/commands/` проекта → `commands/` рядом с конфигом → встроенные из установщика (`/review`, `/commit` из коробки). Встроенные команды перекрыть нельзя, в журнале виден короткий `/имя args`, подсказки и `/help` (раздел «Свои команды») подхватывают новые файлы сразу.
+- Состав установленного клиента расширен: `commands/` с примерами, `LICENSE.txt`, `README.txt` с картой папки. Деинсталлятор удаляет ровно поставленные файлы — свои команды пользователя переживают удаление.
 
 ## [0.4.0] - 2026-09-17
 
-<a name="изменено-21"></a>
+### Изменено
 
-### Changed
-
-- The `/update` command updates in one step: check → confirm y/n → download → silent installation without windows (`/S`) → the application itself restarts with the new version. You no longer need to download anything manually and click on the wizard (the `/S` flag is fixed by the constant `NSIS_SILENT_ARGS` and is covered by the test).
-- The Windows installer is dressed up: a proprietary dark theme with a cyan diamond (header, welcome screen, application/installer/shortcuts icon - assets are generated by `installer/assets/generate-assets.ps1`), a Russian wizard with clear texts, the “Run ChiselCode” option at the end, HiDPI support. During a silent update, the installer waits for the file to be released (up to 10 seconds - the application is just closing), in extreme cases, it postpones the replacement until the reboot; After the replacement, it opens the updated application itself.
+- Команда `/update` обновляет в один шаг: проверка → подтверждение y/n → скачивание → тихая установка без окон (`/S`) → приложение само перезапускается с новой версией. Ничего скачивать руками и кликать по мастеру больше не нужно (флаг `/S` зафиксирован константой `NSIS_SILENT_ARGS` и покрыт тестом).
+- Установщик Windows переодет: фирменная тёмная тема с циановым ромбом (шапка, приветственный экран, иконка приложения/установщика/ярлыков — ассеты генерируются `installer/assets/generate-assets.ps1`), русский мастер с понятными текстами, опция «Запустить ChiselCode» на финише, поддержка HiDPI. При тихом обновлении установщик ждёт освобождения файла (до 10 секунд — приложение как раз закрывается), в крайнем случае откладывает замену до перезагрузки; после замены сам открывает обновлённое приложение.
 
 ## [0.3.2] - 2026-09-16
 
-<a name="изменено-22"></a>
+### Изменено
 
-### Changed
-
-- The settings (`/settings`) have become clearer: the item **“🔑 API-key”** has been added - the key is now entered directly in the settings using a mask (previously it could only be entered through a complete restart of the wizard, which is why the connection check dropped from 401 on someone else’s key); the line shows the status - “saved ✓” / “not entered”. Each service in the list has a one-line description (what you need: key/address/model), the items are renamed according to their meaning (“Save and apply”, “Close without saving”), the test button honestly says that it tests the values ​​​​from the screen. An entered but not yet saved key is involved in both verification and saving (only the link is written to the config, the key itself is written to the encrypted storage); when changing the service, the unentered key is reset so that someone else’s key does not go in the wrong place.
+- Настройки (`/settings`) стали понятнее: добавлен пункт **«🔑 API-ключ»** — ключ теперь вводится прямо в настройках маской (раньше его можно было ввести только через полный перезапуск мастера, из-за чего проверка подключения падала с 401 на чужом ключе); строка показывает статус — «сохранён ✓» / «не введён». У каждого сервиса в списке есть однострочное описание (что нужно: ключ/адрес/модель), пункты переименованы по смыслу («Сохранить и применить», «Закрыть без сохранения»), кнопка проверки честно говорит, что тестирует значения с экрана. Введённый, но ещё не сохранённый ключ участвует и в проверке, и в сохранении (в конфиг пишется только ссылка, сам ключ — в зашифрованное хранилище); при смене сервиса невведённый ключ сбрасывается, чтобы чужой ключ не ушёл не туда.
 
 ## [0.3.1] - 2026-09-16
 
-<a name="добавлено-15"></a>
+### Добавлено
 
-### Added
-
-- New service in the settings - **AgentRouter** (single gateway to Claude, GPT, DeepSeek, GLM with one key): item `5` in `chisel setup`, item in `/settings`, flag `--provider agentrouter`, line in `chisel doctor`. The address `https://agentrouter.org/v1` is substituted itself (`/v1` is added to the bare host - without it the gateway gives HTML to the main one), the default model is `claude-opus-5` (free line: the gateway identifiers change, the source of truth is the account console), the key `sk-...` from agentrouter.org/console/token - plus support `AGENTROUTER_API_KEY` from the environment. Repeat with `max_tokens` at 400 is enabled and for AgentRouter (Claude models behind the gateway understand only this parameter name), the “Check connection” button honestly reports if the model is not in the gateway list.
+- Новый сервис в настройках — **AgentRouter** (единый шлюз к Claude, GPT, DeepSeek, GLM за одним ключом): пункт `5` в `chisel setup`, пункт в `/settings`, флаг `--provider agentrouter`, строка в `chisel doctor`. Адрес `https://agentrouter.org/v1` подставляется сам (голому хосту достраивается `/v1` — без него шлюз отдаёт HTML главной), модель по умолчанию `claude-opus-5` (свободная строка: идентификаторы у шлюза меняются, источник правды — консоль аккаунта), ключ `sk-...` из agentrouter.org/console/token — плюс поддержка `AGENTROUTER_API_KEY` из окружения. Повтор с `max_tokens` при 400 включён и для AgentRouter (Claude-модели за шлюзом понимают только это имя параметра), кнопка «Проверить подключение» честно сообщает, если модели нет в списке шлюза.
 
 ## [0.3.0] - 2026-09-16
 
-<a name="исправлено-30"></a>
+### Исправлено
 
-### Corrected
-
-- The interface moves out at fullscreen/resize without subsequent input - the real reason was found and eliminated: the installers assembled on Bun 1.2.22, which on Windows conhost is completely blind to changing the window size (measured: 30 seconds after resize - not a single event `resize`, `getWindowSize()`/`columns`/`rows` are forever stuck on old size; it was fixed only by reading stdin when a key is pressed - conhost adds `WINDOW_BUFFER_SIZE_EVENT` to the input queue). The assembly has been transferred to Bun 1.4.2, where resize delivery is instantaneous (event in the same millisecond) - the frame is rebuilt itself, without input.
-- Insurance on the application side: Ink's resize notification is tied to the ref flag of the last notified size (`isViewportSizeChanged` + `lastNotifiedRef`), and not to comparison with the `stdout` fields - the silent synchronization of the render path can no longer “eat” the notification, polling once every 500 ms finishes off the lost OS event.
+- Съезжание интерфейса при fullscreen/resize без последующего ввода — найдена и устранена настоящая причина: установщики собирались на Bun 1.2.22, который на Windows conhost полностью слеп к изменению размера окна (замер: 30 секунд после ресайза — ни одного события `resize`, `getWindowSize()`/`columns`/`rows` навсегда застревают на старом размере; чинилось только чтением stdin при нажатии клавиши — conhost складывает `WINDOW_BUFFER_SIZE_EVENT` в очередь ввода). Сборка переведена на Bun 1.4.2, где доставка ресайза мгновенная (событие в ту же миллисекунду) — кадр перестраивается сам, без ввода.
+- Страховка на стороне приложения: уведомление Ink о ресайзе привязано к ref-флагу последнего уведомлённого размера (`isViewportSizeChanged` + `lastNotifiedRef`), а не к сравнению с полями `stdout` — тихий синхрон пути рендера больше не может «съесть» уведомление, опрос раз в 500 мс добивает потерянное событие ОС.
 
 ## [0.2.33] - 2026-09-16
 
-<a name="исправлено-31"></a>
+### Исправлено
 
-### Corrected
-
-- Interface shrinks at fullscreen/resize without subsequent input: Ink's resize notification is now tied to the ref flag of the last notified size (`isViewportSizeChanged` + `lastNotifiedRef`), and not to comparing the live size with the fields of `stdout.columns/rows`. The quiet synchronous render path (`emitResize=false`) wrote a fresh size there without an emitter - and the old comparison saw `changed=false` and swallowed the notification: the Yoga Ink root and line counters remained stale until the first input. Now Ink receives the standard path `resized()` (clear when narrowing + layout recalculation + redrawing) with each real size change, polling once every 500 ms insures a lost OS event.
+- Съезжание интерфейса при fullscreen/resize без последующего ввода: уведомление Ink о ресайзе теперь привязано к ref-флагу последнего уведомлённого размера (`isViewportSizeChanged` + `lastNotifiedRef`), а не к сравнению живого размера с полями `stdout.columns/rows`. Тихий синхрон пути рендера (`emitResize=false`) писал туда свежий размер без эмита — и старое сравнение видело `changed=false` и глотало уведомление: корень Yoga Ink и счётчики строк оставались stale до первого ввода. Теперь Ink получает штатный путь `resized()` (clear при сужении + пересчёт layout + перерисовка) при каждом реальном изменении размера, опрос раз в 500 мс страхаует потерянное событие ОС.
 
 ## [0.2.32] - 2026-09-16
 
-<a name="исправлено-32"></a>
+### Исправлено
 
-### Corrected
-
-- The header is visible immediately upon launch through the shortcut: the frame takes the minimum of the live TTY and the Ink size (previously, the live priority when “setting” the console size after synchronous pre-rendering gave a frame wider than the stale root of Ink - the header went beyond the top edge before the first input). The lagging root Ink is caught up with the forced `resize` from the effect (outside the render path, re-entrant is safe) - the full screen opens itself in a couple of frames, without entering text.
+- Шапка видна сразу при запуске через ярлык: кадр берёт минимум живого TTY и размера Ink (раньше приоритет live при «устаканивании» размера консоли после пре-рендер синхрона давал кадр шире stale-корня Ink — шапка уезжала за верхний край до первого ввода). Отставший корень Ink догоняется форсированным `resize` из эффекта (вне пути рендера, ре-entrant безопасно) — полный экран раскрывается сам за пару кадров, без ввода текста.
 
 ## [0.2.31] - 2026-09-14
 
-<a name="добавлено-16"></a>
+### Добавлено
 
-### Added
-
-- Diagnostics of the terminal size in `chisel doctor`: the “Terminal” line shows the live size, raw `stdout.columns/rows`, syscall `getWindowSize()` and the presence of TTY - it shows whether the runtime is lying (for example, the conhost buffer height is 3000 instead of the window height). Needed to catch residual synchronization when starting through a shortcut.
+- Диагностика размера терминала в `chisel doctor`: строка «Терминал» показывает живой размер, сырые `stdout.columns/rows`, сисколл `getWindowSize()` и наличие TTY — по ней видно, врёт ли рантайм (например, высота буфера conhost 3000 вместо высоты окна). Нужно для отлова остаточного рассинхрона при запуске через ярлык.
 
 ## [0.2.30] - 2026-09-14
 
-<a name="исправлено-33"></a>
+### Исправлено
 
-### Corrected
-
-- Removed the re-entrant renderer, which itself caused an eternal out-of-sync: `syncTerminalSizeToStdout()` no longer emits `resize` in the React render path (TuiApp calls it from `emitResize=false`) - the Ink subscriber worked synchronously in the middle of the render and spoiled the line counter of `log-update` on each resize. The emitter remained only outside the rendering (poll `useLiveViewport`, synchronized to `render()`), where it is safe and gives a regular clear when narrowed.
-- The `chisel setup` master also warms up the size to `render()` - on full screen it no longer starts narrow from cached 80x24.
+- Убран ре-entrant рендер, который сам устраивал вечный рассинхрон: `syncTerminalSizeToStdout()` больше не эмитит `resize` в пути React-рендера (TuiApp вызывает его с `emitResize=false`) — подписчик Ink срабатывал синхронно посреди рендера и портил счётчик строк `log-update` на каждом ресайзе. Эмит остался только вне рендера (опрос `useLiveViewport`, синхрон до `render()`), где он безопасен и даёт штатный clear при сужении.
+- Мастер `chisel setup` тоже прогревает размер до `render()` — на полном экране больше не стартует узким с кэшированных 80x24.
 
 ## [0.2.29] - 2026-09-14
 
-<a name="исправлено-34"></a>
+### Исправлено
 
-### Corrected
-
-- The full screen is finally full width from the first frame: the live syscall `getWindowSize()` has become the primary source of size (previously the cached `stdout.columns` won, stuck at 80x24), and the new `syncTerminalSizeToStdout()` pushes the live size back to `process.stdout` before creating the Yoga root Ink - the root layout has been moved from `width="100%"` to explicit `width={columns}`, so the header, separator and input field immediately occupy the entire window, and not half on the left.
-- Distortion before the first text input has been removed: the size is polled synchronously during each render (entering a character immediately recalculates the frame, does not wait 500 ms for polling), and after synchronization `resize` is emitted so that Ink performs a regular clear when narrowing even when Bun did not send the event itself - the transition frame is never wider than the live window.
-- The header is visible immediately upon entry: `startTui()` synchronizes the size to `render()`, the history/footer estimate is calculated from full-screen columns from the first frame - nothing is overwritten or “aligned” only after input.
+- Полный экран наконец во всю ширину с первого кадра: живой сисколл `getWindowSize()` стал первичным источником размера (раньше побеждал кэшированный `stdout.columns`, застрявший на 80x24), а новый `syncTerminalSizeToStdout()` проталкивает живой размер обратно в `process.stdout` до создания Yoga-корня Ink — корневой layout переведён с `width="100%"` на явный `width={columns}`, поэтому шапка, разделитель и поле ввода сразу занимают всё окно, а не половину слева.
+- Искажение до первого ввода текста убрано: размер опрашивается синхронно во время каждого рендера (ввод символа сразу пересчитывает кадр, не ждёт 500 мс опроса), а после синхрона эмитится `resize`, чтобы Ink выполнил штатный clear при сужении даже когда Bun не прислал событие сам — переходный кадр никогда не шире живого окна.
+- Шапка видна сразу при входе: `startTui()` синхронизирует размер до `render()`, смета истории/футера считается от полноэкранных колонок с первого кадра — ничего не затирается и не «выравнивается» только после ввода.
 
 ## [0.2.28] - 2026-09-14
 
-<a name="исправлено-35"></a>
+### Исправлено
 
-### Corrected
-
-- Fixed distortion of the entire interface when resizing the window: the frame is no longer wider or taller than the live terminal window. The new pure function `clampViewportToTerminal()` takes the minimum viewport and synchronous size from the same stdout that Ink sees - the resize transition frame can only be narrower (a safe empty edge for one frame), but not wider: before, narrowing the window (120 → 80) drew a frame 120 wide, the terminal transferred long lines itself, Ink's line counter was out of sync - and then every frame erased the wrong number of lines, the interface “floated” forever.
-- Root layout moved to `width="100%"` instead of fixed width from state: frame width is always equal to the width of Ink's Yoga root, legacy state can't push output off window edge.
-- Window size polling has been accelerated from 2000 ms to 500 ms (cheap field reads TTY only, no child processes): the missed resize event in Bun/Windows is picked up almost immediately, and the clamp makes intermediate frames safe.
+- Исправлено искажение всего интерфейса при изменении размера окна: кадр больше никогда не шире и не выше живого окна терминала. Новая чистая функция `clampViewportToTerminal()` берёт минимум вьюпорта и синхронного размера из того же stdout, что видит Ink, — переходный кадр ресайза может быть только уже (безопасная пустая кромка на один кадр), но не шире: раньше сужение окна (120 → 80) рисовало кадр шириной 120, терминал переносил длинные строки сам, счётчик строк Ink рассинхронизировался — и дальше каждый кадр стирал не то число строк, интерфейс «плыл» навсегда.
+- Корневой layout переведён на `width="100%"` вместо фиксированной ширины из состояния: ширина кадра всегда равна ширине Yoga-корня Ink, устаревшее состояние не может вытолкнуть вывод за край окна.
+- Опрос размера окна ускорен с 2000 мс до 500 мс (только дешёвые чтения полей TTY, без дочерних процессов): пропущенное событие resize в Bun/Windows подхватывается почти сразу, а кламп делает промежуточные кадры безопасными.
 
 ## [0.2.27] - 2026-09-14
 
-<a name="изменено-23"></a>
+### Изменено
 
-### Changed
-
-- Redesign of TUI in the spirit of Claude Code / OpenCode: proprietary prompt `❯` instead of `›` everywhere (input, history, tips, settings, setup wizard, text fallback).
-- Tool calls in the log are highlighted by category: reading/searching - cyan, file changes - yellow, shell - magenta, git - blue.
-- The selected command prompt item and settings menu is highlighted in inversion, like the top CLI.
-- `/help` regrouped into sections (Session / Project / Application) with aligned columns; `/status` - neat dashboard with aligned values ​​and session name in quotes.
-- Single brand sign `◈` in TUI and setup wizard; the empty state shows a two-line tooltip.
+- Редизайн TUI в духе Claude Code / OpenCode: фирменный промпт `❯` вместо `›` везде (ввод, история, подсказки, настройки, мастер setup, текстовый fallback).
+- Вызовы инструментов в журнале подсвечены по категориям: чтение/поиск — cyan, изменения файлов — yellow, shell — magenta, git — blue.
+- Выбранный пункт подсказок команд и меню настроек выделяется инверсией, как у топовых CLI.
+- `/help` перегруппирован в секции (Сессия / Проект / Приложение) с выровненными колонками; `/status` — аккуратный дашборд с выровненными значениями и названием сессии в кавычках.
+- Единый бренд-знак `◈` в TUI и мастере настройки; пустое состояние показывает двухстрочную подсказку.
 
 ## [0.2.26] - 2026-09-14
 
-<a name="исправлено-36"></a>
+### Исправлено
 
-### Corrected
-
-- The header is again always visible and occupies exactly two lines: the first line is assembled as a single inline text with trimming, so a long service/model on a narrow or full-screen window does not bloat the header and does not shift the story estimate.
-- Full screen no longer breaks the layout: polling the window size via spawn `powershell` ([Console]::WindowWidth/Height) was killed - it blocked the interface, slowed down each poll and increased the frame size, which is why the header went beyond the top edge. The size is read only by cheap sources (stdout, `getWindowSize`, env) with a fallback option Ink; the Console source is left only as an extreme fallback and never overlaps the live size.
-- The blank Start screen no longer looks broken, with a prompt below the header showing "Type a task and press Enter - or /help for a list of commands."
+- Шапка снова всегда видна и занимает ровно две строки: первая строка собирается единым инлайн-текстом с обрезкой, поэтому длинный сервис/модель на узком или полноэкранном окне не раздувают шапку и не сдвигают смету истории.
+- Полный экран больше не ломает раскладку: убит опрос размера окна через спаун `powershell` ([Console]::WindowWidth/Height) — он блокировал интерфейс, тормозил каждый опрос и завышал размер кадра, из-за чего шапка уходила за верхний край. Размер читается только дешёвыми источниками (stdout, `getWindowSize`, env) с запасным вариантом Ink; источник Console оставлен лишь крайним fallback и никогда не перекрывает живой размер.
+- Пустой стартовый экран больше не выглядит сломанным: под шапкой показана подсказка «Введите задачу и нажмите Enter — или /help для списка команд».
 
 ## [0.2.25] - 2026-09-14
 
-<a name="изменено-24"></a>
+### Изменено
 
-### Changed
-
-- Bun runtime-specific code has been removed (`Bun.Glob`, `Bun.write`): a new module `src/utils/fs-scan.ts` on pure `node:fs`/`node:path` with the same semantics - under Bun it works as before, under Node 22+ it will also work.
-- The window size TUI is reduced to a pure function `resolveTerminalSize()` with priority of the visible Windows console window and covered with tests; the first frame will no longer spawn processes.
+- Убран рантайм-специфичный код Bun (`Bun.Glob`, `Bun.write`): новый модуль `src/utils/fs-scan.ts` на чистых `node:fs`/`node:path` с той же семантикой — под Bun работает как раньше, под Node 22+ тоже заведётся.
+- Размер окна TUI сведён в чистую функцию `resolveTerminalSize()` с приоритетом видимого окна консоли Windows и покрыт тестами; первый кадр больше не спавнит процессы.
 
 ## [0.2.24] - 2026-09-14
 
-<a name="изменено-25"></a>
+### Изменено
 
-### Changed
+- Убраны стартовые подсказки при запуске TUI: история начинается пустой, сервис и модель уже видны в закреплённой шапке, подсказки остались в `/help` и строке горячих клавиш.
 
-- Starting hints when starting TUI have been removed: the story starts empty, the service and model are already visible in the pinned header, the hints remain in `/help` and the hotkey line.
+### Исправлено
 
-<a name="исправлено-37"></a>
-
-### Corrected
-
-- Full screen mode on Windows/conhost: window size is read directly via `stdout.getWindowSize()` with a subscription to `resize` instead of one `useWindowSize()` Ink, which gave 80x24 - the frame is no longer drawn on top with a black void at the bottom, the input is pushed to the bottom at any size and maximizing the window.
+- Полноэкранный режим на Windows/conhost: размер окна читается напрямую через `stdout.getWindowSize()` с подпиской на `resize` вместо одного `useWindowSize()` Ink, который отдавал 80x24 — кадр больше не рисуется сверху с чёрной пустотой снизу, ввод прижат к низу при любом размере и максимизации окна.
 
 ## [0.2.23] - 2026-09-14
 
-<a name="добавлено-17"></a>
+### Добавлено
 
-### Added
-
-- Live chat sessions: the agent remembers previous messages - each response continues the same session with a full history. New commands `/new` (new session), `/sessions` (list of project sessions), `/resume <номер>` (return with history replay in view); `/clear` now also starts a new session. `/status` shows the session name, short id and context tokens. The names of the sessions are from the first message. It also works in plain text mode.
+- Живые сессии в чате: агент помнит предыдущие сообщения — каждый ответ продолжает ту же сессию с полной историей. Новые команды `/new` (новый сеанс), `/sessions` (список сеансов проекта), `/resume <номер>` (возврат с реплеем истории в вид); `/clear` теперь тоже начинает новый сеанс. `/status` показывает название сессии, короткий id и токены контекста. Названия сессий — из первого сообщения. Работает и в простом текстовом режиме.
 
 ## [0.2.22] - 2026-09-14
 
-<a name="добавлено-18"></a>
+### Добавлено
 
-### Added
-
-- The `/update` command now updates the application: check release → confirm y/n → download installer → run installation and exit. On Windows with the binary installed - fully automatically; on macOS/Linux - downloads the file and displays the installation command; when launched from source, it prompts `git pull` and a link to the release.
+- Команда `/update` теперь обновляет приложение: проверка релиза → подтверждение y/n → скачивание установщика → запуск установки и выход. На Windows с установленным бинарником — полностью автоматически; на macOS/Linux — скачивает файл и показывает команду установки; при запуске из исходников подсказывает `git pull` и ссылку на релиз.
 
 ## [0.2.21] - 2026-09-14
 
-<a name="добавлено-19"></a>
+### Добавлено
 
-### Added
+- Кнопка «⇄ Проверить подключение» в `/settings`: проверяет ключ, адрес и список моделей у провайдера и показывает точную причину вместо «не работает» (401 — ключ, 404 — адрес с подсказкой про `/v1`, отсутствие модели в списке шлюза).
 
-- Button “⇄ Check connection” in `/settings`: checks the key, address and list of models from the provider and shows the exact reason instead of “does not work” (401 - key, 404 - address with a hint about `/v1`, no model in the gateway list).
+### Исправлено
 
-<a name="исправлено-38"></a>
-
-### Corrected
-
-- New parameters `thinking: adaptive` and `output_config` are no longer sent to compatible Anthropic gateways (including AgentRouter): only the official API knows them, and the gateways responded with 400 to the entire request.
+- Совместимым Anthropic-шлюзам (в т.ч. AgentRouter) больше не отправляются новые параметры `thinking: adaptive` и `output_config`: их знает только официальный API, а шлюзы отвечали 400 на весь запрос.
 
 ## [0.2.2] - 2026-09-13
 
-<a name="исправлено-39"></a>
+### Исправлено
 
-### Corrected
-
-- Fixed work through the AgentRouter gateway (`https://agentrouter.org`): `/v1` is automatically added to the OpenAI-compatible address with a bare host (without it, `/chat/completions` returned HTML as the main one instead of API), explicit paths are not affected; for an Anthropic-compatible address, on the contrary, the tail `/v1` is removed (otherwise SDK would go to `/v1/v1/messages` → 404). Normalization is applied both when saving settings and at the adapter level - it covers the CLI, config and TUI flags.
-- Compatible OpenAI gateways: with 400 for the token limit parameter, the request is repeated once with a different parameter name (`max_completion_tokens` ↔ `max_tokens`) - some gateways accept only one option.
+- Починена работа через шлюз AgentRouter (`https://agentrouter.org`): OpenAI-совместимому адресу с голым хостом автоматически добавляется `/v1` (без него `/chat/completions` возвращал HTML главной вместо API), явные пути не трогаются; у Anthropic-совместимого адреса наоборот убирается хвостовой `/v1` (иначе SDK ходил бы в `/v1/v1/messages` → 404). Нормализация применяется и при сохранении настроек, и на уровне адаптеров — покрывает флаги CLI, конфиг и TUI.
+- Совместимые OpenAI-шлюзы: при 400 на параметр лимита токенов запрос один раз повторяется с другим именем параметра (`max_completion_tokens` ↔ `max_tokens`) — часть шлюзов принимает только один вариант.
 
 ## [0.2.1] - 2026-09-13
 
-<a name="исправлено-40"></a>
+### Исправлено
 
-### Corrected
-
-- Fixed a crash when selecting “↺ Go through setup again” in `/settings`: the setup wizard now opens inside the same TUI screen, without unmounting the interface and re-`render()` Ink in the same process. After configuration is completed, the service, model and address API are applied to the current session, the result is visible as a line in the log; canceling with Ctrl+C returns to the chat.
-- The list of settings has been hardened: the selection index is clamped when changing a service (the “Address API” item is only available on compatible providers), the service selection starts correctly from the first option.
+- Исправлен вылет при выборе «↺ Пройти настройку заново» в `/settings`: мастер настройки теперь открывается внутри того же TUI-экрана, без размонтирования интерфейса и повторного `render()` Ink в том же процессе. После завершения настройки сервис, модель и адрес API применяются к текущей сессии, итог виден строкой в журнале; отмена по Ctrl+C возвращает в чат.
+- Закалён список настроек: индекс выбора зажимается при смене сервиса (пункт «Адрес API» есть только у совместимых провайдеров), выбор сервиса корректно стартует с первого варианта.
 
 ## [0.2.0] - 2026-09-13
 
-<a name="добавлено-20"></a>
+### Добавлено
 
-### Added
+- Команда `chisel update`: проверка новой версии через GitHub Releases (`--json` для скриптов) с подсказкой файла установщика под текущую ОС; в TUI доступны `/update` и `/doctor`.
+- Итоговая строка после каждого ответа в TUI: время, токены, стоимость и короткая сессия (`✓ Готово за 12с · 1 234 токенов · $0.012 · сессия abc12345`).
+- Человекочитаемые сводки вызовов инструментов в журнале (`read_file src/cli.ts (строки 11–60)`, `$ bun test (в tests)`) вместо сырого JSON.
+- Панель `/status` в виде дашборда с шапкой, контекстом сессии и подсказками следующих команд.
+- Премиальные детали TUI: версия в закреплённой шапке, цветные заголовки по уровням, подсветка diff в блоках кода (`+`/`-`/`@@`), жирный инлайн-код, иконки пунктов настроек, прогресс-степс (`●●○○`) и подсказки провайдера в мастере настройки, тоновый тип `success`.
+- Премиальный one-shot режим: именованные карточки инструментов (`⟡ [+] Запись файла …`), цветные `✓/✗/⚠` (уважает `NO_COLOR` и pipe, `--json` без изменений).
+- Премиальный `chisel doctor`: шапка с версией и статусы `✓/✗` по каждой строке.
 
-- Command `chisel update`: checking the new version via GitHub Releases (`--json` for scripts) with a hint of the installer file for the current OS; `/update` and `/doctor` are available in TUI.
-- The summary line after each response in TUI: time, tokens, cost and short session (`✓ Готово за 12с · 1 234 токенов · $0.012 · сессия abc12345`).
-- Human-readable log summaries of tool calls (`read_file src/cli.ts (строки 11–60)`, `$ bun test (в tests)`) instead of raw JSON.
-- Panel `/status` in the form of a dashboard with a header, session context and hints for the following commands.
-- Premium details of TUI: version in a fixed header, color headers by level, diff highlighting in code blocks (`+`/`-`/`@@`), bold inline code, icons of settings items, progress steps (`●●○○`) and provider hints in the setup wizard, tone type `success`.
-- Premium one-shot mode: named tool cards (`⟡ [+] Запись файла …`), color `✓/✗/⚠` (respects `NO_COLOR` and pipe, `--json` unchanged).
-- Premium `chisel doctor`: header with version and `✓/✗` statuses for each line.
+### Изменено
 
-<a name="изменено-26"></a>
-
-### Changed
-
-- Help `/help` has been rewritten as a panel with sections and all commands.
-- The CLI version is included in a single module `src/version.ts`.
+- Справка `/help` переписана как панель с разделами и всеми командами.
+- Версия CLI вынесена в единый модуль `src/version.ts`.
 
 ## [0.1.21] - 2026-09-13
 
-<a name="исправлено-41"></a>
+### Исправлено
 
-### Corrected
-
-- Fixed TUI "sliding" and log hole: footer height estimates now take into account hotkey, tooltip, and spinner line wraps, and error/warning prefixes are included in line estimates - Yoga no longer collapses random history lines to zero on overflow.
-- History lines and scroll indicators are secured from collapsing (`flexShrink={0}`): in case of inaccurate estimates, the overflow is cut from the bottom, not in the middle of the log.
-- Scroll as in Claude Code with the input pinned to the bottom: PgUp/PgDn - page by page, Shift+↑/↓ - line by line, Home/End - start/end, Esc - return down to the input.
+- Исправлено «съезжание» TUI и дыры в журнале: смета высоты футера теперь учитывает перенос строки горячих клавиш, подсказок и спиннера, а префиксы ошибок/предупреждений входят в смету строк — Yoga больше не схлопывает случайные строки истории в ноль при переполнении.
+- Строки истории и индикаторы прокрутки закреплены от схлопывания (`flexShrink={0}`): при неточной смете переполнение режется снизу, а не в середине журнала.
+- Скролл как в Claude Code при закреплённом снизу вводе: PgUp/PgDn — постранично, Shift+↑/↓ — построчно, Home/End — начало/конец, Esc — вернуться вниз к вводу.
 
 ## [0.1.20] - 2026-09-13
 
-<a name="исправлено-42"></a>
+### Исправлено
 
-### Corrected
-
-- Full adaptation of TUI to the width of the window and full screen as in Claude Code: a fixed full-width header with a dynamic separator, the input field and confirmation are pressed to the bottom at the full width and grow upward, the text is flipped when resizing without “sliding out” the input line.
-- Accurate height estimates taking into account borders, padding and prefixes (input, confirmation, markdown with code/lists/headings), viewport normalization and full-width separators in history and markdown.
+- Полная адаптация TUI к ширине окна и полному экрану как в Claude Code: закреплённая шапка на всю ширину с динамическим разделителем, поле ввода и подтверждение прижаты к низу на всю ширину и растут вверх, текст переоборачивается при ресайзе без «съезжания» строки ввода.
+- Точные оценки высоты с учётом рамок, отступов и префиксов (ввод, подтверждение, markdown с кодом/списками/заголовками), нормализация вьюпорта и полноширинные разделители в истории и markdown.
 
 ## [0.1.19] - 2026-09-12
 
-<a name="исправлено-43"></a>
+### Исправлено
 
-### Corrected
-
-- Fixed frame deformation and incomplete redrawing of TUI after maximizing the window: the screen uses native `useWindowSize()` Ink instead of the competing resize handler and is not forced to remount each time the size is changed.
-- Nested percentage frame widths have been removed: the bottom panel, tooltips, input and settings are now stretched with a single flex-layout without going beyond the borders of the terminal.
+- Исправлена деформация рамок и неполная перерисовка TUI после разворачивания окна: экран использует нативный `useWindowSize()` Ink вместо конкурирующего обработчика resize и не перемонтируется принудительно при каждом изменении размеров.
+- Убраны вложенные процентные ширины рамок: нижняя панель, подсказки, ввод и настройки теперь растягиваются единым flex-layout без выхода за границы терминала.
 
 ## [0.1.18] - 2026-09-12
 
-<a name="исправлено-44"></a>
+### Исправлено
 
-### Corrected
-
-- The bottom input panel, command prompts, and confirmation prompt now span the entire width of the terminal.
-- The size of TUI is reliably synchronized after maximizing, restoring and changing the Windows Terminal window; the frame is remounted with the current dimensions.
-- The history in the alternate screen can be viewed without the terminal scrollback: PageUp/PageDown scrolls through the magazine, Home/End goes to the beginning and end; new messages return viewing to the last entry.
+- Нижняя панель ввода, подсказки команд и запрос подтверждения теперь растягиваются на всю ширину терминала.
+- Размер TUI надёжно синхронизируется после разворачивания, восстановления и изменения окна Windows Terminal; кадр перемонтируется с актуальными размерами.
+- Историю в alternate screen можно просматривать без скроллбэка терминала: PageUp/PageDown листают журнал, Home/End переходят к началу и концу; новые сообщения возвращают просмотр к последней записи.
 
 ## [0.1.17] - 2026-09-12
 
-<a name="исправлено-45"></a>
+### Исправлено
 
-### Corrected
-
-- Interactive TUI now uses native alternate screen Ink 7: while ChiselCode is running, the terminal scrollback is unavailable, and after `/exit` or Ctrl+C the original screen is restored.
-- The TUI frame is limited by the physical size of the terminal: the history is clipped in a separate area, and multi-line input, command prompts and confirmation prompts are anchored at the bottom and are correctly recalculated when the height or width of the window is changed.
+- Интерактивный TUI теперь использует нативный alternate screen Ink 7: во время работы ChiselCode скроллбэк терминала недоступен, а после `/exit` или Ctrl+C восстанавливается исходный экран.
+- Кадр TUI ограничен физическим размером терминала: история клиппится в отдельной области, а многострочный ввод, подсказки команд и запросы подтверждения закреплены снизу и корректно пересчитываются при изменении высоты или ширины окна.
 
 ## [0.1.16] - 2026-09-12
 
-<a name="изменено-27"></a>
+### Изменено
 
-### Changed
-
-- Full-screen mode is like in Claude Code: the application owns only the current screen and does not write anything to the terminal scrollback - there is nothing to scroll through and there is no need to scroll, the picture is stable and does not “move out”. The tail of the story is shown, fitting into the screen; above it is an indicator “... ↑ N more entries above (screen full).” The input field is always at the bottom edge of the window; The frame height is recalculated during resizing.
-- Estimate the height of markdown responses (headings, lists, code in boxes, line breaks) for accurate clipping.
+- Полноэкранный режим как в Claude Code: приложение владеет только текущим экраном и ничего не пишет в скроллбэк терминала — листать нечего и не нужно, картинка стабильна и не «съезжает». Показывается хвост истории, влезающий в экран; над ним индикатор «… ↑ ещё N записей выше (экран полон)». Поле ввода всегда на нижней кромке окна; высота кадра пересчитывается при ресайзе.
+- Оценка высоты markdown-ответов (заголовки, списки, код в рамках, перенос строк) для точного клиппинга.
 
 ## [0.1.15] - 2026-09-12
 
-<a name="исправлено-46"></a>
+### Исправлено
 
-### Corrected
-
-- Reversal of “pressing” the input through a fixed viewport height from v0.1.14: the combination of `<Static>` with a dynamic frame on the entire screen broke the cursor positioning in Ink - the text was duplicated and “moved”. The reliable Claude Code scheme has been returned: a small dynamic zone (streaming tail + input) is always at the bottom of the output, the history goes into the scrollback; as soon as there is more content than the screen, the input ends up at the bottom edge of the window.
-- The preview in the confirmation panel is limited to 12 lines to prevent the dynamic area from becoming bloated.
+- Откат «прижатия» ввода через фиксированную высоту вьюпорта из v0.1.14: связка `<Static>` с динамическим кадром на весь экран ломала позиционирование курсора в Ink — текст дублировался и «съезжал». Возвращена надёжная схема Claude Code: небольшая динамическая зона (хвост стриминга + ввод) всегда внизу вывода, история уходит в скроллбэк; как только контента больше экрана, ввод оказывается на нижней кромке окна.
+- Превью в панели подтверждения ограничено 12 строками, чтобы динамическая зона не раздувалась.
 
 ## [0.1.14] - 2026-09-12
 
-<a name="исправлено-47"></a>
+### Исправлено
 
-### Corrected
-
-- The input field is anchored to the physical bottom edge of the terminal window, just like in Claude Code: the root layout occupies the entire height of the viewport, and the stretch gap pushes the input and confirmation panel to the bottom at any history size. A long streaming response when the screen overflows spills the finished part into the scrollback, leaving a tail above the input; the height is tracked when the window is resized.
+- Поле ввода закреплено у физического нижнего края окна терминала, как в Claude Code: корневой layout занимает всю высоту вьюпорта, а растягивающийся зазор прижимает ввод и панель подтверждения к низу при любом размере истории. Длинный стриминговый ответ при переполнении экрана проливает готовую часть в скроллбэк, оставляя хвост над вводом; высота отслеживается при ресайзе окна.
 
 ## [0.1.13] - 2026-09-12
 
-<a name="исправлено-48"></a>
+### Исправлено
 
-### Corrected
-
-- Crazy bugs in the Windows installer: the assembly has been translated to Unicode (`Unicode true`, script in UTF-8 with BOM) - Russian text on the components page and in the descriptions is displayed correctly.
+- Кракозябры в Windows-установщике: сборка переведена на Unicode (`Unicode true`, скрипт в UTF-8 с BOM) — русский текст на странице компонентов и в описаниях отображается корректно.
 
 ## [0.1.12] - 2026-09-12
 
-<a name="добавлено-21"></a>
+### Добавлено
 
-### Added
+- Опция «Ярлык на рабочем столе» в Windows-установщике (страница компонентов, по умолчанию выключена).
+- Установщики для macOS (`.pkg`, arm64/x64 — ставят `chisel` в `/usr/local/bin`) и Linux (`.deb`, amd64).
+- Ввод как в Claude Code: история уходит в `<Static>` и скроллится вверх, поле ввода всегда внизу; стриминговый ответ живёт отдельно и переносится в историю по завершении; подсказки команд всплывают над полем ввода; бренд-шапка — первой строкой истории.
 
-- “Desktop shortcut” option in the Windows installer (components page, disabled by default).
-- Installers for macOS (`.pkg`, arm64/x64 - install `chisel` in `/usr/local/bin`) and Linux (`.deb`, amd64).
-- Input is like in Claude Code: the history goes to `<Static>` and scrolls up, the input field is always at the bottom; the streaming response lives separately and is transferred to the story upon completion; command hints appear above the input field; brand header is the first line of the story.
+### Изменено
 
-<a name="изменено-28"></a>
-
-### Changed
-
-- Releases contain installers only (Windows `.exe`, macOS `.pkg`, Linux `.deb`); individual binaries are no longer published.
+- Релизы содержат только установщики (Windows `.exe`, macOS `.pkg`, Linux `.deb`); отдельные бинарники больше не публикуются.
 
 ## [0.1.11] - 2026-09-12
 
-<a name="добавлено-22"></a>
+### Добавлено
 
-### Added
-
-- Beautiful TUI: markdown rendering of responses (headings, lists, quotes, framed code, links), branded header with provider and model, animated “I think...” indicator with stopwatch, framed confirmation panel, framed input field with placeholder and visible cursor, colored tone bars (user/tools/errors).
-- Setup wizard in a frame with step indicator and highlighted options.
+- Красивый TUI: markdown-рендер ответов (заголовки, списки, цитаты, код в рамках, ссылки), брендированная шапка с провайдером и моделью, анимированный индикатор «Думаю…» с секундомером, панель подтверждения в рамке, поле ввода в рамке с плейсхолдером и видимым курсором, цветные тоновые строки (пользователь/инструменты/ошибки).
+- Мастер настройки в рамке с индикатором шагов и подсвеченными вариантами.
 
 ## [0.1.10] - 2026-09-12
 
-<a name="исправлено-49"></a>
+### Исправлено
 
-### Corrected
-
-- Installer build: paths to LICENSE and EXE in `installer/chiselcode.nsi` are set via `${__FILEDIR__}`, since makensis resolves relative paths from the script folder. Release v0.1.9 was released without `ChiselCode-Setup-*.exe`; The installer is published starting from v0.1.10.
-- Tests `resolveProjectDir`: comparison with `realpath`, since tmpdir can contain symlinks (`/var` → `/private/var` on macOS, short names 8.3 on Windows).
+- Сборка установщика: пути к LICENSE и EXE в `installer/chiselcode.nsi` заданы через `${__FILEDIR__}`, так как makensis резолвит относительные пути от папки скрипта. Релиз v0.1.9 вышел без `ChiselCode-Setup-*.exe`; установщик публикуется начиная с v0.1.10.
+- Тесты `resolveProjectDir`: сравнение с `realpath`, так как tmpdir может содержать симлинки (`/var` → `/private/var` на macOS, короткие имена 8.3 на Windows).
 
 ## [0.1.9] - 2026-09-12
 
-<a name="добавлено-23"></a>
+### Добавлено
 
-### Added
-
-- The Windows installer `ChiselCode-Setup-<версия>.exe` in each release: installs without administrator rights in `%LOCALAPPDATA%\ChiselCode`, adds `chisel` to the custom PATH, creates shortcuts in the Start menu and an uninstaller.
-- Chat command `/cwd <путь>`: change project folder without restarting - you can run `chisel` from anywhere and simply specify the path to the project or file in the chat. Without arguments, shows the current folder; the new folder starts a new session.
+- Windows-установщик `ChiselCode-Setup-<версия>.exe` в каждом релизе: ставится без прав администратора в `%LOCALAPPDATA%\ChiselCode`, добавляет `chisel` в пользовательский PATH, создаёт ярлыки в меню «Пуск» и деинсталлятор.
+- Команда чата `/cwd <путь>`: смена папки проекта без перезапуска — можно запустить `chisel` из любого места и просто указать путь к проекту или файлу в чате. Без аргументов показывает текущую папку; новая папка начинает новую сессию.
 
 ## [0.1.8] - 2026-09-12
 
-<a name="исправлено-50"></a>
+### Исправлено
 
-### Corrected
-
-- Fixed `chisel-windows-x64.exe` instantly closing on startup: the root command now declares an argument of `[prompt...]`, so `chisel "задача"` no longer crashes with `too many arguments`, and launching with no arguments opens TUI instead of crashing with an options object instead of a prompt.
-- The window no longer disappears without a message: on Windows, when launched by double-clicking (parent - Explorer), the program waits for Enter before exiting, and fatal errors always show a hint about launching from PowerShell. The `--pause` / `--no-pause` flags control the pause manually.
-- Added text fallback mode: if Ink cannot enable raw mode in a stripped-down console, a simple line-by-line interface is enabled (input, `/help`, `/status`, `/exit`, confirmation `y/N`), and the setup wizard works through regular questions.
+- Исправлено мгновенное закрытие `chisel-windows-x64.exe` при запуске: корневая команда теперь объявляет аргумент `[prompt...]`, поэтому `chisel "задача"` больше не падает с `too many arguments`, а запуск без аргументов открывает TUI вместо падения с объектом опций вместо промпта.
+- Окно больше не исчезает без сообщения: на Windows при запуске двойным кликом (родитель — Explorer) программа ждёт Enter перед выходом, а фатальные ошибки всегда показывают подсказку про запуск из PowerShell. Флаги `--pause` / `--no-pause` управляют паузой вручную.
+- Добавлен текстовый fallback-режим: если Ink не может включить raw mode в урезанной консоли, включается простой построчный интерфейс (ввод, `/help`, `/status`, `/exit`, подтверждение `y/N`), а мастер настройки работает через обычные вопросы.
 
 ## [0.1.7] - 2026-09-12
 
-<a name="добавлено-24"></a>
+### Добавлено
 
-### Added
-
-- `anthropic-compatible` mode for proxies that implement Anthropic Messages API: `POST /v1/messages` with Bearer token, separate base URL and model.
-- Fourth variant `chisel setup` and configuration `/settings` for Anthropic-compatible API.
+- Режим `anthropic-compatible` для прокси, которые реализуют Anthropic Messages API: `POST /v1/messages` с Bearer-токеном, отдельным базовым URL и моделью.
+- Четвёртый вариант `chisel setup` и настройка `/settings` для Anthropic-совместимого API.
 
 ## [0.1.6] - 2026-09-12
 
-<a name="добавлено-25"></a>
+### Добавлено
 
-### Added
+- Claude Code-подобные быстрые команды в интерактивном режиме: `/help`, `/clear`, `/settings`, `/model`, `/status`, `/exit` с подсказками и автодополнением по `/`.
+- Компактное безопасное меню `/settings` для смены сервиса, модели и адреса совместимого API без показа ключа.
+- Многострочный редактор ввода: Enter — отправка, Shift+Enter — новая строка, ↑/↓ — история запросов, Tab — дополнить команду.
 
-- Claude Code-like shortcut commands in interactive mode: `/help`, `/clear`, `/settings`, `/model`, `/status`, `/exit` with hints and auto-completion according to `/`.
-- Compact safe menu `/settings` for changing the service, model and address of a compatible API without displaying the key.
-- Multi-line input editor: Enter - send, Shift+Enter - new line, ↑/↓ - query history, Tab - add command.
+### Изменено
 
-<a name="изменено-29"></a>
-
-### Changed
-
-- Changes to the model, service and API address from the settings are applied to the next requests of the current session.
+- Изменения модели, сервиса и адреса API из настроек применяются к следующим запросам текущего сеанса.
 
 ## [0.1.5] - 2026-09-12
 
-<a name="исправлено-51"></a>
+### Исправлено
 
-### Corrected
-
-- Retry the request once if the OpenAI-compatible server successfully completed a response without text, instead of showing the internal status `completed`.
-- Recognize common thread reasoning fields without showing private reasoning as the final answer.
-- Show clear diagnostics if the service still does not return the resulting text.
+- Повторять запрос один раз, если OpenAI-совместимый сервер успешно завершил ответ без текста, вместо показа внутреннего статуса `completed`.
+- Распознавать распространённые поля потоковых рассуждений, не показывая приватные рассуждения как итоговый ответ.
+- Показывать понятную диагностику, если сервис по-прежнему не возвращает итоговый текст.
 
 ## [0.1.4] - 2026-09-12
 
-<a name="добавлено-26"></a>
+### Добавлено
 
-### Added
+- Пошаговая первоначальная настройка, команда `chisel setup` и диагностика `chisel doctor` без раскрытия секретов.
+- Автоматический запуск настройки в интерактивном режиме, если API-ключ не задан.
+- Руководство по быстрому запуску и решению проблем в Windows для начинающих.
 
-- Step-by-step initial setup, command `chisel setup` and diagnostics `chisel doctor` without revealing secrets.
-- Automatically starts configuration in interactive mode if the API key is not specified.
-- A guide to getting started and solving problems in Windows for beginners.
+### Изменено
 
-<a name="изменено-30"></a>
-
-### Changed
-
-- The greeting and confirmation requests are translated into Russian online.
-- If there is no API key, the configuration command is shown.
+- Приветствие и запросы подтверждения в интерактивном режиме переведены на русский язык.
+- При отсутствии API-ключа показана команда для настройки.
 
 ## [0.1.3] - 2026-09-11
 
-<a name="исправлено-52"></a>
+### Исправлено
 
-### Corrected
-
-- An optional Ink development tools dependency is included in the standalone build dependency graph.
+- Необязательная зависимость инструментов разработки Ink включена в граф зависимостей автономной сборки.
 
 ## [0.1.2] - 2026-09-11
 
-<a name="исправлено-53"></a>
+### Исправлено
 
-### Corrected
-
-- The package scripts run the version of Biome pinned in the repository instead of dynamically loading the formatter.
+- Скрипты пакета запускают закреплённую в репозитории версию Biome вместо динамической загрузки форматтера.
 
 ## [0.1.1] - 2026-09-11
 
-<a name="исправлено-54"></a>
+### Исправлено
 
-### Corrected
-
-- Asynchronous tool errors are converted to structured results and do not interrupt the agent loop when constraints are violated.
+- Асинхронные ошибки инструментов преобразуются в структурированные результаты и не прерывают цикл агента при нарушении ограничений.
 
 ## [0.1.0] - 2026-09-11
 
-<a name="добавлено-27"></a>
+### Добавлено
 
-### Added
-
-- CLI agent for working with Bun/TypeScript code with the Ink terminal interface and single request mode.
-- Connecting Anthropic, OpenAI and OpenAI-compatible services.
-- Tools for files, search, command line and Git, limited to the project and equipped with commit previews.
-- Persistent sessions, context assembly, credential backup, and JSON output.
-- Unit and integration tests, formatting checks and release automation.
+- CLI-агент для работы с кодом на Bun/TypeScript с терминальным интерфейсом Ink и режимом одного запроса.
+- Подключение Anthropic, OpenAI и OpenAI-совместимых сервисов.
+- Инструменты для файлов, поиска, командной строки и Git, ограниченные проектом и снабжённые предпросмотром подтверждений.
+- Сохраняемые сеансы, сборка контекста, резервное хранение учётных данных и вывод JSON.
+- Модульные и интеграционные тесты, проверка форматирования и автоматизация релизов.

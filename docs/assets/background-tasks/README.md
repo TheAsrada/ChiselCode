@@ -1,18 +1,14 @@
-<a name="кадры-фоновых-задач"></a>
+# Кадры фоновых задач
 
-# Background task frames
+[Отчёт проверки](../../contributors/reports/background-tasks.md) · [Справка](../../background-tasks.md)
 
-[Test report](../../contributors/reports/background-tasks.md) [Help](../../background-tasks.md)
+`ordinary-tui` — настоящий `runOpenTuiAgent` и реальный локальный процесс. `state-projection` — native renderer с контролируемыми записями состояний и нагрузкой списка из 256 записей; это проверка отображения, а не доказательство запуска 256 процессов.
 
-`ordinary-tui` is a real `runOpenTuiAgent` and a real local process. `state-projection` - native renderer with controlled state entries and a list load of 256 entries; This is a mapping test, not a proof of running 256 processes.
+У каждого PNG есть одноимённые TXT (`captureCharFrame`) и JSON (`captureSpans`). PNG экспортирован из этих spans через `scripts/render-terminal-captures.py`.
 
-Each PNG has the same name TXT (`captureCharFrame`) and JSON (`captureSpans`). PNG is exported from these spans via `scripts/render-terminal-captures.py`.
+## Обычный запуск
 
-<a name="обычный-запуск"></a>
-
-## Normal launch
-
-| Size | Obsidian | Graphite | Ember | Paper |
+| Размер | Obsidian | Graphite | Ember | Paper |
 | --- | --- | --- | --- | --- |
 | 160x50 | [unicode](obsidian-unicode-ordinary-tui-160x50-background-popup.png) / [ascii](obsidian-ascii-ordinary-tui-160x50-background-popup.png) | [unicode](graphite-unicode-ordinary-tui-160x50-background-popup.png) / [ascii](graphite-ascii-ordinary-tui-160x50-background-popup.png) | [unicode](ember-unicode-ordinary-tui-160x50-background-popup.png) / [ascii](ember-ascii-ordinary-tui-160x50-background-popup.png) | [unicode](paper-unicode-ordinary-tui-160x50-background-popup.png) / [ascii](paper-ascii-ordinary-tui-160x50-background-popup.png) |
 | 120x40 | [unicode](obsidian-unicode-ordinary-tui-120x40-background-popup.png) / [ascii](obsidian-ascii-ordinary-tui-120x40-background-popup.png) | [unicode](graphite-unicode-ordinary-tui-120x40-background-popup.png) / [ascii](graphite-ascii-ordinary-tui-120x40-background-popup.png) | [unicode](ember-unicode-ordinary-tui-120x40-background-popup.png) / [ascii](ember-ascii-ordinary-tui-120x40-background-popup.png) | [unicode](paper-unicode-ordinary-tui-120x40-background-popup.png) / [ascii](paper-ascii-ordinary-tui-120x40-background-popup.png) |
@@ -20,19 +16,15 @@ Each PNG has the same name TXT (`captureCharFrame`) and JSON (`captureSpans`). P
 | 40x12 | [unicode](obsidian-unicode-ordinary-tui-40x12-background-popup.png) / [ascii](obsidian-ascii-ordinary-tui-40x12-background-popup.png) | [unicode](graphite-unicode-ordinary-tui-40x12-background-popup.png) / [ascii](graphite-ascii-ordinary-tui-40x12-background-popup.png) | [unicode](ember-unicode-ordinary-tui-40x12-background-popup.png) / [ascii](ember-ascii-ordinary-tui-40x12-background-popup.png) | [unicode](paper-unicode-ordinary-tui-40x12-background-popup.png) / [ascii](paper-ascii-ordinary-tui-40x12-background-popup.png) |
 | 24x8 | [unicode](obsidian-unicode-ordinary-tui-24x8-background-popup.png) / [ascii](obsidian-ascii-ordinary-tui-24x8-background-popup.png) | [unicode](graphite-unicode-ordinary-tui-24x8-background-popup.png) / [ascii](graphite-ascii-ordinary-tui-24x8-background-popup.png) | [unicode](ember-unicode-ordinary-tui-24x8-background-popup.png) / [ascii](ember-ascii-ordinary-tui-24x8-background-popup.png) | [unicode](paper-unicode-ordinary-tui-24x8-background-popup.png) / [ascii](paper-ascii-ordinary-tui-24x8-background-popup.png) |
 
-<a name="логи-и-карточки"></a>
+## Логи и карточки
 
-## Logs and cards
+[Пауза следования и новые строки](graphite-unicode-ordinary-tui-120x40-background-follow-paused.png) · [Остановленная задача](paper-unicode-ordinary-tui-120x40-background-stopped.png) · [Основной чат](ember-unicode-ordinary-tui-120x40-background-main.png)
 
-[Pause and new lines](graphite-unicode-ordinary-tui-120x40-background-follow-paused.png) · [Stopped task](paper-unicode-ordinary-tui-120x40-background-stopped.png) · [Main chat](ember-unicode-ordinary-tui-120x40-background-main.png)
+[Foreground: действие «В фон»](obsidian-unicode-ordinary-tui-120x40-foreground-promotion.png) · [Та же карточка после перевода](obsidian-unicode-ordinary-tui-120x40-promoted-card.png)
 
-[Foreground: action “Into background”](obsidian-unicode-ordinary-tui-120x40-foreground-promotion.png) · [The same card after transfer](obsidian-unicode-ordinary-tui-120x40-promoted-card.png)
+## Состояния и предел числа строк
 
-<a name="состояния-и-предел-числа-строк"></a>
-
-## States and Row Limit
-
-| Size | Obsidian | Graphite | Ember | Paper |
+| Размер | Obsidian | Graphite | Ember | Paper |
 | --- | --- | --- | --- | --- |
 | 160x50 | [unicode](obsidian-unicode-160x50-state-projection.png) / [ascii](obsidian-ascii-160x50-state-projection.png) | [unicode](graphite-unicode-160x50-state-projection.png) / [ascii](graphite-ascii-160x50-state-projection.png) | [unicode](ember-unicode-160x50-state-projection.png) / [ascii](ember-ascii-160x50-state-projection.png) | [unicode](paper-unicode-160x50-state-projection.png) / [ascii](paper-ascii-160x50-state-projection.png) |
 | 120x40 | [unicode](obsidian-unicode-120x40-state-projection.png) / [ascii](obsidian-ascii-120x40-state-projection.png) | [unicode](graphite-unicode-120x40-state-projection.png) / [ascii](graphite-ascii-120x40-state-projection.png) | [unicode](ember-unicode-120x40-state-projection.png) / [ascii](ember-ascii-120x40-state-projection.png) | [unicode](paper-unicode-120x40-state-projection.png) / [ascii](paper-ascii-120x40-state-projection.png) |

@@ -1,44 +1,36 @@
-<a name="выпуск-chiselcode-cli-0654"></a>
+# Выпуск ChiselCode CLI 0.6.54
 
-# Release ChiselCode CLI 0.6.54
+[Материалы для участников](../README.md) · [Установка CLI](../../installation.md) · [Фоновые задачи](../../background-tasks.md)
 
-[Materials for participants](../README.md) · [Installation CLI](../../installation.md) · [Background tasks](../../background-tasks.md)
+Выпуск [CLI 0.6.54](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.54) собран из коммита [6d1a2e10f751e7d43c5c83f377821f9e0d7d14d6](https://github.com/TheAsrada/ChiselCode/commit/6d1a2e10f751e7d43c5c83f377821f9e0d7d14d6).
 
-Release [CLI 0.6.54](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.54) is built from commit [6d1a2e10f751e7d43c5c83f377821f9e0d7d14d6](https://github.com/TheAsrada/ChiselCode/commit/6d1a2e10f751e7d43c5c83f377821f9e0d7d14d6).
+## Исправление
 
-<a name="исправление"></a>
+На Linux GNU `timeout` создаёт дополнительную группу внутри сессии оболочки. Supervisor учитывает все группы этой сессии и проверяет дерево после выхода оболочки и закрытия каналов вывода. Подтверждённое завершение позволяет продолжить работу с проектом. Если завершение не подтверждено, локальный и межпроцессный координаторы сохраняют ресурс и возвращают `BACKGROUND_RECOVERY_REQUIRED` с состоянием `cleanup_unknown`. Просмотр и управление задачей привязаны к исходному владельцу.
 
-## Correction
+Локально на Linux x64 сценарий `timeout 3 sleep 0.4; printf done` до исправления давал exit 0 и `cleanup_unknown`. После исправления интеграционный тест проверяет чтение второй сессией, остановку группы по дедлайну ChiselCode и сохранение блокировки при отдельной сессии потомка. Локальный CLI-тест с SSE-провайдером проверил чтение файла из второго процесса и через readonly-помощника на исходниках, собранном бинарнике и изолированно установленном npm-архиве. Обновлены справка фоновых задач, архитектура, диагностика и CHANGELOG. [Воспроизведение](../testing.md#обычные-изменения).
 
-On Linux, GNU `timeout` creates an additional group within a shell session. Supervisor takes into account all groups in this session and checks the tree after the shell exits and the output channels are closed. Confirmed completion allows you to continue working with the project. If termination is not confirmed, the local and interprocess coordinators save the resource and return `BACKGROUND_RECOVERY_REQUIRED` with status `cleanup_unknown`. Viewing and managing the task is tied to the original owner.
+В выпуск также вошёл попиксельный вывод логотипа главной. Кадры настоящего OpenTUI в Foot показывают результат в темах Paper и Obsidian. [Проверка логотипа](../../assets/logo-linux/README.md#попиксельный-вывод-coder-mini).
 
-Locally on Linux x64, the `timeout 3 sleep 0.4; printf done` script before the fix gave exit 0 and `cleanup_unknown`. After the fix, the integration test checks for reading by the second session, stopping the group by the ChiselCode deadline, and maintaining the lock in a separate session of the child. The local CLI test with the SSE provider tested reading the file from the second process and through the readonly assistant on the source code, the compiled binary and the isolated npm archive. Updated background task help, architecture, diagnostics and CHANGELOG. [Playback](../testing.md#normal-changes).
+## Проверки перед тегом
 
-The release also included a pixel-by-pixel display of the main logo. Footage of real OpenTUI in Foot shows the result in the Paper and Obsidian themes. [Logo check](../../assets/logo-linux/README.md#coder-mini-pixel-by-pixel-output).
+[Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/43473543672) и [Docs CI](https://github.com/TheAsrada/ChiselCode/actions/runs/43473543997) успешны. Скрипт `verify-release-ci.ts` подтвердил шесть обязательных jobs и steps [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/43473543735) на release source.
 
-<a name="проверки-перед-тегом"></a>
-
-## Checks before tag
-
-[Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/43473543672) and [Docs CI](https://github.com/TheAsrada/ChiselCode/actions/runs/43473543997) are successful. The script `verify-release-ci.ts` confirmed the six required jobs and steps [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/43473543735) on the release source.
-
-| Platform | Result |
+| Платформа | Результат |
 | --- | --- |
-| Linux x64 | Full source, 1594 passed, 3 skipped, 0 failed, 203 files. JUnit has been verified to be complete. Successfully installed/compiled CLI and SDK, Linux package/curl lifecycle and native OpenTUI smoke. |
-| macOS arm64 | Platform set, 535 passed, 3 skipped, 0 failed, 69 files. Successful LSP, installed/compiled CLI and SDK, native OpenTUI smoke. |
-| Windows x64 | Platform set, 537 passed, 1 skipped, 0 failed, 69 files. Successful LSP, installed/compiled CLI and SDK, native OpenTUI smoke, updater and shortcuts. |
+| Linux x64 | Полный source, 1594 passed, 3 skipped, 0 failed, 203 файла. Полнота JUnit подтверждена. Успешны installed/compiled CLI и SDK, Linux package/curl lifecycle и native OpenTUI smoke. |
+| macOS arm64 | Платформенный набор, 535 passed, 3 skipped, 0 failed, 69 файлов. Успешны LSP, installed/compiled CLI и SDK, native OpenTUI smoke. |
+| Windows x64 | Платформенный набор, 537 passed, 1 skipped, 0 failed, 69 файлов. Успешны LSP, installed/compiled CLI и SDK, native OpenTUI smoke, updater и ярлыки. |
 
-The first [macOS smoke](https://github.com/TheAsrada/ChiselCode/actions/runs/43473543735/job/132051363800) was canceled by GitHub without running the steps: the hosted runner did not receive the job after several attempts. [Repeat of only this job](https://github.com/TheAsrada/ChiselCode/actions/runs/43473543735/job/132060796108) passed on the same SHA, the other five results were saved.
+Первый [macOS smoke](https://github.com/TheAsrada/ChiselCode/actions/runs/43473543735/job/132051363800) отменён GitHub без запуска шагов: hosted runner не получил job после нескольких попыток. [Повтор только этого job](https://github.com/TheAsrada/ChiselCode/actions/runs/43473543735/job/132060796108) прошёл на том же SHA, остальные пять результатов сохранились.
 
-Locally on Linux, 47 related tests with two Windows passes, 528 quick tests, typecheck, lint, assembly and documentation checking were completed.
+Локально на Linux прошли 47 связанных тестов с двумя Windows-пропусками, 528 быстрых тестов, typecheck, lint, сборка и проверка документации.
 
-<a name="публикация"></a>
+## Публикация
 
-## Publication
+[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/43478400020) успешно собрал и опубликовал шесть установщиков, переносимый Linux-архив, `install.sh`, рецепты Homebrew/AUR, npm-архив CLI с SDK и `SHA256SUMS`.
 
-[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/43478400020) successfully compiled and published six installers, a portable Linux archive, `install.sh`, Homebrew/AUR recipes, npm archive CLI with SDK and `SHA256SUMS`.
-
-| File | Size, bytes | SHA-256 |
+| Файл | Размер, байт | SHA-256 |
 | --- | ---: | --- |
 | `ChiselCode-0.6.54-linux-x64.tar.gz` | 46381414 | `dd2f313b5a5e27b299d108a25d6a959904cab70aecf5e21472918071f7bee7bd` |
 | `ChiselCode-Setup-0.6.54-linux-amd64.deb` | 39444108 | `37839c3bc0db10f3a91902e633933ced24816cde013f57901b09a16add37c2f0` |
@@ -53,14 +45,12 @@ Locally on Linux, 47 related tests with two Windows passes, 528 quick tests, typ
 | `chiselcode.rb` | 571 | `c1d55c20847cf0c29aa53ac42704d422cc9e9135a2251fda37e6a25899a0d55d` |
 | `install.sh` | 2730 | `9e4cca9105cf677f8665303fba6f2e9f136815f4f9b45b5177d1c2af58db040b` |
 
-All 12 files have been downloaded. For each, the `uploaded` status, size, and SHA-256 from GitHub API, including `SHA256SUMS` itself, have been checked. The `sha256sum -c SHA256SUMS` team verified the 11 files listed. The tag points to a verified source.
+Скачаны все 12 файлов. Для каждого проверены статус `uploaded`, размер и SHA-256 из GitHub API, включая сам `SHA256SUMS`. Команда `sha256sum -c SHA256SUMS` подтвердила 11 перечисленных файлов. Тег указывает на проверенный source.
 
-The binary from the portable Linux archive and the binary from DEB matched byte byte. Both launched and showed `0.6.54`. On the published portable binary and CLI from the published npm archive, the script `run_shell` → `read_file` from the second process and the readonly helper is repeated.
+Бинарник из переносимого Linux-архива и бинарник из DEB побайтово совпали. Оба запущены и показали `0.6.54`. На опубликованном переносимом бинарнике и CLI из опубликованного npm-архива повторён сценарий `run_shell` → `read_file` из второго процесса и readonly-помощника.
 
-<a name="границы-проверки"></a>
+## Границы проверки
 
-## Verification limits
+Полный source-набор выполнялся на Linux. Windows и macOS проверены платформенными наборами и smoke. Скачанные EXE и PKG вручную не устанавливались. macOS x64 собран, запуск на Intel Mac не проверялся. Установщики выпущены без подписи, macOS PKG без нотариального заверения. Linux-поставка рассчитана на x64 с glibc.
 
-The full source set was run on Linux. Windows and macOS are verified by platform sets and smoke. The downloaded EXE and PKG were not installed manually. macOS x64 is built, running on Intel Mac has not been tested. Installers released without signature, macOS PKG without notarization. The Linux distribution is designed for x64 with glibc.
-
-The npm archive and Homebrew/AUR recipes are available in the GitHub Release. Publishing to npm registry, separate Homebrew tap and AUR was not performed.
+Архив npm и рецепты Homebrew/AUR доступны в GitHub Release. Публикация в npm registry, отдельный Homebrew tap и AUR не выполнялась.

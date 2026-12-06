@@ -1,23 +1,24 @@
-ChiselCode is a coding agent for your terminal.
-After installation, run chisel from a new terminal or open the shortcut.
+ChiselCode — помощник для работы с кодом в терминале.
+Запуск: chisel в новом терминале после установки или через ярлык.
 
-Installation files:
-  chisel.exe       - the application
-  icon.ico         - the shortcut icon
-  skills/bundled/  - built-in skills (code-review, skill-creator, extension-creator)
-  skills/user/     - your skills
-  LICENSE.txt      - the MIT license
-  Uninstall.exe    - the uninstaller
+Что здесь лежит:
+  chisel.exe       — приложение;
+  icon.ico         — значок для ярлыков;
+  skills/bundled/  — встроенные навыки code-review, skill-creator и extension-creator;
+  skills/user/     — пользовательские навыки;
+  LICENSE.txt      — лицензия MIT;
+  Uninstall.exe    — удаление приложения.
 
-Save your own skills at:
-%LOCALAPPDATA%\ChiselCode\skills\user\<name>\SKILL.md
+Свои навыки сохраняйте в:
+%LOCALAPPDATA%\ChiselCode\skills\user\<имя>\SKILL.md
 
-ChiselCode loads user skills from skills/user/. Built-in skills update with
-the application. Run /skills to see the available skills.
+Проектные папки больше не используются как источники навыков.
+Встроенные навыки обновляются вместе с приложением; редактируйте свои
+навыки в skills/user/. Команда /skills показывает доступные навыки.
 
-Use /cwd <path> to select a project and /settings to open settings.
-Use /update to check for a new version. On Windows, ChiselCode can install
-the update after you confirm.
+/cwd <путь> — выбрать проект, /help — команды, /settings — настройки.
+/update проверяет обновление и для установленной Windows-версии
+предлагает автоматическую установку с подтверждением.
 
-Documentation:
+Документация:
 https://github.com/TheAsrada/ChiselCode/blob/main/docs/README.md

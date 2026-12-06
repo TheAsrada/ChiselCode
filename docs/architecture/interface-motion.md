@@ -1,101 +1,81 @@
-<a name="визуальная-система-и-анимации-opentui"></a>
+# Визуальная система и анимации OpenTUI
 
-# Visual system and animations OpenTUI
+[Архитектура](../architecture.md) · [Темы и анимации](../themes.md) · [Исследование и кадры](../contributors/reports/interface-design.md)
 
-[Architecture](../architecture.md) · [Themes and animations](../themes.md) · [Research and footage](../contributors/reports/interface-design.md)
+Визуальная система впервые выпущена в [CLI 0.6.41](../contributors/reports/release-0.6.41.md). Ниже описаны текущие исходники. Интерфейс использует OpenTUI 0.5.12 и React. Выполнение инструментов и разрешения принадлежат runtime.
 
-The visual system was first released in [CLI 0.6.41](../contributors/reports/release-0.6.41.md). The current sources are described below. The interface uses OpenTUI 0.5.12 and React. Tool execution and permissions belong to runtime.
+## Поверхности и иерархия
 
-<a name="поверхности-и-иерархия"></a>
+Существующая `Palette` остаётся контрактом цветов, включая темы расширений. Фон отделён от поверхности формы и поднятой поверхности выделения. Акцент показывает фокус и активное действие; предупреждения и ошибки сохраняют собственные цвета. Цветовые переходы вычисляются из выбранной палитры.
 
-## Surfaces and hierarchy
+Главная показывает Coder Mini, центрированный ввод и горячие клавиши. На достаточной площади рядом с вводом доступны переходы в модель, историю и настройки. Главная и чат используют один `OpenTuiPrompt` с округлой рамкой, отдельным маркером строки и общей панелью действий. От 72 клеток модель помещается рядом с режимом, разрешениями и отправкой. В узкой панели модель получает отдельную строку, а в низком чате остаётся компактное поле. Native textarea сохраняет один путь в дереве при переключении размеров панели. Вкладки бесед используют активную нижнюю линию и отдельный индикатор работы; закрытие имеет увеличенную область попадания.
 
-The existing `Palette` remains a contract of colors, including extension themes. The background is separated from the shape surface and the raised selection surface. Emphasis shows focus and active action; warnings and errors retain their own colors. Color transitions are calculated from the selected palette.
+Ширина обычных сообщений ограничена 104 клетками. Diff, таблицы действий и панели сохраняют свои viewport. Markdown продолжает строиться по source offsets: готовые блоки сохраняются во время streaming. Отступ между ответами задаётся лентой; самостоятельный `FormattedMessage` по умолчанию не добавляет пустую строку.
 
-Home shows Coder Mini, centered input and hotkeys. In a sufficient area next to the input, transitions to the model, history and settings are available. Home and chat share the same `OpenTuiPrompt` with a rounded border, separate line marker and shared action bar. From 72 cells the model is placed next to the mode, permissions and dispatch. In a narrow panel, the model receives a separate line, and in a low chat, a compact field remains. Native textarea maintains one path in the tree when switching panel sizes. Conversation tabs use an active bottom line and a separate progress indicator; The closure has an increased impact area.
+## Владелец времени
 
-The width of regular messages is limited to 104 cells. Diff, action tables and panels retain their viewport. Markdown continues to be built based on source offsets: completed blocks are saved during streaming. The space between answers is set by tape; standalone `FormattedMessage` does not add an empty line by default.
+Один `MotionClock` принадлежит `OpenTuiMotion` в корне приложения. Список задач содержит текущие переходы, индикаторы и видимые декоративные сцены. Таймер с шагом 32 мс создаётся при первой задаче и удаляется после последней; unmount корня очищает все задачи и запрещает позднюю регистрацию. Завершившаяся или отменённая задача удаляется в том же кадре.
 
-<a name="владелец-времени"></a>
+Локальные hooks обновляют небольшой control; периодические индикаторы пишут кадр непосредственно в native `TextRenderable.content`, без React state на каждый tick. Потоковый текст, редактор и весь экран не подписаны на animation clock. Собственный clock выбран для `@opentui/react` 0.5.12: актуальные custom renderables OpenCode используют другой native API, переносить их напрямую в этот runtime нельзя.
 
-## Owner of time
-
-One `MotionClock` belongs to `OpenTuiMotion` in the application root. The task list contains current transitions, indicators and visible decorative scenes. A timer with 32 ms increments is created during the first task and deleted after the last one; unmount root clears all tasks and disables late logging. A completed or canceled task is deleted in the same frame.
-
-Local hooks update a small control; periodic indicators write a frame directly to native `TextRenderable.content`, without React state for each tick. Streaming text, editor and whole screen are not subscribed to animation clock. A native clock is selected for `@opentui/react` 0.5.12: current custom renderables OpenCode use another native API, they cannot be transferred directly to this runtime.
-
-| element | Behavior |
+| Элемент | Поведение |
 | --- | --- |
-| Secondary action | 140 ms, cubic ease-out between surface colors |
-| Dialogue | 160 ms, darkening and shadow appearing at a constant position |
-| Tab indicator | Braille frame every 80 ms |
-| Query string | Five fixed cells. Waiting wave, reasoning orbit, call assembly, scan on read, stroke on write, cursor pulse on command and response |
-| Change action | The signature is updated immediately. Transition between icons takes 180ms at the same position |
-| Waiting for permission | Static yellow marker; message and elapsed remain available |
-| Completion/Closing | Immediately transfers control to the next state |
+| Вторичное действие | 140 мс, cubic ease-out между цветами поверхности |
+| Диалог | 160 мс, появление затемнения и тени на неизменной позиции |
+| Индикатор вкладки | Braille-кадр раз в 80 мс |
+| Строка запроса | Пять фиксированных клеток. Волна ожидания, орбита рассуждения, сборка вызова, сканирование при чтении, штрих при записи, пульс курсора при команде и ответе |
+| Смена действия | Подпись обновляется сразу. Переход между значками занимает 180 мс на той же позиции |
+| Ожидание разрешения | Статический жёлтый маркер; сообщение и elapsed остаются доступны |
+| Завершение / закрытие | Сразу передаёт управление следующему состоянию |
 
-Primary and locked buttons change color immediately, maintaining readability. Clicking is available from the first frame of the window's appearance. Entrance is done once: changing the motion setting does not trigger an already open window to darken again. Geometry and hit areas are preserved across transitions.
+Основные и заблокированные кнопки меняют цвет сразу, сохраняя читаемость. Нажатие доступно с первого кадра появления окна. Entrance выполняется один раз: изменение настройки движения не запускает повторное затемнение уже открытого окна. Геометрия и hit areas сохраняются при переходах.
 
-<a name="сцена-главной"></a>
+## Сцена главной
 
-## Main stage
+`home-scene.ts` рассчитывает кадры по времени, геометрии и палитре. Каждая половина ячейки Coder Mini занимает один пиксель исходного RGBA-кадра. Блик меняет цвет штрихов на сетке 76×10 пикселей. `ImageRenderable` растягивает кадр на 76×5 ячеек и выбирает Kitty, Sixel или Unicode-блоки по возможностям терминала. При графическом выводе межстрочный зазор шрифта не влияет на края штрихов.
 
-`home-scene.ts` calculates frames by time, geometry and palette. Each half of a Coder Mini cell occupies one pixel of the original RGBA frame. The highlight changes the color of the strokes on a 76x10 pixel grid. `ImageRenderable` stretches the frame to 76x5 cells and selects Kitty, Sixel or Unicode blocks according to the terminal capabilities. In graphical output, font line spacing does not affect the edges of strokes.
+За логотипом `TextRenderable` рисует фон и частицы символами Braille с сеткой 2×4 точки на ячейку. В `home-backdrops.ts` каждый фоновый эффект рисует точки в общей сетке. Профиль выбирает эффект, темп блика и подъём частиц. Для темы расширения эффект, скорость и фаза выводятся из её ID. Отрисовка приглушает фон около поля ввода и берёт оттенки из действующих `bg`, `accent` и `text`, включая пользовательский акцент. Частицы начинают путь в штрихах логотипа. Размер поля ограничен 220×62 клетками, набор частиц фиксирован.
 
-Behind the logo, the `TextRenderable` draws the background and particles in Braille characters with a 2x4 grid of dots per cell. In `home-backdrops.ts`, each background effect draws points on a common grid. The profile selects the effect, flare tempo and particle lift. For an extension theme, the effect, speed and phase are derived from its ID. The rendering dims the background near the input field and takes shades from the existing `bg`, `accent` and `text`, including a custom accent. The particles begin their journey in the strokes of the logo. The field size is limited to 220×62 cells, the set of particles is fixed.
+`useHomeScene` обновляет изображение и текстовый фон примерно раз в 64 мс через общий `MotionClock`. Геометрия снимается с текущих renderables, поэтому искры следуют за логотипом при resize и росте редактора. Фон расположен ниже интерактивных элементов. Диалог или боковая панель поверх главной снимает задачу с часов, сохраняя фазу блика. Чат, компактная главная и режим `reduced` освобождают задачу. В режиме `reduced` крупный логотип использует статичный кадр с цветами темы.
 
-`useHomeScene` updates the image and text background approximately every 64 ms through the shared `MotionClock`. The geometry is removed from the current renderables, so the sparkles follow the logo as the editor resizes and grows. The background is located below the interactive elements. A dialog or sidebar on top of the main one takes the task off the clock, preserving the glare phase. Chat, compact home and `reduced` mode free up the task. In `reduced` mode, the large logo uses a static frame with theme colors.
+## Первый запуск
 
-<a name="первый-запуск"></a>
+`StartupIntro` раскрывает Coder Mini переливом от акцента к цвету текста выбранной палитры. Боковые волны идут с небольшим сдвигом и дают мягкий повторный импульс на спаде. Частицы стартуют в штрихах букв и расходятся во все стороны. После 3200 мс на том же `TextRenderable` появляется пульсирующая подсказка «Press any key», а частицы продолжают движение. При resize координаты пересчитываются, фаза сохраняется. Первый ввод после подсказки освобождает задачу интро и открывает [Центр переноса](../migration.md), если есть исходные данные, или «Подключения». Акцент рамки затихает за 300 мс. Настройки загружаются во время интро, редакторы и действия принимают ввод с первого видимого кадра формы. В `reduced` сразу рисуется статичный кадр, задача анимации не создаётся. При переходе между обычными разделами и на главную меняется цвет поверхности при неизменной геометрии. Предпросмотр темы применяет новую палитру сразу.
 
-## First launch
+`MigrationMotion` занимает поверхность диалога и рисует частицы в одном `TextRenderable` через общий `MotionClock`. Размеры пересчитываются при resize с сохранением времени начала. Через 5000 мс окно освобождает анимацию и показывает итог или статичный статус записи. Для `reduced` задача часов не создаётся.
 
-`StartupIntro` reveals Coder Mini with a shift from the accent to the text color of the selected palette. Side waves move with a slight shift and give a soft repeated impulse on the decline. The particles start in the strokes of the letters and spread out in all directions. After 3200 ms, a pulsating prompt “Press any key” appears on the same `TextRenderable`, and the particles continue to move. When resize, the coordinates are recalculated and the phase is preserved. The first input after the prompt releases the intro task and opens the [Transfer Center](../migration.md), if there is source data, or “Connections”. The frame accent fades out in 300 ms. Settings are loaded during the intro, editors and actions accept input from the first visible frame of the form. In `reduced`, a static frame is immediately drawn, an animation task is not created. When transitioning between regular sections and the main one, the color of the surface changes while the geometry remains unchanged. The theme preview applies the new palette immediately.
+## Состояния активного запроса
 
-`MigrationMotion` occupies the dialog surface and draws particles in one `TextRenderable` through the common `MotionClock`. Dimensions are recalculated during resize, preserving the start time. After 5000 ms, the window releases the animation and shows the total or static status of the entry. For `reduced` the clock task is not created.
+`RequestActivityTracker` принадлежит контроллеру беседы и хранит текущий запрос. `provider_request_started` выбирает «Запрашиваю модель» или «Жду продолжения» по последнему сообщению, отправляемому в API. Второй статус требует результата инструмента в этом сообщении. Сигнал рассуждения, текст ответа и начало сборки вызова меняют статус на «Думаю», «Пишу ответ» и «Собираю вызов».
 
-<a name="состояния-активного-запроса"></a>
+ChatGPT сообщает начало рассуждения через `response.output_item.added` для элемента `reasoning`, Anthropic через `content_block_start` для блока `thinking`. Драйверы проецируют их в `thinking_start`, runtime передаёт событие `provider_thinking_delta` без текста. Уже поддерживаемые текстовые фрагменты тоже переключают статус. OpenTUI отображает подпись состояния, а поток текста рассуждения в ленту не добавляется.
 
-## Active request states
+Сжатие показывает «Готовлю контекст». Вид выполняемого инструмента определяется доверенным именем и `ToolSource`. `run_shell` показывает «Выполняю команду», диагностика встроенного LSP — «Проверяю код». Сторонние инструменты получают общую подпись.
 
-`RequestActivityTracker` belongs to the conversation controller and stores the current request. `provider_request_started` selects “Requesting Model” or “Waiting to Continue” based on the last message sent to API. The second status requires the result of the tool in this message. The reasoning signal, the response text, and the start of the call assembly change the status to “Thinking,” “Writing a response,” and “Collecting the call.”
+Вызовы хранятся по `invocationId`, отдельно от проекции карточек в ленте. В счётчик исполнения входят только начавшиеся вызовы. Завершение удаляет только свой вызов; одинаковые виды сохраняют значок, смешанные показывают число действий. Подтверждение имеет приоритет над работающими инструментами; ошибка запроса и остановка — над обычной активностью. Новая операция сбрасывает проекцию, завершение убирает строку, поздние события после отмены не оживляют её. Переключение вкладки сохраняет состояние её контроллера; история сообщений модели не меняется.
 
-ChatGPT communicates the start of reasoning via `response.output_item.added` for the element `reasoning`, Anthropic via `content_block_start` for the block `thinking`. Drivers project them to `thinking_start`, runtime transmits the event `provider_thinking_delta` without text. Already supported text fragments also switch status. OpenTUI displays the status label, but the reasoning text stream is not added to the feed.
+`OpenTuiRequestStatus` слушает события контроллера, а кадры пишет только в свой `TextRenderable`. Переход начинается с текущего видимого значка. Подпись остаётся однотонной в течение анимации. Ширина ограничена 44 клетками, таймер занимает фиксированную правую область. На узком экране используются три клетки и короткая подпись. Подтверждение, ошибка, остановка и `reduced` освобождают задачу анимации, локальный таймер обновляет время раз в секунду. Unmount освобождает оба источника обновлений.
 
-The compression shows "Preparing context". The type of tool executed is determined by the trusted name and `ToolSource`. `run_shell` shows “I’m executing a command”, diagnostics of the built-in LSP shows “I’m checking the code”. Third-party tools receive a common signature.
+## Настройка пользователя
 
-Calls are stored by `invocationId`, separately from the projection of cards in the feed. The execution counter only includes calls that have started. Completion deletes only its call; identical types retain the icon, mixed ones show the number of actions. Confirmation takes precedence over running tools; request error and stop - above normal activity. A new operation resets the projection, completion removes the line, late events after cancellation do not revive it. Switching a tab preserves the state of its controller; The model's message history does not change.
+Глобальный `ui.motion` принимает `full` и `reduced`; отсутствие поля выбирает `full`. **Настройки → Внешний вид → Тема**, кнопка «Анимации» и M переключают значение. Настройка сохраняется сразу через ту же последовательную запись глобальной конфигурации, что тема; merge сохраняет остальные UI-поля и профили. При отказе записи предыдущий режим остаётся активным и показывается ошибка.
 
-`OpenTuiRequestStatus` listens to controller events, and writes frames only to its `TextRenderable`. The transition starts from the currently visible icon. The caption remains solid throughout the animation. The width is limited to 44 cells, the timer occupies a fixed area on the right. The narrow screen uses three squares and a short caption. Confirm, error, stop and `reduced` release the animation task, the local timer updates the time once per second. Unmount releases both update sources.
+В `reduced` исчезают цветовые переходы и периодическое движение, animation tasks освобождаются. Остаются текстовые статусы, elapsed, управление мышью и клавиатурой. Для колеса используется штатное ускорение `MacOSScrollAccel` с ограничением multiplier; reduced выбирает линейную прокрутку. Drag, selection, sticky scroll и keyboard scrolling принадлежат native ScrollBox.
 
-<a name="настройка-пользователя"></a>
+## Поиск и исполнение меню
 
-## User setup
+`SidebarMenu` фильтрует зарегистрированные действия по словам названия, описания, раздела и shortcut. `/` или мышь фокусируют native input. Цифры и скобки в поиске вводят текст; вне поиска они сохраняют навигационные сочетания панели. Enter и Space открывают выбранный пункт через существующий callback. Нажатие не передаётся новому диалогу или композеру.
 
-Global `ui.motion` accepts `full` and `reduced`; no field selects `full`. **Settings → Appearance → Theme**, Animations button and M toggle the value. The setting is saved immediately through the same sequential global configuration entry as the topic; merge saves the remaining UI fields and profiles. If recording fails, the previous mode remains active and an error is displayed.
+Выбор хранится по ID. Исчезнувший пункт расширения не подменяется другой командой; пользователь выбирает новый. Ввод и overlay по-прежнему захватывают owner/revision. Строки используют `DialogAction` с проверкой press/release, resize, drag и selection. Поиск и переходы не вызывают модель.
 
-In `reduced`, color transitions and periodic movement disappear, animation tasks are freed up. Text statuses, elapsed, and mouse and keyboard controls remain. The wheel uses standard acceleration `MacOSScrollAccel` with multiplier limitation; reduced selects linear scrolling. Drag, selection, sticky scroll and keyboard scrolling belong to the native ScrollBox.
+## Команды на главной
 
-<a name="поиск-и-исполнение-меню"></a>
+Главная не рендерит transcript и не содержит область feedback под вводом. Её контроллер направляет ошибки и предупреждения из `append` и `appendNotice` в отдельное состояние `commandFeedback`, а успешные служебные уведомления отбрасывает; контроллеры разговоров сохраняют прежнюю ленту. Это единая граница для неизвестных команд, ошибок аргументов, путей и расширений. `/status` и `/doctor` удалены из slash registry и application dispatch, их дашборд удалён. `/cwd` без аргументов готовит путь в редакторе с курсором после пробела.
 
-## Menu search and execution
+Сообщение открывается в общем Dialog с прокруткой и закрытием, затем освобождается. Ownership включает conversation, generation и ID результата: старое закрытие не стирает новый вывод. Ввод и paste за окном заблокированы; Ctrl+C закрывает сообщение без отмены чужой работы. Approval и уже открытый диалог имеют приоритет, смена проекта очищает feedback. `/worktree` сохраняет свой графический менеджер; ошибки парсинга на главной используют ту же общую границу. Реальные операции и их проверки разрешений остаются в backend.
 
-`SidebarMenu` filters registered actions by title, description, section and shortcut. `/` or mouse focuses native input. Numbers and brackets in the search enter text; outside of search, they save the bar's navigation shortcuts. Enter and Space open the selected item through an existing callback. The click is not passed on to the new dialog or composer.
+## Проверки
 
-The selection is stored by ID. A missing expansion item is not replaced by another command; the user selects a new one. The input and overlay still capture owner/revision. The lines use `DialogAction` with press/release, resize, drag and selection checks. Searches and transitions do not call the model.
+`motion.test.ts` проверяет освобождение clock, отмену задачи в текущем кадре, запрет работы после dispose и совместимость config. `opentui-motion.test.tsx` проверяет native renderer, переключение full/reduced, unmount, отказ сохранения, владение поиском и Enter.
 
-<a name="команды-на-главной"></a>
-
-## Teams on the main page
-
-The main one does not render the transcript and does not contain a feedback area under the input. Its controller forwards errors and warnings from `append` and `appendNotice` to a separate state `commandFeedback`, and discards successful service notifications; conversation controllers retain the same feed. This is a single bound for unknown commands, argument errors, paths, and extensions. `/status` and `/doctor` have been removed from slash registry and application dispatch, their dashboard has been removed. `/cwd` without arguments prepares the path in the editor with the cursor after the space.
-
-The message is opened in the general Dialog with scrolling and closing, then released. Ownership includes conversation, generation, and result ID: old closure does not erase new output. Input and paste outside the window are blocked; Ctrl+C closes a message without undoing someone else's work. Approval and already open dialogue have priority, changing the project clears feedback. `/worktree` retains its graphics manager; parsing errors on the main one use the same common boundary. The real operations and their permission checks remain in the backend.
-
-<a name="проверки"></a>
-
-## Checks
-
-`motion.test.ts` checks clock release, task cancellation in the current frame, disable work after dispose and config compatibility. `opentui-motion.test.tsx` checks native renderer, full/reduced switching, unmount, save failure, search mastery and Enter.
-
-Production fixture `tui-ui-design.ts` runs a regular `runOpenTuiAgent` with a real SDK and a local endpoint. Checks the setup record, draft and cursor during resize, reasoning, call assembly, parallel reading and search, confirmed landing record and shell command, continuation wait, streaming response and lack of generation from the menu. The source wrapper runs once on the Linux full suite. Compiled fixture checks delivery on three operating systems. Pure projection is included in the fast profile, native unit tests check states and release of timers. [Current footage and playback](../assets/request-activity/README.md#current-sources) · [Report on CLI 0.6.41](../contributors/reports/request-activity.md).
+Production fixture `tui-ui-design.ts` запускает обычный `runOpenTuiAgent` с реальным SDK и локальным endpoint. Проверяет запись настройки, черновик и курсор при resize, рассуждение, сборку вызова, параллельное чтение и поиск, подтверждённую запись лендинга и shell-команду, ожидание продолжения, потоковый ответ и отсутствие генераций от меню. Source wrapper выполняется один раз в Linux full suite. Compiled fixture проверяет поставку на трёх ОС. Чистая проекция входит в быстрый профиль, native unit tests проверяют состояния и освобождение таймеров. [Текущие кадры и воспроизведение](../assets/request-activity/README.md#текущие-исходники) · [Отчёт о CLI 0.6.41](../contributors/reports/request-activity.md).

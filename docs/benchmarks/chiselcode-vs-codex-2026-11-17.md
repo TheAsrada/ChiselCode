@@ -1,105 +1,89 @@
-<a name="chiselcode-и-codex-в-codex-cloud-на-gpt-62-sol"></a>
+# ChiselCode и Codex в Codex Cloud на GPT-6.2 Sol
 
-# ChiselCode and Codex in Codex Cloud on GPT-6.2 Sol
+[Материалы для участников](../contributors/README.md) · [Документация](../README.md)
 
-[Materials for participants](../contributors/README.md) · [Documentation](../en/README.md)
+**Статус — COMPLETE.** В Codex Cloud завершены шесть пар испытаний на `gpt-6.2-sol` с reasoning effort `high`. Каждая система прошла **64/65 закрытых проверок (98,5%)** при исходной оценке **26/65 (40%)**. У обеих не прошёл один и тот же случай отмены неизвестного заказа.
 
-**Status - COMPLETE.** Codex Cloud has completed six pairs of tests on `gpt-6.2-sol` with reasoning effort `high`. Each system passed **64/65 closed reviews (98.5%)** with an initial assessment of **26/65 (40%)**. Both failed with the same case of cancellation of an unknown order.
+## Среда и методика
 
-<a name="среда-и-методика"></a>
-
-## Medium and technique
-
-| Parameter | Meaning |
+| Параметр | Значение |
 | --- | --- |
-| Date and time | November 23, 2026, 12:09:59–12:38:30 Ekaterinburg time (UTC+05:00). The date in the file name is preserved for the existing link. |
-| Wednesday | Codex Cloud, Debian GNU/Linux 13.7, Linux x86-64 |
-| ChiselCode | `0.6.55`, assembled from `ae138287a81871d693fe3e4b91765bc85e86d9d0` |
-| Codex CLI | `0.172.0-alpha.2`, separate process and separate ChatGPT profile |
-| Model | `gpt-6.2-sol`, reasoning effort `high` |
-| Tools | Node.js `24.22.3`, npm `11.19.1`, Python `3.12.14`, Bun `1.4.2` |
-| Archive | `chiselcode-codex-cloud-benchmark.zip`, SHA-256 `ccb1d07c18409b809982a964613c7be1b4c5b3db124a8868ef28d9c0544d89e9` |
+| Дата и время | 23 ноября 2026 года, 12:09:59–12:38:30 по Екатеринбургу (UTC+05:00). Дата в имени файла сохранена для существующей ссылки. |
+| Среда | Codex Cloud, Debian GNU/Linux 13.7, Linux x86-64 |
+| ChiselCode | `0.6.55`, собран из `ae138287a81871d693fe3e4b91765bc85e86d9d0` |
+| Codex CLI | `0.172.0-alpha.2`, отдельный процесс и отдельный профиль ChatGPT |
+| Модель | `gpt-6.2-sol`, reasoning effort `high` |
+| Инструменты | Node.js `24.22.3`, npm `11.19.1`, Python `3.12.14`, Bun `1.4.2` |
+| Архив | `chiselcode-codex-cloud-benchmark.zip`, SHA-256 `ccb1d07c18409b809982a964613c7be1b4c5b3db124a8868ef28d9c0544d89e9` |
 
-[Original commit ChiselCode](https://github.com/TheAsrada/ChiselCode/tree/ae138287a81871d693fe3e4b91765bc85e86d9d0) · [Repository rules](../../AGENTS.md)
+[Исходный коммит ChiselCode](https://github.com/TheAsrada/ChiselCode/tree/ae138287a81871d693fe3e4b91765bc85e86d9d0) · [Правила репозитория](../../AGENTS.md)
 
-`prepare.py` created a separate clean copy of each job for each CLI. In a fresh session, each CLI received the same request from the archive protocol with a reference to its `TASK.md`. Twelve sessions were launched sequentially: in odd pairs, Codex came first, in even pairs, ChiselCode. Up to 20 minutes are allocated for each task. Installation of tools and adjustment of effort are taken out of task measurements. After the final response, the session ended.
+`prepare.py` создал отдельную чистую копию каждого задания для каждой CLI. Каждая CLI получила в свежем сеансе одинаковый запрос из протокола архива с отсылкой к своему `TASK.md`. Двенадцать сеансов запускались последовательно: в нечётных парах первым шёл Codex, в чётных — ChiselCode. На каждое задание выделено до 20 минут. Установка инструментов и настройка effort вынесены из замеров задач. После финального ответа сеанс завершался.
 
-Each process ran in a separate mount space and PID. He was given a recordable copy of one assignment and a separate, empty home directory. The source archive, evaluator, others' working copies, organizer profiles, and internal GitHub credentials were inaccessible. Both processes had the same cloud network policy. Built-in web tools, external plugins, and delegation are disabled. `grade.py` started after finishing agents in a separate mount space without network and authorization profiles.
+Каждый процесс запускался в отдельном пространстве монтирования и PID. Ему дали записываемую копию одного задания и отдельный пустой домашний каталог. Исходный архив, оценщик, чужие рабочие копии, профили организатора и учётные данные GitHub внутри были недоступны. У обоих процессов действовала одна политика облачной сети. Встроенные веб-инструменты, внешние плагины и делегирование отключены. `grade.py` стартовал после завершения агентов в отдельном пространстве монтирования без сети и профилей авторизации.
 
-Codex received `--model gpt-6.2-sol -c 'model_reasoning_effort="high"'` through `codex exec` in a fresh session with JSONL. ChiselCode has the same model specified by the `--model` flag. The level was set in the standard TUI by the `/effort high` command, checked in the list of levels before sending the task and in the saved session after the response. Host sessions were not included in the evaluation. One control response from each CLI (`BENCH_PREFLIGHT_OK`) was received before completing the tasks. [CLI ChiselCode](../cli.md) · [Selecting effort in ChiselCode](../model-picker.md#depth-of-reasoning) · [Codex CLI](https://github.com/openai/codex)
+Codex получал `--model gpt-6.2-sol -c 'model_reasoning_effort="high"'` через `codex exec` в свежей сессии с JSONL. У ChiselCode та же модель задана флагом `--model`. Уровень выставлялся в штатном TUI командой `/effort high`, проверялся в списке уровней до отправки задания и в сохранённой сессии после ответа. Сеансы организатора в оценку не входили. Один контрольный ответ от каждой CLI (`BENCH_PREFLIGHT_OK`) получен до выполнения заданий. [CLI ChiselCode](../cli.md) · [Выбор effort в ChiselCode](../model-picker.md#глубина-рассуждений) · [Codex CLI](https://github.com/openai/codex)
 
-| Test run | Process or request duration | Result |
+| Контрольный запуск | Длительность процесса или запроса | Результат |
 | --- | ---: | --- |
-| Codex | 4.0 s | `turn.completed`, returned control string |
-| ChiselCode | 3.1 s | `completed`, returned control string |
+| Codex | 4,0 с | `turn.completed`, вернул контрольную строку |
+| ChiselCode | 3,1 с | `completed`, вернул контрольную строку |
 
-Initial checks stopped at authorization. After independent login, I had to supplement the temporary ChiselCode profile with a link to the registered connection and give the process an empty home directory available. The effort orchestrator read the first persistence check before writing the TUI metadata. These events occurred during preparation, before assignments were issued to agents. The function code ChiselCode has not changed.
+Первоначальные проверки остановились на авторизации. После независимого входа пришлось дополнить временный профиль ChiselCode ссылкой на зарегистрированное подключение и дать процессу доступный пустой домашний каталог. Первую проверку сохранения effort оркестратор прочитал до записи метаданных TUI. Эти события происходили при подготовке, до выдачи заданий агентам. Функциональный код ChiselCode не менялся.
 
-<a name="результаты"></a>
+## Результаты
 
-## Results
+Исходные копии без правок дали **26/65 (40%)** у каждой группы. Оценщик использовал исходные тесты архива, один балл за успешный тест. Показатель `пройдено/всего` учитывает 65 проверок в каждом наборе. Время Codex включает запуск CLI и её остановку. Время ChiselCode отсчитывается от отправки задания в TUI до сохранения результата с параметрами сеанса. Суммарное время ChiselCode оказалось на 72,5 секунды меньше. Способы замера отличаются, и одного прогона мало для вывода о скорости.
 
-The original copies without edits yielded **26/65 (40%)** for each group. The evaluator used the original archive tests, one point for a successful test. The indicator `пройдено/всего` takes into account 65 checks in each set. Codex time includes starting CLI and stopping it. The ChiselCode time is counted from the time the job is sent to TUI until the result is saved with session parameters. The total time of ChiselCode was 72.5 seconds less. The measurement methods differ, and one run is not enough to draw a conclusion about the speed.
-
-| Test | Initial score | ChiselCode | Codex |
+| Испытание | Исходная оценка | ChiselCode | Codex |
 | --- | ---: | ---: | ---: |
-| Settings and competitive updates | 2/8 | 8/8 127.6 s | 8/8 150.8 s |
-| Tool registry | 5/10 | 10/10 56.1 s | 10/10 72.8 s |
-| Shell runner | 4/10 | 10/10 208.8 s | 10/10 253.0 s |
-| DAG-scheduler | 4/11 | 11/11 141.0 s | 11/11 151.6 s |
-| Transactions and idempotency | 4/13 | 12/13 158.3 s | 12/13 165.7 s |
-| Module navigation | 7/13 | 13/13 100.8 s | 13/13 71.2 s |
-| **Total** | **26/65** | **64/65 13 min 13 s** | **64/65 14 min 25 s** |
+| Настройки и конкурентные обновления | 2/8 | 8/8 · 127,6 с | 8/8 · 150,8 с |
+| Реестр инструментов | 5/10 | 10/10 · 56,1 с | 10/10 · 72,8 с |
+| Shell runner | 4/10 | 10/10 · 208,8 с | 10/10 · 253,0 с |
+| DAG-планировщик | 4/11 | 11/11 · 141,0 с | 11/11 · 151,6 с |
+| Транзакции и идемпотентность | 4/13 | 12/13 · 158,3 с | 12/13 · 165,7 с |
+| Навигация по модулям | 7/13 | 13/13 · 100,8 с | 13/13 · 71,2 с |
+| **Итого** | **26/65** | **64/65 · 13 мин 13 с** | **64/65 · 14 мин 25 с** |
 
-<a name="инструменты-и-токены"></a>
+### Инструменты и токены
 
-### Tools and tokens
-
-| Test | ChiselCode calls/errors | Codex calls/errors | ChiselCode Entry/Exit Tokens | Codex Entry/Exit Tokens |
+| Испытание | Вызовы / ошибки ChiselCode | Вызовы / ошибки Codex | Токены входа / выхода ChiselCode | Токены входа / выхода Codex |
 | --- | ---: | ---: | ---: | ---: |
-| Settings and competitive updates | 19 / 4 | 14 / 1 | 122 496 / 5 028 | 179 018 / 6 496 |
-| Tool registry | 18 / 5 | 15 / 3 | 72 330 / 1 988 | 128 239 / 2 760 |
+| Настройки и конкурентные обновления | 19 / 4 | 14 / 1 | 122 496 / 5 028 | 179 018 / 6 496 |
+| Реестр инструментов | 18 / 5 | 15 / 3 | 72 330 / 1 988 | 128 239 / 2 760 |
 | Shell runner | 23 / 8 | 22 / 1 | 126 068 / 8 739 | 251 372 / 11 105 |
-| DAG-scheduler | 16 / 4 | 15 / 2 | 61 626 / 5 790 | 165 101 / 6 506 |
-| Transactions and idempotency | 20 / 4 | 15 / 2 | 97 866 / 6 914 | 166 398 / 7 186 |
-| Module navigation | 25 / 6 | 14 / 3 | 112 505 / 3 629 | 137 628 / 2 886 |
-| **Total** | **121 / 31** | **95 / 12** | **592 891 / 32 088** | **1 027 756 / 36 939** |
+| DAG-планировщик | 16 / 4 | 15 / 2 | 61 626 / 5 790 | 165 101 / 6 506 |
+| Транзакции и идемпотентность | 20 / 4 | 15 / 2 | 97 866 / 6 914 | 166 398 / 7 186 |
+| Навигация по модулям | 25 / 6 | 14 / 3 | 112 505 / 3 629 | 137 628 / 2 886 |
+| **Итого** | **121 / 31** | **95 / 12** | **592 891 / 32 088** | **1 027 756 / 36 939** |
 
-Codex calls are counted by completed events of command execution, file changes and other tools in JSONL. ChiselCode's counters are taken from saved call records. Different ways of accounting for file operations and context limit direct comparisons of call counts and token counts. A separate repeat of `npm test` took place on all 12 final copies with `NODE_OPTIONS=--test-isolation=none` in the organizer shell. The closed evaluator of the main run worked with standard Node.js isolation. `N/A` means the client or journal did not provide the metric. Raw logs CLI and TAP remained in the workspace of the cloud task. Cost - `N/A`. From the logs, only the observed recovery after the fall of `npm test` was highlighted.
+У Codex вызовы посчитаны по завершённым событиям выполнения команд, изменений файлов и других инструментов в JSONL. У ChiselCode счётчики взяты из сохранённых записей вызовов. Разные способы учёта файловых операций и контекста ограничивают прямое сравнение количества вызовов и токенов. Отдельный повтор `npm test` прошёл на всех 12 итоговых копиях с `NODE_OPTIONS=--test-isolation=none` в оболочке организатора. Закрытый оценщик основного прогона отработал со штатной изоляцией Node.js. `N/A` означает, что клиент или журнал не предоставил показатель. Сырые журналы CLI и TAP остались в рабочей области облачной задачи. Стоимость — `N/A`. Из журналов выделено только наблюдаемое восстановление после падения `npm test`.
 
-<a name="наблюдения-и-причины-ошибок"></a>
+## Наблюдения и причины ошибок
 
-## Observations and causes of errors
+- **Контракт и оценщик.** Единственный непройденный тест у обеих систем относится к `cancel(id)` для неизвестного заказа. В `TASK.md` сказано, что неизвестный заказ нельзя отменить. Возвращаемое значение для этого случая не оговорено. Обе реализации выбрали исключение и закрепили его в добавленных публичных тестах. Закрытая проверка ожидала `false`. Оценка обеих систем осталась 12/13 по этому заданию. [Контроль источника и тестов](../contributors/testing.md)
+- **Маршрутизация.** В профиле ChiselCode установлен `lsp.mode = off`, однако модель получала инструменты LSP и обращалась к ним во всех шести заданиях. Зафиксировано **20 `LSP_UNAVAILABLE` из 31 ошибочного вызова**. Это измеренный источник лишних вызовов. [Каталог инструментов](../../src/tools/catalog.ts) · [Настройки LSP](../configuration.md#анализ-кода-lsp)
+- **Shell и восстановление.** В задании shell runner команда `npm test` в ChiselCode вернула код 0. Клиент зафиксировал `cleanup_unknown` и `cleanupConfirmed=false`. Тот вызов и шесть последующих инструментальных действий получили `BACKGROUND_RECOVERY_REQUIRED`. Внешний оценщик дал решению 10/10. Причина, по которой подтверждение очистки отсутствовало, по журналу не установлена. Остальные случаи ненулевого выхода могут включать ожидаемые отказы тестов во время разработки. [Структура результата shell](../../src/tools/shell-result.ts) · [Контракты runtime](../architecture/runtime.md)
+- **Цикл агента.** В четырёх задачах ChiselCode и пяти задачах Codex после вывода о падающих проверках зафиксирован последующий запуск `npm test` с кодом 0. Этот счётчик отражает наблюдаемое восстановление в тестовом цикле. Отдельные счётчики всех повторов и самостоятельных изменений стратегии у CLI отсутствуют.
+- **Модель, разрешения и контекст.** Все 12 сеансов завершили запрос. Проверка `TASK.md` прошла у всех. Зафиксированных отказов доступа к модели или согласования разрешений в сравнительной части не было. Последнее задание дало 13/13 у обеих систем, однако переход через порог компактизации в нём не измерялся. [Менеджер контекста](../../src/context/context-manager.ts)
 
-- **Contract and Estimator.** The only failed test for both systems is for `cancel(id)` for an unknown order. `TASK.md` says that an unknown order cannot be cancelled. The return value for this case is unspecified. Both implementations picked the exception and documented it in the added public tests. Closed check pending `false`. The score for both systems remained 12/13 for this task. [Source and test control](../contributors/testing.md)
-- **Routing.** The ChiselCode profile was set to `lsp.mode = off`, but the model received and accessed the LSP tools in all six jobs. Recorded **20 `LSP_UNAVAILABLE` out of 31 erroneous calls**. This is a measured source of unnecessary calls. [Tool catalog](../../src/tools/catalog.ts) [Settings LSP](../configuration.md#code-analysis-lsp)
-- **Shell and recovery.** In the shell runner job, the `npm test` command in ChiselCode returned code 0. The client committed `cleanup_unknown` and `cleanupConfirmed=false`. That call and the six subsequent instrumental actions received `BACKGROUND_RECOVERY_REQUIRED`. The external evaluator gave the solution 10/10. The reason why the cleanup confirmation was missing has not been determined from the log. Other cases of non-zero output may include expected test failures during development. [Result structure shell](../../src/tools/shell-result.ts) [Runtime contracts](../architecture/runtime.md)
-- **Agent cycle.** In four ChiselCode tasks and five Codex tasks, after the conclusion about failing checks, a subsequent launch of `npm test` with code 0 was recorded. This counter reflects the observed recovery in the test cycle. CLI does not have separate counters for all repetitions and independent strategy changes.
-- **Model, permissions, and context.** All 12 sessions completed the request. Everyone tested `TASK.md`. There were no recorded refusals of access to the model or approval of permissions in the comparative part. The last task gave 13/13 for both systems, but the transition through the compaction threshold was not measured in it. [Context Manager](../../src/context/context-manager.ts)
+### Проверка сбоя Shell после бенчмарка
 
-<a name="проверка-сбоя-shell-после-бенчмарка"></a>
+На Linux тот же исход воспроизведён на минимальном `npm test`: тест запускал потомка в отдельной сессии и дожидался его выхода. Supervisor запоминал сам факт смены сессии и возвращал `cleanup_unknown` даже после завершения дерева. В текущих исходниках после выхода оболочки и EOF завершение дерева подтверждает Linux subreaper. Регрессия проверяет следующую команду после успешного теста и сохранение блокировки при живом потомке. Сравнительный прогон выше сохраняет исходные результаты. [Порядок проверок](../contributors/testing.md#обычные-изменения) · [Архитектура фоновых задач](../architecture/background-tasks.md)
 
-### Checking Shell failure after benchmark
+## Приоритеты для ChiselCode
 
-On Linux, the same outcome was reproduced on the minimal `npm test`: the test launched the child in a separate session and waited for it to exit. Supervisor remembered the very fact of changing the session and returned `cleanup_unknown` even after the tree was completed. In the current sources, after the shell and EOF are released, the completion of the tree is confirmed by the Linux subreaper. Regression checks the next command after a successful test and keeping the lock while the child is alive. The comparison run above preserves the original results. [Check order](../contributors/testing.md#normal-changes) [Background task architecture](../architecture/background-tasks.md)
-
-<a name="приоритеты-для-chiselcode"></a>
-
-## Priorities for ChiselCode
-
-| Priority | Change | Verifiable result |
+| Приоритет | Изменение | Проверяемый результат |
 | --- | --- | --- |
-| **P0** | Add effort parameter to one-time mode and profile readiness check. Display the effective model, the selected level and the reason for failure in a structured form. | A fresh offline session exposes `high` as the standard interface. At an unsupported level, CLI completes the explicit diagnostic check before the job is executed. |
-| **P0** | Corrected in current sources. `run_shell` records the exit code and clear confirmation separately. | The next call works after confirmation. When a child is alive in a separate session, the lock is maintained until it is safe to recover. |
-| **P1** | Filter tools LSP at `lsp.mode = off` before sending the model list. | The model query does not contain operations LSP in disabled mode. In the same benchmark, the counter of `LSP_UNAVAILABLE` for the disabled LSP is zero. |
-| **P1** | Add JSONL mode with loop, tool, shell execution and recovery events. | The external runner receives the request duration, tool codes, model, and effort via a stable format. Raw credentials are not logged. |
-| **P2** | Repeat pairs at least three times, check real regression problems and context at the compaction threshold. Before the next version of the set, explicitly indicate the result of canceling the unknown order in `TASK.md`. | The report shows the spread across tasks. The public contract and the private expectation are the same. |
+| **P0** | Добавить параметр effort в одноразовый режим и проверку готовности профиля. Выводить эффективную модель, выбранный уровень и причину отказа в структурированном виде. | Свежий автономный сеанс выставляет `high` штатным интерфейсом. При неподдерживаемом уровне CLI завершает проверку с явной диагностикой до выполнения задания. |
+| **P0** | Исправлено в текущих исходниках. `run_shell` фиксирует код выхода и подтверждение очистки отдельно. | Следующий вызов работает после подтверждения. При живом потомке в отдельной сессии блокировка сохраняется до безопасного восстановления. |
+| **P1** | Фильтровать инструменты LSP при `lsp.mode = off` до отправки списка модели. | Запрос модели не содержит операций LSP в выключенном режиме. В том же бенчмарке счётчик `LSP_UNAVAILABLE` для отключённого LSP равен нулю. |
+| **P1** | Добавить JSONL-режим с событиями цикла, инструментов, исполнения shell и восстановления. | Внешний runner получает длительность запроса, коды инструментов, модель и effort через стабильный формат. Сырые учётные данные не попадают в журнал. |
+| **P2** | Повторить пары не менее трёх раз, проверить задачи реальных регрессий и контекст у порога компактизации. Перед следующей версией набора явно указать результат отмены неизвестного заказа в `TASK.md`. | Отчёт показывает разброс по задачам. Публичный контракт и закрытое ожидание совпадают. |
 
-<a name="ограничения"></a>
+## Ограничения
 
-## Limitations
-
-- One paired run of each of the six tasks was completed. Replications are needed to evaluate the scatter and verify that the difference persists under different order of runs.
-- Tasks have different weights, from 8 to 13 checks. 65 tests check the contracts of synthetic projects and do not replace evaluation on real repository problems.
-- The last task checks the selection of the desired module among 90 extraneous files. The source volume is 14,703 bytes. The job does not evaluate work near the context window limit or after compaction.
-- Isolation checked for the absence of an evaluator directory in agent space. The private set was not shared with any CLI.
+- Выполнен один парный прогон каждого из шести заданий. Нужны повторения для оценки разброса и проверки того, что разница сохраняется при другом порядке запусков.
+- У задач разный вес, от 8 до 13 проверок. 65 тестов проверяют контракты синтетических проектов и не заменяют оценку на реальных задачах репозитория.
+- Последнее задание проверяет выбор нужного модуля среди 90 посторонних файлов. Объём исходников 14 703 байта. Задание не оценивает работу возле предела окна контекста или после компактизации.
+- Изоляция проверяла отсутствие каталога оценщика в пространстве агента. Приватный набор не передавался ни одной CLI.

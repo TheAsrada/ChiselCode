@@ -1,90 +1,76 @@
-<a name="рабочие-копии"></a>
+# Рабочие копии
 
-# Working copies
+[Документация](README.md) · [Интерактивный режим](interactive.md) · [Устройство менеджера](architecture/worktree-manager.md)
 
-[Documentation](en/README.md) · [Interactive mode](interactive.md) · [Manager device](architecture/worktree-manager.md)
+Отдельная копия Git позволяет вести независимую задачу в другой папке. Основной проект изменится только после явного переноса результата. Закрытие вкладки сохраняет папку и файлы.
 
-A separate copy of Git allows you to maintain an independent task in a different folder. The main project will only change after the result has been explicitly migrated. Closing the tab saves the folder and files.
+Графический менеджер доступен в [CLI 0.6.40](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.40). Версию установленного приложения показывает `chisel --version`. Текстовые команды доступны с [CLI 0.6.20](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.20). Для создания копии нужны Git 2.39+ и репозиторий хотя бы с одним коммитом.
 
-The graphic manager is available in [CLI 0.6.40](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.40). The version of the installed application is shown as `chisel --version`. Text commands are available with [CLI 0.6.20](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.20). To create a copy, you need Git 2.39+ and a repository with at least one commit.
+## Открыть менеджер и понять текущую папку
 
-<a name="открыть-менеджер-и-понять-текущую-папку"></a>
+Отправьте `/worktree` без аргументов или откройте **Меню → Проект → Рабочие копии**. Название копии в панели контекста ведёт в тот же менеджер. Эти действия не запрашивают ответ модели.
 
-## Open manager and understand current folder
+В списке три группы:
 
-Send `/worktree` without arguments or open **Menu → Project → Working Copies**. The name of the copy in the context panel leads to the same manager. These actions do not request a response from the model.
-
-There are three groups on the list:
-
-| Group | What does it mean |
+| Группа | Что означает |
 | --- | --- |
-| Main project | Repository source folder; For normal work, a separate copy is not needed |
-| Copies of ChiselCode | Separate folders created by the service; proven open, move and delete actions available |
-| Other copies of Git | Folders created outside of ChiselCode; the manager displays information and does not control its deletion |
+| Основной проект | Исходная папка репозитория; для обычной работы в ней отдельная копия не нужна |
+| Копии ChiselCode | Отдельные папки, созданные сервисом; доступны проверенные действия открытия, переноса и удаления |
+| Другие копии Git | Папки, созданные вне ChiselCode; менеджер показывает сведения и не управляет их удалением |
 
-Copy control restrictions are not a general prohibition on working with files. In the main project, the usual permissions, Plan/Build, and path checks apply. The former "External (View Only)" label is no longer used to declare the original project prohibited.
+Ограничения управления копией не являются общим запретом работы с файлами. В основном проекте действуют обычные разрешения, Plan/Build и проверки путей. Прежняя метка «Внешняя (только просмотр)» больше не используется для объявления исходного проекта запрещённым.
 
-On the wide screen, the details of the selected folder are visible on the right. On a narrow Enter opens a card. The full path and ID are available through "Full path and details", the path can be copied. Unknown counters are not reported as clean. After an update error, the old snapshot is marked as out of date; “Refresh List” repeats the reading.
+На широком экране сведения выбранной папки видны справа. На узком Enter открывает карточку. Полный путь и ID доступны через «Полный путь и сведения», путь можно скопировать. Неизвестные счётчики не выдаются за чистое состояние. После ошибки обновления прежний снимок отмечается как устаревший; «Обновить список» повторяет чтение.
 
-Listing and comparison are available at the time of agent inquiry. If Git is busy, press Esc to close the manager and cancel the checkout. The agent request will continue. Creation, opening, transfer and deletion from the manager are available after completing the current request in this tab.
+Список и сравнение доступны во время запроса агента. Если Git занят, нажмите Esc, чтобы закрыть менеджер и отменить проверку. Запрос агента продолжится. Создание, открытие, перенос и удаление из менеджера доступны после завершения текущего запроса в этой вкладке.
 
-<a name="создать-и-открыть"></a>
+## Создать и открыть
 
-## Create and open
+1. Перейдите через Tab к действиям, выберите **Создать копию** и нажмите Enter.
+2. Введите название задачи. Необязательная локальная ссылка по умолчанию — текущий `HEAD` исходного проекта.
+3. Перейдите к проверке. Форма показывает исходный проект и выбранную базу; сервис выбирает отдельную папку в `ChiselCode Home/worktrees`.
+4. Нажмите **Создать копию** и пройдите обычное подтверждение Git-изменения.
+5. Откройте созданную копию. Если разговор по этой папке уже открыт, приложение выбирает его; иначе создаёт отдельную вкладку и сессию.
 
-1. Go through Tab to Actions, select **Create a copy** and press Enter.
-2. Enter a name for the task. The optional default local reference is the current `HEAD` of the source project.
-3. Proceed to check. The form shows the original project and the selected base; the service selects a separate folder in `ChiselCode Home/worktrees`.
-4. Click **Make a copy** and go through the usual Git change confirmation.
-5. Open the created copy. If a conversation in this folder is already open, the application selects it; otherwise it creates a separate tab and session.
+Копия начинается с сохранённого коммита. Незакоммиченные правки, новые/игнорируемые файлы и установленные зависимости origin не переносятся и не меняются. Создание не скачивает свежую версию GitHub, не делает commit и не устанавливает пакеты. Используется detached HEAD, новая ветка не создаётся.
 
-The copy starts from the saved commit. Uncommitted edits, new/ignored files, and installed origin dependencies are not migrated or changed. Creation does not download the latest version of GitHub, does not commit, and does not install packages. Detached HEAD is used, a new branch is not created.
+В открытой копии доступны обычные файловые инструменты, shell, Git, анализ кода, настройки и `/btw`. Разговоры, черновики и LSP разделены по папкам. Для возврата используйте строку основного проекта или действие **Вернуться в основной проект**. Управляемая копия при этом сохраняется.
 
-In the open copy, the usual file tools, shell, Git, code analysis, settings and `/btw` are available. Conversations, drafts and LSP are divided into folders. To return, use the main project line or the action **Return to Main Project**. The managed copy is retained.
+## Посмотреть и перенести результат
 
-<a name="посмотреть-и-перенести-результат"></a>
+В карточке копии выберите **Посмотреть изменения**. В результат входят новые коммиты относительно базы, staged/unstaged правки и допустимые новые файлы. Штатные карточки diff позволяют раскрыть текст и выбрать переносимые файлы.
 
-## View and transfer the result
+Перед переносом явно показаны источник и назначение. Нажмите **Перенести выбранные**, проверьте список и подтвердите действие. Назначение — записанный основной проект; произвольную папку подставить нельзя. Менеджер передаёт отпечатки просмотренных файлов: если результат изменился после просмотра, перенос останавливается с `WORKTREE_STALE`. Обновите сравнение и проверьте его заново.
 
-In the copy card, select **View changes**. The result includes new commits relative to the base, staged/unstaged edits, and valid new files. Standard diff cards allow you to expand the text and select portable files.
+Backend дополнительно проверяет весь набор, владение, активных writers, допустимость путей и свежесть содержимого перед записью и после подтверждения. Конфликт возникает до любых записей, если файл origin отличается и от базы, и от результата. Staged/conflicted файлы назначения также блокируют перенос. HEAD, ветка и индекс origin не меняются, посторонние файлы сохраняются.
 
-The source and destination are clearly shown before the transfer. Click **Transfer selected**, check the list and confirm the action. Destination - recorded main project; You cannot substitute an arbitrary folder. The manager transfers fingerprints of the viewed files: if the result has changed after viewing, the transfer stops with `WORKTREE_STALE`. Refresh the comparison and check it again.
+После успеха копия остаётся на диске. Применение результата не делает её автоматически чистой или безопасной для удаления.
 
-The backend additionally checks the entire set, ownership, active writers, path validity, and content freshness before writing and after confirmation. A conflict occurs before any entries if the origin file differs from both the database and the result. Staged/conflicted destination files also block the transfer. HEAD, the origin branch and index do not change, extraneous files are saved.
+## Закрыть вкладку и удалить копию
 
-After success, a copy remains on disk. Applying a result does not automatically make it clean or safe to remove.
+**Закрыть менеджер** возвращает в текущий чат. **Закрыть вкладку** сохраняет папку, файлы и историю беседы. **Удалить копию** — отдельное действие только для управляемой папки.
 
-<a name="закрыть-вкладку-и-удалить-копию"></a>
+В карточке **Вкладки этой папки** показаны связанные разговоры. Выполняющийся запрос нужно сначала остановить или дождаться его завершения. Закрытие вкладки останавливает принадлежащие ей фоновые процессы по действующему lifecycle. Неактивная открытая вкладка тоже удерживает папку.
 
-## Close the tab and delete the copy
+Удаление блокируют изменения, staged, конфликты, новые и игнорируемые файлы, включая `node_modules` и кэш. Причина показана в карточке. Сначала завершите использующие папку вкладки/задачи и разберите ненужные файлы отдельно. Автоматической очистки, discard или force нет. При настоящей ошибке владения или регистрации требуется проверка, а не обход ограничений.
 
-**Close manager** returns to the current chat. **Close tab** saves the folder, files and conversation history. **Delete copy** is a separate action for a managed folder only.
+Финальное подтверждение показывает удаляемую папку; по умолчанию выбрана отмена. Перед удалением сервис снова проверяет состояние. Основной проект менеджер не удаляет.
 
-The card **The tabs of this folder** show related conversations. A running request must first be stopped or waited for it to complete. Closing a tab stops the background processes belonging to it according to the current lifecycle. An inactive open tab also holds the folder.
+Если чистая копия содержит новый коммит, перед удалением он сохраняется во внутренней ссылке `refs/chiselcode/worktrees/<ID>/<OID>`. Это не новая ветка. Ссылка и сведения восстановления показаны в результате; они сохраняются после перезапуска и сборки мусора Git. `git show <ссылка>` читает результат, а `git worktree add --detach <новый-путь> <ссылка>` восстанавливает папку. Ошибка сохранения коммита блокирует удаление.
 
-Removal is blocked by changes, staged, conflicts, new and ignored files, including `node_modules` and cache. The reason is shown on the card. First, complete the tabs/tasks using the folder and sort out unnecessary files separately. There is no automatic clearing, discard or force. A true ownership or registration error requires verification rather than bypassing restrictions.
+## Клавиатура и узкое окно
 
-The final confirmation shows the folder to be deleted; The default is cancel. Before deleting, the service checks the status again. The manager does not delete the main project.
+- ↑/↓ выбирают копию или действие, Enter открывает карточку/выполняет выбранное действие; Tab переключает зоны и поля.
+- `/` открывает поиск по названию и пути. «Обновить список» повторяет проверку Git.
+- В сравнении ↑/↓ выбирают файл, Space меняет выбор, Enter раскрывает diff. PgUp/PgDn прокручивают сведения.
+- Esc возвращает из вложенного экрана, затем закрывает менеджер. Во время проверки Git Esc сразу закрывает окно. Ctrl+C останавливает текущий запрос.
+- На слишком маленьком экране mutation не подтверждается: увеличьте окно или вернитесь через Esc.
 
-If the clean copy contains a new commit, it is stored in the internal link `refs/chiselcode/worktrees/<ID>/<OID>` before deleting. This is not a new thread. The recovery link and details are shown in the result; they persist across Git restarts and garbage collections. `git show <ссылка>` reads the result and `git worktree add --detach <новый-путь> <ссылка>` restores the folder. A commit save error blocks deletion.
+Черновик чата не заменяется действиями меню. Форма и выбор сохраняются при resize. Refresh не добавляет одинаковые списки в историю модели или ленту чата.
 
-<a name="клавиатура-и-узкое-окно"></a>
+## Текстовые команды и CLI
 
-## Keyboard and narrow window
-
-- ↑/↓ select a copy or action, Enter opens the card/performs the selected action; Tab switches zones and fields.
-- `/` opens a search by name and path. "Update List" repeats the Git check.
-- In comparison ↑/↓ select a file, Space changes the selection, Enter opens diff. PgUp/PgDn scrolls through information.
-- Esc returns from the nested screen, then closes the manager. During Git checkout, Esc immediately closes the window. Ctrl+C stops the current request.
-- On a screen that is too small, mutation is not confirmed: enlarge the window or return via Esc.
-
-The chat draft is not replaced by menu actions. The shape and selection are preserved during resize. Refresh does not add identical lists to the model's history or chat feed.
-
-<a name="текстовые-команды-и-cli"></a>
-
-## Text commands and CLI
-
-In the one-time CLI, `/worktree` remains a text/JSON list. Explicit subcommands are also available interactively:
+В одноразовом CLI `/worktree` остаётся текстовым/JSON-списком. Явные subcommands доступны и в интерактивном режиме:
 
 ```text
 /worktree list
@@ -98,24 +84,22 @@ In the one-time CLI, `/worktree` remains a text/JSON list. Explicit subcommands 
 /worktree remove <ID>
 ```
 
-For one file: `/worktree diff <ID> <путь>` and `/worktree apply <ID> <путь>`. The path after the ID is passed literally; quotes are not shell escaping. CLI `open`/`origin` returns the verified path for a normal run of `chisel --cwd <путь>`.
+Для одного файла: `/worktree diff <ID> <путь>` и `/worktree apply <ID> <путь>`. Путь после ID передаётся буквально; кавычки не являются shell-экранированием. CLI `open`/`origin` возвращает проверенный путь для обычного запуска `chisel --cwd <путь>`.
 
-For a new shell command in the current folder, the model must omit `targetWorktreeId` and `retryOf`. Null UUID - argument error; it does not mean the current project. An unknown ID is different from a true registry mismatch and does not prove a general write denial.
+Для новой shell-команды в текущей папке модель должна опускать `targetWorktreeId` и `retryOf`. Нулевой UUID — ошибка аргумента; он не означает текущий проект. Неизвестный ID отличается от настоящего mismatch реестра и не доказывает общий запрет записи.
 
-<a name="ограничения-и-восстановление"></a>
+## Ограничения и восстановление
 
-## Restrictions and recovery
+Перенос поддерживает обычные текстовые файлы UTF-8 с сохранением байтов и переводов строк. Двоичные файлы, symlink, изменения executable/mode, submodules и неподдерживаемая кодировка отклоняются. Переименование — удаление и добавление. Небезопасные или конфликтующие по регистру пути не переносятся; ignored/запрещённые файлы не читаются ради preview.
 
-The transfer supports regular text files UTF-8 with preservation of bytes and line feeds. Binaries, symlink, executable/mode changes, submodules, and unsupported encoding are rejected. Renaming - deleting and adding. Unsafe or case-conflicting paths are not migrated; ignored/forbidden files are not read for the sake of preview.
+Проверяется весь выбранный набор; неподдерживаемый файл блокирует его целиком. Пределы: 512000 байтов на файл, 8 МиБ суммарных исходных и результирующих данных, до 200 выбранных файлов. Можно явно выбрать поддерживаемый файл отдельно.
 
-The entire selected set is checked; an unsupported file blocks it entirely. Limits: 512000 bytes per file, 8 MiB of total source and result data, up to 200 selected files. You can explicitly select a supported file individually.
+Не поддержаны bare-репозитории, создание копии без первого коммита, submodules, sparse checkout и внешние checkout-фильтры, включая Git LFS. Нет автоматических merge, stash, reset, commit, установки зависимостей и переноса. Plan допускает просмотр, изменения требуют Build и действующих разрешений.
 
-Bare repositories, creating a copy without the first commit, submodules, sparse checkout and external checkout filters, including Git LFS, are not supported. There are no automatic merge, stash, reset, commit, dependency installation or migration. Plan is viewable, changes require Build and valid permissions.
+После аварии приложение сверяет Git и сохранённые данные, но не повторяет mutation автоматически. «Нужна проверка» требует изучения состояния. При обычной ошибке переноса выполняется попытка отката своих записей; чужие последующие изменения не перезаписываются ради отката. Внезапное выключение между записями не гарантирует атомарность всех файлов.
 
-After a crash, the application checks Git and the saved data, but does not automatically repeat the mutation. “Inspection needed” requires an examination of the condition. In a normal migration error, an attempt is made to rollback its records; other people's subsequent changes are not overwritten for the sake of rolling back. Abrupt shutdown between writes does not guarantee atomicity of all files.
+Копия изолирует файлы, а не систему. Git metadata общие; shell работает с правами пользователя. Внешние процессы не подчиняются блокировкам ChiselCode. Shell одного репозитория выполняется последовательно, независимые файловые инструменты разных копий могут идти параллельно.
 
-The copy isolates the files, not the system. Git metadata general; shell runs with user rights. External processes are not subject to ChiselCode locks. The shell of one repository is executed sequentially, independent file tools of different copies can run in parallel.
+Помощники и фоновые задачи могут использовать отдельные копии. Активный writer или неподтверждённый cleanup блокирует apply/remove. См. [помощники](subagents.md), [фоновые задачи](background-tasks.md#выбрать-папку), [разрешения](permissions.md), [расположение данных](configuration.md).
 
-Assistants and background tasks can use separate copies. An active writer or unconfirmed cleanup blocks apply/remove. See [helpers](subagents.md), [background tasks](background-tasks.md#select-folder), [permissions](permissions.md), [data location](configuration.md).
-
-Search is available via Tab or `/` outside the field. In a compact window, the line “Actions: …” retains access to creation, updating, card and confirmations; arrows select an operation, Enter executes it. In view, use "Update diff" / "Update diff".
+Поиск доступен через Tab или `/` вне поля. В компактном окне строка «Действия: …» сохраняет доступ к созданию, обновлению, карточке и подтверждениям; стрелки выбирают операцию, Enter выполняет её. В просмотре используйте «Обновить diff» / «Обновить сравнение».

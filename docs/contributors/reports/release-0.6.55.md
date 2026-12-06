@@ -1,38 +1,30 @@
-<a name="выпуск-chiselcode-cli-0655"></a>
+# Выпуск ChiselCode CLI 0.6.55
 
-# Release ChiselCode CLI 0.6.55
+[Материалы для участников](../README.md) · [Установка CLI](../../installation.md) · [Глубина рассуждений](../../model-picker.md#глубина-рассуждений)
 
-[Materials for participants](../README.md) · [Installation CLI](../../installation.md) · [Depth of reasoning](../../model-picker.md#depth-of-reasoning)
+Выпуск [CLI 0.6.55](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.55) собран из коммита [`2b3847a919ba`](https://github.com/TheAsrada/ChiselCode/commit/2b3847a919bab7a6da801ea20ce38f6abc26acb6).
 
-Release [CLI 0.6.55](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.55) is built from commit [`2b3847a919ba`](https://github.com/TheAsrada/ChiselCode/commit/2b3847a919bab7a6da801ea20ce38f6abc26acb6).
+## Глубина рассуждений
 
-<a name="глубина-рассуждений"></a>
+`/effort` читает доступные для активной модели уровни. Сессия хранит явный выбор в `reasoningEfforts` по паре «профиль + модель». Auto оставляет поле effort вне запроса. Снимок на момент отправки применяется ко всем раундам работы с инструментами и к отложенному сообщению в очереди.
 
-## Depth of reasoning
+Локальный HTTP-сценарий с настоящим OpenTUI подтвердил, что изменение уровня после постановки сообщения в очередь применяется только к следующей отправке. При переключении между двумя профилями с одинаковой моделью каждый профиль получил свой уровень. Проверены возврат фокуса и черновика по Esc, применение стрелками и Enter, быстрый выбор и сброс. [Кадр 80×24](../../assets/reasoning-effort/effort-80x24.png).
 
-`/effort` reads the levels available for the active model. The session stores an explicit selection in `reasoningEfforts` for the “profile + model” pair. Auto leaves the effort field out of the request. The snapshot at the time of sending applies to all tool rounds and to the pending message in the queue.
+Тесты проверили фактические JSON-тела `reasoning_effort`, `output_config.effort` и `reasoning.effort`. Для моделей без поддержки и при Auto поле отсутствует. Живой GPT‑6.2 Sol через подписку не проверен: доступный вход не предоставил ChatGPT account ID.
 
-The local HTTP script with real OpenTUI confirmed that changing the level after a message is queued only applies to the next send. When switching between two profiles with the same model, each profile received its own level. Checked returning focus and draft using Esc, using arrows and Enter, quick selection and reset. [Frame 80×24](../../assets/reasoning-effort/effort-80x24.png).
+## Проверки перед тегом
 
-The tests verified the actual JSON bodies `reasoning_effort`, `output_config.effort` and `reasoning.effort`. For models without support and with Auto, the field is absent. Live GPT‑6.2 Sol via subscription not verified: available login did not provide ChatGPT account ID.
+- Локально на Linux прошли 47 точечных тестов, 534 теста быстрого профиля, typecheck, lint, проверка справки, сборка и открытие `/effort` в Linux PTY 80×24 на скомпилированном CLI и из установленного npm-архива.
+- Успешны [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/44996970575) и [Docs](https://github.com/TheAsrada/ChiselCode/actions/runs/44996428662).
+- [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/44996970551) прошла на исходном коммите релиза. Linux выполнил полный набор source-тестов (1608 прошли, 3 пропущены, 205 файлов) и smoke поставки. Windows x64 (539 тестов прошли, 2 пропущены) и macOS arm64 (538 прошли, 3 пропущены) выполнили платформенные проверки, LSP и smoke установленного и скомпилированного CLI. Скрипт `verify-release-ci.ts` подтвердил все шесть обязательных jobs и их шаги.
 
-<a name="проверки-перед-тегом"></a>
+Первый прогон на коммите `2841deb` обнаружил, что тест прокрутки автодополнения рассчитывал позицию `/resume` по прежнему числу команд. Тест сверяет позицию с актуальным реестром и по-прежнему проверяет, что выбранная команда видна за пределами первой страницы. [Первый прогон](https://github.com/TheAsrada/ChiselCode/actions/runs/44996428727).
 
-## Checks before tag
+## Публикация
 
-- Locally on Linux, 47 point tests, 534 quick profile tests, typecheck, lint, help checking, building and opening `/effort` in Linux PTY 80×24 on compiled CLI and from the installed npm archive were completed.
-- Successful [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/44996970575) and [Docs](https://github.com/TheAsrada/ChiselCode/actions/runs/44996428662).
-- [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/44996970551) passed on the original release commit. Linux performed a full set of source tests (1608 passed, 3 missed, 205 files) and smoke deliveries. Windows x64 (539 tests passed, 2 missed) and macOS arm64 (538 passed, 3 missed) performed platform checks, LSP and smoke installed and compiled CLI. The `verify-release-ci.ts` script confirmed all six required jobs and their steps.
+[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/44998050136) опубликовал шесть установщиков, переносимый Linux-архив, npm-архив с SDK, скрипт установки, рецепты Homebrew и AUR и `SHA256SUMS`. Для всех 12 скачанных файлов проверены статус, размер и SHA-256 по GitHub API. 11 файлов из `SHA256SUMS` прошли `sha256sum -c`.
 
-The first run on commit `2841deb` found that the autocomplete scroll test was calculating the position of `/resume` using the same number of commands. The test checks the position against the actual registry and still checks that the selected command is visible beyond the first page. [First run](https://github.com/TheAsrada/ChiselCode/actions/runs/44996428727).
-
-<a name="публикация"></a>
-
-## Publication
-
-[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/44998050136) published six installers, a portable Linux archive, an npm archive with SDK, an installation script, Homebrew recipes and AUR and `SHA256SUMS`. For all 12 downloaded files, the status, size and SHA-256 were checked on GitHub API. 11 files from `SHA256SUMS` passed `sha256sum -c`.
-
-| File | Size, bytes | SHA-256 |
+| Файл | Размер, байт | SHA-256 |
 | --- | --- | --- |
 | `ChiselCode-0.6.55-linux-x64.tar.gz` | 46388110 | `e92598827b9c81de18a27ea0e0c03d279dbb835207ec647c6b7c8e0255d1524d` |
 | `ChiselCode-Setup-0.6.55-linux-amd64.deb` | 39451288 | `10ecb917fb3d455cec677c8d9fb660b3e325fdb0b36033d506db76975a343c47` |
@@ -47,8 +39,6 @@ The first run on commit `2841deb` found that the autocomplete scroll test was ca
 | `chiselcode.rb` | 571 | `49904f2b4bebb07af2b3c6ec01ed20194f334195a3df1579f7c4ad7697cc8a45` |
 | `install.sh` | 2730 | `3cdb484b0fa93fce234e45ce56d91afdaf335af83bd8a41a8e1315848c2a6385` |
 
-<a name="границы-проверки"></a>
+## Границы проверки
 
-## Verification limits
-
-Windows and macOS installers were released without a signature. macOS PKG without notarization. The macOS x64 package is built, running on Intel Mac has not been tested. The Linux distribution is designed for x64 with glibc. The npm archive and recipes for Homebrew and AUR are published as GitHub Release files.
+Установщики Windows и macOS выпущены без подписи. macOS PKG без нотариального заверения. Пакет macOS x64 собран, запуск на Intel Mac не проверялся. Linux-поставка рассчитана на x64 с glibc. Архив npm и рецепты Homebrew и AUR опубликованы как файлы GitHub Release.

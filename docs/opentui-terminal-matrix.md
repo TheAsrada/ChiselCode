@@ -2,11 +2,9 @@
 
 Use the `opentui-terminal-<runner>` artifacts from the latest CI run on `main`. The artifacts contain the compiled `chisel` CLI and `opentui-spike` probe for that platform. The probe needs no API key. These checks must run in real terminals; the CI smoke uses an in-memory terminal.
 
-<a name="фото-в-чате"></a>
+## Фото в чате
 
-## Photos in chat
-
-In Kitty and Foot, attach a screenshot from the clipboard, then JPEG along the path with a space. Check out the preview in draft, sent message and full view. Scroll the photo outside the feed and back, resize the window, switch tabs and repeat after `/resume`. Check both screen modes. Signatures with name and permission are expected on the text terminal. In SSH, check the existing file selection on the `chisel` side. For results, specify the terminal and ChiselCode versions and the actual OpenTUI protocol. [User script](interactive.md#photos-in-messages).
+В Kitty и Foot прикрепите скриншот из буфера, затем JPEG по пути с пробелом. Проверьте превью в черновике, отправленном сообщении и полном просмотре. Прокрутите фото за пределы ленты и обратно, измените размер окна, переключите вкладку и повторите после `/resume`. Проверьте оба экранных режима. На текстовом терминале ожидаются подписи с именем и разрешением. В SSH проверьте выбор существующего файла на стороне `chisel`. Для результатов укажите версии терминала и ChiselCode и фактический протокол OpenTUI. [Сценарий пользователя](interactive.md#фото-в-сообщениях).
 
 ## Windows
 
@@ -36,4 +34,4 @@ Run the matching compiled artifact in macOS Terminal, iTerm2, a Linux terminal a
 
 Record terminal version, OS, artifact SHA, size, outcome and any corrupted frame or leftover terminal mode in the relevant issue or change description. Record defects for the single OpenTUI renderer and fix blocking physical-terminal issues before release.
 
-To navigate the menu, additionally go through Models, Skills, Settings, History, Working Copies and Background via Tab, Arrows, Enter/Space and Esc at 120x40, 80x24, 60x15 and 32x10. Check return draft, Russian letters, numbers/brackets, insertion, disabled actions and resize with button focus. Native renderer tests do not confirm the operation of a specific physical terminal. [Results and shots](contributors/reports/menu-keybindings.md).
+Для навигации меню дополнительно пройдите модели, навыки, Settings, историю, рабочие копии и фон через Tab, стрелки, Enter/Space и Esc на 120×40, 80×24, 60×15 и 32×10. Проверьте возврат черновика, русские буквы, цифры/скобки, вставку, disabled-действия и resize с фокусом на кнопке. Native renderer tests не подтверждают работу конкретного физического терминала. [Результаты и кадры](contributors/reports/menu-keybindings.md).

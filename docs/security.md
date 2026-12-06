@@ -1,94 +1,80 @@
-<a name="модель-безопасности"></a>
+# Модель безопасности
 
-# Security model
+[Документация](README.md) · [Главная](../README.md)
 
-[Documentation](en/README.md) · [Home](../README.md)
+## Подтверждение действий
 
-<a name="подтверждение-действий"></a>
+По умолчанию запись, редактирование, удаление файлов, запуск shell, Git commit и создание навыков требуют разрешения. Чтение, поиск и просмотр состояния Git проходят без такого вопроса.
 
-## Confirmation of actions
-
-By default, writing, editing, deleting files, launching a shell, Git commit, and creating skills require permission. Reading, searching and viewing Git status proceeds without such issue.
-
-| Action | Checks and behavior |
+| Действие | Проверки и поведение |
 | --- | --- |
-| `read_file`, `list_dir`, `glob`, `grep` | Project Path and Exception Checks |
-| `write_file`, `edit_file`, `delete_file`, `apply_patch` | Path checks, diff preview and resolution |
-| `run_shell` | Checking the working folder, command rules and permissions |
-| `git_commit` | Commit permission |
-| `create_skill` | Permission; entry limited to `skills/user/` |
-| `inspect_skills` | Web network rules; viewing without installation |
-| `install_skill` | Library and Network Permission; tested package in `skills/user/`, without running the installer and overwriting |
+| `read_file`, `list_dir`, `glob`, `grep` | Проверки путей и исключений проекта |
+| `write_file`, `edit_file`, `delete_file`, `apply_patch` | Проверки путей, предпросмотр diff и разрешение |
+| `run_shell` | Проверка рабочей папки, правил команды и разрешения |
+| `git_commit` | Разрешение на коммит |
+| `create_skill` | Разрешение; запись ограничена `skills/user/` |
+| `inspect_skills` | Сетевые правила Web; просмотр без установки |
+| `install_skill` | Разрешение на библиотеку и сеть; проверенный пакет в `skills/user/`, без запуска установщика и перезаписи |
 
-Manual / Accept edits / Dont ask / Bypass, `--approval` and `--allow` set the behavior of confirmations. Compatible `--yes` and `autoApprove` select Accept edits and do not allow shell or Bypass. Bypass access is enabled only in user Settings; the selected mode and the ability to use it are checked separately. For shell, `deniedCommands` is checked first, then `allowedCommands`, then mode. All modes retain deny rules, path/revision checks and Plan restrictions. Without confirmation available, the action requiring it is not performed. [Resolution modes and priorities](permissions.md).
+Manual / Accept edits / Dont ask / Bypass, `--approval` и `--allow` задают поведение подтверждений. Совместимые `--yes` и `autoApprove` выбирают Accept edits и не разрешают shell или Bypass. Доступ к Bypass включается только в пользовательских Settings; выбранный режим и возможность его использовать проверяются раздельно. Для shell сначала проверяется `deniedCommands`, затем `allowedCommands`, затем режим. Все режимы сохраняют deny rules, path/revision checks и ограничения Plan. Без доступного подтверждения требующее его действие не выполняется. [Режимы и приоритеты разрешений](permissions.md).
 
-<a name="границы-файловых-инструментов"></a>
+## Границы файловых инструментов
 
-## File Tool Boundaries
+В текущих исходниках служебные папки ChiselCode отклоняются при выборе проекта, `/cwd`, восстановлении и входе в runtime. Проверяются реальные пути и файловая identity, включая aliases. Корень managed worktree внутри Home допускается только после проверки существующего реестра, Git и ownership; scope удерживает use lease. Checkout самого ChiselCode и папка без Git допустимы.
 
-In the current sources, ChiselCode service folders are rejected when selecting a project, `/cwd`, restoring and entering runtime. Real paths and file identity are checked, including aliases. A managed worktree root inside Home is allowed only after checking the existing registry, Git and ownership; scope holds use lease. Checkout of the ChiselCode itself and the folder without Git are acceptable.
+Если выбран родительский каталог служебных данных, structured чтение, поиск и инструкции исключают эти области. Глобальные настройки и библиотека работают через сервисы приложения, без подставного проекта. Эти границы не изолируют разрешённый shell, MCP/LSP или доверенный JS от прав пользователя.
 
-If the parent service directory is selected, structured read, search, and instructions exclude these areas. Global settings and the library work through application services, without a dummy project. These boundaries do not isolate allowed shell, MCP/LSP, or trusted JS from user rights.
+Пути проверяются относительно корня проекта, в том числе переходы через `..` и существующие симлинки. Учитываются `ignorePatterns`. Перед перезаписью существующий файл должен быть прочитан, а SHA-256 текущего содержимого должен совпадать с observed revision; `edit_file` требует единственного совпадения заменяемого фрагмента. Diff строится до подтверждения и сохраняется после успешного изменения.
 
-Paths are checked relative to the project root, including transitions through `..` and existing symlinks. `ignorePatterns` are taken into account. Before overwriting, the existing file must be read and SHA-256 of the current contents must match the observed revision; `edit_file` requires a single match of the fragment being replaced. Diff is built before confirmation and saved after successful change.
+Эти проверки не означают, что всё приложение работает в системной песочнице. Настройки, история и навыки штатно хранятся вне проекта.
 
-These checks do not mean that the entire application is running in a system sandbox. Settings, history and skills are regularly stored outside the project.
+## Shell работает с вашими правами
 
-<a name="shell-работает-с-вашими-правами"></a>
+После разрешения `run_shell` запускает команду через системный shell. Проверка её рабочей папки **не запрещает** самой команде читать или изменять файлы вне проекта, обращаться к сети или запускать другие процессы.
 
-## Shell works with your rights
+Консервативный shell analyzer разрешает prefix rules только для простых команд без operators, redirects и expansions. Составные команды требуют отдельного approval; явный `--yes` или `--allow run_shell` остаётся широким разрешением. HostSandboxExecutor сообщает `sandboxed=false`. Не считайте их изоляцией недоверенного кода. Для такой работы используйте отдельное ограниченное окружение и не включайте автоматическое подтверждение без необходимости.
 
-Once allowed, `run_shell` runs the command through the system shell. Checking its working folder **does not prevent the** command itself from reading or changing files outside the project, accessing the network, or running other processes.
+## Ключи, история и внешний API
 
-A conservative shell analyzer allows prefix rules only for simple commands without operators, redirects and expansions. Composite commands require separate approval; explicit `--yes` or `--allow run_shell` remains wide resolution. HostSandboxExecutor reports `sandboxed=false`. Don't think of them as isolating untrusted code. For such work, use a separate limited environment and do not enable automatic confirmation unless necessary.
+Plan ограничивает инструменты чтением на уровне ToolExecutor до подготовки и подтверждений. `--yes`, разрешения скилла и текст запроса не включают запись или shell в Plan. Git-чтение отключает optional index locks, fsmonitor hooks, external diff и textconv. Сохранение истории и запросы к выбранному API продолжают работать. Build использует обычные permissions, workspace boundary и approval. [Семантика режимов](agent-modes.md).
 
-<a name="ключи-история-и-внешний-api"></a>
+- API-ключи сохраняются в `credentials.enc` с AES-256-GCM. Ключ шифрования выводится из локальных параметров пользователя; это не системное хранилище секретов и не защита от атакующего с доступом к вашей учётной записи.
+- Сессии сохраняются в JSON и могут содержать сообщения, код, вывод инструментов и diff.
+- Содержимое, попавшее в контекст модели, отправляется выбранному провайдеру или вашему совместимому серверу.
+- `.env` не входит в стандартный список `ignorePatterns`; добавьте нужные исключения явно. Эти исключения не ограничивают разрешённый shell.
 
-## Keys, history and external API
-
-Plan limits tools to read at the ToolExecutor level before preparation and confirmations. `--yes`, skill permissions and request text do not include an entry or shell in Plan. Git read disables optional index locks, fsmonitor hooks, external diff and textconv. Saving history and queries to the selected API continue to work. Build uses the usual permissions, workspace boundary and approval. [Semantics of modes](agent-modes.md).
-
-- API keys are stored in `credentials.enc` with AES-256-GCM. The encryption key is derived from the user's local settings; This is not a system storage of secrets and does not protect against an attacker with access to your account.
-- Sessions are stored in JSON and can contain messages, code, tool output, and diff.
-- Content caught in the model context is sent to the selected provider or your compatible server.
-- `.env` is not included in the standard list of `ignorePatterns`; add the necessary exceptions explicitly. These exceptions do not limit what shell is allowed.
-
-Data paths and an example configuration are in the [settings reference](configuration.md).
+Пути данных и пример конфигурации — в [справке настроек](configuration.md).
 
 ## MCP
 
-Instructions for the MCP skill are included in the user's message with a note about the source. ChiselCode checks the size, SHA-256 and YAML header against the server manifest. The manifest confirms the integrity of the file. To select a source, refer to the connection ID in `/mcp`.
+Инструкции MCP-навыка входят в сообщение пользователя с пометкой об источнике. ChiselCode проверяет размер, SHA-256 и YAML-шапку по манифесту сервера. Манифест подтверждает целостность файла. Чтобы выбрать источник, ориентируйтесь на ID подключения в `/mcp`.
 
-The server header does not issue permissions through `allowed-tools`, and commands and scripts from the file are not run when read. After accessing the MCP skill, running local code, Git write operations, and delegation in the same conversation require explicit confirmation, including in Bypass and with `--yes`. Existing Plan prohibitions and restrictions apply before confirmation. [Skills from MCP](skills.md#skills-from-mcp).
+Серверная шапка не выдаёт разрешения через `allowed-tools`, а команды и скрипты из файла не запускаются при чтении. После обращения к MCP-навыку запуск локального кода, Git-операции с записью и делегирование в том же разговоре требуют явного подтверждения, в том числе в Bypass и с `--yes`. Существующие запреты и ограничения Plan применяются раньше подтверждения. [Навыки из MCP](skills.md#навыки-из-mcp).
 
-MCP tools separate external read, write and destructive actions. Plan allows only conservatively classified readings; MCP annotations are hints, not proof of security. Unknown tool and arbitrary SQL/RPC require confirmation and are not available in Plan. Confirmation and “Always Allow” are tool specific; explicit prohibitions are checked again before execution.
+MCP-инструменты разделяют внешнее чтение, запись и разрушительные действия. Plan допускает только консервативно классифицированное чтение; MCP annotations — подсказки, а не доказательство безопасности. Неизвестный tool и произвольный SQL/RPC требуют подтверждения и не доступны в Plan. Подтверждение и «Всегда разрешать» относятся к конкретному tool; явные запреты проверяются повторно перед исполнением.
 
-Project stdio and HTTP configurations require explicit trust before they connect. That trust is tied to the command fingerprint, arguments, endpoint, environment, and other settings. Bypass and repository `allow` do not indicate such trust. The local MCP process is launched without a shell with user rights; This is trusted code, not OS sandbox. Its potential entries are synchronized with local workspace changes in the ChiselCode process.
+Проектные stdio и HTTP-конфигурации не подключаются до явного доверия, привязанного к отпечатку команды, аргументов, endpoint, окружения и остальных настроек. Bypass и repository `allow` не выдают такое доверие. Локальный MCP-процесс запускается без shell с правами пользователя; это доверенный код, не OS sandbox. Его потенциальные записи синхронизируются с локальными изменениями workspace в процессе ChiselCode.
 
-MCP config contains `secretRef`/`envRef`, and the entered tokens use the existing encrypted CredentialStorage. Link resolution is at the transport boundary. Known secrets and sensitive fields are edited down to events, errors, transcripts, checkpoints and artifacts. HTTP redirects are not allowed. Sampling/elicitation requests are not executed automatically; unsupported `input_required` returns an error rather than a bogus success.
+MCP config содержит `secretRef`/`envRef`, а введённые токены используют существующий шифрованный CredentialStorage. Разрешение ссылок находится на границе транспорта. Известные секреты и чувствительные поля редактируются до событий, ошибок, transcript, checkpoints и artifacts. Перенаправления HTTP запрещены. Запросы sampling/elicitation автоматически не исполняются; неподдержанный `input_required` возвращает ошибку, а не фиктивный успех.
 
-If there is a network failure, the connection may reconnect, but the changing call is not played. If the result of a change is unknown, it is marked `executionUnknown` and requires an external resource to be checked before retrying. Ctrl+C requests cancellation. the server may have already completed the side effect. [Adjustment, trust and boundaries MCP](mcp.md).
+При сетевом сбое соединение может переподключиться, но изменяющий вызов не воспроизводится. Если результат изменения неизвестен, он помечается `executionUnknown` и требует проверки внешнего ресурса перед повтором. Ctrl+C передаёт отмену; сервер может уже завершить побочный эффект. [Настройка, доверие и границы MCP](mcp.md).
 
-<a name="сообщить-об-уязвимости"></a>
+## Сообщить об уязвимости
 
-## Report a vulnerability
-
-Follow [SECURITY.md](../SECURITY.md). Do not publish keys, private code, or vulnerability details in a regular issue.
+Следуйте [SECURITY.md](../SECURITY.md). Не публикуйте ключи, приватный код или детали уязвимости в обычном issue.
 
 ## Custom Providers
 
-Manifest is data, not executable code. Discovery does not read credentials, does not create SDK clients, does not access the network, and does not import JS. Secret fields are prohibited; use env var names and profile.apiKeyRef. Only immediate child directories with regular provider.json up to 256 KiB are read; package/manifest symlinks and junctions are rejected. Namespaced ID is not used as filesystem path. Duplicate IDs disable all conflicting packages; custom does not replace built-ins. Remote HTTP can open keys and prompts; localhost HTTP is allowed for local models. Executable custom drivers are not yet supported; in the future, such a driver will require a separate trust design and will be trusted user code, even in the child process.
+Manifest — данные, а не executable code. Discovery не читает credentials, не создаёт SDK clients, не обращается к сети и не импортирует JS. Secret fields запрещены; используйте env var names и profile.apiKeyRef. Читаются только immediate child directories с regular provider.json до 256 KiB; package/manifest symlinks и junctions отклоняются. Namespaced ID не используется как filesystem path. Duplicate IDs отключают все конфликтующие packages; custom не заменяет built-ins. Remote HTTP может раскрыть ключи и prompts; localhost HTTP разрешён для локальных моделей. Executable custom drivers пока не поддерживаются; в будущем такой driver потребует отдельного trust design и будет trusted user code, даже в child process.
 
-<a name="публичный-web"></a>
+## Публичный Web
 
-## Public Web
+`web_search` и `web_fetch` — `external_read` с отдельной network policy. По умолчанию поиск и открытие всех безопасных публичных доменов разрешены без approval, включая Plan, headless и Dont Ask. Отсутствующие поля permissions получают Allow; сохранённые явные Ask/Deny не меняются. User/project deny, отключение Web и запрет операции имеют приоритет над Allow, domain/session grants, `--allow` и Bypass; policy проверяется повторно перед соединением, redirect и использованием кеша. При явно выбранном Ask Accept edits не выдаёт grant, Dont Ask отклоняет запрос, headless возвращает approval_required. Разрешение «на сессию» относится к поиску либо точному hostname и хранится только в памяти; сохранённая история его не восстанавливает.
 
-`web_search` and `web_fetch` - `external_read` with separate network policy. By default, searching and opening all secure public domains is allowed without approval, including Plan, headless and Dont Ask. Missing permissions fields receive Allow; saved explicit Ask/Deny are not changed. User/project deny, Web disable and operation denial take precedence over Allow, domain/session grants, `--allow` and Bypass; policy is checked again before connecting, redirecting and using the cache. If Ask is explicitly selected, Accept edits does not issue a grant, Dont Ask rejects the request, headless returns approval_required. Permission "per session" refers to the search for either the exact hostname and is stored only in memory; the saved history does not restore it.
+SSRF protection действует отдельно от permissions. Даже Bypass не разрешает localhost, private/reserved IPv4/IPv6, link-local, metadata, `.local`, credentials в URL, нестандартные protocols или порты. Все DNS answers проверяются; socket открывается к проверенному IP с исходной TLS identity. Redirect проверяется заново; переход на другой домен требует действующего разрешения. Опции отключения SSRF или доступа к localhost в native Web нет. Shell и MCP имеют свои полномочия; Web policy не является OS firewall.
 
-SSRF protection operates separately from permissions. Even Bypass does not allow localhost, private/reserved IPv4/IPv6, link-local, metadata, `.local`, credentials in URL, non-standard protocols or ports. All DNS answers are verified; The socket opens to a verified IP with the original TLS identity. Redirect is checked again; moving to another domain requires valid permission. There is no option to disable SSRF or access to localhost in the native Web. Shell and MCP have their credentials; Web policy is not an OS firewall.
+Поиск отправляет выбранному Exa/Parallel/Brave текст запроса и domain filters; fetch отправляет URL владельцу страницы. Exa и Parallel работают без отдельного ключа, имеют лимиты и не получают идентификатор сессии ChiselCode/имя модели. Авто может отправить один запрос следующему сервису при недоступности/квоте предыдущего: все возможные endpoints перечислены перед approval. Capability ограничивает поиск этими адресами, исключает user/project deny и повторно проверяет policy перед соединением. Запрет, SSRF, отмена и общие лимиты не разрешают failover. Даже Bypass/Allow не расширяют search capability на произвольные адреса. Cookies, login credentials и контекст проекта в fetch автоматически не передаются. URL/query могут содержать данные задачи: не включайте конфиденциальный код в запросы. Optional API-ключ Brave берётся из CredentialStore или environment reference и редактируется до transcript/events/artifacts.
 
-The search sends the selected Exa/Parallel/Brave the query text and domain filters; fetch sends URL to the page owner. Exa and Parallel work without a separate key, have limits and do not receive the ChiselCode session identifier/model name. Auto can send one request to the next service if the previous service is unavailable or has reached a quota. all possible endpoints are listed before approval. Capability limits the search to these addresses, excludes user/project deny, and rechecks the policy before connecting. Ban, SSRF, cancel and general limits do not allow failover. Even Bypass/Allow does not extend the search capability to arbitrary addresses. Cookies, login credentials and project context are not automatically transferred to fetch. URLs and search queries can contain task data. Keep sensitive code out of queries. Optional API Brave key is taken from the CredentialStore or environment reference and edited to transcript/events/artifacts.
+Корпоративная сеть настраивается только пользователем через environment. Proxy-авторизация не передаётся целевому сайту. Дополнительные CA сохраняют проверку цепочки/hostname, mTLS identity ограничивается явно указанными адресами, а сертификаты proxy и origin разделены. В Web proxy CONNECT получает проверенный публичный IP; DNS/redirect/SSRF-защита действует и через proxy. [Настройка и ограничения](network.md).
 
-The corporate network is configured only by the user through the environment. Proxy authorization is not transmitted to the target site. Additional CAs retain chain/hostname verification, mTLS identity is limited to explicitly specified addresses, and proxy and origin certificates are separated. In Web proxy, CONNECT receives a verified public IP; DNS/redirect/SSRF protection also works through a proxy. [Settings and restrictions](network.md).
-
-Web pages and snippets are untrusted data. The short label is saved in tool result and in all ranges of the web artifact; model instructions prohibit executing embedded commands or revealing secrets. This reduces the risk of prompt injection, but does not prove the model is error-free; normal approvals and workspace policy remain mandatory. [Settings and restrictions](web.md).
+Веб-страницы и snippets — недоверенные данные. Короткая метка сохраняется в tool result и во всех диапазонах web artifact; model instructions запрещают исполнять внедрённые команды или раскрывать секреты. Это снижает риск prompt injection, но не доказывает безошибочность модели; обычные approvals и workspace policy остаются обязательными. [Настройка и ограничения](web.md).

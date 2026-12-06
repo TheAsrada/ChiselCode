@@ -1,87 +1,75 @@
-<a name="анализ-кода-lsp"></a>
+# Анализ кода (LSP)
 
-# Code Analysis (LSP)
+[Документация](README.md) · [Конфигурация проекта](configuration.md) · [Решение проблем](troubleshooting.md#тайм-аут-подготовки-lsp)
 
-[Documentation](en/README.md) · [Project configuration](configuration.md) · [Problem solving](troubleshooting.md#preparation-timeout-lsp)
+> Начиная с CLI 0.6.56 анализ кода выключен по умолчанию. Для CLI 0.6.55, где по умолчанию действует Auto, используйте [справку выпущенной версии](https://github.com/TheAsrada/ChiselCode/blob/v0.6.55/docs/configuration.md#анализ-кода-lsp). Выполните `chisel --version`, чтобы узнать свою версию.
 
-> Starting from CLI 0.6.56 code analysis is disabled by default. For CLI 0.6.55 where the default is Auto, use the [released version help](https://github.com/TheAsrada/ChiselCode/blob/v0.6.55/docs/configuration.md#анализ-кода-lsp). Execute `chisel --version` to find out your version.
+## Включить анализ
 
-<a name="включить-анализ"></a>
+1. На чистом запуске LSP выключен. Откройте `/settings` → **Расширения** → **Анализ кода (LSP)** и выберите **Включить**.
+2. Откройте **Настройки → Инструменты → Анализ кода · LSP**. При включённом анализе меню также доступно из панели и из списка состояний по F9.
+3. Выберите **Все проекты** или **Этот проект**. Без открытой папки доступны **Все проекты** и действие **Выбрать проект**. **Стратегия** определяет, будет ли ChiselCode выбирать сервер автоматически (**Auto**) или использовать **Свою настройку**.
 
-## Enable analysis
+Включение без сохранённой стратегии выбирает Auto. ChiselCode готовит и запускает сервер при первом запросе диагностики или навигации. Просмотр меню, поиск и сохранение параметров сами по себе серверы не запускают.
 
-1. On a clean start, LSP is turned off. Open `/settings` → **Extensions** → **Code Analysis (LSP)** and select **Enable**.
-2. Open **Settings → Tools → Code Analysis · LSP**. When analysis is enabled, the menu is also accessible from the panel and from the list of states using F9.
-3. Select **All projects** or **This project**. Without an open folder, **All projects** and the action **Select project** are available. **The** strategy determines whether ChiselCode will select a server automatically (**Auto**) or use **Custom setting**.
+При общем выключении ChiselCode закрывает серверы, убирает раздел из навигации и поиска Settings и исключает инструменты LSP из новых запросов к модели. Карточка в **Расширениях** остаётся доступна для повторного включения. Стратегия, пути, аргументы и доверие сохраняются. Если LSP разрешён глобально и выключен только в текущем проекте, **Включить** в карточке возвращает наследование.
 
-Switching on without a saved strategy selects Auto. ChiselCode prepares and starts the server the first time a diagnostic or navigation request is made. Browsing the menu, searching and saving parameters does not start the servers by themselves.
+В глобальной конфигурации переключатель записывает `lsp.enabled`. Без секции `lsp` или сохранённого выбора действует Off. Прежний `mode: "off"` по-прежнему выключает анализ. Если `enabled` отсутствует, сохранённые `mode: "auto"`, `mode: "custom"` и старые записи с непустым `servers` продолжают действовать. Минимальная запись для включения — `"lsp": { "enabled": true }`. При включении из старого режима Off выбирается Custom при наличии ручных записей, иначе Auto.
 
-During a general shutdown, ChiselCode closes the servers, removes the Settings section from navigation and search, and excludes LSP tools from new model requests. The card in **Extensions** remains available for re-enablement. The strategy, paths, arguments and trust are maintained. If LSP is enabled globally and disabled only in the current project, **Enable** in the card returns inheritance.
+## Выбрать сервер и посмотреть диагностику
 
-In the global configuration, the switch writes `lsp.enabled`. Without section `lsp` or a saved selection, Off is in effect. The old `mode: "off"` still disables analysis. If `enabled` is missing, saved `mode: "auto"`, `mode: "custom"` and old entries with non-empty `servers` continue to be valid. The minimum entry to be included is `"lsp": { "enabled": true }`. When switched on from the old Off mode, Custom is selected if there are manual entries, otherwise Auto.
+- Сначала показаны использованные серверы, ручные записи и исключения. **Все поддерживаемые серверы** раскрывает каталог. **Ctrl+F** в содержимом LSP ищет по названию и языку. Для поиска по всем Settings переключите фокус в навигацию через Shift+Tab и нажмите Ctrl+F.
+- Стрелки выбирают строку, Enter открывает карточку или действие, Space меняет разрешение сервера. PgUp/PgDn листают список, Tab и Shift+Tab меняют область фокуса, Esc возвращает на предыдущий уровень.
+- В карточке видны состояния по корням проекта. **Ждёт запроса** означает, что сервер разрешён, а **Работает** означает, что процесс запущен. **Запустить сейчас** и **Перезапустить** используют очередь инструментов и разрешения Build. Модель и API-ключ для них не нужны. В Plan доступна автоматическая навигация в режиме чтения. Перезапуск и выключение сервера затрагивают его экземпляры во всех вкладках проекта.
+- Диагностика показывает файл, строку, колонку и свежесть результата. Координаты отображаются с единицы, колонка соответствует UTF-16 LSP. Статусы `current`, `observed`, `pending`, `stale` и `unavailable` различают подтверждённый, наблюдаемый, ожидаемый, устаревший и недоступный результат. Только пустой подтверждённый результат показывает отсутствие ошибок. TypeScript присылает результаты без версии документа, поэтому они остаются `observed`.
 
-<a name="выбрать-сервер-и-посмотреть-диагностику"></a>
+LSP анализирует отслеживаемые документы. Для проверки изменений также запускайте подходящие тесты или компилятор. Переименование, форматирование, code actions и workspace edits через LSP недоступны. Пользовательские команды `/lsp-status` и `/lsp-restart` заменены меню.
 
-## Select a server and view diagnostics
+Если Auto вернул `LSP_UNSUPPORTED` для неподдерживаемого типа файла, например `.canvas`, сервер для этого файла не запускается. Проверьте расширение по [каталогу Auto](#серверы-auto). Для файлов без подходящего сервера используйте проверку формата или откройте файл в приложении, которое с ним работает.
 
-- First, the servers used, manual entries, and exceptions are shown. **All supported servers** expands the directory. **Ctrl+F** in the content of LSP searches by name and language. To search across all Settings, switch focus to navigation via Shift+Tab and press Ctrl+F.
-- Arrows select a line, Enter opens a card or action, Space changes the server resolution. PgUp/PgDn scroll through the list, Tab and Shift+Tab change the focus area, Esc returns to the previous level.
-- The card shows the states of the project roots. **Waiting for request** means that the server is allowed, and **Running** means that the process is running. **Run Now** and **Restart** use the tool queue and Build permissions. The model and API key are not needed for them. Plan offers automatic navigation in reading mode. Restarting and shutting down the server affects its instances in all project tabs.
-- Diagnostics shows the file, line, column and freshness of the result. Coordinates are displayed from one, the column corresponds to UTF-16 LSP. The statuses `current`, `observed`, `pending`, `stale` and `unavailable` distinguish between confirmed, observed, expected, stale and unavailable results. Only an empty confirmed result indicates no errors. TypeScript sends results without the document version, so they remain `observed`.
+## Сохранение настроек
 
-LSP analyzes tracked documents. Also run appropriate tests or a compiler to test your changes. Renaming, formatting, code actions and workspace edits are not available via LSP. User commands `/lsp-status` and `/lsp-restart` have been replaced by menus.
+Переключатели сохраняются сразу. Валидные изменения ручной формы сохраняются автоматически после короткой задержки. При выходе из формы ChiselCode завершает запись. Если запись не удалась, ввод остаётся в форме. После конфликта выберите **Обновить данные** и проверьте сохранённый ввод перед повторной записью.
 
-If Auto returned `LSP_UNSUPPORTED` for an unsupported file type, such as `.canvas`, the server for that file does not start. Check the extension in the [catalog Auto](#auto-servers). For files without a suitable server, use format checking or open the file in an application that works with it.
+Если Off записан, а завершение сервера не подтверждено, новые запросы запрещены. В меню доступно действие **Повторить завершение процессов**. Изменение параметров запуска может показать **Нужен перезапуск**. Следующий явный запуск использует новые параметры.
 
-<a name="сохранение-настроек"></a>
+## Серверы Auto
 
-## Saving settings
+Auto выбирает язык по имени файла и ближайший разрешённый корень проекта по маркерам. Сервер и SDK должны находиться вне анализируемого проекта. Если выбранная папка включает служебные данные ChiselCode, откройте нужный каталог через `/cwd <путь>` или `chisel --cwd <путь>`.
 
-Switches are saved immediately. Valid manual form changes are saved automatically after a short delay. When the form exits, ChiselCode ends the entry. If the entry fails, the entry remains in the form. After a conflict, select **Update data** and check the saved input before writing again.
-
-If Off is written and server shutdown is not confirmed, new requests are prohibited. The action available in the menu is **Repeat completion of processes**. Changing startup options may show **Needs restart**. The next explicit run uses the new parameters.
-
-<a name="серверы-auto"></a>
-
-## Auto Servers
-
-Auto selects the language by file name and the nearest allowed project root by markers. The server and SDK must be located outside the analyzed project. If the selected folder includes ChiselCode service data, open the desired directory via `/cwd <путь>` or `chisel --cwd <путь>`.
-
-| Languages | Auto backend | Terms |
+| Языки | Auto backend | Условия |
 | --- | --- | --- |
-| TypeScript/JavaScript, TSX/JSX, MTS/CTS/MJS/CJS | TLS 6.0.1 + TS 6.0.3 | Built into npm package/binary; own Bun |
-| Python | Pyright 1.1.414 | Node 24.19.0 is prepared automatically |
-| Go | gopls 0.23.0 | Go 1.27.1 is getting ready; project dependencies are not downloading |
-| Rust | rust-analyzer 2026-10-05 | Rust 1.99.0 is getting ready; native experimental diagnostics included; build scripts/proc macros/check-on-save and download crates are disabled |
-| C/C++, Objective-C/C++ | clangd 23.1.0 | compile_commands.json/compile_flags.txt for project flags; Linux ARM64 package no |
-| C# | OmniSharp 2.0.0 | .NET 10.0.401 in preparation; NuGet restore/analyzers are disabled; project dependencies must be available |
-| Java | JDT LS 1.61.0 | Temurin JRE 21.0.12.1 in preparation; Maven/Gradle import disabled |
-| Kotlin | Kotlin Language Server 1.3.13 | Standalone tracked files without Gradle/Maven/classpath scripts; full project via custom LSP |
-| PHP | Intelephense 1.18.5 | Free features; premium features are not promised |
-| Ruby | Solargraph 0.61.0 | Installed Ruby ≥3.2/RubyGems SDK with headers/build tools/libyaml; fixed gems are prepared outside the project |
-| Swift | SourceKit-LSP | Installed Swift toolchain/Xcode is detected outside the project; without it unavailable |
-| Lua | LuaLS 3.19.1 | The Native package is prepared automatically; Windows ARM64 package no |
-| Dart | Dart 3.13.5 language server | SDK is being determined or prepared; the version of the found SDK is not presented as verified; Flutter requires Flutter SDK, pub get does not start |
-| HTML/CSS/SCSS/Less/JSON/JSONC | vscode-langservers-extracted 4.10.0 | Node is getting ready; remote JSON schemas disabled |
-| YAML | yaml-language-server 1.24.0 | SchemaStore is disabled |
-| Shell/Bash | bash-language-server 5.8.1 | ShellCheck/shfmt/explainshell not executed automatically |
-| Dockerfile/Containerfile | dockerfile-language-server 0.15.0 | Node is getting ready |
+| TypeScript/JavaScript, TSX/JSX, MTS/CTS/MJS/CJS | TLS 6.0.1 + TS 6.0.3 | Встроены в npm package/binary; собственный Bun |
+| Python | Pyright 1.1.414 | Node 24.19.0 готовится автоматически |
+| Go | gopls 0.23.0 | Go 1.27.1 готовится; project dependencies не скачиваются |
+| Rust | rust-analyzer 2026-10-05 | Rust 1.99.0 готовится; native experimental diagnostics включены; build scripts/proc macros/check-on-save и скачивание crates выключены |
+| C/C++, Objective-C/C++ | clangd 23.1.0 | compile_commands.json/compile_flags.txt для project flags; Linux ARM64 пакета нет |
+| C# | OmniSharp 2.0.0 | .NET 10.0.401 готовится; NuGet restore/analyzers выключены; project dependencies должны быть доступны |
+| Java | JDT LS 1.61.0 | Temurin JRE 21.0.12.1 готовится; Maven/Gradle import выключен |
+| Kotlin | Kotlin Language Server 1.3.13 | Standalone tracked files без Gradle/Maven/classpath scripts; полный проект через custom LSP |
+| PHP | Intelephense 1.18.5 | Бесплатные функции; premium features не обещаются |
+| Ruby | Solargraph 0.61.0 | Установленный Ruby ≥3.2/RubyGems SDK с headers/build tools/libyaml; фиксированные gems готовятся вне проекта |
+| Swift | SourceKit-LSP | Установленный Swift toolchain/Xcode обнаруживается вне проекта; без него unavailable |
+| Lua | LuaLS 3.19.1 | Native пакет готовится автоматически; Windows ARM64 пакета нет |
+| Dart | Dart 3.13.5 language server | SDK определяется либо готовится; версия найденного SDK не выдаётся за проверенную; Flutter требует Flutter SDK, pub get не запускается |
+| HTML/CSS/SCSS/Less/JSON/JSONC | vscode-langservers-extracted 4.10.0 | Node готовится; remote JSON schemas выключены |
+| YAML | yaml-language-server 1.24.0 | SchemaStore выключен |
+| Shell/Bash | bash-language-server 5.8.1 | ShellCheck/shfmt/explainshell автоматически не выполняются |
+| Dockerfile/Containerfile | dockerfile-language-server 0.15.0 | Node готовится |
 
-Built-in TypeScript does not require a separate Node and network. For other languages, the first request may download the pinned server or SDK. Prepared files are stored in `chiselHomeDir()/lsp/servers` and are checked before launch. If the download fails, check your network and try again. The list of functions depends on the server and its settings. For example, when initially indexing Rust, repeat the diagnostic after the project has loaded if the server rejected the request. More details about loading and checks can be found in the [architecture LSP](architecture/lsp.md).
+Для встроенного TypeScript не нужны отдельный Node и сеть. Для других языков первый запрос может скачать закреплённый сервер или SDK. Подготовленные файлы хранятся в `chiselHomeDir()/lsp/servers` и проверяются перед запуском. При сбое загрузки проверьте сеть и повторите запрос. Список функций зависит от сервера и его настроек. Например, при начальной индексации Rust повторите диагностику после загрузки проекта, если сервер отклонил запрос. Подробнее о загрузке и проверках — в [архитектуре LSP](architecture/lsp.md).
 
-<a name="подключить-свой-сервер"></a>
+## Подключить свой сервер
 
-## Connect your server
-
-**Custom setting** is intended for experienced users: the server is installed separately, outside the analyzed repository, for example:
+**Своя настройка** предназначена для опытных пользователей: сервер устанавливается отдельно, вне анализируемого репозитория, например:
 
 ```bash
 npm install --prefix /absolute/user/lsp-runtime --ignore-scripts typescript-language-server@6.0.1 typescript@6.0.3
 ```
 
-**typescript-language-server 6.0.1**, **TypeScript 6.x** (tests: **6.0.3**), **Node is supported for its settings ≥22.22.2** (CI: **24.19.0**). Dev dependency TypeScript 7 and workspace `node_modules/typescript` do not replace the backend behind the scenes. The path check checks the metadata server/TypeScript but does not execute Node `--version`.
+Для своей настройки поддерживается **typescript-language-server 6.0.1**, **TypeScript 6.x** (tests: **6.0.3**), **Node ≥22.22.2** (CI: **24.19.0**). Dev dependency TypeScript 7 и workspace `node_modules/typescript` не заменяют backend скрыто. Проверка путей проверяет metadata server/TypeScript, но не выполняет Node `--version`.
 
-Global config saves schemaVersion 2:
+Global config сохраняет schemaVersion 2:
 
 ```json
 {
@@ -101,9 +89,9 @@ Global config saves schemaVersion 2:
 }
 ```
 
-On Linux/macOS, use the real absolute path `node` and the installed JS/TypeScript files; on Windows - for example `C:\Program Files\nodejs\node.exe` and absolute paths `cli.mjs`/`tsserver.js` (in JSON the backslash is escaped). Friendly UI accepts spaces and Windows drives without JSON escaping. The path `typescriptPath` may point to `lib`; client will resolve `tsserver.js`. Real canonical paths runtime/server/TypeScript should be outside the target repository. No PATH lookup from the project, `.cmd`, shell, `npx`/`bunx`, install scripts, env overrides or arbitrary initialization options. Valid additional argv is one pair `--log-level` and `1`–`4`; trace/file logging and ATA are disabled, additional plugins are not enabled.
+На Linux/macOS используйте реальный абсолютный путь `node` и установленные JS/TypeScript файлы; на Windows — например `C:\Program Files\nodejs\node.exe` и абсолютные пути `cli.mjs`/`tsserver.js` (в JSON обратный слеш экранируется). Friendly UI принимает пробелы и Windows drives без JSON escaping. Путь `typescriptPath` может указывать на `lib`; client разрешит `tsserver.js`. Реальные canonical пути runtime/server/TypeScript должны находиться вне target repository. Никакого PATH lookup из проекта, `.cmd`, shell, `npx`/`bunx`, install scripts, env overrides или произвольных initialization options. Допустимый дополнительный argv — одна пара `--log-level` и `1`–`4`; trace/file logging и ATA отключены, дополнительные plugins не включаются.
 
-For any compatible stdio server, the UI offers "Connect compatible LSP": absolute executable, argv (one line = one argument), language IDs and additional extensions. Advanced JSON options/settings are limited to 64 KiB each. Shell expansion, arbitrary LSP method or server-returned command are not executed. Manual Python example:
+Для любого совместимого stdio сервера UI предлагает «Подключить совместимый LSP»: абсолютный executable, argv (одна строка = один аргумент), language IDs и дополнительные расширения. Advanced JSON options/settings ограничены 64 KiB каждый. Не выполняются shell expansion, произвольный LSP method или server-returned command. Пример ручного Python:
 
 ```json
 {
@@ -123,32 +111,30 @@ For any compatible stdio server, the UI offers "Connect compatible LSP": absolut
 }
 ```
 
-For **custom executables** trust is checked against the exact canonical root, including symlink aliases. Parent, child, neighboring project and wildcard do not inherit the trust. `enabled` without `trustedWorkspaces` does not start the custom server. Auto only uses the standard verified payload, it does not need separate confirmation from each root. Both backends parse imports/configs/dependencies with user rights: they are not sandboxed or enforced network isolation. Model/API credentials are not transferred to the server environment.
+Для **пользовательских исполняемых файлов** доверие проверяется по точному canonical root, включая symlink aliases. Родитель, потомок, соседний project и wildcard доверие не наследуют. `enabled` без `trustedWorkspaces` не запускает custom сервер. Auto использует только стандартный проверенный payload, ему не нужно отдельное подтверждение каждого root. Оба backend анализируют imports/configs/dependencies с правами пользователя: это не sandbox и не enforced network isolation. Model/API credentials в environment сервера не передаются.
 
-<a name="настройки-проекта-и-наследование"></a>
+## Настройки проекта и наследование
 
-## Project Settings and Inheritance
-
-The “This Project” screen allows you to inherit global mode, select Auto, custom server, or turn off analysis. Project `.chiselrc` allows `mode`, selection of existing global ID via `serverId`, `enabled` and individual `serverOverrides`:
+Экран «Этот проект» позволяет наследовать global режим, выбрать Auto, custom сервер или выключить анализ. Project `.chiselrc` разрешает `mode`, выбор существующего global ID через `serverId`, `enabled` и индивидуальные `serverOverrides`:
 
 ```json
 { "lsp": { "mode": "custom", "serverId": "typescript" } }
 ```
 
-When analysis is enabled for all projects, select Auto for an individual project: `"lsp": { "mode": "auto" }`, to disable only this project: `"lsp": { "enabled": false }`; `{}` inherits the general selection. Global Off takes precedence over any project approvals. If there are several enabled/trusted custom records without an ID, an ambiguity error is displayed. The choice of custom and individual permission do not convey trust; project launch/trust/args/runtime/initializationOptions are rejected.
+При включённом анализе для всех проектов выберите Auto для отдельного проекта: `"lsp": { "mode": "auto" }`, для отключения только этого проекта: `"lsp": { "enabled": false }`; `{}` наследует общий выбор. Global Off имеет приоритет над любыми проектными разрешениями. При нескольких enabled/trusted custom записях без ID выводится ошибка неоднозначности. Выбор custom и индивидуальное разрешение не выдают доверие; проектные launch/trust/args/runtime/initializationOptions отклоняются.
 
-Individual resolution is calculated in the order **project `serverOverrides` → global `serverOverrides` → manual `servers[id].enabled` or `true` for embedded server**. Then there is the overall Off, strategy, language and trust. For example, turn off Python for all projects:
+Индивидуальное разрешение вычисляется в порядке **project `serverOverrides` → global `serverOverrides` → ручной `servers[id].enabled` или `true` для встроенного сервера**. Затем действуют общий Off, стратегия, язык и доверие. Например, выключить Python для всех проектов:
 
 ```json
 { "lsp": { "mode": "auto", "serverOverrides": { "auto-python": { "enabled": false } } } }
 ```
 
-Allow it only in the current `.chiselrc`:
+Разрешить его только в текущем `.chiselrc`:
 
 ```json
 { "lsp": { "serverOverrides": { "auto-python": { "enabled": true } } } }
 ```
 
-The general `enabled:false` blocks this exception as well. Including a built-in server in a custom strategy does not make it applicable. The unknown ID remains visible as an unavailable entry; remove its exception or configure a manual server with a valid ID. Overrides only accept `enabled:boolean`, up to 128 entries with verified IDs. `auto` and `auto-*` cannot be used as manual executable entries.
+Общий `enabled:false` блокирует и это исключение. Включение встроенного сервера в custom-стратегии не делает его применимым. Неизвестный ID остаётся видимым как недоступная запись; удалите его исключение или настройте ручной сервер с допустимым ID. Overrides принимают только `enabled:boolean`, до 128 записей с проверенными ID. `auto` и `auto-*` нельзя использовать как ручные executable-записи.
 
-"Inherit analysis enable" removes only project `enabled` and old `mode:off`, keeping the normal strategy, `serverId` and individual values. "Inherit server value" removes only the selected project exception. Deleting a manual entry clears its global override; project links are saved as unavailable.
+«Наследовать включение анализа» удаляет только project `enabled` и старый `mode:off`, сохраняя обычную стратегию, `serverId` и индивидуальные значения. «Наследовать значение сервера» удаляет только выбранное project исключение. Удаление ручной записи очищает её global override; проектные ссылки сохраняются как недоступные.

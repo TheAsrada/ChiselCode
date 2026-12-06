@@ -1,10 +1,8 @@
-<a name="manifest-и-содержимое"></a>
+# Manifest и содержимое
 
-# Manifest and contents
+[Разработка расширений](README.md) · [Первый пакет](quickstart.md) · [Проверки](testing.md)
 
-[Extension development](README.md) · [First package](quickstart.md) · [Tests](testing.md)
-
-The only manifest name is **`chisel-extension.json`**:
+Единственное имя manifest — **`chisel-extension.json`**:
 
 ```json
 {
@@ -20,30 +18,30 @@ The only manifest name is **`chisel-extension.json`**:
 }
 ```
 
-The first six fields are required, the rest are optional. Unknown fields are rejected. `id` — lowercase dotted namespace up to 128 characters; `builtin.*` and `core.*` are prohibited. Factory definition should return the same `id/version/apiVersion/entry`.
+Первые шесть полей обязательны, остальные опциональны. Unknown fields отклоняются. `id` — lowercase dotted namespace до 128 символов; `builtin.*` и `core.*` запрещены. Factory definition должна вернуть те же `id/version/apiVersion/entry`.
 
-Starting with 0.6.33, the `kind: "ui"` field selects [live UI lifecycle](ui-composition.md). Missing field or `kind: "standard"` keeps normal loading. The old host rejects the unknown field, so the new UI package does not show partial compatibility with 0.6.32.
+Начиная с 0.6.33 поле `kind: "ui"` выбирает [live UI lifecycle](ui-composition.md). Отсутствующее поле или `kind: "standard"` сохраняет обычную загрузку. Старый host отклоняет неизвестное поле, поэтому новый UI-пакет не выдаёт частичную совместимость с 0.6.32.
 
-Starting with CLI 0.6.38, the optional `requires` lists the required capabilities of SDK, for example `["ui.controls", "ui.panes"]`. Host checks them before importing; unsupported features are shown as incompatibilities. The old host rejects the unknown field. The `SDK_CAPABILITIES` and `sdk.capabilities` list includes UI controls/style/nativeProps/panes/media and agent.events. Current sources also provide `ui.modelSelection` and `ui.visibility` for [conversation data and block visibility](contributions.md#chat-and-ui) and `subagents.modelOverride` for [assistant model selection](tools-commands.md#teams-and-capabilities). [Contract interactive UI](interactive-ui.md).
+Начиная с CLI 0.6.38 опциональный `requires` перечисляет необходимые возможности SDK, например `["ui.controls", "ui.panes"]`. Host проверяет их до импорта; неподдерживаемые возможности отображаются как несовместимость. Старый host отклоняет неизвестное поле. Список `SDK_CAPABILITIES` и `sdk.capabilities` включает UI controls/style/nativeProps/panes/media и agent.events. Текущие исходники также предоставляют `ui.modelSelection` и `ui.visibility` для [данных беседы и видимости блоков](contributions.md#chat-и-ui) и `subagents.modelOverride` для [выбора модели помощника](tools-commands.md#команды-и-capabilities). [Контракт интерактивного UI](interactive-ui.md).
 
-The optional `settings` with CLI 0.6.30 describes common form fields. [Contract parameters and SDK](settings.md). For a package with only `settings.fields`, set the minimum compatible version to 0.6.30. In the current sources, `settings.section`, together with `requires: ["settings.section"]`, adds a page to the main OpenTUI menu.
+Опциональный `settings` с CLI 0.6.30 описывает общие поля формы. [Контракт параметров и SDK](settings.md). Для пакета только с `settings.fields` задайте минимальную совместимую версию 0.6.30. В текущих исходниках `settings.section` вместе с `requires: ["settings.section"]` добавляет страницу в основное меню OpenTUI.
 
-`chiselVersion` supports exact `a.b.c`, `^a.b.c`, `~a.b.c` and up to four space-separated comparisons `>=`, `<=`, `>`, `<`, `=`. Alternatives `||`, wildcard and remote resolution are not supported. Future schema/API versions are not executed.
+`chiselVersion` поддерживает точную `a.b.c`, `^a.b.c`, `~a.b.c` и до четырёх сравнений `>=`, `<=`, `>`, `<`, `=` через пробел. Альтернативы `||`, wildcard и remote resolution не поддерживаются. Будущие schema/API versions не исполняются.
 
-The `entry` field indicates one completed `.mjs`. It can import other modules from the same package using relative paths, for example `./ui/panel.mjs`. Node/Bun builtins are available according to the trust model. Include third-party dependencies in the build. Assets are regular files inside a package. Runtime TS/JSX and `.node` are not included in the supported format. The import restriction acts as a package contract. Trusted JavaScript runs with process privileges. [Structure of the minimum package and package with modules](../../skills/bundled/extension-creator/references/package-layout.md).
+Поле `entry` указывает на один готовый `.mjs`. Он может импортировать другие модули из того же пакета по относительным путям, например `./ui/panel.mjs`. Node/Bun builtins доступны согласно модели доверия. Сторонние зависимости включайте в сборку. Assets — обычные файлы внутри пакета. Runtime TS/JSX и `.node` не входят в поддерживаемый формат. Ограничение импортов действует как контракт пакета. Доверенный JavaScript выполняется с правами процесса. [Структура минимального пакета и пакета с модулями](../../skills/bundled/extension-creator/references/package-layout.md).
 
-| Limitation | Maximum |
+| Ограничение | Максимум |
 | --- | --- |
 | Manifest | 64 KiB |
 | Entry | 8 MiB |
-| Package | 64 MiB / 1024 regular files |
-| All directories and files | 2048, depth 32 |
-| Relative path | 512 characters |
-| Display name / description | 120 / 2000 characters |
+| Пакет | 64 MiB / 1024 regular files |
+| Все каталоги и файлы | 2048, глубина 32 |
+| Relative path | 512 символов |
+| Display name / description | 120 / 2000 символов |
 | External boot records | 32 |
 
-Paths relative: without drive/UNC/URL/absolute/`..`/NUL. Symlinks, junctions, hard links, special files and case collisions are prohibited. Loader does not select entries by file order and does not scan cwd/node_modules/repository.
+Paths относительные: без drive/UNC/URL/absolute/`..`/NUL. Symlinks, junctions, hard links, special files и case collisions запрещены. Loader не выбирает entry по порядку файлов и не сканирует cwd/node_modules/repository.
 
-Digest: SHA-256 starts with UTF-8 `ChiselCode extension package v1` + NUL. The files are organized by comparing UTF-8 relative paths with `/`. For each there are uint32 big-endian path lengths, uint64 big-endian bytes size, UTF-8 path and the bytes themselves. Manifest is included in the digest; hash receipt is stored outside the package. Empty directories are not regular files and do not contribute bytes.
+Digest: SHA-256 начинается с UTF-8 `ChiselCode extension package v1` + NUL. Файлы упорядочены сравнением UTF-8 relative paths с `/`. Для каждого идут uint32 big-endian длины пути, uint64 big-endian размера bytes, UTF-8 путь и сами bytes. Manifest входит в digest; hash receipt хранится вне пакета. Пустые директории не являются regular files и не вносят bytes.
 
-[Packaging ZIP, versions and migration](package-management.md) · [Custom operations](../extensions.md).
+[Упаковка ZIP, версии и migration](package-management.md) · [Пользовательские операции](../extensions.md).

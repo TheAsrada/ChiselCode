@@ -1,46 +1,38 @@
-<a name="скачивание-файлов"></a>
+# Скачивание файлов
 
-# Downloading files
+[Документация](README.md) · [Интернет](web.md) · [Разрешения](permissions.md)
 
-[Documentation](en/README.md) · [Internet](web.md) · [Permissions](permissions.md)
+В Build попросите агента найти и сохранить файл либо укажите публичную HTTP(S)-ссылку. Встроенный инструмент ядра `web_download` скачивает файл напрямую, без команды оболочки. JavaScript со страницы и скачанный файл не выполняются.
 
-In Build, ask the agent to find and save the file, or specify the public HTTP(S) link. The built-in kernel tool `web_download` downloads the file directly, without shell command. JavaScript from the page and the downloaded file are not executed.
+Скачивание сохраняет исходные байты сервера. Имя `.txt` не превращает HTML в текст статьи. Инструмент не записывает пересказ агента и не принимает `data:` или локальные URL; обычный `write_file` записывает созданный текст внутри проекта. Для экспорта собственного текста прямо на рабочий стол отдельного инструмента пока нет.
 
-The download preserves the original server bytes. The name `.txt` does not turn HTML into article text. The tool does not record the agent's retelling and does not accept `data:` or local URL; the usual `write_file` writes the created text inside the project. There is no separate tool yet for exporting your own text directly to your desktop.
-
-To save PDF use `web_download`. To verify the information without writing a file, ask the agent to look for [, the available text version of](web.md#what-the-agent-and-chat-see).
+Для сохранения PDF используйте `web_download`. Чтобы проверить сведения без записи файла, попросите агента найти [доступную текстовую версию](web.md#что-видит-агент-и-чат).
 
 ```text
 Найди официальный логотип Python. Помощнику поручи поиск,
 а сам сохрани PNG на мой рабочий стол и проверь файл.
 ```
 
-<a name="куда-сохраняется-файл"></a>
+## Куда сохраняется файл
 
-## Where is the file saved?
+Для рабочего стола и загрузок агент указывает `directory: "desktop"` или `"downloads"` и имя файла. Путь определяет ChiselCode по настройкам ОС: Windows учитывает перенаправление известных папок, включая OneDrive; macOS использует пользовательские системные каталоги; Linux читает XDG `user-dirs.dirs`, включая локализованные пути. При отсутствии настройки XDG используются стандартные `~/Desktop` и `~/Downloads`. Отключённый или недоступный системный каталог даёт ошибку, а не подменяется папкой проекта.
 
-For desktop and downloads, the agent specifies `directory: "desktop"` or `"downloads"` and the file name. The path is determined by ChiselCode based on OS settings: Windows takes into account redirection of known folders, including OneDrive; macOS uses custom system directories; Linux reads XDG `user-dirs.dirs`, including localized paths. If the XDG setting is not available, the standard `~/Desktop` and `~/Downloads` are used. A disabled or inaccessible system directory gives an error rather than being replaced by the project folder.
+Внутри проекта можно указать `path`; действуют прежние ограничения проекта и игнорируемых путей. Родительские каталоги создаются только после разрешения записи. Результат содержит фактический абсолютный путь, размер в байтах, MIME-тип ответа и SHA-256 сохранённого файла. Двоичные данные в контекст модели не поступают.
 
-Inside the project you can specify `path`; The same design and ignored path restrictions apply. Parent directories are created only after writability is enabled. The result contains the actual absolute path, size in bytes, MIME response type and SHA-256 of the saved file. Binary data is not supplied to the model context.
+## Разрешения и перезапись
 
-<a name="разрешения-и-перезапись"></a>
+Для скачивания требуются одновременно разрешённый Web Fetch и разрешение на запись. Allow для чтения публичных страниц сам по себе не разрешает сохранить файл. В Plan и у readonly-помощника запись недоступна. Coding-помощник может скачать файл внутрь собственной рабочей копии; сохранение на рабочий стол выполняет основной агент.
 
-## Permissions and Overwriting
+Существующий файл по умолчанию не меняется. Агент должен выбрать другое имя либо явно запросить `overwrite: true`. При перезаписи ядро проверяет, что назначение не изменилось после подготовки: конкурирующая запись останавливает операцию и сохраняет чужие изменения.
 
-Downloading requires both Web Fetch and write permission to be enabled. Allow for reading public pages does not in itself allow you to save the file. Recording is not available in Plan and the readonly helper. The Coding Assistant can download the file inside its own working copy; saving to the desktop is performed by the main agent.
+Пока идёт сеть, данные поступают в закрытый временный каталог ядра, без изменения файлов проекта. Затем ядро берёт блокировку назначения, переносит данные в файл рядом с ним и проверяет размер и SHA-256 перед атомарной публикацией. Это работает и при разных дисках хранилища и назначения. Временные файлы удаляются при отказе и отмене. Обычные shell-команды сохраняют прежние блокировки файлов и Git; скачать файл не означает обойти работающий процесс, который занимает назначение.
 
-The existing file is not changed by default. The agent must choose a different name or explicitly request `overwrite: true`. When overwriting, the kernel checks that the destination has not changed since preparation: the competing write stops the operation and saves others' changes.
+## Ход операции и ошибки
 
-While the network is running, the data goes to a private temporary kernel directory, without changing the project files. The kernel then takes the destination lock, transfers the data to a file next to it, and checks the size and SHA-256 before atomically publishing. This also works for different storage and destination disks. Temporary files are deleted on failure and cancellation. Regular shell commands retain the same file and Git locks; downloading a file does not mean bypassing the running process that is occupying the destination.
+Чат показывает полученные байты и процент, когда сервер сообщает общий размер. Ctrl+C отменяет запрос и незавершённое сохранение. По умолчанию скачивание ограничено 128 МиБ и двумя минутами на все соединения, повторы и сохранение. Вызов может дополнительно уменьшить `maxBytes`; глобальные настройки — `web.limits.maxDownloadBytes` и `downloadTimeoutMs`.
 
-<a name="ход-операции-и-ошибки"></a>
+Для HTTP 429 и временных сетевых/серверных ошибок допускаются максимум три попытки в общей временной границе. `Retry-After` соблюдается; если сервер требует ждать дольше оставшегося времени, агент получает причину и должен выбрать другой источник. Обрыв начинает следующую попытку с чистого временного файла. Постоянный отказ, ошибка записи, превышение размера и небезопасный адрес не запускают бесконечные повторы.
 
-## Operation progress and errors
+Каждый redirect проходит прежние проверки DNS, публичных адресов, TLS и доменных запретов. Локальные адреса, metadata, credentials в URL и нестандартные порты не разрешаются скачиванием. Cookies, login и произвольные HTTP-заголовки инструмент не принимает. При атомарном создании без перезаписи нужна файловая система с поддержкой hard links; неподдерживаемая файловая система вернёт ошибку без замены назначения.
 
-The chat shows the bytes received and the percentage when the server reports the total size. Ctrl+C cancels the request and the incomplete save. By default, downloads are limited to 128 MiB and two minutes for all connections, replays and saving. The call can further reduce `maxBytes`; global settings - `web.limits.maxDownloadBytes` and `downloadTimeoutMs`.
-
-For HTTP 429 and temporary network/server errors, a maximum of three attempts are allowed within the total time limit. `Retry-After` complied with; if the server requires waiting longer than the remaining time, the agent receives a reason and must choose another source. The abort starts the next attempt with a clean temporary file. Permanent failure, write error, oversize, and unsafe address do not trigger infinite retries.
-
-Each redirect goes through the same checks of DNS, public addresses, TLS and domain bans. Local addresses, metadata, credentials in URL and non-standard ports are not allowed by downloading. The tool does not accept cookies, login and arbitrary HTTP headers. For atomic creation without rewriting, a file system that supports hard links is needed; an unsupported filesystem will return an error without replacing the destination.
-
-The opportunity is available starting from CLI [0.6.31](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.31); 0.6.30 does not have it.
+Возможность доступна начиная с CLI [0.6.31](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.31); в 0.6.30 её нет.

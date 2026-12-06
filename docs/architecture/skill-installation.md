@@ -1,60 +1,48 @@
-<a name="установка-внешних-навыков"></a>
+# Установка внешних навыков
 
-# Installing External Skills
+[Архитектура](../architecture.md) · [Навыки для пользователя](../skills.md)
 
-[Architecture](../architecture.md) [User skills](../skills.md)
+Статус: принято, включено в [CLI 0.6.42](../contributors/reports/release-0.6.42.md). Навык является пакетом инструкций и файлов в существующей библиотеке ChiselCode. Установка не создаёт второй runtime плагинов и не исполняет внешний установщик.
 
-Status: accepted, included in [CLI 0.6.42](../contributors/reports/release-0.6.42.md). A skill is a package of instructions and files in the existing ChiselCode library. The installation does not create a second runtime of plugins and does not execute an external installer.
+## Границы компонентов
 
-<a name="границы-компонентов"></a>
-
-## Component Boundaries
-
-| Component | Responsibility |
+| Компонент | Ответственность |
 | --- | --- |
-| `skills/source.ts` | Parse URL, `owner/repo` and limited format `npx skills add` into source data; refusal of shell operators and unknown flags |
-| `skills/selection.ts` | Choosing a specific path, a standard directory, and appropriate options when there is ambiguity |
-| `skills/github.ts` | Limited diagnostics of GitHub responses API without expansion of arbitrary body of error HTTP |
-| `skills/remote.ts` | Allowing public GitHub snapshot or direct Markdown; loading only the selected subtree |
-| `skills/package.ts` | Checking portable paths, composition, sizes and metadata; calculation of SHA-256 package |
-| `skills/library.ts` | Shared library lock, conflict checking, hidden staging and atomic publishing of the finished folder |
-| `tools/local/skill-sources.ts` | Thin handlers `inspect_skills` and `install_skill` in general ToolExecutor |
-| `skills/references.ts` | Reading a restricted UTF-8 file inside a skill directory without executing scripts |
+| `skills/source.ts` | Разбор URL, `owner/repo` и ограниченного формата `npx skills add` в данные источника; отказ shell-операторам и неизвестным флагам |
+| `skills/selection.ts` | Выбор конкретного пути, стандартного каталога и подходящих вариантов при неоднозначности |
+| `skills/github.ts` | Ограниченная диагностика ответов GitHub API без раскрытия произвольного тела HTTP-ошибки |
+| `skills/remote.ts` | Разрешение публичного GitHub snapshot или прямого Markdown; загрузка только выбранного поддерева |
+| `skills/package.ts` | Проверка portable paths, состава, размеров и metadata; вычисление SHA-256 пакета |
+| `skills/library.ts` | Общий lock библиотеки, проверка конфликтов, скрытый staging и атомарная публикация готовой папки |
+| `tools/local/skill-sources.ts` | Тонкие handlers `inspect_skills` и `install_skill` в общем ToolExecutor |
+| `skills/references.ts` | Чтение ограниченного UTF-8-файла внутри каталога навыка без выполнения скриптов |
 
-`RemoteSkills` gets the shared `SafeWebHttpClient` from the composition root. The transport takes into account proxy, CA, TLS, URL/DNS/IP verification, redirects, cancellation and user Web limits. All calls require an issued executor network capability; the permission is not created inside the installer. GitHub commit/tree/blob are read through a single domain `api.github.com`, so committing one host does not translate into committing to other hosts. GitHub credentials from the environment are not automatically connected.
+`RemoteSkills` получает общий `SafeWebHttpClient` из composition root. Транспорт учитывает proxy, CA, TLS, проверку URL/DNS/IP, redirects, отмену и пользовательские пределы Web. Все обращения требуют выданный executor сетевой capability; разрешение не создаётся внутри установщика. GitHub commit/tree/blob читаются через один домен `api.github.com`, поэтому подтверждение одного хоста не превращается в разрешение на другие хосты. Credentials GitHub из среды автоматически не подключаются.
 
-<a name="порядок-операции"></a>
+## Порядок операции
 
-## Order of operation
+`parse` проверяет аргументы до разрешений и сетевого доступа. `prepare` разбирает источник и формирует конкретное превью источника, выбранного навыка и центральной библиотеки. До разрешения сети и записи HTTP-запросов нет. `inspect_skills` имеет effect `external_read`, `install_skill` — `library_write`: Plan допускает просмотр и блокирует установку, Accept edits не разрешает глобальную запись автоматически. Эти инструменты имеют source `skill` и недоступны помощникам. Для поиска и чтения доступных навыков помощник получает штатные `search_skills` и `load_skill`; [контракт доверия и guidance](system-prompt.md#инструкции-инструментов-и-доверие).
 
-`parse` validates arguments before permission checks and network access. `prepare` resolves the source and produces a preview of the source, selected skill, and central library. HTTP requests wait for network and write approval. The effect for `inspect_skills` is `external_read`, and the effect for `install_skill` is `library_write`. Plan mode allows inspection and blocks installation. Accept edits still requires approval for global writes. Both tools have the `skill` source and are unavailable to subagents. Subagents can use the built-in `search_skills` and `load_skill` to find and read available skills. See the [trust and guidance contract](system-prompt.md#tool-instructions-and-trust).
+Для GitHub сначала определяется SHA коммита, затем дерево и пути `SKILL.md`. Явная папка разрешается через shallow trees, после чего рекурсивно читается только её поддерево. Неоднозначность возвращает список без установки. `revision` позволяет установить тот же коммит, который был просмотрен. Содержимое каждого файла сверяется с Git blob SHA из дерева; до четырёх загрузок идут параллельно, при ошибке остальные отменяются и завершаются перед возвратом результата. GitHub API quotas продолжают действовать, массового автоматического повтора нет.
 
-For GitHub, the SHA commit is first determined, then the tree and paths `SKILL.md`. An explicit folder is resolved through shallow trees, after which only its subtree is read recursively. Ambiguity returns the list without setting. `revision` allows you to install the same commit that was reviewed. The contents of each file are checked against the Git blob SHA from the tree; up to four downloads are carried out in parallel; if an error occurs, the rest are canceled and completed before returning the result. GitHub API quotas continue to apply, there is no mass automatic retry.
+Проверка пакета завершается до публикации. Lock `.library.lock` общий с `create_skill` и удерживается только на время локального изменения библиотеки. Сетевые native handlers узнаются по идентичности в WeakSet и не удерживают проектную write lease во время скачивания; поддельное имя инструмента эту льготу не даёт. Собственный скрытый staging удаляется при ошибке или отмене. Межпроцессный lock координирует штатных писателей ChiselCode; перед rename повторно проверяется отсутствие назначения. Это не системная песочница против другого процесса, произвольно меняющего файловую систему.
 
-Package review is completed before publication. Lock `.library.lock` is shared with `create_skill` and is held only for the duration of a local library change. Network native handlers are recognized by their identity in WeakSet and do not hold the project write lease during downloading; a fake instrument name does not provide this benefit. Own hidden staging is removed on error or cancellation. Interprocess lock coordinates ChiselCode staff writers; before rename, the absence of an assignment is checked again. This is not a system sandbox against another process randomly changing the file system.
+Установщик сохраняет receipt с источником, revision, путём `SKILL.md`, digest и составом пакета. Идемпотентность проверяется по фактическим файлам, а не только receipt. Правки, ссылки, лишние файлы или конфликт имени сохраняют существующую папку и останавливают установку. Автообновление, перезапись и garbage collection пользовательских навыков в этот контракт не входят.
 
-The installer saves the receipt with the source, revision, path `SKILL.md`, digest and the composition of the package. Idempotency is checked against actual files, not just receipts. Edits, links, extra files, or name conflicts keep the existing folder and stop the installation. Auto-update, rewrite and garbage collection of user skills are not included in this contract.
+## Входные аргументы и выбор источника в 0.6.43
 
-<a name="входные-аргументы-и-выбор-источника-в-0643"></a>
+Изменения этого раздела включены в исходники 0.6.43. `revision` и `skill` допускают отсутствие значения или `null`. Нулевой SHA отклоняется при разборе с указанием исправить поле; настоящий SHA нормализуется к нижнему регистру. Первый вызов обычно пропускает `revision`, затем использует реальный коммит из результата просмотра. Коммит в URL и отдельный `revision` должны совпадать, если оба заданы явно. Ошибка конкретного SHA не вызывает автоматический переход на HEAD.
 
-## Input arguments and source selection in 0.6.43
+Выбор вынесен в чистую функцию. Явный путь имеет приоритет; для обычного имени при нескольких совпадениях выбирается стандартный `skills/<имя>/SKILL.md` в запрошенном источнике. Другая упаковка того же навыка не объявляется идентичным пакетом: устанавливаются файлы выбранного каталога. Причина автоматического выбора, фактический путь и ограниченный список альтернатив возвращаются в `selection`. Если стандартного варианта нет, `selection_required` содержит только совпавшие пути, причину и реальный `revision`; другой навык вместо отсутствующего не выбирается. Полный путь в аргументе `skill` может уточнять одноимённый `--skill` из вставленной команды, но не заменять его другим именем.
 
-Changes to this section are included in the 0.6.43 sources. `revision` and `skill` accept no value or `null`. A null SHA is rejected during parsing with instructions to correct the field; the real SHA is normalized to lower case. The first call usually skips `revision`, then uses the actual commit from the view result. The commit to URL and the individual `revision` must match if both are specified explicitly. An error specific to SHA does not automatically switch to HEAD.
+`SafeWebHttpClient` предоставляет внутренний opt-in `captureErrorJson` вместе с `acceptHttpErrors`. Для JSON-ошибки сохраняется до 8 KiB с учётом более строгих wire/decompressed limits и отдельного deadline не больше секунды; превышение предела или неполное тело оставляет исходный HTTP status. Redirects и не-JSON ошибки не читаются. Обычные Web-инструменты этот opt-in не включают. GitHub helper извлекает только очищенное поле `message` до 400 символов, добавляет этап запроса и сохраняет `Retry-After`; HTML и другие поля ответа не попадают в сообщение. Неподходящий явно переданный SHA получает `INVALID_TOOL_INPUT` с подсказкой исправления, без подмены версии или автоматического повтора.
 
-The choice is made into a pure function. The explicit path takes precedence; for a common name, if there are multiple matches, the default `skills/<имя>/SKILL.md` in the requested source is selected. Another package of the same skill is not advertised as an identical package: the files in the selected directory are installed. The reason for the automatic selection, the actual path, and the limited list of alternatives are returned to `selection`. If there is no standard option, `selection_required` contains only the matched paths, the reason and the real `revision`; another skill is not selected to replace the missing one. The full path in the `skill` argument can qualify the `--skill` of the same name from the inserted command, but not replace it with another name.
+## Видимость и инструкции
 
-`SafeWebHttpClient` provides internal opt-in `captureErrorJson` together with `acceptHttpErrors`. For the JSON error, up to 8 KiB is saved, taking into account more stringent wire/decompressed limits and a separate deadline of no more than a second; exceeding the limit or incomplete body leaves the original HTTP status. Redirects and non-JSON errors are not read. Regular Web tools do not include this opt-in. GitHub helper only fetches the cleared field `message` up to 400 characters, adds a request step, and saves `Retry-After`; HTML and other response fields are not included in the message. An inappropriate explicitly submitted SHA receives a `INVALID_TOOL_INPUT` with a correction prompt, without version substitution or automatic retry.
+В production `load_skill` получает функцию чтения актуального каталога. Результат установки содержит фактическое имя из frontmatter, так что следующий вызов в том же AgentRuntime может загрузить инструкции и относительную справку. Новый запрос заново собирает каталог системного промпта. Открытая библиотека поддерживает действие «Обновить каталог»; установка не меняет закрепление.
 
-<a name="видимость-и-инструкции"></a>
+External metadata и файлы не дают разрешений. Frontmatter `allowed-tools` не становится allowlist установки; сохраняются `user-invocable` и `disable-model-invocation`. Установка сама по себе не загружает инструкции в контекст модели. Системное правило требует штатный установщик и запрещает обход неподдерживаемого источника или сетевого отказа через shell. Дополнительный источник в будущем должен реализовать такое же разрешение snapshot и подготовку `SkillPackage`, сохраняя общий validator, publisher и permission flow.
 
-## Visibility and instructions
+## Проверки
 
-In production, `load_skill` gets the function of reading the current directory. The installation result contains the actual name from frontmatter, so that the next call in the same AgentRuntime can load instructions and relative help. The new request reassembles the system prompt directory. An open library supports the Update Catalog action; installation does not change the fastening.
-
-External metadata and files do not give permissions. Frontmatter `allowed-tools` does not become allowlist installation; `user-invocable` and `disable-model-invocation` are saved. Installation itself does not load instructions into the model context. The system rule requires a standard installer and prohibits bypassing an unsupported source or network failure through the shell. An additional source in the future should implement the same snapshot resolution and `SkillPackage` provisioning, while maintaining a common validator, publisher and permission flow.
-
-<a name="проверки"></a>
-
-## Checks
-
-`skill-source.test.ts` enters the fast profile and checks untrusted input parsing, nullable SHA, packaging selection and package boundaries. `skill-install-runtime.test.ts` checks the real executor with the local HTTP fixture: permissions to network, snapshot, select, conflicts, binary data, cancel, SSRF redirect and the install → load → reference sequence in AgentRuntime. The file also runs in the platform subset Windows/macOS. `skill-install-cli.ts` checks the installed and compiled distribution through the usual HTTPS, TLS and proxy with an isolated library; This is a short smoke, without repeating the entire source set. It starts with the null SHA, checks for the absence of a network request, then corrects the call through the real SDK, installs the standard option if there is a plugin copy, and reads the help in the same task. Source scripts additionally check real HTTP 422, `Retry-After`, JSON diagnostic restrictions and explicit version saving.
+`skill-source.test.ts` входит в быстрый профиль и проверяет разбор недоверенного ввода, nullable/нулевые SHA, выбор упаковки и границы пакета. `skill-install-runtime.test.ts` проверяет настоящий executor с локальным HTTP fixture: разрешения до сети, snapshot, выбор, конфликты, бинарные данные, отмену, SSRF redirect и последовательность install → load → reference в AgentRuntime. Файл выполняется также в platform subset Windows/macOS. `skill-install-cli.ts` проверяет установленную и compiled-поставку через обычные HTTPS, TLS и proxy с изолированной библиотекой; это короткий smoke, без повторения всего source-набора. Он начинает с нулевого SHA, проверяет отсутствие сетевого запроса, затем через настоящий SDK исправляет вызов, устанавливает стандартный вариант при наличии plugin-копии и читает справку в той же задаче. Source-сценарии дополнительно проверяют реальные HTTP 422, `Retry-After`, ограничения JSON-диагностики и сохранение явной версии.

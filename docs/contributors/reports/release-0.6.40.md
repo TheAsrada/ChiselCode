@@ -1,51 +1,43 @@
-<a name="выпуск-cli-0640"></a>
+# Выпуск CLI 0.6.40
 
-# Release CLI 0.6.40
+[Материалы участников](../README.md) · [Установка](../../installation.md) · [Менеджер и настоящие кадры](worktree-manager-0.6.40.md) · [Разбор провайдера](provider-client-diagnostics.md)
 
-[Participant materials](../README.md) · [Installation](../../installation.md) · [Manager and real personnel](worktree-manager-0.6.40.md) · [Provider analysis](provider-client-diagnostics.md)
+[CLI 0.6.40](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.40) опубликован 24 октября 2026 года в 14:56:33 UTC после успешной проверки release source. Выпуск включает графический менеджер рабочих копий, исправления параметров shell, формата запросов Chat Completions, диагностики HTTP 400 и границ Git-инструментов.
 
-[CLI 0.6.40](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.40) published on October 24, 2026 at 14:56:33 UTC after successful release source verification. The release includes a graphical working copy manager, fixes to shell parameters, Chat Completions request format, HTTP 400 diagnostics, and Git tools boundaries.
+Release source — `f987268db7c0344107720e6787fa12057b93c956`, отправлен прямо в `main`. Annotated tag `v0.6.40` создан после прохождения всех обязательных jobs и указывает на этот source; объект тега — `c688bc0e304605192c6950887ef3f825e10a4cfd`.
 
-Release source - `f987268db7c0344107720e6787fa12057b93c956`, sent directly to `main`. Annotated tag `v0.6.40` is created after passing all required jobs and points to this source; tag object is `c688bc0e304605192c6950887ef3f825e10a4cfd`.
+## Проверки release source
 
-<a name="проверки-release-source"></a>
+[Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/40103615424) прошёл на точном source с Bun 1.4.2. [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/40103614606) также успешен.
 
-## Release source checks
-
-[Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/40103615424) passed on the exact source with Bun 1.4.2. [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/40103614606) is also successful.
-
-| Job | Result | Job time |
+| Job | Результат | Время job |
 | --- | --- | --- |
-| Native smoke (windows-latest) | Successfully | 12 min 35 s |
-| Native smoke (macos-latest) | Successfully | 4 min 22 s |
-| Full source (ubuntu-latest) | Successfully | 6 min 48 s |
-| Native smoke (ubuntu-latest) | Successfully | 2 min 33 s |
+| Native smoke (windows-latest) | Успешно | 12 мин 35 с |
+| Native smoke (macos-latest) | Успешно | 4 мин 22 с |
+| Full source (ubuntu-latest) | Успешно | 6 мин 48 с |
+| Native smoke (ubuntu-latest) | Успешно | 2 мин 33 с |
 
-Full Linux source: **1357 pass, 3 skip, 0 fail**, 12092 expect calls, 1360 tests in 173 files in 345.98 s. On Linux, the system clipboard and two CMD/Windows Python checks were missed. Typecheck, lint, eval and additional OpenTUI/extension fixtures also passed. Lint does not contain blocking errors; Previous warnings were not disabled.
+Полный Linux source: **1357 pass, 3 skip, 0 fail**, 12092 expect-вызова, 1360 тестов в 173 файлах за 345,98 с. На Linux пропущены системный clipboard и две проверки CMD/Windows Python. Typecheck, lint, eval и дополнительные OpenTUI/extension fixtures также прошли. Lint не содержит блокирующих ошибок; прежние предупреждения не отключались.
 
-Additional platform set of 359 tests in 45 files: Windows - 358 pass, 1 skip, 0 fail in 358.98 s; macOS - 356 pass, 3 skip, 0 fail in 106.58 s. The Windows pass refers to the detached orphan check; macOS passes - detached orphan and two checks CMD/Windows Python.
+Дополнительный платформенный набор из 359 тестов в 45 файлах: Windows — 358 pass, 1 skip, 0 fail за 358,98 с; macOS — 356 pass, 3 skip, 0 fail за 106,58 с. Пропуск Windows относится к проверке detached orphan; пропуски macOS — detached orphan и две проверки CMD/Windows Python.
 
-On three operating systems, installed npm and compiled smoke, real OpenTUI, tools, working copies, LSP, MCP, skills and extensions were completed. The Compiled production script of the new manager on each OS created a copy through real Git approval, executed the usual model → read/write → model, saved origin before transfer, showed diff, transferred the result with a fingerprint check, returned to origin, closed the tab, refused dangerous deletion and deleted a separate clean copy. Checked resize and absence of unnecessary model queries/chat views. Windows additionally went through a real update of the executable file and a restart of the console.
+На трёх ОС прошли installed npm и compiled smoke, настоящий OpenTUI, инструменты, рабочие копии, LSP, MCP, навыки и расширения. Compiled production-сценарий нового менеджера на каждой ОС создал копию через настоящий Git approval, выполнил обычный model → read/write → model, сохранил origin до переноса, показал diff, перенёс результат с проверкой fingerprints, вернулся в origin, закрыл вкладку, отказал в опасном удалении и удалил отдельную чистую копию. Проверены resize и отсутствие лишних модельных запросов/представлений чата. Windows дополнительно прошёл реальное обновление исполняемого файла и перезапуск консоли.
 
-<a name="первый-кандидат-и-исправление-проверки"></a>
+### Первый кандидат и исправление проверки
 
-### First Candidate and Validation Fix
+[Первый Native run](https://github.com/TheAsrada/ChiselCode/actions/runs/40102935183) на `d07116b20629d9018c152ae6f85f8f022184c23f` не прошёл Windows: новый тест fingerprints с несколькими реальными Git-процессами прервался по стандартному лимиту Bun 5000 мс. Остальные 357 тестов Windows-набора прошли, один пропущен; полный Linux source и оба native job Linux/macOS были успешны.
 
-[The first Native run](https://github.com/TheAsrada/ChiselCode/actions/runs/40102935183) on `d07116b20629d9018c152ae6f85f8f022184c23f` failed Windows: a new fingerprints test with several real Git processes was interrupted by the standard Bun limit of 5000 ms. The remaining 357 tests in the Windows suite passed, one was missed; full Linux source and both native job Linux/macOS were successful.
+Следующий коммит изменил только deadlines двух новых Git-сценариев на конечные 30000 мс. Assertions и production-код не менялись. Локально оба сценария прошли за 2,78 с. На Windows тест fingerprints успешно завершился за **12967,30 мс**, что подтверждает недостаточность прежних 5 секунд и соблюдение новой границы. На итоговом source заново прошли все четыре обязательные jobs; первый run не используется как допуск релиза. Поэтому полный Linux source выполнен по одному разу на каждом из двух кандидатов, без повторов для каждого установщика.
 
-The next commit only changed the deadlines of the two new Git scripts to a final 30000 ms. Assertions and production code have not changed. Locally, both scenarios were completed in 2.78 s. On Windows, the fingerprints test completed successfully in **12967.30 ms**, which confirms that the previous 5 seconds were insufficient and the new limit was met. At the final source, all four mandatory jobs were completed again; the first run is not used as a release tolerance. Therefore, the full Linux source is executed once on each of the two candidates, without repetitions for each installer.
+Локально на Linux/Bun 1.4.4 до публикации прошли быстрый профиль (438 pass), целевые runtime/UI-наборы, source-сценарий обеих тем, compiled fixture менеджера, typecheck/lint/build/compile, installed npm manifest и compiled CLI manifest/worktree smoke. Эти пересекающиеся наборы не суммируются с CI.
 
-Locally on Linux/Bun 1.4.4, before publication, we passed a quick profile (438 pass), target runtime/UI kits, source script for both themes, compiled fixture manager, typecheck/lint/build/compile, installed npm manifest and compiled CLI manifest/worktree smoke. These overlapping sets do not add up to CI.
+## Публикация и проверка файлов
 
-<a name="публикация-и-проверка-файлов"></a>
+[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/40104570998) успешно завершил все шесть jobs: повторную проверку допуска точного коммита, сборки Windows/macOS/Linux, npm/SDK и публикацию. GitHub Release API подтвердил tag `v0.6.40`, отсутствие draft/prerelease и пять assets со статусом `uploaded`. Заметки опубликованы по-русски с абсолютными ссылками на справку.
 
-## Publishing and checking files
+Все пять файлов скачаны из опубликованного выпуска. Их размеры и SHA-256 совпали с Release API и данными `update --json` из опубликованного Linux binary.
 
-[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/40104570998) successfully completed all six jobs: re-checking the tolerance of the exact commit, Windows/macOS/Linux build, npm/SDK and publishing. GitHub Release API confirmed the tag `v0.6.40`, the absence of draft/prerelease and five assets with the status `uploaded`. The notes are published in Russian with absolute references to the reference.
-
-All five files are downloaded from the published release. Their sizes and SHA-256 coincided with Release API and `update --json` data from the published Linux binary.
-
-| Asset | Size, bytes | SHA-256 |
+| Asset | Размер, байт | SHA-256 |
 | --- | ---: | --- |
 | `ChiselCode-Setup-0.6.40-linux-amd64.deb` | 37016592 | `5ad94c52a0b83d6e43d7cc331b0a0e68955e0c47fcbbba1d2700c04a6c34ab9e` |
 | `ChiselCode-Setup-0.6.40-macos-arm64.pkg` | 33388661 | `ef3fd392107cdcf396131ef96893533a0c6559176a042240c20f96f9724aaca8` |
@@ -53,14 +45,12 @@ All five files are downloaded from the published release. Their sizes and SHA-25
 | `ChiselCode-Setup-0.6.40.exe` | 38747056 | `b45be7888108911bff949d90ed639159f2be722b0a076ba48d9e715077a69ffc` |
 | `chiselcode-0.6.40.tgz` | 5893277 | `fa49fcd5a1e13ee93d759583af0d21fe35c8ce080615fd903a81e14f12631c35` |
 
-The executable file was extracted from the published DEB without installation into the system: `--version` returned `0.6.40`, `update --json` - `current: 0.6.40`, `latest: 0.6.40`, `updateAvailable: false` and all five assets with matching checksums. The npm archive contains `chiselcode@0.6.40`, declarations extension SDK, `ui-composition.d.ts` and the built-in `extension-creator`.
+Исполняемый файл извлечён из опубликованного DEB без установки в систему: `--version` вернул `0.6.40`, `update --json` — `current: 0.6.40`, `latest: 0.6.40`, `updateAvailable: false` и все пять assets с совпадающими контрольными суммами. npm-архив содержит `chiselcode@0.6.40`, declarations extension SDK, `ui-composition.d.ts` и встроенный `extension-creator`.
 
-Updated installation, working copies and providers help, architecture, problem solving and tables of contents. After publication, 14 modified Markdown files and 229 relative links, anchors and images were checked; the new report is accessible from both tables of contents. Before the source commit, 10 Markdown files and 244 implementation links/images were separately checked.
+Обновлены установка, справка рабочих копий и провайдеров, архитектура, решение проблем и оглавления. После публикации проверены 14 изменённых Markdown-файлов и 229 относительных ссылок, anchors и изображений; новый отчёт достижим из обоих оглавлений. До source-коммита отдельно проверены 10 Markdown-файлов и 244 ссылки/изображения реализации.
 
-<a name="ограничения-проверки"></a>
+## Ограничения проверки
 
-## Verification Limitations
+Полный source-набор выполнен на Linux; Windows/macOS имеют платформенные проверки и smoke поставки. macOS x64 package собирается, но отдельного запуска на физическом Intel Mac нет. GUI установщиков вручную не запускался; Установщики не подписаны; нотариальная проверка macOS не выполнялась.
 
-The full source set is made on Linux; Windows/macOS have platform checks and smoke delivery. The macOS x64 package is built, but there is no separate launch on a physical Intel Mac. GUI installers were not launched manually; Installers are not signed; macOS notarization was not performed.
-
-The original gateway live account was not used. Tests of the real SDK and the local HTTP endpoint confirm the client's fixes, but do not establish the underlying cause of the former HTTP 400 external service. The original Windows folder and the origin of its bulk Git changes in history are not reproduced. The Desktop concept repository has not been modified or released.
+Живой аккаунт исходного шлюза не использовался. Проверки настоящего SDK и локального HTTP endpoint подтверждают исправления клиента, но не устанавливают скрытую причину прежнего HTTP 400 внешнего сервиса. Исходная Windows-папка и происхождение её массовых изменений Git по истории не воспроизводятся. Репозиторий концепта Desktop не изменялся и не выпускался.

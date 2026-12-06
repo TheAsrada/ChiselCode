@@ -1,176 +1,148 @@
-<a name="упрощение-горячих-клавиш-в-меню-opentui"></a>
+# Упрощение горячих клавиш в меню OpenTUI
 
-# Simplifying hotkeys in the OpenTUI menu
+[Материалы для участников](../README.md#планы) · [Действующие клавиши](../../keybindings.md) · [Порядок проверок](../testing.md)
 
-[Materials for participants](../README.md#plans) · [Active keys](../../keybindings.md) · [Check procedure](../testing.md)
+Статус: реализовано для CLI 0.6.49. [Поведение, кадры и проверки](../reports/menu-keybindings.md). Ниже сохранён исходный план от 2 ноября 2026 года; его описание прежнего состояния относится к указанному базовому source. Меню LSP к моменту реализации уже выпущено в 0.6.48 и сохранено.
 
-Status: implemented for CLI 0.6.49. [Behaviour, personnel and checks](../reports/menu-keybindings.md). Below is the original plan from November 2, 2026; its previous state description refers to the specified underlying source. Menu LSP by the time of implementation had already been released in 0.6.48 and saved.
+Исследованы исходники [TheAsrada/ChiselCode, main, f08acd9](https://github.com/TheAsrada/ChiselCode/tree/f08acd9a414c3d9a6f9e301f88af68f82ea1adb0), версия 0.6.47, обработчики ввода, компоненты окон, пользовательская справка и существующие тестовые сценарии. Это анализ кода, без запуска OpenTUI и без измерений частоты использования сочетаний. «Лишние» ниже означает дублирующие обычную навигацию или отдельное именованное действие; это проектное решение, а не вывод из телеметрии.
 
-Examined sources [TheAsrada/ChiselCode, main, f08acd9](https://github.com/TheAsrada/ChiselCode/tree/f08acd9a414c3d9a6f9e301f88af68f82ea1adb0), version 0.6.47, input handlers, window components, user help and existing test scripts. This is a code analysis, without running OpenTUI and without measuring the frequency of use of combinations. “Extra” below means duplicating regular navigation or a separate named action; This is a design decision, not an inference from telemetry.
+## Цель и границы
 
-<a name="цель-и-границы"></a>
+Меню должно объяснять доступные действия названиями, состоянием и видимым фокусом. Для работы с ним достаточно стрелок, Tab/Shift+Tab, Enter/Space и Esc; длинные списки и текст сохраняют Home/End и PgUp/PgDn. Специальные сочетания не должны быть единственным способом обновить каталог, открыть инструкции, сменить подраздел или управлять задачей.
 
-## Purpose and boundaries
+Согласно [AGENTS.md](../../../AGENTS.md), сохранить горячие клавиши на главной, не возвращать `/help`, работать в `main`, писать интерфейс и документацию по-русски. Главная и чат сохраняют существующие переходы и подсказки: Shift+Tab, F4, Ctrl+S, Ctrl+,, Ctrl+T, Ctrl+B, F6/F7/F8/F9, управление вкладками, историей ввода, diff и буфером. Их фактические ограничения по фокусу и открытому окну также сохраняются. В этой задаче не сокращать глобальный набор и не возвращать удалённую служебную ленту или кнопки под вводом.
 
-The menu should explain the available actions by name, state, and visible focus. To work with it, all you need are the arrow keys, Tab/Shift+Tab, Enter/Space and Esc; long lists and text are preserved Home/End and PgUp/PgDn. Special shortcuts should not be the only way to update a catalog, open instructions, change a subsection, or manage a task.
+Область работы — встроенные меню, Settings и окна CLI. Не менять slash-команды, публичный SDK, пользовательские сочетания расширений, runtime операций, разрешения, форматы данных или версии зависимостей. ChiselCodeDesktop вне задачи. Новый план [меню LSP](lsp-menu.md) ещё не реализован: согласовать навигацию с ним, но не включать его runtime/config-переделку в эту работу.
 
-At the time of this plan, [AGENTS.md](../../../AGENTS.md) required keeping the shortcuts on the home screen, leaving `/help` removed, working in `main`, and writing the interface and documentation in Russian. Home and chat retain existing transitions and tooltips: Shift+Tab, F4, Ctrl+S, Ctrl+,, Ctrl+T, Ctrl+B, F6/F7/F8/F9, manage tabs, input history, diff and buffer. Their actual limitations of focus and open window are also preserved. In this task, do not reduce the global set and do not return the removed service ribbon or buttons under the input.
+Для реализации использовать skill [opentui](https://github.com/msmps/opentui-skill), references React, keyboard, keymap, layout и testing. При подготовке этого плана прочитаны React, keyboard, keymap и testing. В проекте закреплены `@opentui/core` / `@opentui/react` 0.5.12. Отдельного `@opentui/keymap` в зависимостях нет; его установка и переписывание всей маршрутизации для этой задачи не требуются. API из справки сверять с установленными типами.
 
-The work area is built-in menus, Settings and CLI windows. Do not change slash commands, public SDK, custom extension combinations, runtime operations, permissions, data formats, or dependency versions. ChiselCodeDesktop is out of task. The new plan [menu LSP](lsp-menu.md) has not yet been implemented: coordinate navigation with it, but do not include its runtime/config rework in this work.
+## Что создаёт перегрузку сейчас
 
-To implement, use skill [opentui](https://github.com/msmps/opentui-skill), references React, keyboard, keymap, layout and testing. To prepare this plan, I read React, keyboard, keymap and testing. The project includes `@opentui/core` / `@opentui/react` 0.5.12. There is no separate `@opentui/keymap` in the dependencies; installing it and rewriting all routing for this task is not required. API from the help check with the installed types.
-
-<a name="что-создаёт-перегрузку-сейчас"></a>
-
-## What is creating the congestion now?
-
-| Plot | Observation in the current code | Consequence for the plan |
+| Участок | Наблюдение в текущем коде | Следствие для плана |
 | --- | --- | --- |
-| [Main processor](../../../src/ui/opentui-spike.tsx), [main](../../../src/ui/opentui-navigation.tsx) | Global transitions are already separated from many dialogues; main prompts show F7/F8/F9. Ctrl+S in chat opens skills | Do not delete global transitions along with local ones; Ctrl+S should save the shape only inside the corresponding window |
-| [Settings](../../../src/ui/opentui-settings.tsx) | Ctrl+F, Ctrl+S/F2, Ctrl+T, Ctrl+R and M; different footers for sections and sizes, combinations also appear in placeholder and captions | Leave general search and saving, remove alternatives and special section commands; unify tooltips |
-| [Skills](../../../src/ui/opentui-skills.tsx) | Ctrl+O/N/E, embedded Ctrl+R, Alt+1/2; standalone Tab changes the page, embedded Tab belongs to Settings. “Instructions”, “Create”, “Edit” contain combinations in the names and depend on the size | First make actions and both pages accessible via focus in both layouts |
-| [Models](../../../src/ui/opentui-models.tsx) | Ctrl+N enters ID, Ctrl+R updates directory; Tab only changes profiles/models. Search always gets native focus; "Enter ID" and "Settings" are shown as buttons | The presence of a button does not yet prove accessibility from the keyboard. Add bypass actions and explicit "Update directory" before removing combinations |
-| [History](../../../src/ui/opentui-sessions.tsx) | F3 and Ctrl+P duplicate viewing, Ctrl+R/D - change and delete. Tab and four buttons are only available with `layout.roomy`; in a compact version, the footer offers special keys | You cannot simply remove combinations: at low altitude the user will lose access to operations |
-| [MCP](../../../src/ui/opentui-mcp.tsx) and built-in forms Web/LSP/helpers/background | Ctrl+R checks the connection, Ctrl+S/F2 saves the form; shell and nested panel coordinate processing via `active`, `focused`, `controls` | Validation and saving should call up the previous operations, once and in the correct panel |
-| [Working copies](../../../src/ui/opentui-worktrees.tsx) | N creates, R updates the list or diff, `/` begins the search. Most operations are already represented by named actions | Add missing actions and enable search to bypass focus, then remove N/R |
-| [Helper tree](../../../src/ui/agents-sidebar.tsx), [details](../../../src/ui/opentui-agent-details.tsx) | J/K repeat arrows; S stops, C switches context; there are separate actions | Remove letter commands after checking availability of stop and transition to context |
-| [Background list](../../../src/ui/background-task-list.tsx), [details](../../../src/ui/opentui-background-details.tsx) | J/K, S/F/A, in detail D/S/H/B; Tab bypasses a limited set of actions. Filter and stop all have separate processing branches | Add filter, stop all, delete history and restore cleaning to available actions, saving confirmations |
-| [Panel Strip](../../../src/ui/sidebar-panel.tsx) | Three ways to change sections: 1/2/3, brackets and Ctrl+←/→; menu search is specially protected from interception of some keys | Replace local alternatives with section bar focus and arrows; do not intercept text editing |
-| [General actions](../../../src/ui/opentui-dialog.tsx) and [input mastery](../../../src/ui/overlay-input.ts) | `DialogAction` handles the mouse itself; keyboard bypass is set by the parent. `useUiKeyboard` preserves the order of handlers, input owner is fixed before dispatch | Clearing labels is not a replacement for working with focus; preserve one-time execution and protection from passing the event to a new window |
+| [Главный обработчик](../../../src/ui/opentui-spike.tsx), [главная](../../../src/ui/opentui-navigation.tsx) | Глобальные переходы уже отделены от многих диалогов; подсказки главной показывают F7/F8/F9. Ctrl+S в чате открывает навыки | Не удалять глобальные переходы вместе с локальными; Ctrl+S должен сохранять форму только внутри соответствующего окна |
+| [Settings](../../../src/ui/opentui-settings.tsx) | Ctrl+F, Ctrl+S/F2, Ctrl+T, Ctrl+R и M; разные footer для разделов и размеров, сочетания также стоят в placeholder и подписях | Оставить общий поиск и сохранение, убрать альтернативы и специальные команды разделов; унифицировать подсказки |
+| [Навыки](../../../src/ui/opentui-skills.tsx) | Ctrl+O/N/E, embedded Ctrl+R, Alt+1/2; standalone Tab меняет страницу, embedded Tab принадлежит Settings. «Инструкции», «Создать», «Изменить» содержат сочетания в названиях и зависят от размера | Сначала сделать действия и обе страницы доступными через фокус в обоих вариантах размещения |
+| [Модели](../../../src/ui/opentui-models.tsx) | Ctrl+N вводит ID, Ctrl+R обновляет каталог; Tab только меняет профили/модели. Поиск постоянно получает native focus; «Ввести ID» и «Настройки» показаны как кнопки | Наличие кнопки ещё не доказывает доступность с клавиатуры. Добавить обход действий и явное «Обновить каталог» до удаления сочетаний |
+| [История](../../../src/ui/opentui-sessions.tsx) | F3 и Ctrl+P дублируют просмотр, Ctrl+R/D — изменение и удаление. Tab и четыре кнопки доступны только при `layout.roomy`; в компактном варианте footer предлагает специальные клавиши | Нельзя просто убрать сочетания: на малой высоте пользователь потеряет доступ к операциям |
+| [MCP](../../../src/ui/opentui-mcp.tsx) и встроенные формы Web/LSP/помощников/фона | Ctrl+R проверяет подключение, Ctrl+S/F2 сохраняют форму; оболочка и вложенная панель согласуют обработку через `active`, `focused`, `controls` | Проверка и сохранение должны вызывать прежние операции, один раз и в правильной панели |
+| [Рабочие копии](../../../src/ui/opentui-worktrees.tsx) | N создаёт, R обновляет список или diff, `/` начинает поиск. Большинство операций уже представлены именованными действиями | Добавить недостающие действия и включить поиск в обход фокуса, затем убрать N/R |
+| [Дерево помощников](../../../src/ui/agents-sidebar.tsx), [подробности](../../../src/ui/opentui-agent-details.tsx) | J/K повторяют стрелки; S останавливает, C переключает контекст; есть отдельные действия | Убрать буквенные команды после проверки доступности остановки и перехода в контекст |
+| [Список фона](../../../src/ui/background-task-list.tsx), [подробности](../../../src/ui/opentui-background-details.tsx) | J/K, S/F/A, в подробностях D/S/H/B; Tab обходит ограниченный набор действий. Фильтр и остановка всех имеют отдельные ветки обработки | Вынести фильтр, остановку всех, удаление истории и восстановление очистки в доступные действия, сохранив подтверждения |
+| [Полоса панели](../../../src/ui/sidebar-panel.tsx) | Три способа сменить раздел: 1/2/3, скобки и Ctrl+←/→; поиск меню специально защищён от перехвата части клавиш | Заменить локальные альтернативы фокусом на полосе разделов и стрелками; не перехватывать редактирование текста |
+| [Общие действия](../../../src/ui/opentui-dialog.tsx) и [владение вводом](../../../src/ui/overlay-input.ts) | `DialogAction` сам обрабатывает мышь; клавиатурный обход задаёт родитель. `useUiKeyboard` сохраняет порядок обработчиков, input owner фиксируется до dispatch | Очистка надписей не заменяет работу с фокусом; сохранить однократное выполнение и защиту от передачи события новому окну |
 
-The main reasons are local conventions of each window, different meanings of Tab and Ctrl+R, duplication of combinations in several lines, hiding actions when the window is reduced. The mere presence of the same combination in different isolated windows does not prove a conflict; real conflicts are checked using an input script rather than a string search.
+Основные причины — локальные соглашения каждого окна, разный смысл Tab и Ctrl+R, дублирование сочетаний в нескольких строках, скрытие действий при уменьшении окна. Само наличие одинакового сочетания в разных изолированных окнах не доказывает конфликт; реальные конфликты проверять сценарием ввода, а не поиском по строкам.
 
-<a name="целевое-поведение"></a>
+## Целевое поведение
 
-## Target behavior
+### Общая навигация
 
-<a name="общая-навигация"></a>
+1. Tab/Shift+Tab обходят видимые доступные области в порядке чтения: подразделы, поиск, список/содержимое, действия. Пустые и недоступные элементы пропускаются. Фокус и выбранная строка имеют разные видимые состояния.
+2. В полосе подразделов ←/→ меняют выбранный подраздел; в списке ↑/↓ выбирают строку; в действиях стрелки выбирают кнопку. Enter выполняет выбранное действие. Space работает для кнопок и переключателей, но в поле остаётся пробелом. Enter в поиске может открыть выбранный результат, как сейчас, если это явно показано.
+3. Esc сначала отменяет редактирование или выходит из вложенного просмотра, затем возвращает на предыдущий уровень. Закрытие формы с изменениями сохраняет выбор «Остаться / Сохранить / Отбросить». Не вводить единый принудительный close поверх действующей отмены операций.
+4. Ctrl+F оставить для поиска в Settings; `/` оставить как обычный вход в поиск поддерживающих его списков, только вне редактируемого поля. Поиск также доступен через Tab. Ctrl+S оставить единственным специальным сочетанием сохранения форм. Не добавлять новые F-клавиши и буквенные мнемоники взамен удалённых.
+5. Поля сохраняют native редактирование, выделение, undo/redo, ввод русских букв и bracketed paste. Удалённое сочетание не должно вызывать прежнее действие или проваливаться к чату; возможное стандартное действие редактора определяется самим полем.
+6. F6/F7 в открытых соответствующих представлениях могут по-прежнему скрывать их как парные существующему глобальному переходу. Ctrl+C сохраняет текущую контекстную семантику: остановка основной работы из чата, локальная отмена там, где она предусмотрена, и защита от групповой остановки в просмотрах.
 
-### General navigation
+### Решение по локальным сочетаниям
 
-1. Tab/Shift+Tab traverses visible accessible areas in reading order: subsections, search, list/content, actions. Empty and unavailable elements are skipped. Focus and selected row have different visible states.
-2. In the subsection strip ←/→ change the selected subsection; select a line in the ↑/↓ list; in actions the arrows select the button. Enter performs the selected action. Space works for buttons and switches, but the field remains a space. Enter in a search may open the selected result, as it does now, if it is explicitly shown.
-3. Esc first cancels editing or exits the subview, then returns to the previous level. Closing the form with changes retains the "Remain/Save/Discard" selection. Do not introduce a single forced close on top of the existing cancellation of operations.
-4. Leave Ctrl+F to search in Settings; Leave `/` as a regular entry to the search for lists that support it, only outside the editable field. Search is also available via Tab. Ctrl+S is the only special combination for saving forms. Do not add new F-keys and letter mnemonics to replace those removed.
-5. The fields retain native editing, selection, undo/redo, entering Russian letters and bracketed paste. The deleted combination should not cause the previous action or fail to the chat; the possible standard editor action is determined by the field itself.
-6. F6/F7 in open corresponding views may still hide them as paired to an existing global transition. Ctrl+C preserves the current contextual semantics: stopping the main work from the chat, local cancellation where it is provided, and protection against group stopping in views.
+Удалять обработчик и его подсказки в одном изменении, только после реализации и проверки маршрута в правой колонке. Таблица — целевое решение, а не описание действующей версии.
 
-<a name="решение-по-локальным-сочетаниям"></a>
-
-### Solution by local combinations
-
-Remove the handler and its hints in one change, only after implementing and checking the route in the right column. The table is a target solution, not a description of the current version.
-
-| Where | What to remove | What to use after the change |
+| Где | Что убрать | Чем пользоваться после изменения |
 | --- | --- | --- |
-| Settings and built-in forms | F2 as a double Ctrl+S; local Ctrl+T, M; Ctrl+R in connections | “Save” and Ctrl+S of the current form; “Appearance” in the list of sections, switch “Animations”, “Check connection” |
-| Model selection | Ctrl+N, Ctrl+R | “Enter ID”, “Update directory”, “Settings” in the bypass actions; "Models / Profiles" in the available strip |
-| Skills, standalone and Settings | Ctrl+O/N/E/R, Alt+1/2 | “Instructions”, “Create”, “Change”, “Update catalog”; “Library / Pin” through the subsection strip. Limitations of built-in and agent-only skills remain |
-| History | F3, Ctrl+P, Ctrl+R, Ctrl+D | “View”, “Rename”, “Delete...”, “Continue” in the actions of the selected line; all accessible at low altitude |
-| MCP | Ctrl+R; F2 in built-in version | “Check connection” and “Stop checking”, saving the checked result through an action or Ctrl + S; normal cancellation is preserved |
-| Working copies | N, R | “Create a copy”, “Update list”, “Update diff”; unavailable changes explain the Plan/busy limitation |
-| Assistants | J/K, S, C | Arrows; "Stop" and "Context" via normal bypass actions |
-| Background tasks | J/K, S/F/A, D/H/B | Arrows; “Filter”, “Stop”, “Stop all...”, “Delete history...”, “Restore clearing”, “Send to background” in the main or additional list of actions |
-| Sidebar Sections | 1/2/3, [ / ], Ctrl+←/→ | Tab to the "Menu/Context/Agents" bar, ←/→, then Tab to content. Ctrl+B and F7 are saved |
-| Selecting permissions | Local F4 as an alternative to arrows | ↑/↓ and Enter in the selection window; F4 on the main page and in free composer continues to switch mode |
+| Settings и встроенные формы | F2 как дубль Ctrl+S; локальный Ctrl+T, M; Ctrl+R в подключениях | «Сохранить» и Ctrl+S текущей формы; «Внешний вид» в списке разделов, переключатель «Анимации», «Проверить подключение» |
+| Выбор модели | Ctrl+N, Ctrl+R | «Ввести ID», «Обновить каталог», «Настройки» в обходе действий; «Модели / Профили» в доступной полосе |
+| Навыки, standalone и Settings | Ctrl+O/N/E/R, Alt+1/2 | «Инструкции», «Создать», «Изменить», «Обновить каталог»; «Библиотека / Закрепление» через полосу подразделов. Ограничения встроенных и agent-only навыков сохраняются |
+| История | F3, Ctrl+P, Ctrl+R, Ctrl+D | «Просмотр», «Переименовать», «Удалить…», «Продолжить» в действиях выбранной строки; все доступны на малой высоте |
+| MCP | Ctrl+R; F2 во встроенном варианте | «Проверить подключение» и «Остановить проверку», сохранение проверенного результата через действие или Ctrl+S; обычная отмена сохраняется |
+| Рабочие копии | N, R | «Создать копию», «Обновить список», «Обновить diff»; недоступные изменения объясняют ограничение Plan/busy |
+| Помощники | J/K, S, C | Стрелки; «Остановить» и «Контекст» через обычный обход действий |
+| Фоновые задачи | J/K, S/F/A, D/H/B | Стрелки; «Фильтр», «Остановить», «Остановить все…», «Удалить историю…», «Восстановить очистку», «В фон» в основном или дополнительном списке действий |
+| Разделы боковой панели | 1/2/3, [ / ], Ctrl+←/→ | Tab на полосу «Меню / Контекст / Агенты», ←/→, затем Tab в содержимое. Ctrl+B и F7 сохраняются |
+| Выбор разрешений | Локальный F4 как альтернативу стрелкам | ↑/↓ и Enter в окне выбора; F4 на главной и в свободном composer продолжает переключать режим |
 
-The existing confirmations Y/N, N/T/Esc, network A/F and assistant stop in the permission request remain: this is a separate confirmation scenario. Deleting history and mass stopping retain their own confirmation; Enter, which opened the request, cannot immediately confirm it. A separate combination cannot be replaced by automatic execution by selecting a line.
+Существующие подтверждения Y/Н, N/Т/Esc, сетевое A/Ф и остановка помощника в запросе разрешения остаются: это отдельный сценарий подтверждения. Удаление истории и массовая остановка сохраняют собственное подтверждение; Enter, открывший запрос, не может тут же его подтвердить. Отдельное сочетание не заменять автоматическим выполнением по выделению строки.
 
-<a name="подсказки-и-размеры"></a>
+### Подсказки и размеры
 
-### Tips and sizes
+Названия действий — «Инструкции», «Создать», «Переименовать», без `Ctrl+O`, `^R` и подобных префиксов. Внизу одна контекстная строка, например «↑↓ выбор · Tab действия · Enter открыть · Esc назад». В поле редактирования показывать его действие, при несохранённой форме — доступное сохранение; Ctrl+S указывать один раз, без F2. Ошибки и состояние операции важнее справки.
 
-The names of the actions are “Instructions”, “Create”, “Rename”, without `Ctrl+O`, `^R` and similar prefixes. At the bottom there is one contextual line, for example “↑↓ selection · Tab actions · Enter open · Esc back.” In the edit field, show its action; if the form is unsaved, it shows available saving; Ctrl+S should be specified once, without F2. Errors and operation status are more important than reference.
+Для ширины и высоты использовать существующие layout helpers и `terminalLine`, но сначала выбирать короткое содержание по приоритету, затем обрезать. Не пытаться поместить прежнюю длинную строку за счёт нечитаемых сокращений. Главная сохраняет свои полезные подсказки.
 
-For width and height, use existing layout helpers and `terminalLine`, but first select short content by priority, then crop. Don't try to fit the same long line by using unreadable abbreviations. The main page saves its useful tips.
+На 120×40 и 80×24 доступны обычные списки и действия. На 60×15 и 32×10 второстепенные операции можно убрать в именованный список «Действия…», доступный с клавиатуры; порядок основных действий остаётся узнаваемым. При ещё меньшем viewport показывать доступный компактный экран/список, а не оставлять операции только на специальных клавишах. Resize сохраняет запрос, выбор по стабильному ID, черновик и действительный фокус. Если сфокусированное действие исчезло, фокус переходит к доступному соседу и ничего не запускает.
 
-Regular lists and actions are available at 120x40 and 80x24. At 60×15 and 32×10, minor operations can be removed into the named “Actions...” list, accessible from the keyboard; the order of the main actions remains recognizable. With an even smaller viewport, show the available compact screen/list, rather than leaving operations only to special keys. Resize saves the query, stable ID selection, draft, and actual focus. If the focused action disappears, focus goes to the available neighbor and does not trigger anything.
+## Порядок реализации
 
-<a name="порядок-реализации"></a>
+### 1. Зафиксировать доступность и общий контракт фокуса
 
-## Implementation procedure
+- Повторно сверить исходники с таблицей, включая подписи/сообщения, `useUiKeyboard`, native key bindings и формы, открываемые из разных точек. Для каждого удаляемого сочетания записать действие, условие доступности и маршрут без мыши на обычном и компактном экране.
+- Уточнить контракт между `OpenTuiDialog`, родительскими обработчиками и `EmbeddedSettingsPanel`: Settings владеет внешними областями и сохранением; вложенная панель сообщает внутренние доступные цели. Tab входит в содержимое, обходит его внутренние цели и выходит в следующую область; Shift+Tab проходит обратный путь. Не создавать два независимых обработчика одного Tab.
+- При необходимости расширить внутренний контракт [settings-panel.ts](../../../src/ui/settings-panel.ts) и сделать небольшой общий механизм обхода действий рядом с `DialogAction`. Список целей, обработка клавиатуры, disabled и визуальное выделение должны использовать одну модель действий. Не внедрять новый глобальный keymap и не переносить бизнес-операции в UI-helper.
+- Зафиксировать критерии: одна клавиша — одно действие исходного владельца; изменение выделения, hover и фокуса не сохраняет форму и не вызывает модель.
 
-<a name="1-зафиксировать-доступность-и-общий-контракт-фокуса"></a>
+### 2. Модели, навыки и история — сначала устранить зависимость от сочетаний
 
-### 1. Record availability and overall focus contract
+- В моделях добавить доступ к профилям, ручному ID, обновлению и настройкам через общий обход. Ручной ID работает при ошибке или незавершённой загрузке каталога; обновление сохраняет выбранный ID и не принимает поздний ответ другого профиля.
+- В навыках сделать одинаковый набор действий в отдельном окне и внутри Settings. Инструкции прокручиваются с клавиатуры; создание/изменение только готовят черновик, не отправляют запрос и не меняют закрепление. На узком экране действия не исчезают вместе с правой колонкой.
+- В истории сохранить продолжение, readonly просмотр полного разговора, переименование и подтверждаемое удаление без F3/Ctrl-сочетаний. Не менять проверки root/архива, выбор исходного проекта и сохранность черновика.
+- После проверки каждого окна удалить перечисленные обработчики и их подписи; обновить соответствующие пользовательские страницы в этом же этапе.
 
-- Re-check the sources against the table, including signatures/messages, `useUiKeyboard`, native key bindings and forms opened from different points. For each combination to be deleted, record the action, accessibility condition and route without a mouse on a regular and compact screen.
-- Clarify the contract between `OpenTuiDialog`, parent handlers and `EmbeddedSettingsPanel`: Settings owns external scopes and persistence; the subpanel reports internal available targets. Tab enters the content, bypasses its internal targets, and exits to the next area; Shift+Tab goes the other way. Do not create two independent handlers for one Tab.
-- If necessary, extend the internal contract [settings-panel.ts](../../../src/ui/settings-panel.ts) and make a small general bypass mechanism next to `DialogAction`. Target list, keyboard handling, disabled, and visual highlighting should all use the same action model. Do not implement a new global keymap and do not transfer business operations to UI-helper.
-- Fix the criteria: one key - one action of the original owner; changing the selection, hover and focus does not preserve the shape and does not call the model.
+### 3. Settings и остальные меню
 
-<a name="2-модели-навыки-и-история--сначала-устранить-зависимость-от-сочетаний"></a>
+- Убрать F2 во всей цепочке оболочки и вложенных форм, сохранив Ctrl+S только для текущей формы. Проверить ветки `simpleFooter`, tiny/compact и dirty-close: кнопка сохранения должна работать там же, где сочетание. Не сохранять незавершённые соседние формы автоматически.
+- Перенести локальные обновления и проверки в именованные действия; отмена MCP-проверки остаётся доступной кнопкой и существующим способом отмены. Сохранение не обходит проверку подключения, trust, permissions или revision.
+- Упорядочить действия рабочих копий, помощников и фоновых задач по таблице. «Остановить все…» захватывает прежний набор задач перед подтверждением; смена списка/выделения не перенаправляет действие. Сохранить различие скрытия окна, остановки процесса и удаления истории.
+- Добавить фокус полосы разделов боковой панели до удаления цифровых и скобочных альтернатив. Согласовать переходы с деревом помощников, меню, контекстом и собственными действиями; стрелки в дереве продолжают сворачивать ветви.
+- Окна сервисов, проектов, расширений, обновления, сообщения команды и побочного ответа проверить на соответствие общим правилам и коротким подсказкам. Не удалять их штатные Enter/Esc/Tab и не менять обработчики SDK расширений. В окне разрешений убрать только локальный дубль F4.
 
-### 2. Models, Skills and History - Eliminate Combination Dependency First
+### 4. Очистка подсказок, справка и проверка законченного сценария
 
-- In models, add access to profiles, manual ID, updates and settings through a general bypass. Manual ID works when there is an error or incomplete catalog loading; the update preserves the selected ID and does not accept a late response from another profile.
-- In skills, do the same set of actions in a separate window and inside Settings. Instructions are scrolled from the keyboard; creation/editing only prepares a draft, does not submit a request and does not change the assignment. On a narrow screen, actions do not disappear along with the right column.
-- In the history, save the continuation, readonly view the full conversation, rename and confirm delete without F3/Ctrl combinations. Do not change the root/archive checks, the selection of the source project and the safety of the draft.
-- After checking each window, remove the listed handlers and their signatures; update the corresponding user pages in the same step.
+- Удалить остаточные упоминания снятых сочетаний из актуального UI, ошибок, placeholder и пользовательских инструкций. Не переписывать исторические CHANGELOG, отчёты прошлых выпусков и результаты проверок под новый интерфейс.
+- Провести общий сценарий: главная → меню → модели → навыки → Settings → история → рабочие копии → помощники/фон → назад к исходному черновику. Все переходы выполнить без мыши и удаляемых сочетаний; отдельно проверить мышь и resize.
+- Сохранить настоящие кадры OpenTUI и показать владельцу сравнение до/после для моделей, навыков, истории и Settings. Кадры сгенерированного макета не заменяют рендеринг. Если добавляются PNG, получать их из native capture, а не рисовать интерфейс заново.
 
-<a name="3-settings-и-остальные-меню"></a>
+## Документация в составе реализации
 
-### 3. Settings and other menus
+Обновлять справку вместе с изменяемым поведением, не заранее. Этот документ и ссылка на него в оглавлении фиксируют план; действующая пользовательская справка пока должна описывать существующие сочетания.
 
-- Remove F2 in the entire chain of shell and nested forms, saving Ctrl+S only for the current form. Check branches `simpleFooter`, tiny/compact and dirty-close: the save button should work in the same place as the combination. Do not automatically save incomplete neighboring forms.
-- Move local updates and checks to named actions; canceling the MCP check remains an available button and the existing cancellation method. Saving does not bypass connection, trust, permissions, or revision checks.
-- Organize the actions of working copies, assistants, and background tasks in a table. "Stop all..." captures the previous set of tasks before confirming; changing the list/selection does not redirect the action. Save the difference between hiding a window, stopping a process, and deleting history.
-- Add sidebar section strip focus before removing numeric and bracket alternatives. Coordinate transitions with the helper tree, menu, context and your own actions; the arrows in the tree continue to fold the branches.
-- Windows of services, projects, extensions, updates, command messages and side responses should be checked for compliance with general rules and short hints. Do not delete their standard Enter/Esc/Tab and do not change the SDK extension handlers. In the permissions window, remove only the local F4 take.
-
-<a name="4-очистка-подсказок-справка-и-проверка-законченного-сценария"></a>
-
-### 4. Clear tooltips, help, and test the completed script
-
-- Remove residual references to removed combinations from the actual UI, errors, placeholder and user instructions. Do not rewrite historical CHANGELOG, reports from previous releases and test results for the new interface.
-- Run the general script: home → menu → models → skills → Settings → history → working copies → helpers/background → back to original draft. Perform all transitions without a mouse and deleted combinations; check the mouse and resize separately.
-- Save real OpenTUI frames and show the owner a before/after comparison for models, skills, history and Settings. Frames of the generated layout do not replace rendering. If PNG are added, get them from native capture, and do not draw the interface again.
-
-<a name="документация-в-составе-реализации"></a>
-
-## Documentation included in the implementation
-
-Update the help along with the behavior being changed, not in advance. This document and its reference in the table of contents document the plan; The current user help should still describe existing combinations.
-
-| Material | What to change during implementation |
+| Материал | Что изменить при реализации |
 | --- | --- |
-| [Hot keys](../../keybindings.md) | Main current table: separate global transitions, standard navigation and remaining Ctrl+F/Ctrl+S; remove local combinations from the table above, keep the confirmation section and terminal restrictions |
-| [Interactive mode](../../interactive.md), [model selection](../../model-picker.md), [skills](../../skills.md), [history](../../sessions.md) | Describe the usual path to action, the work of Tab and a compact list of actions; update captions and related images/alts |
-| [Topics](../../themes.md), [providers](../../providers.md), [MCP](../../mcp.md), [configuration](../../configuration.md) | Check search, animations, connection checking and saving; remove promises M, Ctrl+R and F2 where they are removed |
-| [Working copies](../../worktrees.md), [helpers](../../subagents.md), [background tasks](../../background-tasks.md), [permissions](../../permissions.md) | Provide named actions and confirmations instead of local mnemonics; do not change the meaning of stop, permissions and deletion |
-| [Panel](../../design/sidebar.md), [Settings and tools](../../architecture/settings-tools.md), [model selection](../../architecture/model-selection.md) | Record decisions made about focus/actions, inline placement, and input owner; when a separate solution page appears, add it to the [architectural table of contents](../../architecture.md) |
-| [Compatibility](../../opentui-compatibility.md), [terminal matrix](../../opentui-terminal-matrix.md),[problem solving](../../troubleshooting.md) | Describe a fallback path through the menu where the terminal intercepts the combination; change inspection marks only based on actual results |
-| [Inspection procedure](../testing.md), [participant materials](../README.md), [CHANGELOG / Unreleased](../../../CHANGELOG.md#unreleased) | Indicate a verified source, commands, platform restrictions, a link to real footage; note the intentional removal of local combinations and navigation through the menu |
-| [README](../../../README.md), [contents](../../en/README.md) | Check the reader's itinerary and keep it brief; global combinations README are saved, there is no need to rewrite them for local cleaning |
+| [Горячие клавиши](../../keybindings.md) | Основная актуальная таблица: отделить глобальные переходы, стандартную навигацию и оставшиеся Ctrl+F/Ctrl+S; убрать локальные сочетания по таблице выше, сохранить раздел подтверждений и терминальные ограничения |
+| [Интерактивный режим](../../interactive.md), [выбор модели](../../model-picker.md), [навыки](../../skills.md), [история](../../sessions.md) | Описать обычный путь к действию, работу Tab и компактного списка действий; обновить подписи и относящиеся к ним изображения/alt |
+| [Темы](../../themes.md), [провайдеры](../../providers.md), [MCP](../../mcp.md), [конфигурация](../../configuration.md) | Сверить поиск, анимации, проверку подключения и сохранение; удалить обещания M, Ctrl+R и F2 там, где они снимаются |
+| [Рабочие копии](../../worktrees.md), [помощники](../../subagents.md), [фоновые задачи](../../background-tasks.md), [разрешения](../../permissions.md) | Указать именованные действия и подтверждения вместо локальных мнемоник; не менять смысл остановки, разрешений и удаления |
+| [Панель](../../design/sidebar.md), [Settings и инструменты](../../architecture/settings-tools.md), [выбор модели](../../architecture/model-selection.md) | Зафиксировать принятое решение о фокусе/действиях, встроенном размещении и владельце ввода; при появлении отдельной страницы решения добавить её в [архитектурное оглавление](../../architecture.md) |
+| [Совместимость](../../opentui-compatibility.md), [терминальная матрица](../../opentui-terminal-matrix.md), [решение проблем](../../troubleshooting.md) | Описать запасной путь через меню там, где терминал перехватывает сочетание; менять отметки проверки только по фактическим результатам |
+| [Порядок проверок](../testing.md), [материалы участников](../README.md), [CHANGELOG / Unreleased](../../../CHANGELOG.md#unreleased) | Указать проверенный source, команды, ограничения платформ, ссылку на настоящие кадры; отметить намеренное удаление локальных сочетаний и переход через меню |
+| [README](../../../README.md), [оглавление](../../README.md) | Проверить маршрут читателя и сохранить краткость; глобальные сочетания README сохраняются, переписывать их ради локальной очистки не требуется |
 
-Leave historical reports with their source/version. If the old frame is needed as confirmation of the previous state, do not replace it without explanation: add a new illustration to the current manual or a new report with the exact source. Maintain a general table of combinations in `keybindings.md`, and describe the action and provide a link to it on thematic pages.
+Исторические отчёты оставить со своими source/version. Если старый кадр нужен как подтверждение прежнего состояния, не заменять его без пояснения: новую иллюстрацию добавить в актуальное руководство или новый отчёт с точным source. Общую таблицу сочетаний поддерживать в `keybindings.md`, а в тематических страницах описывать действие и давать ссылку на неё.
 
-<a name="проверки-и-критерии-приёмки"></a>
+## Проверки и критерии приёмки
 
-## Checks and acceptance criteria
+Для текущей правки только плана достаточно `bun run docs:check`, проверки текста, путей к исходникам и маршрута от README. Тесты UI, сборка и native validation здесь не подтверждались и не нужны для публикации плана.
 
-For the current editing of only the plan, `bun run docs:check`, checking the text, paths to the sources and the route from README are enough. UI tests, build and native validation have not been validated here and are not needed to publish the plan.
+При реализации сначала запускать затронутые файлы из существующих групп; не выполнять всю таблицу после каждого шага:
 
-When implementing, run affected files from existing groups first; don't execute the entire table after each step:
-
-| Region | Existing checks for extension |
+| Область | Существующие проверки для расширения |
 | --- | --- |
-| Models, skills, history | `tests/unit/opentui-models.test.tsx`, `opentui-skills.test.tsx`, `opentui-sessions.test.tsx`; after changing the production history route - `tests/integration/session-resume.test.ts` |
-| Settings and built-in panels | `tests/unit/settings-shell.test.tsx`, `opentui-settings.test.tsx`, `opentui-mcp.test.tsx`; `tests/integration/settings-tools-runtime.test.ts` for standalone/embedded, cancel, forms and draft |
-| Panel focus, global keys, confirmations | `tests/unit/opentui-sidebar.test.tsx`, `opentui-navigation.test.tsx`, `opentui-permissions.test.tsx`, `opentui-tab-approvals.test.tsx`; `tests/integration/tui-agent-navigation.test.ts` |
-| Working copies, assistants, background | `tests/unit/opentui-worktrees.test.tsx`, `opentui-subagents.test.tsx`, `opentui-background.test.tsx`; when affecting the production route - the corresponding existing integration-fixture |
-| Extension and Input Boundaries | `tests/unit/opentui-ui-bindings.test.tsx`, `opentui-extension-interaction.test.tsx`, `opentui-clipboard.test.tsx`, `opentui-terminal-compatibility.test.tsx` according to actual influence |
+| Модели, навыки, история | `tests/unit/opentui-models.test.tsx`, `opentui-skills.test.tsx`, `opentui-sessions.test.tsx`; после изменения production-маршрута истории — `tests/integration/session-resume.test.ts` |
+| Settings и встроенные панели | `tests/unit/settings-shell.test.tsx`, `opentui-settings.test.tsx`, `opentui-mcp.test.tsx`; `tests/integration/settings-tools-runtime.test.ts` для standalone/embedded, отмены, форм и черновика |
+| Фокус панели, глобальные клавиши, подтверждения | `tests/unit/opentui-sidebar.test.tsx`, `opentui-navigation.test.tsx`, `opentui-permissions.test.tsx`, `opentui-tab-approvals.test.tsx`; `tests/integration/tui-agent-navigation.test.ts` |
+| Рабочие копии, помощники, фон | `tests/unit/opentui-worktrees.test.tsx`, `opentui-subagents.test.tsx`, `opentui-background.test.tsx`; при затрагивании production-маршрута — соответствующий существующий integration-fixture |
+| Границы расширений и ввода | `tests/unit/opentui-ui-bindings.test.tsx`, `opentui-extension-interaction.test.tsx`, `opentui-clipboard.test.tsx`, `opentui-terminal-compatibility.test.tsx` по фактическому влиянию |
 
-We need behavioral assertions, not just the absence of lines with `Ctrl+…`:
+Нужны поведенческие assertions, а не только отсутствие строк с `Ctrl+…`:
 
-- Each action from the table is performed without a mouse and a special combination; disabled/hidden action does not receive focus. At 120x40, 80x24, 60x15, 32x10 you can open, select an action and return; resize between modes does not lose selection/draft.
-- Letters, numbers, brackets, spaces, Russian layout and multi-line insertion fall into the desired field. Cleared shortcuts do not call the old operation or open a global window behind the current one. Shift+Tab inside the window moves focus without changing Plan/Build.
-- Enter/Space performs exactly one action; holding a key, late callback, changing tab, new confirmation or resize do not redirect the action to the new row/owner. Check the actual operation and the final state.
-- Ctrl+S in chat still unlocks skills; it preserves only it in form. Ctrl+C, F4 on main, F6/F7/F8/F9, tabs, copy and paste preserve previously valid contexts. Network and file permissions remain required.
-- Removing combinations does not remove undo checks, atomic storage/revision, archives, root, working copy conflicts, process ownership, and cleanup. The path to action changes, not its guarantees.
+- Каждое действие из таблицы выполняется без мыши и специального сочетания; disabled/скрытое действие не получает фокус. На 120×40, 80×24, 60×15, 32×10 можно открыть, выбрать действие и вернуться; resize между режимами не теряет выбор/черновик.
+- Буквы, цифры, скобки, пробелы, русская раскладка и многострочная вставка попадают в нужное поле. Снятые сочетания не вызывают старую операцию и не открывают глобальное окно позади текущего. Shift+Tab внутри окна двигает фокус, не меняя Plan/Build.
+- Enter/Space выполняет ровно одно действие; удержание клавиши, поздний callback, смена вкладки, новое подтверждение или resize не перенаправляют действие на новую строку/владельца. Проверять фактическую операцию и конечное состояние.
+- Ctrl+S в чате по-прежнему открывает навыки; в форме сохраняет только её. Ctrl+C, F4 на главной, F6/F7/F8/F9, вкладки, копирование и вставка сохраняют ранее допустимые контексты. Сетевые и файловые разрешения остаются обязательными.
+- Снятие сочетаний не удаляет проверки отмены, atomic storage/revision, архивов, root, конфликтов рабочих копий, ownership процессов и cleanup. Меняется путь к действию, а не его гарантии.
 
-Asynchronous UI scripts wait for ready input, a visible element, or a final status with a limited deadline, without a fixed pause as proof of readiness. Reuse the project's native test renderer/fixtures; API new skill examples are not considered available in 0.5.12 without type checking.
+Асинхронные UI-сценарии ожидают готовый ввод, видимый элемент или конечный статус с ограниченным deadline, без фиксированной паузы как доказательства готовности. Переиспользовать native test renderer/fixtures проекта; API новых примеров skill не считать доступным в 0.5.12 без проверки типов.
 
-After the completed modification of the sources: `bun run test:fast`, `bun run typecheck`, `bun run lint`, `bun run build`, `bun run docs:check` and the corresponding point UI/integration tests according to [, in the order of checks](../testing.md). Do not add expensive TUI-fixtures to the quick profile and do not duplicate the full script in installed/compiled smoke. Native validation is required before release or when changing the native runtime; for a specific OS bug, run the affected files on it and honestly flag untested platforms.
+После законченного изменения исходников: `bun run test:fast`, `bun run typecheck`, `bun run lint`, `bun run build`, `bun run docs:check` и соответствующие точечные UI/integration tests по [порядку проверок](../testing.md). Не добавлять дорогие TUI-fixtures в быстрый профиль и не дублировать полный сценарий в installed/compiled smoke. Native validation требуется перед релизом или при изменении native runtime; для ошибки конкретной ОС запускать затронутые файлы на ней и честно отмечать непроверенные платформы.
 
-The implementation task is complete when local handlers from the table are removed, every previous action has a validated path through the menu on the regular and compact screen, global keys are preserved, tooltips are consistent with the focus, and help and real frames describe the same source.
+Задача реализации завершена, когда локальные обработчики из таблицы удалены, каждое прежнее действие имеет проверенный путь через меню на обычном и компактном экране, глобальные клавиши сохранены, подсказки соответствуют фокусу, а справка и настоящие кадры описывают тот же source.

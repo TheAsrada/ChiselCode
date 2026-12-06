@@ -1,69 +1,49 @@
-<a name="история-перехода-на-профили-провайдеров"></a>
+# История перехода на профили провайдеров
 
-# History of transition to provider profiles
+[Материалы для участников](../README.md) · [Перенос настроек](../../provider-migration.md) · [Контракт провайдеров](../../architecture/providers.md)
 
-[Materials for participants](../README.md) · [Transfer of settings](../../provider-migration.md) · [Provider contract](../../architecture/providers.md)
+Исторический отчёт об изменении архитектуры после CLI 0.6.0. Ниже сохранены исходный baseline и принятые решения; они не обозначают текущую версию или результаты новых проверок.
 
-Historical report on architecture changes after CLI 0.6.0. Below are the original baseline and the decisions made; they do not indicate the current version or the results of new checks.
+Исходная точка: HEAD `9efae37ad2dd9fe8782839ec91c6559fbd412533`, совпадает с последним опубликованным релизом **v0.6.0** (30 сентября 2026). Baseline: typecheck PASS; lint PASS (144 files); bun test **233 pass / 0 fail**. Исходный config не имеет schemaVersion, хранит defaultProvider/defaultModel и закрытый record providers. Session schemaVersion=2 хранит provider; session index schemaVersion=1. Credential storage — существующий credentials.enc, изменения формата не планируются.
 
-Starting point: HEAD `9efae37ad2dd9fe8782839ec91c6559fbd412533`, coincides with the last published release **v0.6.0** (September 30, 2026). Baseline: typecheck PASS; lint PASS (144 files); bun test **233 pass / 0 fail**. The original config does not have schemaVersion, it stores defaultProvider/defaultModel and private record providers. Session schemaVersion=2 stores provider; session index schemaVersion=1. Credential storage - existing credentials.enc, format changes are not planned.
+## Что изменилось относительно v0.6.0
 
-<a name="что-изменилось-относительно-v060"></a>
+Provider Definition, Protocol Driver и Profile разделены. Каталог открыт для namespaced manifests; labels/env vars/endpoints/defaults/capabilities имеют source of truth в definitions. Generic app/CLI/UI/config/sessions/core не выбирают поведение по имени provider. SDK imports остались только в drivers. AgentRouter использует generic openai-chat. Core Runtime v2 и его tool/context/editing mechanics сохранены.
 
-## What has changed regarding v0.6.0
+## Старый config
 
-Provider Definition, Protocol Driver and Profile are separated. The directory is open to namespaced manifests; labels/env vars/endpoints/defaults/capabilities have source of truth in definitions. Generic app/CLI/UI/config/sessions/core does not select behavior named provider. SDK imports remain only in drivers. AgentRouter uses generic openai-chat. Core Runtime v2 and its tool/context/editing mechanics are preserved.
-
-<a name="старый-config"></a>
-
-## Old config
-
-Read without writing, migrates in memory to schemaVersion=2. Provider openai → profile openai-default; the rest are the same. Unknown fields/providers are saved. The Global defaultModel is transferred only to the default profile if there is no own model. apiKeyRef and baseUrl are preserved. Multiple profiles have independent settings; --provider does not select a random account.
+Читается без записи, migrates in memory в schemaVersion=2. Provider openai → profile openai-default; остальные аналогично. Unknown fields/providers сохраняются. Global defaultModel переносится только в default profile при отсутствии собственного model. apiKeyRef и baseUrl сохраняются. Multiple profiles имеют независимые настройки; --provider не выбирает случайный account.
 
 ## Credentials
 
-credentials.enc does not physically migrate. Config/session migration and provider discovery do not decrypt store. Credential lookup occurs only when runtime is selected, explicit key check/doctor/settings; recording - only when the user saves a new key. Existing apiKeyRef are not renamed. By default, the new profile corresponds to the credential record of the same name.
+credentials.enc физически не мигрирует. Config/session migration и provider discovery не расшифровывают store. Credential lookup происходит только при выбранном runtime, explicit key check/doctor/settings; запись — только при сохранении нового ключа пользователем. Existing apiKeyRef не переименовываются. Новому profile по умолчанию соответствует одноимённая запись credential.
 
-<a name="когда-config-переписывается-и-какие-backups"></a>
+## Когда config переписывается и какие backups
 
-## When config is rewritten and what backups
+Только реальный save настроек (включая изменение UI preferences) сохраняет config v2. Перед первым v2 save исходные bytes записываются в config.v1.backup.json через exclusive create; существующая backup не заменяется. Config пишется в temporary file с fsync и atomic rename. Невалидный config не reset; error показывает path без содержимого/секретов. Unknown future schemaVersion не угадывается.
 
-Only real save settings (including changing UI preferences) save config v2. Before the first v2 save, the original bytes are written to config.v1.backup.json via exclusive create; The existing backup is not replaced. Config is written to a temporary file with fsync and atomic rename. Invalid config is not reset; error shows path with no content/secrets. Unknown future schemaVersion is not guessed.
+## Старые sessions и indexes
 
-<a name="старые-sessions-и-indexes"></a>
+v2 с provider читается в памяти как v3 providerId/profileId/model. Legacy profile ID: provider ID + -default, slash namespace заменяется дефисом. Missing provider получает controlled unknown identity; missing profile требует explicit selection при request. Transcript/runtime/context/summary/undo/diffs сохраняются. Session unknown/removed provider открывается и показывается; новый запрос требует установленный provider и настроенный profile.
 
-## Old sessions and indexes
+Нет mass migration project sessions при startup. Save/checkpoint/rename переписывает только соответствующую session в v3. Отдельный session backup не создаётся; atomic writes сохраняют исходник при ошибке. Совсем старые sessions из прежнего config directory по-прежнему копируются в project storage с сохранением original files. Session index v1 rebuild в v2 — cache; project registry/metadata остаются schemaVersion=1.
 
-v2 with provider is read in memory as v3 providerId/profileId/model. Legacy profile ID: provider ID + -default, slash namespace is replaced with a hyphen. Missing provider receives controlled unknown identity; missing profile requires explicit selection when requesting. Transcript/runtime/context/summary/undo/diffs are saved. Session unknown/removed provider is opened and shown; a new request requires an installed provider and a configured profile.
+## Старые CLI commands
 
-There are no mass migration project sessions at startup. Save/checkpoint/rename only rewrites the corresponding session in v3. A separate session backup is not created; atomic writes save the source in case of an error. Very old sessions from the previous config directory are still copied to project storage, preserving the original files. Session index v1 rebuild to v2 - cache; project registry/metadata remain schemaVersion=1.
+chisel, setup, doctor, --provider, --model, --base-url, --resume, /settings и /model поддерживаются. --provider — compatibility interface, не удалён и не получает deprecation warning. Один profile используется; при нуле предлагается setup, при нескольких требуется --profile. Новые --profile и providers path/list/validate описаны в CLI docs.
 
-<a name="старые-cli-commands"></a>
+## Deprecated внутренний API
 
-## Old CLI commands
+Legacy adapter constructors, URL helpers, ProviderKind/Schema open-string aliases, non-enumerable config defaultProvider/defaultModel/providers projection и session.provider оставлены для compatibility. Диск хранит config v2 и session v3; persisted enum отсутствует. Projection providers не выбирает произвольный profile, если accounts несколько. Runtime не зависит от этих wrappers.
 
-chisel, setup, doctor, --provider, --model, --base-url, --resume, /settings and /model are supported. --provider — compatibility interface, not removed and does not receive deprecation warning. One profile is used; if there are zero, setup is suggested, if there are several, --profile is required. The new --profile and providers path/list/validate are described in the CLI docs.
+## Архитектурные адаптации к текущему коду
 
-<a name="deprecated-внутренний-api"></a>
+ТЗ говорит AgentLoop; текущий HEAD использует AgentRuntime и compatibility AgentLoop. Оба получают только adapter. Context overflow recovery/cancellation требуют context_overflow/cancelled/transport/refusal: generic error model расширен, эти категории не удалены. Если у definition/profile нет effective endpoint, runtime возвращает invalid_endpoint: SDK default не выбирает сервис за пользователя. Пользовательские drivers не загружаются: только manifests для bundled protocols. Discovery выполняет только локальный parsing; registry deterministic ordering выполняется отдельно.
 
-## Deprecated internal API
+## Ограничения
 
-Legacy adapter constructors, URL helpers, ProviderKind/Schema open-string aliases, non-enumerable config defaultProvider/defaultModel/providers projection and session.provider are left for compatibility. The disk stores config v2 and session v3; persisted enum is missing. Projection providers do not select an arbitrary profile if there are several accounts. Runtime does not depend on these wrappers.
+Live-model/API checks не входят в offline test suite и требуют реальные profile/credentials. Health unsupported не failure. Стоимость approximate только для явно известной model/definition, прочее unknown. Никакого marketplace, executable custom JS, watcher или OS sandbox для providers не добавлено.
 
-<a name="архитектурные-адаптации-к-текущему-коду"></a>
+## Историческое сравнение с baseline
 
-## Architectural adaptations to current code
-
-POV says AgentLoop; the current HEAD uses AgentRuntime and compatibility AgentLoop. Both receive only adapter. Context overflow recovery/cancellation require context_overflow/cancelled/transport/refusal: generic error model extended, these categories are not removed. If definition/profile does not have an effective endpoint, runtime returns invalid_endpoint: SDK default does not select a service for the user. Custom drivers are not loaded: only manifests for bundled protocols. Discovery only performs local parsing; registry deterministic ordering is performed separately.
-
-<a name="ограничения"></a>
-
-## Limitations
-
-Live-model/API checks are not included in the offline test suite and require real profile/credentials. Health unsupported is not failure. The cost is approximate only for a clearly known model/definition, otherwise unknown. No marketplace, executable custom JS, watcher or OS sandbox for providers has been added.
-
-<a name="историческое-сравнение-с-baseline"></a>
-
-## Historical comparison with baseline
-
-Comparison of provider refactor with runtime-v2 baseline: `evals/baselines/providers-v061-mock-summary.json` contains 21 scripted trials and metrics/environment, without raw trace for compactness; `providers-v061-comparison.json` — 21 comparable cases, 0 regressions, input token delta 0. This is conformance evidence, not a live-model quality benchmark. Historical baselines have not been rewritten.
+Сравнение provider refactor с runtime-v2 baseline: `evals/baselines/providers-v061-mock-summary.json` содержит 21 scripted trial и metrics/environment, без raw trace для компактности; `providers-v061-comparison.json` — 21 comparable case, 0 regressions, input token delta 0. Это conformance evidence, не live-model quality benchmark. Исторические baselines не переписаны.

@@ -1,17 +1,15 @@
-<a name="кадры-автосохранения-settings"></a>
+# Кадры автосохранения Settings
 
-# Autosave frames Settings
+[Документация](../../README.md) · [Архитектура](../../architecture/settings-autosave.md)
 
-[Documentation](../../en/README.md) [Architecture](../../architecture/settings-autosave.md)
-
-The frames are obtained from real OpenTUI on Linux via `testRender` and `captureSpans`, then exported by the stock `scripts/render-terminal-captures.py`. During delayed recording, the user adds a new name; resize preserves the native input and cursor. JSON contains the original spans, TXT - the terminal text, PNG - their visualization.
+Кадры получены из настоящего OpenTUI на Linux через `testRender` и `captureSpans`, затем экспортированы штатным `scripts/render-terminal-captures.py`. Во время задержанной записи пользователь дописывает новое название; resize сохраняет native input и курсор. JSON содержит исходные spans, TXT — текст терминала, PNG — их визуализацию.
 
 - [120×40](connections-120x40.png)
 - [80×24](connections-80x24.png)
 - [40×16](connections-40x16.png)
 - [24×8](connections-24x8.png)
 
-Playback:
+Воспроизведение:
 
 ```bash
 CHISEL_AUTOSAVE_CAPTURES=docs/assets/settings-autosave bun test tests/unit/settings-autosave-runtime.test.tsx

@@ -1,83 +1,67 @@
-<a name="внутренний-сервис-помощников"></a>
+# Внутренний сервис помощников
 
-# Internal assistant service
+[Оглавление](../README.md) · [Обзор архитектуры](../architecture.md) · [Пользовательская справка](../subagents.md)
 
-[Contents](../en/README.md) · [Architecture Overview](../architecture.md) · [User Help](../subagents.md)
+## Composition и полномочия
 
-<a name="composition-и-полномочия"></a>
+Общая основа системного промпта одинакова для основной и дочерней модели. Помощник получает собственный каталог навыков и допуск к штатному `load_skill`; установка и запись навыков остаются запрещены. [Сборка и границы доверия](system-prompt.md#помощники).
 
-## Composition and powers
+`SubagentService` — core-owned repository/application service. `defaultExtensions` связывает его с настоящим `runChildAgent`, общим WorktreeService и `builtin.subagents`. Пустой ExtensionHost остаётся пустым. Activation, lookup и command listing не запускают модели или копии.
 
-The general basis of the system prompt is the same for the main and child models. The assistant receives his own catalog of skills and access to the staff `load_skill`; installation and recording of skills remain prohibited. [Assembly and trust boundaries](system-prompt.md#assistants).
+Core binding фиксирует Session/conversation/root/generation, профиль, модель, endpoint, политику и снимок разговора. DTO не содержит ключей, SDK, renderer или mutable Session. Linked foreground command получает узкий `subagents` port с submit/list/status/wait/result/cancel; submit проходит те же production tools и executor. Начатые calls отслеживаются до освобождения invocation; принятая задача живёт до закрытия owner, а не окончания callback. Сохранённый invocation port после завершения отклоняется. `/btw` не получает этот порт.
 
-`SubagentService` - core-owned repository/application service. `defaultExtensions` links it to the real `runChildAgent`, the common WorktreeService and `builtin.subagents`. An empty ExtensionHost remains empty. Activation, lookup and command listing do not run models or copies.
+`controlActions` явно задаётся в command contribution, валидируется и фиксируется вместе с callback. TUI вызывает ограниченный `executeControl` до foreground queue для list/status/wait/result/cancel. Контекст содержит проверенный owner port, без tools/model. Submit остаётся обычным разрешаемым действием. Никакой классификации только по строке `/agent` в renderer нет.
 
-The Core binding captures the Session/conversation/root/generation, profile, model, endpoint, policy, and snapshot of the conversation. DTO does not contain keys, SDK, renderer or mutable Session. Linked foreground command receives narrow `subagents` port with submit/list/status/wait/result/cancel; submit goes through the same production tools and executor. Initiated calls are tracked until the invocation is released; The accepted task lives until the owner closes, not the end of the callback. The saved invocation port is rejected after completion. `/btw` does not receive this port.
+Внутренние capabilities не являются публичным SDK. In-process JavaScript не изолирован; ограничения относятся к предоставляемому API, а не произвольным системным импортам.
 
-`controlActions` is explicitly specified in the command contribution, validated and recorded along with the callback. TUI calls limited `executeControl` to foreground queue for list/status/wait/result/cancel. The context contains the verified owner port, without tools/model. Submit remains a normal allowed action. There is no classification based only on the line `/agent` in the renderer.
+## Принятие и scheduler
 
-Internal capabilities are not public SDK. In-process JavaScript is not sandboxed; restrictions apply to the provided API, not arbitrary system imports.
+Подготовка синхронно захватывает immutable task/model/config/reference projection до allocation и approvals. Снимок модели включает factory драйвера из каталога провайдеров. Дочерний runtime использует его вместе с захваченным определением, профилем и endpoint. Опциональный `model` меняет ID и исходные лимиты модели в этом снимке. Исполняемый драйвер и credentials остаются внутри runtime.
 
-<a name="принятие-и-scheduler"></a>
+Stable operation key — parent Session, turn и invocation ID. Повтор возвращает прежнюю принятую задачу. Durable allocation и parent receipt предшествуют scheduler/model/create. Ошибка сохранения не запускает child.
 
-## Acceptance and scheduler
+Каждая принятая задача запускается после durable allocation, без квот на число задач, очередь или параллельность. Start отложен за пределы parent executor lease; wait/network/approval не держат filesystem, common Git или registry locks. Обязательная сериализация операций с одним ресурсом и общий ApprovalArbiter сохраняются.
 
-Preparation synchronously captures immutable task/model/config/reference projection before allocation and approvals. The model snapshot includes factory drivers from the providers catalog. The child runtime uses it along with the captured definition, profile and endpoint. The optional `model` changes the ID and original model limits in this shot. The executable driver and credentials remain inside runtime.
+Coding start использует отдельную техническую Session и реальный P2.1 executor для create. Private worktree plan допускает только core creation consumer. Generic revision check для этого private create заменён точными повторными проверками captured OID, Git identity, своего registry record и destination: создание соседней managed копии не делает собственный intent устаревшим. Common write lease сохраняется; approvals не удерживают lease. Это не exemption произвольному Git или shell.
 
-Stable operation key — parent Session, turn and invocation ID. Retry returns the previously accepted task. Durable allocation and parent receipt precede scheduler/model/create. Save error does not launch child.
+## Дочерний runtime и контекст
 
-Each accepted task runs after durable allocation, without quotas on the number of tasks, queue or concurrency. Start deferred beyond parent executor lease; wait/network/approval does not hold filesystem, common Git or registry locks. Mandatory serialization of single resource operations and the common ApprovalArbiter are preserved.
+Каждый child имеет новую Session, ContextManager, event bus, checkpoint writer, tool runtime, signal и настоящий AgentRuntime loop. Readonly использует scope origin; coding получает verified detached root и отдельные extension/LSP scopes. Parent pending protocol/observations/undo не клонируются. Handoff — bounded reference data с provenance; context none исключает историю, сохраняя задачу, применимые owner/project constraints и hard policy. Required task/system/tool schemas проверяются до сети; reference units удаляются целиком с truncation.
 
-Coding start uses a separate technical Session and a real P2.1 executor for create. Private worktree plan allows only core creation consumer. The Generic revision check for this private create is replaced by precise repeated checks of captured OID, Git identity, its registry record and destination: creating a neighboring managed copy does not make its own intent obsolete. Common write lease is preserved; approvals do not hold lease. This is not an exemption to arbitrary Git or shell.
+`recovery: new_child` запрещает исполнение начальных pending protocol blocks. Просмотр сохранённого child и обычный CLI resume не начинают новый unrestricted runtime. После crash допускается только изучение результата и новое явное поручение.
 
-<a name="дочерний-runtime-и-контекст"></a>
+## Права, подтверждения и ограничения
 
-## Child runtime and context
+`ChildToolPolicy` сначала проверяет mode, фактический handler identity и sealed spec fingerprint; затем пересекает frozen parent policy с live origin/user/child policy. Проверки выполняются перед prepare и execute. Plan запрещает coding независимо от Bypass/JSON. Readonly не получает shell/write/delegation; coding получает workspace edits и разрешаемый run_shell, но не shared Git writes, lifecycle worktrees, skills writes, MCP или произвольные extension tools. Web redirects перепроверяют обе network policies, а не только первый URL.
 
-Each child has a new Session, ContextManager, event bus, checkpoint writer, tool runtime, signal and a real AgentRuntime loop. Readonly uses scope origin; coding receives verified detached root and separate extension/LSP scopes. Parent pending protocol/observations/undo are not cloned. Handoff — bounded reference data with provenance; context none excludes history, preserving the task, applicable owner/project constraints and hard policy. Required task/system/tool ​​schemas are checked before the network; reference units are deleted entirely with truncation.
+Application ApprovalArbiter не вытесняет активный запрос. Среди ожидающих foreground получает приоритет, после двух foreground admissions доступен следующий child. Address включает root owner, child/session/invocation/generation/mode/cwd. Session grants не расширяют frozen ceiling. Noninteractive approval завершает задачу честным approval_unavailable, без зависания и replay.
 
-`recovery: new_child` prohibits execution of initial pending protocol blocks. Viewing a saved child and a regular CLI resume do not start a new unrestricted runtime. After a crash, only examination of the result and a new explicit instruction are allowed.
+`ChildAccounting` в `src/subagents/accounting.ts` учитывает фактические инструменты, попытки, usage и стоимость, не ограничивая выполнение. Отдельных квот на ходы, инструменты, запросы, токены и длительность нет. Actual usage и стоимость идемпотентно суммируются из attempt receipts, unknown usage/cost сохраняются как неизвестные. Старые config/record/receipt поля квот отбрасываются при lazy migration; `timed_out`/`budget_exhausted` читаются как исторические статусы, но новые задачи ими не останавливаются.
 
-<a name="права-подтверждения-и-ограничения"></a>
+Model capabilities передаются без уменьшения до искусственных потолков. Обычный ContextManager с auto-compaction обрабатывает историю родителя отдельно от закреплённого актуального поручения. Handoff не проходит через display clipping; полный большой результат сохраняется в родительский artifact store, preview ограничивается отдельно. Tool calls/results остаются атомарными units. Реальное переполнение обязательного контекста возвращает штатную ошибку окна модели.
 
-## Rights, Acknowledgments and Restrictions
+Помощники используют [общую политику повторов](provider-streams.md#решение-о-повторе-запроса). Их обёртка применяет политику доступа и записывает расход каждой попытки. Она отключает повторы совместимости, а драйвер проверяет завершение потока. Native `count_tokens` заменён локальной оценкой для подготовки запроса.
 
-`ChildToolPolicy` first checks the mode, actual handler identity and sealed spec fingerprint; then crosses frozen parent policy with live origin/user/child policy. Checks are performed before prepare and execute. Plan prohibits coding regardless of Bypass/JSON. Readonly does not receive shell/write/delegation; coding receives workspace edits and a resolved run_shell, but not shared Git writes, lifecycle worktrees, skills writes, MCP or arbitrary extension tools. Web redirects recheck both network policies, and not just the first URL.
+## Запись и расходы
 
-Application ApprovalArbiter does not preempt the active request. Among those waiting, the foreground gets priority; after two foreground admissions, the next child is available. Address includes root owner, child/session/invocation/generation/mode/cwd. Session grants do not extend the frozen ceiling. Noninteractive approval completes the task with honest approval_unavailable, without freezing and replay.
+Реестр Home/subagents хранит owner file schemaVersion 1 под межпроцессным `withLock`: UUID owner hash, revision, process identity/token/heartbeat. Число записей, ordinal, attempts, размер поручения и суммарный размер реестра не имеют прежних искусственных потолков. Проверки обычного файла, symlink, владельца, lock ownership и revision сохраняются. Нет registry в repository и нового домашнего root.
 
-`ChildAccounting` to `src/subagents/accounting.ts` takes into account actual tools, attempts, usage and cost without limiting execution. There are no separate quotas for moves, tools, requests, tokens and duration. Actual usage and cost are idempotently summed from attempt receipts, unknown usage/cost are stored as unknown. Old config/record/receipt quota fields are discarded during lazy migration; `timed_out`/`budget_exhausted` are read as historical statuses, but they do not stop new tasks.
+Child пишет только свой Session. Parent `patchChild` обновляет revisioned receipt/spend под тем же index lock, что main save и patchSideQuery. Main full save merge-ит актуальные independent metadata; derived total = own main + side + children. Duplicate и поздние receipts не прибавляют cumulative expense повторно. Child Session показывает собственный расход; обычные списки разговоров не включают child technical sessions вторично. SchemaVersion Session остаётся 3: добавлены optional typed child fields, legacy записи сохраняются.
 
-Model capabilities are transmitted without reduction to artificial ceilings. A regular ContextManager with auto-compaction processes the history of the parent separately from the assigned current order. Handoff does not go through display clipping; The full large result is saved in the parent artifact store, preview is limited separately. Tool calls/results remain atomic units. A real mandatory context overflow returns a standard model window error.
+Inline result ограничен 16 КиБ, сохранённый preview — 64 КиБ. Полный большой ответ сохраняется отдельным untrusted artifact в artifact store parent; штатный read_tool_result читает его диапазоны. Progress preview ограничен 256 событиями; полная история инструментов остаётся в Session. Эти границы представления не прекращают выполнение и не уменьшают контекст модели. Известные credentials и terminal controls удаляются до callbacks/events/UI/storage, включая split deltas.
 
-Helpers use the [common retry policy](provider-streams.md#decision-to-retry-the-request). Their wrapper applies the access policy and records the cost of each attempt. It disables compatibility retries and the driver checks for thread completion. Native `count_tokens` has been replaced by local evaluation for request preparation.
+## Lifetime и UI
 
-<a name="запись-и-расходы"></a>
+Окончание foreground не закрывает children TUI. Owner close fences output, отменяет queue/model/tools/approval и ждёт bounded cleanup. Coding use lease `subagent_write` освобождается после tool bindings/LSP/host cleanup. Неподтверждённый или умерший write owner сохраняет recovery block, не превращается в свободную копию. WorktreeService блокирует apply/remove при активном или unknown writer. Никакого автоматического discard/remove.
 
-## Registration and expenses
+Headless drain ждёт группу перед выходом. Просмотр и resume reconcile saved active records только после process identity check; неизвестный/live foreign owner блокирует новый runtime. Interrupted mutations не replay.
 
-The Home/subagents registry stores owner file schemaVersion 1 under interprocess `withLock`: UUID owner hash, revision, process identity/token/heartbeat. The number of entries, ordinal, attempts, order size and total register size do not have the same artificial ceilings. The regular file, symlink, owner, lock ownership, and revision checks are preserved. There is no registry in the repository and no new home root.
+UI использует существующую правую панель, `AgentsSidebar`, `OpenTuiAgentDetails`, Palette и shared dialog. Typed core events задают stable IDs/ordinal; selection не определяется индексом или transcript parsing. Active input owner фиксируется до глобальных listeners: дерево/details не отправляют Ctrl+C в main. Approval выше passive details и `/btw`; hide не отменяет operation. Settings остаётся центральным popup со сгруппированной навигацией.
 
-Child writes only its Session. Parent `patchChild` updates the revised receipt/spend under the same index lock as main save and patchSideQuery. Main full save merge - current independent metadata; derived total = own main + side + children. Duplicate and late receipts do not add cumulative expense again. Child Session shows its own consumption; regular conversation lists do not include child technical sessions again. SchemaVersion Session remains 3: optional typed child fields are added, legacy entries are saved.
+## Решение: выполнение без квот помощников
 
-Inline result is limited to 16 KiB, saved preview - 64 KiB. The complete large answer is saved as a separate untrusted artifact in the artifact store parent; The standard read_tool_result reads its ranges. Progress preview is limited to 256 events; the complete history of the instruments remains in Session. These view boundaries do not stop execution or reduce the context of the model. Known credentials and terminal controls are removed before callbacks/events/UI/storage, including split deltas.
+Принято 19 октября 2026 года по поручению владельца. Вместо увеличения значений или использования очень больших чисел удалены сами проверки admission, общий таймер, поля tool/config/record quotas и ограничение цикла child. Только основной runtime сохраняет собственный предел итераций; `recovery: new_child` выполняется до терминального ответа или отмены. Headless drain ждёт завершения без искусственного срока. Закрытие владельца по-прежнему сначала отменяет работу, затем использует конечное ожидание cleanup и сохраняет recovery block при неподтверждённой остановке.
 
-<a name="lifetime-и-ui"></a>
+Настройки показывают только включение глобально и для проекта. Старые файлы читаются без миграции с потерей истории или учёта. Удаление квот не меняет readonly/coding capabilities, запрет повторного исполнения прерванных mutations и разрешения общих инструментов. [Регрессионные сценарии и разбор разговоров](../contributors/reports/conversation-diagnostics.md).
 
-## Lifetime and UI
-
-The foreground ending does not close children TUI. Owner close fences output, cancel queue/model/tools/approval and wait for bounded cleanup. Coding use lease `subagent_write` is released after tool bindings/LSP/host cleanup. An unconfirmed or deceased write owner saves the recovery block and does not turn into a free copy. WorktreeService blocks apply/remove when active or unknown writer. No automatic discard/remove.
-
-Headless drain waits for the group before leaving. View and resume reconcile saved active records only after process identity check; unknown/live foreign owner is blocking the new runtime. Interrupted mutations do not replay.
-
-The UI uses the existing right panel, `AgentsSidebar`, `OpenTuiAgentDetails`, Palette and shared dialog. Typed core events set stable IDs/ordinal; selection is not determined by index or transcript parsing. Active input owner is fixed before global listeners: tree/details do not send Ctrl+C to main. Approval above passive details and `/btw`; hide does not cancel the operation. Settings remains the central popup with grouped navigation.
-
-<a name="решение-выполнение-без-квот-помощников"></a>
-
-## Solution: Execute without helper quotas
-
-Accepted October 19, 2026 on behalf of the owner. Instead of increasing values ​​or using very large numbers, the admission checks themselves, the general timer, the tool/config/record quotas fields, and the child loop limit have been removed. Only the main runtime retains its own iteration limit; `recovery: new_child` executes until terminal response or cancellation. Headless drain waits for completion without an artificial deadline. Closing the owner still first cancels the job, then uses the cleanup final wait and saves the recovery block on an unconfirmed stop.
-
-The settings only show enabling globally and for the project. Old files are read without migration with loss of history or accounting. Removing quotas does not change readonly/coding capabilities, prohibiting re-execution of interrupted mutations, and allowing common tools. [Regression scenarios and conversation analysis](../contributors/reports/conversation-diagnostics.md).
-
-[Contents](../en/README.md) · [Development](../development.md) · [Test materials](../contributors/reports/subagents.md)
+[Оглавление](../README.md) · [Разработка](../development.md) · [Материалы проверки](../contributors/reports/subagents.md)

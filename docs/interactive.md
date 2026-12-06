@@ -1,230 +1,196 @@
-<a name="интерактивный-режим"></a>
+# Интерактивный режим
 
-# Interactive mode
+[Документация](README.md) · [Главная](../README.md)
 
-[Documentation](en/README.md) · [Home](../README.md)
+Интерактивный режим работает как в привычных агентах: обычный текст отправляется помощнику, а короткие команды начинаются с `/`. Начните вводить `/` — появится список с подсказками, Tab или Enter дополняет выбранную команду.
 
-The interactive mode works like in regular agents: plain text is sent to the assistant, and short commands begin with `/`. Start typing `/` - a list with hints will appear; Tab or Enter complements the selected command.
-
-| Team | What does |
+| Команда | Что делает |
 | --- | --- |
-| `/clear` | open the draft on the main page; the tab is created after sending, the current conversation is saved |
-| `/compact` | compress the old history of the current conversation without a new agent response; the current request and pending tool calls are saved |
-| `/import` | open [Transfer Center](migration.md) from main or conversation |
-| `/resume` | find and continue a conversation from any project; works without a selected folder |
-| `/cwd <путь>` | select the project on the main page (you can use the path to the file); without arguments - open a folder selection window |
-| `/settings` | grouped settings with search: connection, design, permissions, LSP, MCP, Web, skills |
-| `/model` | quickly change the model for the current session |
-| `/effort` | select [depth of reasoning](model-picker.md#depth-of-reasoning) for active model |
-| `/effort <уровень>`, `/effort auto` | apply the level immediately or return Auto |
-| `/plan` | go to Plan to study the project and prepare a plan |
-| `/build` | go to Build to make changes |
-| `/permissions` | open the selection Manual / Accept edits / Dont ask / Bypass; `/permissions <ID>` selects mode |
-| `/skills` | popup libraries: search, task selection, instructions and separate pinning |
-| `/btw <вопрос>` | get a separate side answer |
-| `/worktree` | open graphical working copy manager |
-| `/mcp` | external tools center: servers, connection, permissions, trust and diagnostics |
-| `/update` | check update and show action for [installation channel](installation.md#update) |
-| `/exit` | close ChiselCode |
+| `/clear` | открыть черновик на главной; вкладка создаётся после отправки, текущий разговор сохраняется |
+| `/compact` | сжать старую историю текущего разговора без нового ответа агента; текущий запрос и незавершённые вызовы инструментов сохраняются |
+| `/import` | открыть [Центр переноса](migration.md) из главной или беседы |
+| `/resume` | найти и продолжить разговор из любого проекта; работает и без выбранной папки |
+| `/cwd <путь>` | выбрать проект на главной (можно путь к файлу); без аргументов — открыть окно выбора папки |
+| `/settings` | сгруппированные настройки с поиском: подключение, оформление, разрешения, LSP, MCP, Web, скиллы |
+| `/model` | быстро сменить модель для текущего сеанса |
+| `/effort` | выбрать [глубину рассуждений](model-picker.md#глубина-рассуждений) для активной модели |
+| `/effort <уровень>`, `/effort auto` | сразу применить уровень или вернуть Auto |
+| `/plan` | перейти в Plan для изучения проекта и подготовки плана |
+| `/build` | перейти в Build для выполнения изменений |
+| `/permissions` | открыть выбор Manual / Accept edits / Dont ask / Bypass; `/permissions <ID>` выбирает режим |
+| `/skills` | popup библиотеки: поиск, выбор для задачи, инструкции и отдельное закрепление |
+| `/btw <вопрос>` | получить отдельный побочный ответ |
+| `/worktree` | открыть графический менеджер рабочих копий |
+| `/mcp` | центр внешних инструментов: серверы, подключение, разрешения, trust и диагностика |
+| `/update` | проверить обновление и показать действие для [канала установки](installation.md#обновление) |
+| `/exit` | закрыть ChiselCode |
 
-Commands `/home` and `/sessions` have been removed. Return to the main page via Ctrl+G, open the story via `/resume`.
+Команды `/home` и `/sessions` удалены. Возвращайтесь на главную через Ctrl+G, открывайте историю через `/resume`.
 
-<a name="главная-и-вкладки"></a>
+## Главная и вкладки
 
-## Home and tabs
+В текущих исходниках главная может работать без проекта. `chisel --launcher` открывает её явно; запуск из служебной папки без задачи также не выбирает эту папку проектом. Из обычного терминала `chisel` сохраняет выбор текущего каталога. Внизу главной рядом с папкой проекта находится компактная кнопка `/cwd`: она открывает то же окно с путём и папками, что и команда `/cwd`. Список обновляется при вводе, неполный путь показывает совпадения. Недавние проекты в окне не выводятся; разговоры доступны через `/resume`. Enter в списке или щелчок переходит в папку, действие «Открыть папку» подтверждает проект. Между логотипом и полем задачи нет отдельного блока выбора папки. Первый Enter без проекта открывает выбор; после выбора отправьте сохранённый текст отдельным Enter. [Кадры настоящего OpenTUI](assets/folder-picker/README.md).
 
-In current sources, the main one can work without a project. `chisel --launcher` opens it explicitly; launching from a service folder without a task also does not select this folder as a project. From a regular terminal, `chisel` saves the current directory selection. At the bottom of the main page next to the project folder there is a compact button `/cwd`: it opens the same window with the path and folders as the `/cwd` command. The list is updated as you type, and the partial path shows matches. Recent projects are not displayed in the window; conversations are available via `/resume`. Enter in the list or click goes to the folder, the Open Folder action confirms the project. There is no separate folder selection block between the logo and the task field. The first Enter without a project opens the selection; after selecting, send the saved text with a separate Enter. [Staffs of the real OpenTUI](assets/folder-picker/README.md).
+Без проекта доступны модель, режимы, глобальные настройки, библиотека навыков, обновления и просмотр истории. Проектные команды, конфигурация, инструкции, расширения и модельный запрос ждут выбора допустимой папки. Строка «Проект не выбран» внизу главной отличается от состояния выбранной папки без Git. В узком окне версия скрывается, чтобы оставить место папке и `/cwd`.
 
-Without a project, the model, modes, global settings, skill library, updates and history viewing are available. Design commands, configuration, instructions, extensions, and model request are waiting for a valid folder to be selected. The “Project not selected” line at the bottom of the main page is different from the state of the selected folder without Git. In a narrow window, the version is hidden to leave room for the folder and `/cwd`.
+С версии 0.6.41 команды `/status` и `/doctor` удалены. Модель и подключение доступны в `/settings`, папка проекта — внизу экрана, статусы сервисов — по F9. Успешные служебные уведомления на главной не показываются. Ошибки команд открываются в отдельном прокручиваемом окне. Enter, Esc или Ctrl+C закрывают его и возвращают ввод; после закрытия текст под полем не остаётся и вкладка разговора не создаётся.
 
-Commands `/status` and `/doctor` have been removed from version 0.6.41. The model and connection are available in `/settings`, the project folder is at the bottom of the screen, service statuses are via F9. Successful service notifications are not shown on the main page. Command errors open in a separate scrollable window. Enter, Esc or Ctrl+C closes it and returns the input; after closing, the text under the field does not remain and the conversation tab is not created.
+В `/mcp` стрелки и Enter выбирают сервер и действия, PgUp/PgDn листают длинные списки, Esc возвращает назад. Добавление предлагает URL, локальную команду или расширенные настройки; тест и обнаруженные tools показываются до сохранения. Действие «Проверить подключение» проверяет заполненную форму, Категории разрешений сохраняются сразу; «Добавить, доверить и подключить» явно добавляет проверенный сервер. Ctrl+C останавливает текущую проверку. Для сервера доступны состояние, протокол, инструменты, их индивидуальные правила, диагностика, безопасный журнал и включение/отключение. Команды проекта требуют отдельного доверия с показом точной команды. [Руководство MCP](mcp.md).
 
-In `/mcp`, arrows and Enter select the server and actions, PgUp/PgDn scroll through long lists, Esc returns back. The addition offers URL, local command or advanced settings; the test and detected tools are shown before saving. The “Check connection” action checks the completed form. Permission categories are saved immediately; “Add, Trust and Connect” explicitly adds a verified server. Ctrl+C stops the current scan. For the server, status, protocol, tools, their individual rules, diagnostics, secure logging, and enable/disable are available. Project teams require separate trust with the exact command shown. [Manual MCP](mcp.md).
+`chisel` открывает стартовый экран с графическим логотипом Coder Mini и полем ввода сразу под ним. Внизу показаны папка проекта и версия. На небольшом терминале используется текстовая подпись. История доступна через `/resume`, настройки — через `/settings`, темы — в разделе «Внешний вид» → «Тема» настроек; с версии 0.6.41 на широком и высоком экране доступны переходы к модели, истории и настройкам.
 
-The `chisel` opens a start screen with a graphical Coder Mini logo and an input field immediately below it. The project folder and version are shown below. A small terminal uses a text signature. History is available through `/resume`, settings - through `/settings`, themes - in the “Appearance” → “Theme” section of the settings; from version 0.6.41 on a wide and high screen, transitions to the model, history and settings are available.
+Первая отправленная задача создаёт вкладку разговора; до этого строка вкладок скрыта. Сессия сохраняется во время исполнения и после завершения запроса. «+» сразу за вкладками открывает стартовый экран для следующей задачи и не создаёт пустую вкладку. У стартового экрана нет собственной вкладки. Ctrl+G возвращает к нему. В текущих исходниках активная вкладка выделена нижней линией; у каждой вкладки есть собственное закрытие «x». При недостатке места видна активная вкладка и соседние, а стрелки < / > позволяют добраться до остальных. В разговоре поле ввода остаётся снизу.
 
-The first task sent creates a conversation tab; Until then, the tab row is hidden. The session is maintained during execution and after the request is completed. The “+” immediately after the tabs opens the start screen for the next task and does not create an empty tab. The start screen does not have its own tab. Ctrl+G returns to it. In the current sources, the active tab is highlighted with the bottom line; Each tab has its own closing "x". If there is not enough space, the active tab and neighboring ones are visible, and the < / > arrows allow you to get to the rest. In a conversation, the input field remains at the bottom.
+На главной и в чате рамка поля выделяет фокус. После ввода текста или добавления фото заголовок «Сообщение» меняется на «Черновик». В чате сообщения «Вы» и ChiselCode идут по одной колонке. На широкой панели режим Plan/Build, разрешения, модель и отправка помещаются в одну строку. В узком окне модель показана отдельно. Щелчок по её названию открывает выбор модели. [Анимации главной](themes.md#анимации-и-плавность).
 
-On the home page and in chat, the field frame highlights the focus. After you enter text or add a photo, the “Message” heading changes to “Draft.” In the chat, the messages “You” and ChiselCode appear in one column. The wide panel puts Plan/Build mode, permissions, model and submission on one line. The model is shown separately in a narrow window. Clicking on its name opens the model selection. [Animations main](themes.md#animations-and-smoothness).
+Во время работы кнопка **В очередь** и Enter добавляют следующее сообщение. Нажмите строку **Очередь** над полем или Alt+Q, чтобы увидеть сообщения и параметры, выбранные при отправке. Стрелки или щелчок выбирают запись, Delete или **Снять** убирают её до начала выполнения. Esc возвращает к черновику.
 
-During operation, the button **Queue** and Enter add the following message. Click the line **Queue** above the field or Alt+Q to see the messages and options selected when sending. Arrows or click select an entry, Delete or **Clear** removes it before execution begins. Esc returns to draft.
+Черновик, история ввода, положение ленты и ответы принадлежат своей вкладке. Можно переключить вкладку во время работы. Отложенные сообщения выполняются по порядку в своей беседе, а активный запрос нужно завершить перед закрытием вкладки. Ctrl+C из чата останавливает запрос, очередь и связанные задачи текущей беседы.
 
-The draft, input history, ribbon position and answers belong to their own tab. You can switch tabs while working. Deferred messages are completed in order in their conversation, and the active request must be completed before closing the tab. Ctrl+C from chat stops the request, queue, and related tasks of the current conversation.
+«x» закрывает свою вкладку, Ctrl+W — выбранную. Сохранённая сессия остаётся в истории; открытие её через `/resume` выбирает уже открытую вкладку либо создаёт новую. После закрытия последней вкладки открывается стартовый экран. Открытые вкладки действуют до выхода из приложения. Неотправленные черновики сохраняются отдельно и восстанавливаются после перезапуска; сохранённые разговоры доступны в истории.
 
-“x” closes its tab, Ctrl+W closes the selected one. The saved session remains in history; opening it via `/resume` selects an already open tab or creates a new one. After closing the last tab, the start screen opens. Open tabs last until you exit the application. Unsent drafts are saved separately and restored after restart; saved conversations are available in history.
+`/cwd <путь>` выбирает проект на главной. Уже открытые вкладки сохраняют свои папки и разговоры.
 
-`/cwd <путь>` selects the project on the main page. Already open tabs save their folders and conversations.
+Esc в выборе папки отменяет только текущее открытие и возвращает редактор без окна ошибки. Если истекло время открытия, приложение сообщает об этом отдельно; поздний ответ не меняет выбранный проект.
 
-Esc in folder selection cancels only the current opening and returns the editor without an error window. If the opening time has expired, the application reports this separately; a late response does not change the selected project.
+## Фото в сообщениях
 
-<a name="фото-в-сообщениях"></a>
+В чате нажмите **F10**. На главной также доступна кнопка **Фото**. Введите путь к файлу и нажмите Enter либо выберите **Из буфера**. Относительный путь считается от выбранного проекта. На главной без проекта используется текущая папка процесса. Можно вставить скриншот непосредственно в поле сообщения через **Ctrl+V**, если сочетание передаётся ChiselCode и доступен системный буфер. В SSH прикрепляйте файл по пути на удалённой машине.
 
-## Photos in messages
+В одном сообщении помещается до четырёх PNG, JPEG или WebP. Ограничения составляют 10 МиБ и 20 мегапикселей на файл, 20 МиБ на сообщение. Имя и разрешение видны над полем ввода. В окне **Фото** нажмите Tab для перехода к списку, Enter для просмотра, Delete для удаления. Enter в поле сообщения отправляет черновик, в том числе фото без подписи. Если модель не подтвердила поддержку изображений, выберите другую модель или уберите вложение. Черновик сохраняется. [Настройка шлюза](custom-providers.md#фото-на-совместимом-шлюзе).
 
-In chat, press **F10**. The button **Photo** is also available on the main page. Enter the file path and press Enter or select **From Buffer**. The relative path is calculated from the selected project. On the main page without a project, the current process folder is used. You can insert a screenshot directly into the message field via **Ctrl+V**, if the combination is passed ChiselCode and the system buffer is available. In SSH, attach the file along the path on the remote machine.
+В сообщении Tab переводит фокус на карточку, Enter открывает просмотр. Вы также можете нажать имя мышью. Стрелки листают фото, Esc возвращает фокус в чат. Kitty Graphics и Sixel при доступной геометрии показывают пиксельные превью. В других терминалах остаются текстовые карточки. В split-footer нативная история показывает первое превью, когда оно помещается над редактором, и подписи всех вложений. Полная подборка доступна через фокус ленты. [Сессии и хранение фото](sessions.md#вложения).
 
-One message can contain up to four PNG, JPEG or WebP. The limits are 10 MiB and 20 megapixels per file, 20 MiB per message. The name and permission are visible above the input field. In the **Photo** window, press Tab to go to the list, Enter to view, Delete to delete. Enter in the message field sends a draft, including a photo without a signature. If your model does not support images, please select another model or remove the attachment. The draft is saved. [Configuring the gateway](custom-providers.md#photo-on-a-compatible-gateway).
+## Состояние запроса
 
-In the message, Tab puts focus on the card, Enter opens the view. You can also click the name with your mouse. Arrows scroll through photos, Esc returns focus to the chat. Kitty Graphics and Sixel show pixel previews with available geometry. Text cards remain in other terminals. In a split-footer, the native story shows the first preview when placed above the editor, and the captions of all attachments. The full selection is available via Focus Feed. [Sessions and photo storage](sessions.md#attachments).
+Над полем ввода «Запрашиваю модель» показывает ожидание начала потока. После отправки результатов инструментов появляется «Жду продолжения». «Думаю» появляется, когда API сообщает о начале рассуждения или присылает его фрагмент. Если API не передаёт эти события, до первой части ответа или вызова виден статус ожидания.
 
-<a name="состояние-запроса"></a>
+«Собираю вызов» означает, что провайдер начал формировать вызов инструмента. Для выполнения нужны полный корректный вызов и необходимые разрешения. «Пишу ответ» появляется с первым фрагментом ответа. В закреплённой строке над вводом видны этап, доступная цель операции и время запроса. Для подтверждения откройте diff или прочитайте команду в отдельном блоке. На просторном экране он располагается над полем ввода. После решения возвращаются прежний фокус и черновик. [Анимации и кадры](themes.md#анимации-и-плавность).
 
-## Request Status
+Если модель не передаёт содержательных событий 60 секунд подряд, текущие исходники прерывают попытку и могут повторить запрос по [политике повторов](providers.md#повтор-запроса-к-модели). Выполненные действия остаются в истории. Ctrl+C останавливает ожидание раньше. [Решение проблем с ожиданием](troubleshooting.md#долгое-ожидание-ответа-модели).
 
-Above the input field “Requesting a model” shows the wait for the flow to start. After submitting the tool results, “Waiting to continue” appears. “I think” appears when API announces the beginning of a reasoning or sends a fragment of it. If API does not transmit these events, a pending status is visible before the first part of the response or call.
+## Дополнительные команды
 
-“Collecting a call” means that the provider has started to assemble a call to the tool. To execute, you need a fully valid call and the necessary permissions. “Writing a response” appears with the first fragment of the response. In the pinned line above the input, you can see the stage, the available purpose of the operation, and the time of the request. To confirm, open diff or read the command in a separate block. On a spacious screen it is located above the input field. After the decision, the previous focus and draft are returned. [Animations and frames](themes.md#animations-and-smoothness).
+Команды встроенных расширений видны в обычных подсказках уже на главной. Tab или Enter вставляет выбранную команду; выполнение начинается только при отправке. Неизвестная команда не отправляется модели. Имена чувствительны к регистру, аргументы передаются буквально, без выполнения shell-кода.
 
-If the model does not transmit meaningful events for 60 seconds in a row, the current sources abort the attempt and can retry the request using the [retry policy](providers.md#repeating-a-request-to-the-model). Completed actions remain in history. Ctrl+C stops waiting early. [Solving problems with waiting](troubleshooting.md#long-wait-for-model-response).
+Обычные команды выполняются по очереди с задачами своей вкладки, используя папку, режим и разрешения на момент отправки. Локальным операциям не нужен API-ключ модели. Изменения требуют тех же разрешений, что и действия агента. `/btw` получает отдельный текстовый ответ параллельно основной работе; его поведение описано ниже.
 
-<a name="дополнительные-команды"></a>
+В текущих исходниках введённая команда расширения, её ход работы и результат остаются вне ленты разговора. Для команд без своей панели результат или ошибка открываются в отдельном окне. Закройте его через **Enter** или **Esc**. Действия внутри панели показывают итог в этой панели. `/browser` переключает видимость [панели браузера](browser.md) сразу, в том числе во время запроса к модели.
 
-## Additional commands
+## Боковая панель
 
-Commands for built-in extensions are visible in regular tooltips already on the main page. Tab or Enter inserts the selected command; execution starts only when sending. An unknown command is not sent to the model. Names are case sensitive and arguments are passed literally, without executing shellcode.
+В текущих исходниках служебных кнопок «Фон», «Агенты», LSP и «Ещё» под вводом нет. F7 открывает агентов, F8 — фоновые задачи, F9 — состояния сервисов; тот же список доступен через **Меню → Состояние сервисов**. Все сочетания собраны в [горячих клавишах](keybindings.md).
 
-Regular commands are executed in turn with the tasks of their tab, using the folder, mode, and permissions at the time of sending. Local operations do not need the API model key. Changes require the same permissions as agent actions. `/btw` receives a separate text response in parallel with the main work; its behavior is described below.
+Лента начинается сразу под вкладками и занимает всю доступную ширину. Название и путь проекта доступны в разделе **Контекст**. Откройте боковую панель по Ctrl+B. При широком терминале чат занимает оставшееся место слева от панели. Выбор сохраняется при переключении открытых вкладок. При восстановлении сессии в новой вкладке панель по умолчанию скрыта. На главной панель также открывается по запросу.
 
-In the current source code, the entered expansion command, its progress and result remain outside the conversation feed. For commands without their own panel, the result or error opens in a separate window. Close it via **Enter** or **Esc**. Actions within a panel show the total in that panel. `/browser` switches the visibility of the [browser panel](browser.md) immediately, including during a request to the model.
+Справа находятся три постоянные вкладки: **Меню**, **Контекст**, **Агенты**. Выбранный раздел выделен цветом, а `>` отмечает фокус клавиатуры. Tab достигает полосы «Меню / Контекст / Агенты», ←/→ выбирают раздел, следующий Tab переводит фокус в содержимое. Эти клавиши продолжают вводить текст в редакторе сообщения. `F7` открывает агентов. `Esc` возвращает фокус в чат, `Ctrl+B` переключает видимость, кнопка `x` скрывает панель.
 
-<a name="боковая-панель"></a>
+**Меню** открывает существующие окна истории, модели, оформления, разрешений, подключения, навыков и MCP. Доступность пунктов зависит от подключённых возможностей. ↑/↓, Home/End и PgUp/PgDn выбирают пункт; действие запускается щелчком или соответствующей командой/горячей клавишей. С версии 0.6.41 Enter или Space открывает выбранный пункт. `/` или поле поиска фильтрует действия по названию, описанию, разделу и команде. Цифры и скобки в поиске вводят текст. Enter из меню сохраняет черновик; после Esc Enter снова отправляет текст из редактора. Действия настроек сохраняют черновик и возвращают в панель после закрытия окна.
 
-## Sidebar
+**Контекст** разделён на модель, окно контекста, расход сессии, проект, изменения Git и активность. Полоса показывает заполнение текущего окна; оценка помечена `~`. Лимит берётся из API или каталога точных ID; каталог отмечен подписью. При неизвестном лимите процента нет, а панель показывает поле `context.contextWindow` для [ручной настройки](configuration.md#параметры-core-runtime-v2) в `.chiselrc`. ↑/↓, Home/End, PgUp/PgDn и колесо прокручивают содержимое. Позиция сохраняется при переключении вкладок панели.
 
-In the current source code, there are no service buttons “Background”, “Agents”, LSP and “More” under the input. F7 opens agents, F8 — background tasks, F9 — service states; the same list is available through **Menu → Service status**. All combinations are collected in [hot keys](keybindings.md).
+Для подписки ChatGPT окно рассчитывается по [каталогу Codex текущего аккаунта](architecture/chatgpt.md#окно-контекста-модели). В восстановленном разговоре сохранённый показатель пересчитывается при следующем запросе.
 
-The ribbon starts immediately below the tabs and takes up the entire available width. The project name and path are available in the **Context** section. Open the sidebar using Ctrl+B. With a wide terminal, chat takes up the remaining space to the left of the panel. The selection is retained when switching open tabs. When restoring a session in a new tab, the panel is hidden by default. The main panel also opens upon request.
+**Агенты** показывают дерево задач, состояние и текущий шаг; выбранный помощник имеет отдельный блок действий внизу. Enter или «Открыть» показывают результат, `S` или «Стоп» останавливают выбранного работающего помощника. Ctrl+C в панели не отменяет основную задачу. Подробнее: [помощники](subagents.md).
 
-On the right there are three permanent tabs: **Menu**, **Context**, **Agents**. The selected section is highlighted in color and the `>` marks the keyboard focus. Tab reaches the "Menu/Context/Agents" bar, ←/→ select a section, the next Tab brings focus to the content. These keys continue to enter text in the message editor. `F7` opens agents. `Esc` returns focus to the chat, `Ctrl+B` toggles visibility, button `x` hides the panel.
+От 120 колонок панель находится рядом с чатом. При ширине 80–119 по Ctrl+B или F7 она открывается справа поверх него; в более узком окне занимает всю ширину. Вкладки и действия доступны даже в 24×8. Оформление использует текущую тему и графические элементы OpenTUI.
 
-**The** menu opens the existing History, Model, Appearance, Permissions, Connection, Skills, and MCP windows. Availability of items depends on connected capabilities. ↑/↓, Home/End and PgUp/PgDn select an item; the action is triggered by a click or corresponding command/hotkey. From version 0.6.41 Enter or Space opens the selected item. `/` or the search field filters actions by title, description, section and command. Numbers and brackets enter text in the search. Enter from the menu saves the draft; after Esc Enter again sends the text from the editor. Settings actions save the draft and return it to the panel after closing the window.
+### Контекст и расход
 
-**Context** is divided into model, context window, session flow, project, Git changes and activity. The bar shows the filling of the current window; The assessment is marked `~`. The limit is taken from API or the exact ID catalog; the catalog is marked with a signature. With an unknown limit, there is no percentage, and the panel shows the field `context.contextWindow` for [manual setting](configuration.md#core-runtime-v2-options) in `.chiselrc`. ↑/↓, Home/End, PgUp/PgDn and the wheel scroll the contents. The position is maintained when switching panel tabs.
+Панель «Контекст» показывает размер окна выбранной модели, текущие занятые токены, процент и цветную полоску заполнения. В расчёт входят инструкции, схемы инструментов и история, которая действительно отправляется модели; после сжатия истории заполнение уменьшается. `~` означает оценку, а «каталог» или «настройки» у окна указывают резервный источник его размера. Если размер неизвестен, процент не показывается.
 
-For a ChatGPT subscription, the window is calculated according to the [Codex catalog of the current account](architecture/chatgpt.md#model-context-window). In a restored conversation, the saved indicator is recalculated at the next request.
+«Расход сессии» суммирует вход и выход всех учтённых запросов разговора. Эта сумма может превышать окно модели. «Вход» включает чтение и запись кэша. Строка «Кэш · чтение … · запись …» показывает известные счётчики внутри входа. `—` означает отсутствие данных, `0` — известный ноль.
 
-**Agents** show task tree, status and current step; the selected assistant has a separate action block at the bottom. Enter or “Open” shows the result, `S` or “Stop” stops the selected running assistant. Ctrl+C in the panel does not cancel the main task. More details: [assistants](subagents.md).
+Расход основного агента обновляется после каждого учтённого вызова модели, ещё до выполнения инструментов или нового вызова. В итог входят учтённые токены помощников и [побочных вопросов](side-questions.md).
 
-From 120 columns the panel is located next to the chat. With a width of 80–119 by Ctrl+B or F7 it opens on top of it on the right; in a narrower window it occupies the entire width. Tabs and actions are available even 24x8. The design uses the current OpenTUI theme and graphics.
+## Окно настроек
 
-<a name="контекст-и-расход"></a>
+`/model` и нажатие на название модели под полем ввода открывают отдельный popup. Поиск работает по имени и точному ID; + отмечает текущую модель. ↑/↓, PgUp/PgDn и колесо перемещают выделение; Enter, «Выбрать» или щелчок по строке сразу применяют модель и закрывают окно. В широком терминале справа показаны ID и лимиты контекста/ответа, если провайдер их сообщает.
 
-### Context and expense
+Tab/Shift+Tab обходят подразделы, поиск, список и действия. На полосе «Модели / Профили» ←/→ меняют подраздел. Выбор профиля пока меняет только список: подключение применяется после выбора модели. «Ввести ID» открывает ручной ввод; «Обновить каталог» перечитывает модели. Оба действия доступны через Tab, стрелки и Enter. Ручной ID и уже известная модель доступны во время загрузки и при ошибке API. Esc из ручного ввода возвращает список; Esc в списке или щелчок снаружи отменяет выбор. «Настройки» открывает подключение для добавления профиля или ключа.
 
-The Context panel shows the selected model's window size, currently occupied tokens, percentage, and color fill bar. The calculation includes instructions, tool diagrams, and history that is actually sent to the model; After history compression, the padding decreases. `~` means estimate, and the "catalog" or "settings" of the window indicates the backup source of its size. If the size is unknown, the percentage is not shown.
+Быстрый выбор относится к следующему сообщению текущей сессии. Он сохраняется с разговором; «+» и `/clear` наследуют выбор активной вкладки. В текущих исходниках последний явно выбранный профиль и модель также восстанавливаются на новой главной после перезапуска, даже если разговор не создан. Восстановленный разговор использует свою модель; открытие истории не меняет запомненный выбор. Уже отправленный запрос, включая очередь, сохраняет свои модель, профиль и адрес API. Название модели в композере показывает следующий выбор, даже если старый запрос ещё работает. Черновик и положение курсора сохраняются. Явные параметры CLI имеют приоритет при запуске. Настройки подключения меняются в `/settings`.
 
-“Session consumption” summarizes the input and output of all conversation requests taken into account. This amount may exceed the model window. "Input" enables cache reading and writing. The line "Cache · read... · write..." shows the known counters inside the input. `—` means no data, `0` means known zero.
+`/settings` открывает окно с группами «Подключения», «Внешний вид», «Разрешения», «Расширения», «Инструменты». В терминале от 100×26 навигация находится в отдельной левой панели с разделителем; выбранный раздел остаётся выделенным при работе с полями справа. В меньшем окне сначала показан каталог, Enter открывает раздел, Esc возвращает в каталог. Настройки сохраняют текущую вкладку, черновик сообщения и курсор. Действия относятся к проекту, выбранному при открытии окна.
 
-The main agent's expense is updated after each model call that is accounted for, even before the tools are executed or a new call is made. The total includes accounted assistant tokens and [side issues](side-questions.md).
+Ctrl+F открывает локальный поиск по названиям разделов и полей: «ключ/api», «theme», «lsp», «анализ кода», «typescript», «mcp», «web». Enter открывает найденный раздел или поле. Поиск не использует модель, сеть, ключи или значения конфига. Esc сначала очищает query, затем возвращается из поля/раздела и закрывает чистое окно. Tab / Shift+Tab переключают зоны фокуса; стрелки и PgUp/PgDn выбирают строки. В открытом поле стрелки принадлежат native input, включая cursor, selection, paste и undo. Выбранный пункт сам ничего не сохраняет и не запускает.
 
-<a name="окно-настроек"></a>
+Раздел «Подключения» открывает список сохранённых профилей. При чистой установке он пуст: выберите «Добавить подключение», затем сервис и ID нового профиля. Встроенный каталог сервисов сам профили не создаёт. В широком редакторе постоянно виден список профилей, в узком — переключатель. Действие «Подключения» в нижней строке открывает список с клавиатуры и из поля ввода. Просмотр не меняет модель беседы; действие «Использовать подключение» явно выбирает его для следующих сообщений.
 
-## Settings window
+Переключатели и выбор значений сохраняются сразу. Текст проходит валидацию после короткой задержки; Enter, выход из поля, переход и закрытие завершают ожидающую запись. API-ключ скрыт по умолчанию. Кнопка с глазом временно показывает ввод. Ключ хранится в CredentialStore. Отдельных «Сохранить», «Применить» и обязательного Ctrl+S нет. «Сохранено · требуется настройка» означает, что нужны дополнительные параметры или авторизация. Проверка сети запускается отдельно через «Проверить подключение».
 
-`/model` and clicking on the model name under the input field opens a separate popup. The search works by name and exact ID; + marks the current model. ↑/↓, PgUp/PgDn and the wheel move the selection; Enter, Select, or click on a line to immediately apply the model and close the window. The wide terminal on the right shows IDs and context/response limits if the provider reports them.
+При ошибке записи окно сохраняет ввод и показывает причину. Исправьте значение или доступ к файлу и повторите выход из поля либо действие «Повторить». Переход не завершится, пока актуальные изменения не записаны. Обычное закрытие не показывает диалог несохранённых изменений. Стрелки в списке тем дают предпросмотр без записи; Enter или щелчок по теме сохраняет её.
 
-Tab/Shift+Tab bypass subsections, search, list and actions. On the “Models / Profiles” ←/→ strip, change the subsection. Selecting a profile for now only changes the list: the connection is applied after selecting the model. “Enter ID” opens manual entry; “Update Catalog” rereads the models. Both actions are available via Tab, Arrows and Enter. Manual ID and already known model are available during loading and with error API. Esc from manual input returns a list; Esc in the list or clicking outside cancels the selection. “Settings” opens the connection to add a profile or key.
+MCP и навыки работают внутри Settings. Категории разрешений MCP сохраняются сразу; добавление проверенного сервера остаётся явным действием «Добавить, доверить и подключить», поскольку выдаёт доверие и запускает подключение. Незавершённая форма добавления остаётся в памяти до закрытия. Закрепление навыков действует сразу для исходной беседы; выбор для задачи, создание и изменение сначала завершают записи и закрывают Settings, затем готовят черновик без отправки. Команды `/mcp` и `/skills` открывают отдельные окна. Подключённый сервер с поддержкой навыков добавляет в общий список команды вида `/github:review`. [Навыки из MCP](skills.md#навыки-из-mcp).
 
-A quick selection refers to the next message in the current session. It persists with conversation; "+" and `/clear` inherit the active tab selection. In the current sources, the last explicitly selected profile and model are also restored to the new main after a restart, even if the conversation was not created. The reconstructed conversation uses its own model; opening the story does not change the remembered choice. An already sent request, including the queue, retains its model, profile and address API. The model name in the composer shows the next selection, even if the old query is still running. The draft and cursor position are saved. Explicit parameters CLI take precedence at startup. Connection settings are changed in `/settings`.
+Интерактивный интерфейс использует единое графическое оформление OpenTUI: логотип Coder Mini, округлые рамки и ползунок прокрутки. Переключатель «Графика» удалён в 0.6.34. Старое значение `ui.unicodeDecorations: false` игнорируется; отдельного ASCII-оформления нет. Нужен моноширинный шрифт с поддержкой Unicode.
 
-`/settings` opens a window with the groups “Connections”, “Appearance”, “Permissions”, “Extensions”, “Tools”. In the terminal from 100×26, the navigation is in a separate left panel with a divider; the selected section remains highlighted when working with the fields on the right. The smaller window first shows the directory, Enter opens the section, Esc returns to the directory. Settings save the current tab, message draft, and cursor. The actions are specific to the project selected when the window was opened.
+В «Разрешениях» переключатель «Разрешить Bypass» сразу сохраняет доступность режима. После включения Bypass нужно выбрать отдельно через `/permissions` или F4. Подробнее: [режимы разрешений](permissions.md).
 
-Ctrl+F opens a local search by section and field names: “key/api”, “theme”, “lsp”, “code analysis”, “typescript”, “mcp”, “web”. Enter opens the found section or field. The search does not use model, network, keys or config values. Esc first clears the query, then returns from the field/section and closes the clear window. Tab / Shift+Tab switch focus areas; arrows and PgUp/PgDn select lines. In an open field, arrows belong to the native input, including cursor, selection, paste and undo. The selected item itself does not save or launch anything.
+Первый запуск `chisel` и команда `chisel setup` используют то же окно. После выбора модели для нового профиля фокус переходит на «Использовать подключение». Enter подтверждает использование профиля. [Шаги первой настройки](getting-started.md).
 
-The “Connections” section opens a list of saved profiles. During a clean installation, it is empty: select “Add connection”, then service and new profile ID. The built-in service catalog does not create profiles itself. In the wide editor the list of profiles is always visible, in the narrow editor there is a switch. The Connections action on the bottom line opens the list from the keyboard and from the input field. Viewing does not change the conversation pattern; The "Use connection" action explicitly selects it for future messages.
+## Расширения в настройках
 
-Switches and value selections are saved immediately. The text is validated after a short delay; Enter, field exit, jump and close terminate the pending entry. API key is hidden by default. The eye button temporarily shows the input. The key is stored in the CredentialStore. There are no separate “Save”, “Apply” or mandatory Ctrl+S. “Saved · configuration required” means that additional settings or authorization are required. The network check is launched separately via “Check connection”.
+Выберите «Расширения» в `/settings`. Поиск и фильтр помогают найти пакет; нажатие или Enter открывает карточку с описанием, состоянием и именованными действиями. Стрелки и Enter выбирают действие, Esc возвращает назад. Технические сведения раскрываются отдельно. [Установка, доверие и управление расширениями](extensions.md#настройки--расширения).
 
-If there is a write error, the window saves your entry and shows the reason. Correct the value or access to the file and repeat the exit from the field or the "Retry" action. The transition will not complete until the actual changes are written. Normal closing does not show the unsaved changes dialog. The arrows in the list of topics give a preview without recording; Enter or click on a topic to save it.
+## Анализ кода (LSP)
 
-MCP and skills work inside Settings. MCP permission categories are saved immediately; adding a trusted server remains an explicit Add, Trust and Connect action because it issues trust and starts the connection. The incomplete addition form remains in memory until closed. Skill consolidation is effective immediately for the initial conversation; selecting for a task, creating and changing first completes the entries and closes Settings, then prepares a draft without submitting. The commands `/mcp` and `/skills` open separate windows. A connected server with skill support adds commands of the form `/github:review` to the general list. [Skills from MCP](skills.md#skills-from-mcp).
+Как включить анализ, открыть карточку сервера и читать результаты — в [руководстве по LSP](lsp.md).
 
-The interactive interface uses the same OpenTUI graphic design: the Coder Mini logo, rounded frames and a scroll slider. The Graphics switch has been removed in 0.6.34. The old value `ui.unicodeDecorations: false` is ignored; There is no separate ASCII design. You need a monospace font that supports Unicode.
+## Клавиши и прокрутка
 
-In “Permissions”, the “Allow Bypass” switch immediately preserves the mode’s availability. After turning on, Bypass must be selected separately via `/permissions` or F4. More details: [permission modes](permissions.md).
+Откройте **[Горячие клавиши](keybindings.md)**: таблицы для чата, вкладок, ленты, боковой панели, помощников, фоновых задач и окон. Справка учитывает фокус и отдельные значения сочетаний в каждом окне.
 
-The first run of `chisel` and the command `chisel setup` use the same window. After selecting a model for the new profile, the focus switches to “Use connection”. Enter confirms the use of the profile. [First setup steps](getting-started.md).
+Обычные вызовы инструментов собраны в раскрываемые **«Действия агента»**, загрузки `load_skill` — в отдельные **«Навыки»**. Внутри доступны состояния, команды, пути и сохранённые результаты. Ошибки видны в закрытом блоке; diff, подтверждения, помощники и фоновые задачи остаются отдельными. [Сводки и длинный вывод](agent-actions.md).
 
-<a name="расширения-в-настройках"></a>
+`CHISEL_ALT_SCREEN=0` или `CHISEL_NO_ALT_SCREEN=1` включает режим split-footer с нативной прокруткой завершённых сообщений над редактором. По умолчанию используется alternate screen.
 
-## Extensions in settings
+Разные вкладки работают параллельно. Следующие сообщения одной вкладки выполняются последовательно с выбранными при отправке моделью, режимом и разрешениями. Подтверждение ждёт в своей вкладке, даже если открыта другая; вкладка отмечается `?`. Ctrl+Tab или Alt+←/→ позволяют переключиться прямо из подтверждения. Изменяющие операции в общем workspace синхронизируются; устаревшие правки требуют нового чтения файла.
 
-Select "Extensions" in `/settings`. Search and filter help you find a package; pressing or Enter opens a card with description, status and named actions. Arrows and Enter select an action, Esc returns back. Technical information is disclosed separately. [Installation, trust and management of extensions](extensions.md#settings--extensions).
+Настройки сохраняются локально. Мастер скрывает ввод ключа, готовность ключа видна в настройках подключения без показа значения. Не публикуйте необработанные сообщения стороннего API без проверки на секреты.
 
-<a name="анализ-кода-lsp"></a>
+См. также: [сессии](sessions.md), [навыки](skills.md), [CLI](cli.md).
 
-## Code Analysis (LSP)
+## Поиск в интернете в настройках
 
-How to enable analysis, open the server card and read the results - in the [manual for LSP](lsp.md).
+Поиск и открытие публичных страниц по умолчанию стоят в «Разрешено» и не вызывают approval popup. «Спрашивать» включает подтверждения отдельно для операции, «Запретить» отключает её. Сохранённые явные Ask/Deny сохраняются; user/project deny и SSRF имеют приоритет во всех режимах, включая Allow и Bypass.
 
-<a name="клавиши-и-прокрутка"></a>
+В `/settings` → Web можно включить/отключить native Web, выбрать Ask/Allow/Deny отдельно для поиска и открытия страниц и переключить режим Авто / Exa / Parallel / Brave. По умолчанию стоит **Авто**: Exa → Parallel, сохранённый ключ Brave добавляет его первым. При недоступности сервис заменяется следующим разрешённым, без ручного выбора. Exa и Parallel работают без отдельного API-ключа; поле ключа появляется при выборе Brave. Параметры Web сохраняются автоматически; ошибка записи оставляет ввод в форме. Показано состояние корпоративной сети: proxy, CA и mTLS без секретов. Safe browsing включён постоянно, локальные адреса заблокированы. [Настройка корпоративной сети](network.md).
 
-## Keys and scrolling
+В первом approval URL или поисковый запрос показан целиком; для Auto перечислены возможные сервисы и их endpoints: **Y** разрешает один раз, **A** — поиск или точный домен на текущую сессию, **N / Esc** отклоняет. Grant поиска не разрешает открытие всех найденных страниц. Во время параллельных чтений попапы появляются последовательно. Чат показывает использованный сервис, число результатов, title и final URL, большие документы доступны через artifact. Ctrl+C отменяет текущий запрос. [Подробнее](web.md).
 
-Open **[Hotkeys](keybindings.md)**: tables for chat, tabs, ribbon, sidebar, assistants, background tasks and windows. The help takes into account the focus and individual combination values ​​in each window.
+## Профили подключения
 
-Regular tool calls are collected into expandable **“Agent Actions”**, `load_skill` loads are collected into separate **“Skills”**. States, commands, paths and saved results are available inside. Errors are visible in a closed block; diff, confirmations, helpers and background tasks remain separate. [Summaries and long output](agent-actions.md).
+В `/settings` → «Подключения» показаны сохранённые профили всех сервисов. «Добавить подключение» открывает поиск сервиса, включая пользовательские manifests, затем ввод ID нового профиля. Параметры сохраняются автоматически. Открытие профиля только показывает его настройки; «Использовать подключение» выбирает его для исходной беседы и делает подключением по умолчанию. Остальные беседы сохраняют свои профили. [Вход, смена аккаунта и управление подключениями](providers.md#управление-подключениями). История с недоступным провайдером читается, но новый запрос требует доступного профиля.
 
-`CHISEL_ALT_SCREEN=0` or `CHISEL_NO_ALT_SCREEN=1` enables split-footer mode with native scrolling of completed posts above the editor. The default is alternate screen.
+## Побочный вопрос: /btw
 
-Different tabs work in parallel. Subsequent messages from the same tab are executed sequentially with the model, mode, and resolutions selected when sending. Confirmation awaits in its own tab, even if another one is open; the tab is marked `?`. Ctrl+Tab or Alt+←/→ allows you to switch directly from confirmation. Changing operations in a common workspace are synchronized; legacy edits require a new read of the file.
+`/btw <вопрос>` получает отдельный ответ выбранной модели, пока основная задача продолжает работать. Окно «Побочный вопрос» открывается после отправки. Esc или «Скрыть» прячет окно без отмены; F6 или «Открыть» в записи чата возвращает ответ. «Остановить ответ» отменяет только побочный запрос. Ctrl+C по-прежнему останавливает основную задачу и её очередь.
 
-Settings are saved locally. The wizard hides the key input; the readiness of the key is visible in the connection settings without displaying the value. Do not publish raw messages from third party API without checking for secrets.
+Tab и Shift+Tab перемещают фокус между текстом и действиями окна. «Новый вопрос» открывает отдельный черновик, «Копировать» копирует полученный текст. Подтверждение основной операции временно получает приоритет; ответ продолжает поступать. Смена вкладки скрывает окно, не перенаправляя запрос.
 
-See also: [sessions](sessions.md), [skills](skills.md), [CLI](cli.md).
+Используется ограниченная история на момент отправки. Побочный ответ не выполняет инструменты и не попадает автоматически в историю основной задачи. Сохранённые ответы открываются после возвращения к разговору без повторного запроса. Действует один активный побочный вопрос на разговор; ошибки, отмена и обрезка отмечаются явно. [Полное руководство: окно, клавиатура, сохранение и ограничения](side-questions.md).
 
-<a name="поиск-в-интернете-в-настройках"></a>
+## Изолированные рабочие копии
 
-## Internet search in settings
+`/worktree` и пункт «Рабочие копии» в меню проекта открывают менеджер. Основной проект отделён от копий ChiselCode и других копий Git. Можно создать копию от сохранённого коммита, открыть её, выбрать и перенести результат через обычные разрешения, закрыть вкладку или безопасно удалить чистую копию. UUID вручную вводить не требуется.
 
-Searching and opening public pages is set to “Allowed” by default and does not trigger an approval popup. “Ask” enables confirmation separately for the operation, “Deny” disables it. Saved explicit Ask/Deny are preserved; user/project deny and SSRF have priority in all modes, including Allow and Bypass.
+Текстовые `/worktree create/list/open/status/diff/apply/remove` сохраняются для автоматизации; `/worktree origin` возвращает в основной проект. Конфликты и изменение результата после просмотра останавливают перенос; закрытие вкладки сохраняет файлы. Полный порядок и ограничения — в [руководстве](worktrees.md).
 
-In `/settings` → Web, you can enable/disable native Web, select Ask/Allow/Deny separately to search and open pages, and switch the Auto / Exa / Parallel / Brave mode. The default is **Auto**: Exa → Parallel, the saved Brave key adds it first. If the service is unavailable, it is replaced by the next allowed one, without manual selection. Exa and Parallel work without a separate API key; the key field appears when Brave is selected. Web settings are saved automatically; a write error leaves the input in the form. The status of the corporate network is shown: proxy, CA and mTLS without secrets. Safe browsing is always enabled, local addresses are blocked. [Configuring a corporate network](network.md).
+Ctrl+W закрывает вкладку, сохраняя папку. Ctrl+C останавливает текущую операцию и очередь, сохраняя файлы. На узком терминале боковая панель по умолчанию скрыта; поле ввода и подтверждение остаются доступны, предпросмотр прокручивается стрелками и PgUp/PgDn. [Полное руководство: создание, перенос, удаление и ограничения](worktrees.md).
 
-In the first approval URL or the search query is shown in its entirety; for Auto, possible services and their endpoints are listed: **Y** allows once, **A** - search or exact domain for the current session, **N / Esc** rejects. The search grant does not allow opening of all found pages. During parallel readings, popups appear sequentially. The chat shows the service used, the number of results, title and final URL, large documents are available through artifact. Ctrl+C cancels the current request. [More](web.md).
+## Помощники
 
-<a name="профили-подключения"></a>
+В чате помощники отображаются карточками с поручением, моделью, состоянием и текущим шагом. **Открыть** показывает подробности задачи; прогресс обновляет ту же карточку. F7 открывает раздел **Агенты** боковой панели; Enter показывает ход работы, изменения и итог; действие «Остановить» отменяет выбранного помощника. См. [Помощники и делегирование задач](subagents.md).
 
-## Connection profiles
+## Фоновые задачи
 
-In `/settings` → “Connections” the saved profiles of all services are shown. “Add connection” opens a search for the service, including user manifests, then entering the ID of the new profile. The settings are saved automatically. Opening a profile only shows its settings; “Use connection” selects it for the initial conversation and makes it the default connection. The rest of the conversations keep their profiles. [Login, change account and manage connections](providers.md#manage-connections). The history with an unavailable provider is read, but a new request requires an available profile.
+**F8**, **Меню → Фоновые задачи** или `/tasks` открывает отдельное окно процессов и сохранённого вывода, включая busy main. В нём Enter открывает детали, действие «Остановить» отменяет выбранную команду; закрытие окна не останавливает её. См. [Фоновые задачи](background-tasks.md).
 
-<a name="побочный-вопрос-btw"></a>
+Статусы анализа кода, фоновых задач и помощников: [Статусы и панели возможностей](interface-contributions.md).
 
-## Side question: /btw
+Подключение подготовленных пакетов: [Внешние расширения](extensions.md). Для автора: [SDK и примеры](extensions/README.md).
 
-`/btw <вопрос>` receives a separate response from the selected model while the main task continues to run. The Side Question window opens after submission. Esc or “Hide” hides the window without canceling; F6 or "Open" on a chat entry returns a response. "Stop Reply" only cancels the side request. Ctrl+C still stops the main task and its queue.
+Темы встроенного интерфейса и расширений выбираются в **Настройки → Внешний вид → Тема**; Ctrl+T из чата открывает каталог; внутри Settings выберите «Внешний вид». [Поиск, предпросмотр и отмена](themes.md).
 
-Tab and Shift+Tab move focus between text and window actions. “New question” opens a separate draft, “Copy” copies the received text. Confirmation of the main operation is temporarily given priority; the answer keeps coming. Changing tabs hides the window without redirecting the request.
-
-Limited history at the time of submission is used. A side response does not execute the tools and is not automatically included in the main task's history. Saved replies are opened when you return to the conversation without asking again. There is one active side question per conversation; errors, cancellations and trimming are clearly marked. [Complete Guide: Window, Keyboard, Saving and Limitations](side-questions.md).
-
-<a name="изолированные-рабочие-копии"></a>
-
-## Isolated working copies
-
-`/worktree` and the “Working Copies” item in the project menu open the manager. The main project is separate from the ChiselCode copies and other Git copies. You can create a copy of a saved commit, open it, select and move the result through normal permissions, close the tab, or safely delete the clean copy. UUID does not need to be entered manually.
-
-Text `/worktree create/list/open/status/diff/apply/remove` are saved for automation; `/worktree origin` returns to the main project. Conflicts and changes in the result after viewing stop the transfer; Closing the tab saves the files. Full procedures and restrictions are in the [manual](worktrees.md).
-
-Ctrl+W closes the tab, saving the folder. Ctrl+C stops the current operation and queue, saving the files. On a narrow terminal, the sidebar is hidden by default; the input field and confirmation remain available, the preview is scrolled with arrows and PgUp/PgDn. [Complete Guide: Creation, Transfer, Deletion and Limitations](worktrees.md).
-
-<a name="помощники"></a>
-
-## Assistants
-
-In the chat, assistants are displayed with cards with the order, model, status and current step. **Open** shows task details; progress updates the same card. F7 opens the **Agents** section of the side panel; Enter shows progress, changes and results; The Stop action cancels the selected assistant. See [Assistant and task delegation](subagents.md).
-
-<a name="фоновые-задачи"></a>
-
-## Background tasks
-
-**F8**, **Menu → Background Tasks** or `/tasks` opens a separate window of processes and saved output, including busy main. In it, Enter opens the details, the “Stop” action cancels the selected command; closing the window doesn't stop it. See [Background tasks](background-tasks.md).
-
-Statuses of code analysis, background tasks and assistants: [Statuses and feature panels](interface-contributions.md).
-
-Connecting prepared packages: [External extensions](extensions.md). For the author: [SDK and examples](extensions/README.md).
-
-Themes of the built-in interface and extensions are selected in **Settings → Appearance → Theme**; Ctrl+T from chat opens the directory; Inside Settings, select Appearance. [Search, preview and cancel](themes.md).
-
-Settings → Extensions combine built-in capabilities and local packages: [directory, installation, trust and parameters](extensions.md#settings--extensions).
+Настройки → Расширения объединяют встроенные возможности и локальные пакеты: [каталог, установка, доверие и параметры](extensions.md#настройки--расширения).

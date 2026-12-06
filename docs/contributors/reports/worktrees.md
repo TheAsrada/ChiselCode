@@ -1,85 +1,73 @@
-<a name="рабочие-копии-отчёт-о-реализации"></a>
+# Рабочие копии: отчёт о реализации
 
-# Working copies: implementation report
+[Материалы для участников](../README.md) · [Пользовательская справка](../../worktrees.md) · [Внутренний API](../../architecture.md#сервис-рабочих-копий)
 
-[Participant Materials](../README.md) · [User Help](../../worktrees.md) · [Internal API](../../architecture.md#working-copy-service)
+Этап P2.1. Реализация — коммиты `624f5f2` и `20caef2` в main. [CI проверенного runtime](https://github.com/TheAsrada/ChiselCode/actions/runs/37916097895) успешно завершён на Windows/macOS/Linux, включая настоящий LSP, установленный пакет и compiled CLI/TUI. [Выпуск 0.6.20](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.20) опубликован с этого коммита; [Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/37918000618) успешно собрал и опубликовал четыре установщика. Номер этапа не заменяет сведения о доступности функции в релизе.
 
-Stage P2.1. Implementation - commits `624f5f2` and `20caef2` in main. [CI verified runtime](https://github.com/TheAsrada/ChiselCode/actions/runs/37916097895) completed successfully on Windows/macOS/Linux, including the real LSP, installed package and compiled CLI/TUI. [Release 0.6.20](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.20) published from this commit; [Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/37918000618) successfully built and published four installers. The milestone number does not replace information about the availability of a feature in a release.
+База: main `c5c94ec7b5311b2c75e08925990a4b684e69fe7a`, v0.6.19. Реализация и коммиты выполнены прямо в main; ветки, worktrees для разработки и PR не создавались. Управляемые detached worktrees в Home и временных Git-репозиториях — сама функция этого этапа. Версия результата — 0.6.20, по отдельному поручению владельца.
 
-Base: main `c5c94ec7b5311b2c75e08925990a4b684e69fe7a`, v0.6.19. Implementation and commits are done directly in main; branches, worktrees for development and PR were not created. Managed detached worktrees in Home and temporary Git repositories are the very function of this stage. Result version - 0.6.20, on ​​separate instructions from the owner.
+## Изменение поведения
 
-<a name="изменение-поведения"></a>
+Ранее параллельные вкладки использовали обычные папки без управляемой изоляции. Теперь встроенное расширение `builtin.worktrees` предоставляет шесть инструментов и `/worktree`: create/list/status/diff/open/apply/remove. Команда выполняется в основной очереди; локальным операциям не нужны запрос к модели или API-ключ. Open проверяет descriptor, удерживает блокировку допуска и создаёт настоящий разговор TUI по новому root. В обычном CLI показывает тот же проверенный путь для штатного запуска агента.
 
-## Behavior change
+WorktreeService использует canonical Git common-dir, отдельные workspace git-dir/root, реестр Home версии 1, неизменяемый маркер владения, записи намерений и межпроцессные сигналы использования. Core planner поддерживает смешанные ресурсы чтения/записи без повторного захвата. Файловые операции разных копий параллельны, общие изменения Git и shell одного репозитория последовательны. Writer реестра проверяет token и revision перед изменением и атомарной заменой: возобновлённый прежний writer не перезаписывает нового владельца. Чтение списка не отменяет ожидающее подтверждение; отказ помечает неисполненное создание без появления папки.
 
-Previously, parallel tabs used regular folders without managed isolation. Now the built-in extension `builtin.worktrees` provides six tools and `/worktree`: create/list/status/diff/open/apply/remove. The command is executed in the main queue; local operations do not require a model query or API key. Open checks the descriptor, holds the access lock and creates a real conversation TUI under the new root. In the usual CLI shows the same proven path for the regular launch of the agent.
+Результат включает коммиты, подготовленные к коммиту, незакоммиченные и допустимые новые файлы относительно неизменяемого base. Apply сохраняет байты выбранного UTF-8 результата через существующий пакетный EditingService/commit, действительные наблюдения чтения, обычные подтверждения, guards, checkpoints и artifacts. Перед записью повторяются проверки source, target Git identity и policy. Конфликт, устаревший план или неподдерживаемый выбор блокируют весь набор. Обычная ошибка использует штатный откат с защитой чужих байтов; аварийное завершение требует сверки хешей без повторного выполнения.
 
-WorktreeService uses canonical Git common-dir, separate workspace git-dir/root, Home registry version 1, immutable ownership token, intent records, and inter-process usage signals. Core planner supports mixed read/write resources without recapturing. File operations of different copies are parallel, general Git and shell changes of the same repository are sequential. The registry writer checks the token and revision before changing and atomic replacement: the renewed old writer does not overwrite the new owner. Reading the list does not cancel the pending confirmation; failure marks a failed creation without the folder appearing.
+Remove не имеет force/discard, блокируется пользователями, изменёнными, подготовленными, новыми, игнорируемыми или конфликтующими файлами, блокировками и незавершённым состоянием. Результат чистой копии с новым коммитом удерживается во внутренней ссылке до удаления и переживает перезапуск/GC. Ошибка удержания сохраняет папку. Закрытие вкладки или prompt не удаляет файлы; scope/LSP завершаются до освобождения блокировки использования. Поддерживаются `.git` как папка и файл, локальные ресурсы Git и canonical root. Session версии 3 получила необязательные данные worktree только для отображения; ключи и история в реестр не копируются.
 
-The result includes committed commits, uncommitted commits, and valid new files relative to the immutable base. Apply saves the bytes of the selected UTF-8 result through the existing batch EditingService/commit, valid read observations, normal commits, guards, checkpoints and artifacts. Before writing, the source, target Git identity and policy checks are repeated. A conflict, outdated plan, or unsupported selection blocks the entire set. A common error is using a standard rollback with protection of foreign bytes; crash requires hashes to be reconciled without being re-executed.
+## Реальные проверки
 
-Remove has no force/discard, is blocked by users, changed, prepared, new, ignored or conflicting files, locks and unfinished state. The result of a clean copy with a new commit is held in an internal link until deleted and survives the restart/GC. Hold error saves the folder. Closing the tab or prompt does not delete the files; scope/LSP complete before the use lock is released. `.git` as folder and file, local Git shares and canonical root are supported. Session version 3 received optional worktree data for display only; keys and history are not copied to the registry.
+Linux: Bun 1.4.2, Node 24.19.0, Git 2.52.0 и отдельно собранный официальный Git 2.39.5. Настоящий сервер TypeScript: typescript-language-server 6.0.1 / TypeScript 6.0.3 с внешним Node; TypeScript из зависимостей приложения не используется вместо сервера.
 
-<a name="реальные-проверки"></a>
+Git-интеграция использует настоящие репозитории и файлы, production host/catalog/executor/policy/store, две detached копии и обычные локальные инструменты. Проверены CRLF, Unicode и переносы строк в именах, сохранность веток/HEAD/индекса, переносы committed/staged/unstaged/new/delete, отсутствие записи одинакового результата, конфликт задач, изменения source/target во время подтверждения, Plan/deny/Dont Ask, откат и ошибка отката при чужой записи, hooks/filters, неизвестные владельцы, подмена реестра и symlink, удержанные ссылки после GC, настоящие инструменты общих refs и отмена. SIGKILL-тесты проверяют создание/удаление/перенос в контрольных точках; срок брошенной тестовой блокировки продвигается только после завершения дочернего процесса. Отдельное чередование показывает, что возобновлённый старый writer не стирает новую сверку состояния.
 
-## Real checks
+TUI запускает обычное приложение с default composition через настоящий OpenTUI. Пользователь создаёт две копии с подтверждением, открывает отдельные вкладки; агент через настоящий драйвер выполняет read, LSP diagnostics, write, manifest и Git. Проверены разные Session IDs, наблюдения и байты, исходный проект без изменений, перенос из другой вкладки, конфликт и отказ, закрытие изменённой вкладки, Settings, /btw и завершение дочерних процессов. Модель и сеть изолированы управляемым endpoint; Worktree/Git/LSP executor не подменяется.
 
-Linux: Bun 1.4.2, Node 24.19.0, Git 2.52.0 and separately compiled official Git 2.39.5. Real TypeScript server: typescript-language-server 6.0.1 / TypeScript 6.0.3 with external Node; TypeScript from the application dependencies is not used instead of the server.
+`command-packaging.ts` сохраняет сценарии команд, LSP Settings и побочных вопросов, добавляя проверку рабочих копий установленного пакета и compiled CLI/TUI. CI выполняет полный набор на Windows/macOS/Linux. Release workflow проверяет Windows, macOS arm64/x64 и Linux, публикует четыре установщика. Тестовые загрузчики и скрытые флаги в приложении отсутствуют.
 
-Git integration uses real repositories and files, production host/catalog/executor/policy/store, two detached copies and regular local tools. Checked CRLF, Unicode and line breaks in names, safety of branches/HEAD/index, committed/staged/unstaged/new/delete transfers, lack of recording of the same result, task conflict, source/target changes during confirmation, Plan/deny/Dont Ask, rollback and rollback error when writing someone else's record, hooks/filters, unknown owners, registry substitution and symlink, held links after GC, real shared refs tools and undo. SIGKILL tests check creation/deletion/transfer at checkpoints; The expiration date of an abandoned test lock is advanced only after the child process terminates. Separate interleaving shows that the renewed old writer does not erase the new state reconciliation.
+Финальный локальный прогон:
 
-TUI runs a regular application with default composition through real OpenTUI. The user creates two copies with confirmation, opens separate tabs; The agent, through the real driver, performs read, LSP diagnostics, write, manifest and Git. Checked different Session IDs, observations and bytes, original project without changes, transfer from another tab, conflict and failure, closing modified tab, Settings, /btw and termination of child processes. The model and network are isolated by a managed endpoint; Worktree/Git/LSP executor is not replaced.
-
-`command-packaging.ts` saves command scripts, LSP Settings and side issues, adding checking of working copies of the installed package and compiled CLI/TUI. CI runs the full suite on Windows/macOS/Linux. Release workflow checks Windows, macOS arm64/x64 and Linux, publishes four installers. There are no test loaders or hidden flags in the application.
-
-Final local run:
-
-| Team | Result |
+| Команда | Результат |
 | --- | --- |
-| `bun run typecheck` | successfully |
-| `bun test` | 1069 successes, 1 pass, 0 errors; 9342 checks, 119 files |
-| `bun run lint` | 421 files, no errors |
-| `bun run eval --category all` | all 14 reproducible scenarios are successful |
-| `bun run build` / `bun run compile` | successful, version 0.6.20 |
-| `bun tests/fixtures/command-packaging.ts` | all 8 scripts of the installed package and compiled CLI/TUI are successful |
-| `bun tests/fixtures/worktree-cli.ts ./dist/chisel` | normal compiled CLI: complete script successful |
-| Git 2.39.5: `bun test tests/integration/worktrees-runtime.test.ts` | 12 successes, 0 errors; 114 checks |
+| `bun run typecheck` | успешно |
+| `bun test` | 1069 успешных, 1 пропуск, 0 ошибок; 9342 проверки, 119 файлов |
+| `bun run lint` | 421 файл, без ошибок |
+| `bun run eval --category all` | все 14 воспроизводимых сценариев успешны |
+| `bun run build` / `bun run compile` | успешно, версия 0.6.20 |
+| `bun tests/fixtures/command-packaging.ts` | все 8 сценариев установленного пакета и compiled CLI/TUI успешны |
+| `bun tests/fixtures/worktree-cli.ts ./dist/chisel` | обычный compiled CLI: полный сценарий успешен |
+| Git 2.39.5: `bun test tests/integration/worktrees-runtime.test.ts` | 12 успешных, 0 ошибок; 114 проверок |
 
-The only omission is the existing OS clipboard test in an environment without a graphics session; Worktree/LSP/Settings/`/btw` are not missing. Successful Actions validate platforms separately from the local Linux run.
+Единственный пропуск — существующий тест буфера обмена ОС в среде без графического сеанса; Worktree/LSP/Settings/`/btw` не пропущены. Успешные Actions подтверждают платформы отдельно от локального прогона Linux.
 
-Additionally, the published `ChiselCode-Setup-0.6.20-linux-amd64.deb` was downloaded: size 36818284 bytes and SHA-256 matched the GitHub metadata:
+Дополнительно скачан опубликованный `ChiselCode-Setup-0.6.20-linux-amd64.deb`: размер 36818284 байта и SHA-256 совпали с метаданными GitHub:
 
 ```text
 398d61246f913e8eded37d8ba8a04972bd2309ae233aedf68eddb63b76c6cdf4
 ```
 
-The extracted `usr/bin/chisel` shows 0.6.20 and passed `worktree-cli.ts`: detached create, independent agent/manifest/Git edits, preview/apply/conflict, secure deletion and saving the result in a commit. This is a check of the published binary, not just the build from the sources.
+Извлечённый `usr/bin/chisel` показывает 0.6.20 и прошёл `worktree-cli.ts`: detached create, независимые правки агента/manifest/Git, preview/apply/conflict, безопасное удаление и сохранение результата в коммите. Это проверка опубликованного бинарника, а не только сборки из исходников.
 
-<a name="реальные-кадры-интерфейса"></a>
+## Реальные кадры интерфейса
 
-## Real interface footage
+Кадры получены captureCharFrame/captureSpans OpenTUI 0.5.12. PNG растеризует те же терминальные ячейки и RGBA; исходные TXT/JSON лежат рядом. Проверены 120×40, 100×30, 80×24, 60×20, 40×12 и 24×8; Obsidian/Paper, ASCII/Unicode. Геометрия и native editing подтверждают доступность окна/ввода, сохранение черновика при resize и клавиатурное подтверждение на маленьком экране. Кадры вручную просмотрены; длинные подписи ограничены и прокручиваются, действия не перекрывают активное поле.
 
-Frames received captureCharFrame/captureSpans OpenTUI 0.5.12. PNG will rasterize the same terminal cells as RGBA; the original TXT/JSON are nearby. 120x40, 100x30, 80x24, 60x20, 40x12 and 24x8 tested; Obsidian/Paper, ASCII/Unicode. Geometry and native editing confirm window/input availability, save draft on resize, and keyboard confirmation on small screen. The footage was manually reviewed; long captions are limited and scrollable, actions do not overlap the active field.
+![Две изолированные задачи](../../assets/worktrees/isolated-tasks.png)
 
-![Two isolated tasks](../../assets/worktrees/isolated-tasks.png)
+![Просмотр переноса в исходный проект](../../assets/worktrees/apply-preview.png)
 
-![View transfer to source project](../../assets/worktrees/apply-preview.png)
+[Светлая тема](../../assets/worktrees/apply-paper.png) · [Конфликт](../../assets/worktrees/conflict.png) · [Отказ удаления активной копии](../../assets/worktrees/active-refusal.png) · [40×12](../../assets/worktrees/compact-40x12.png) · [Подтверждение на 24×8](../../assets/worktrees/approval-24x8.png) · [Ввод на 24×8](../../assets/worktrees/input-24x8.png).
 
-[Light theme](../../assets/worktrees/apply-paper.png) · [Conflict](../../assets/worktrees/conflict.png) · [Failure to delete active copy](../../assets/worktrees/active-refusal.png) · [40×12](../../assets/worktrees/compact-40x12.png) · [Confirmation on 24×8](../../assets/worktrees/approval-24x8.png) · [Input on 24×8](../../assets/worktrees/input-24x8.png).
+Использованы существующие Palette/Dialog/Scrollbox и терминальные helpers; подтверждение показывает исходный проект и diff до технических деталей, на маленьком экране — `Y Да / N Нет`. Компактный composer сохраняет native input/Enter/F4. Прокрутка боковой панели ограничена; Auto скрывает её на узком экране. Горячие клавиши на главной сохранены, `/help` не восстановлен. Семантика Git сверена с [git-worktree](https://git-scm.com/docs/git-worktree), [rev-parse](https://git-scm.com/docs/git-rev-parse), [diff](https://git-scm.com/docs/git-diff); сохранение байтов и минимальный Git подтверждены реальными тестами.
 
-Existing Palette/Dialog/Scrollbox and terminal helpers were used; confirmation shows the original project and diff down to technical details, on a small screen - `Y Да / N Нет`. Compact composer saves native input/Enter/F4. Sidebar scrolling is limited; Auto hides it on a narrow screen. Hotkeys on the main one are saved, `/help` is not restored. Git semantics checked against [git-worktree](https://git-scm.com/docs/git-worktree), [rev-parse](https://git-scm.com/docs/git-rev-parse), [diff](https://git-scm.com/docs/git-diff); Byte saving and minimal Git are verified by real tests.
+## Пределы первого API
 
-<a name="пределы-первого-api"></a>
+Обычный non-bare репозиторий с коммитом, Git >=2.39. Не поддержаны bare/unborn, submodules, sparse checkout, внешние атрибуты filters/LFS, перенос binary/symlink/executable/mode-only и небезопасные или конфликтующие по регистру пути. Перенос: 512000 байтов на файл, 8 МиБ суммарных данных base+result, 200 выбранных файлов; метаданные — 20000 путей, 1000 записей реестра. Вывод Git — 8 МиБ, срок subprocess — 30 секунд, инструмента — 120 секунд; сигнал использования — каждые 5 секунд, срок брошенной блокировки — 30 секунд. Нет автоматических fetch/install/merge/commit/discard/prune/repair/replay и удаления удержанных ссылок по сроку.
 
-## Limits of the first API
+Это файловая изоляция, не системная песочница. Общие данные Git и произвольные внешние shell/editor требуют повторной проверки состояния; неизвестный живой владелец блокирует удаление. Проверка PID на Windows/macOS консервативна при неизвестной identity; Linux дополнительно проверяет момент запуска процесса. Копии сохраняются до явного удаления. Подагенты, дочерний цикл агента, JobManager и внешний SDK не реализованы. [Пользовательский сценарий и восстановление](../../worktrees.md), [внутренний API](../../architecture.md#сервис-рабочих-копий).
 
-A regular non-bare repository with a commit, Git >=2.39. Bare/unborn, submodules, sparse checkout, external attributes filters/LFS, carry binary/symlink/executable/mode-only and unsafe or case-conflicting paths are not supported. Transfer: 512000 bytes per file, 8 MiB of total base+result data, 200 selected files; metadata - 20,000 paths, 1000 registry entries. Git output - 8 MiB, subprocess duration - 30 seconds, tool duration - 120 seconds; use signal - every 5 seconds, abandoned lock period - 30 seconds. There are no automatic fetch/install/merge/commit/discard/prune/repair/replay and removal of retained links based on a deadline.
-
-This is file isolation, not a system sandbox. Shared Git data and arbitrary external shell/editors require state re-checking; An unknown living owner is blocking deletion. Checking PID on Windows/macOS is conservative when identity is unknown; Linux additionally checks when the process starts. Copies are retained until explicitly deleted. Subagents, child agent cycle, JobManager and external SDK are not implemented. [Custom script and recovery](../../worktrees.md), [internal API](../../architecture.md#working-copy-service).
-
-<a name="воспроизведение-кадров-и-аварийных-проверок"></a>
-
-## Playback of frames and emergency checks
+## Воспроизведение кадров и аварийных проверок
 
 ```sh
 CHISEL_CAPTURE_DIR=/absolute/captures bun tests/fixtures/tui-worktrees.ts
@@ -87,6 +75,6 @@ CHISEL_CAPTURE_DIR=/absolute/captures CHISEL_TEST_THEME=paper bun tests/fixtures
 CHISEL_CAPTURE_DIR=/absolute/captures CHISEL_TEST_UNICODE=1 bun tests/fixtures/tui-worktrees.ts
 ```
 
-The standard application submit/default composition/approvals, captureCharFrame and color captureSpans are used. `tests/fixtures/worktree-crash.ts` contains only a test barrier: after the confirmed completion of the child process, the test advances the timestamp of the abandoned lock. This does not delete production trees, change runtime timeout, or redo changes. The test loader and hidden flags are not included in production CLI.
+Используются штатные application submit/default composition/approvals, captureCharFrame и цветные captureSpans. `tests/fixtures/worktree-crash.ts` содержит только тестовый барьер: после подтверждённого завершения дочернего процесса тест продвигает timestamp брошенной блокировки. Это не удаляет production trees, не меняет runtime timeout и не повторяет изменения. Тестовый загрузчик и скрытые флаги не входят в production CLI.
 
-The first CI revealed differences `/var`/`/private/var`, Windows short/long paths and premature release of Git probe. The `20caef2` commit preserves the canonical root when creating a Session, compares Windows roots in a case-insensitive manner, and waits for all sibling probes before returning an error. Corrected tests use canonical paths. Repeat CI is listed above; previous errors are not declared to have existed before our work.
+Первый CI выявил различия `/var`/`/private/var`, Windows short/long paths и преждевременное освобождение Git probe. Коммит `20caef2` сохраняет canonical root при создании Session, сравнивает Windows roots без учёта регистра и ожидает все sibling probes до возврата ошибки. Исправленные тесты используют canonical пути. Повторный CI указан выше; прежние ошибки не объявлены существовавшими до нашей работы.

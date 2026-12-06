@@ -1,14 +1,10 @@
-<a name="структура-пакета-расширения"></a>
+# Структура пакета расширения
 
-# Expansion Pack Structure
+[Инструкции extension-creator](../SKILL.md#package-contract)
 
-[Instructions extension-creator](../SKILL.md#package-contract)
+## Минимальный пакет
 
-<a name="минимальный-пакет"></a>
-
-## Minimum package
-
-Leave one module if the registration and logic fit in one readable file. The manifest is at the root of the package, its `entry` is equal to `"index.mjs"`. A complete example of the manifest and counter panel is provided in [basic instructions](../SKILL.md#package-contract).
+Оставьте один модуль, если регистрация и логика помещаются в одном читабельном файле. Манифест лежит в корне пакета, его `entry` равен `"index.mjs"`. Полный пример манифеста и панели со счётчиком приведён в [основных инструкциях](../SKILL.md#package-contract).
 
 ```text
 chisel-extension.json
@@ -16,13 +12,11 @@ index.mjs
 README.md
 ```
 
-`README.md` lies next to the manifest and describes the purpose, inclusion and control in the user's language. The loader only needs the manifest and the file from `entry`.
+`README.md` лежит рядом с манифестом и описывает назначение, включение и управление на языке пользователя. Загрузчику достаточно манифеста и файла из `entry`.
 
-<a name="пакет-с-отдельным-модулем"></a>
+## Пакет с отдельным модулем
 
-## Package with separate module
-
-Move the independent part into a separate module when the extension has several components. In this example, `index.mjs` declares the factory and causes registration, and `ui/panel.mjs` describes the panel. State and resources, if needed, are created inside `activate(ctx)` and released through `ctx.add({ dispose() {} })`.
+Вынесите независимую часть в отдельный модуль, когда у расширения появляется несколько компонентов. В этом примере `index.mjs` объявляет фабрику и вызывает регистрацию, а `ui/panel.mjs` описывает панель. Состояние и ресурсы, если они понадобятся, создавайте внутри `activate(ctx)` и освобождайте через `ctx.add({ dispose() {} })`.
 
 ```text
 chisel-extension.json
@@ -98,11 +92,9 @@ export function registerPanel(ctx) {
 беседу. Чтобы убрать подсказку, выключите расширение в той же карточке.
 ```
 
-<a name="передать-пакет-инструменту"></a>
+## Передать пакет инструменту
 
-## Pass the package to the tool
-
-Pass the contents of each file as a string in a single `files` object. Keys are set from the root of the package with the delimiter `/`. Use `ui/panel.mjs` as the key and import `./ui/panel.mjs` in the code. Replace the conditional values ​​below with the full text from the appropriate blocks.
+Передайте содержимое каждого файла строкой в одном объекте `files`. Ключи задаются от корня пакета с разделителем `/`. Используйте `ui/panel.mjs` как ключ, а в коде импортируйте `./ui/panel.mjs`. Замените условные значения ниже полным текстом из соответствующих блоков.
 
 ```json
 {
@@ -115,4 +107,4 @@ Pass the contents of each file as a string in a single `files` object. Keys are 
 }
 ```
 
-All local modules referenced by imports are included in the same package. Import paths are parsed from the file that imports the module. If you write in TypeScript or use third-party dependencies, keep the source project separate and build a ready-made `.mjs` for the package directory. `chisel-extension.json` should point to this ready file. `create_extension` accepts up to 32 text files with a total volume of up to 512 KiB. For a ready-made directory with binary resources, use installation from a folder or ZIP.
+Все локальные модули, на которые ссылаются импорты, входят в этот же пакет. Пути импорта разбираются от файла, который импортирует модуль. Если пишете на TypeScript или используете сторонние зависимости, держите исходный проект отдельно и соберите готовый `.mjs` для каталога пакета. `chisel-extension.json` должен указывать на этот готовый файл. `create_extension` принимает до 32 текстовых файлов общим объёмом до 512 KiB. Для готового каталога с бинарными ресурсами используйте установку из папки или ZIP.

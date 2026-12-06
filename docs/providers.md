@@ -1,61 +1,53 @@
 <a id="провайдеры-profiles-и-api-ключи"></a>
 
-<a name="провайдеры-профили-и-подписки"></a>
+# Провайдеры, профили и подписки
 
-# Providers, profiles and subscriptions
+[Документация](README.md) · [Выбор модели](model-picker.md) · [Пользовательские провайдеры](custom-providers.md)
 
-[Documentation](en/README.md) · [Model selection](model-picker.md) · [Custom providers](custom-providers.md)
-
-**Provider** is the service to which requests are sent. **Profile** - account and settings for connecting to this service. **Model** is the selected model for this connection. One service can have several profiles, for example work and personal.
+**Провайдер** — сервис, которому отправляются запросы. **Профиль** — аккаунт и настройки подключения к этому сервису. **Модель** — выбранная модель этого подключения. Один сервис может иметь несколько профилей, например рабочий и личный.
 
 <a id="каталог-и-выбор"></a>
 
-<a name="подключить-сервис"></a>
+## Подключить сервис
 
-## Connect the service
+1. На чистом запуске выберите «Добавить подключение» в [первичной настройке](getting-started.md). Для повторной настройки запустите `chisel setup` или откройте `/settings` → «Подключения».
+2. Найдите сервис по названию или ID и подтвердите ID профиля клавишей Enter. Мастер откроет обязательные поля по порядку. Для совместимого API сначала укажите «Адрес API».
+3. Введите API-ключ или выполните [вход в ChatGPT](#подписка-chatgpt), затем выберите модель. Для точного ID есть «Ввести вручную...». Параметры сохраняются автоматически.
+4. Нажмите Enter на выделенной кнопке «Использовать подключение». Для отдельной проверки перед выбором перейдите стрелками к «Проверить подключение». Отправьте короткую задачу, чтобы проверить генерацию.
 
-1. On a clean start, select “Add connection” in [initial setup](getting-started.md). To re-configure, run `chisel setup` or open `/settings` → “Connections”.
-2. Find the service by name or ID and confirm the profile ID with the Enter key. The wizard will open the required fields in order. For compatible API, please enter "Address API" first.
-3. Enter API key or [login to ChatGPT](#chatgpt-subscription), then select the model. For an exact ID there is “Enter manually...”. The settings are saved automatically.
-4. Press Enter on the highlighted “Use connection” button. For a separate check, before selecting, use the arrows to “Test connection”. Submit a short task to check the generation.
+Ключи создаются в [консоли Anthropic](https://console.anthropic.com), [кабинете OpenAI](https://platform.openai.com/api-keys) или [кабинете AgentRouter](https://agentrouter.org/console/token). Совместимый сервис выдаёт собственные параметры.
 
-Keys are created in the [Anthropic console](https://console.anthropic.com), [OpenAI](https://platform.openai.com/api-keys) cabinet or [AgentRouter cabinet](https://agentrouter.org/console/token). A compatible service issues its own parameters.
+API-ключи из Claude Code, Codex CLI и OpenCode можно сохранить в профилях через [Центр переноса](migration.md). Выбор профиля и вход по подписке выполняются в «Подключениях».
 
-API keys from Claude Code, Codex CLI and OpenCode can be saved in profiles through the [Transfer Center](migration.md). Selecting a profile and logging in via subscription is done in “Connections”.
+## Встроенные сервисы
 
-<a name="встроенные-сервисы"></a>
-
-## Built-in services
-
-| ID | Service | Key variable | Default model | Base address |
+| ID | Сервис | Переменная ключа | Модель по умолчанию | Базовый адрес |
 | --- | --- | --- | --- | --- |
 | `anthropic` | Anthropic | `ANTHROPIC_API_KEY` | `claude-opus-5` | `https://api.anthropic.com` |
-| `anthropic-compatible` | Anthropic-compatible API | `ANTHROPIC_AUTH_TOKEN` | select manually | specify when setting up |
+| `anthropic-compatible` | Anthropic-совместимый API | `ANTHROPIC_AUTH_TOKEN` | выбрать вручную | указать при настройке |
 | `openai` | OpenAI | `OPENAI_API_KEY` | `gpt-5` | `https://api.openai.com/v1` |
-| `openai-compatible` | OpenAI-compatible API | `OPENAI_API_KEY` | select manually | specify when setting up |
+| `openai-compatible` | OpenAI-совместимый API | `OPENAI_API_KEY` | выбрать вручную | указать при настройке |
 | `agentrouter` | AgentRouter | `AGENTROUTER_API_KEY` | `claude-opus-5` | `https://agentrouter.org/v1` |
 
-The current catalog shows `chisel providers list`. The default model does not guarantee access to your account: use the exact ID from the service account or window `/model`.
+Текущий каталог показывает `chisel providers list`. Модель по умолчанию не гарантирует доступ на вашем аккаунте: используйте точный ID из кабинета сервиса или окна `/model`.
 
-Services from the table require a non-empty key. [ChatGPT](#chatgpt-subscription) subscription is connected separately via login using a code. For a local server without authorization, use [custom manifest](custom-providers.md#local-server-without-a-key) with `auth.required: false`. A compatible server may also accept a non-empty service key if provided by the server itself.
+Сервисы из таблицы требуют непустой ключ. [Подписка ChatGPT](#подписка-chatgpt) подключается отдельно через вход по коду. Для локального сервера без авторизации используйте [пользовательский manifest](custom-providers.md#локальный-сервер-без-ключа) с `auth.required: false`. Совместимый сервер также может принимать служебный непустой ключ, если это предусмотрено самим сервером.
 
-<a name="подписка-chatgpt"></a>
+## Подписка ChatGPT
 
-## ChatGPT Subscription
+1. Откройте `/settings` → «Подключения» → «Добавить подключение».
+2. Выберите **ChatGPT** и задайте ID профиля, например `chatgpt-personal`.
+3. Откройте «Аккаунт» или действие «Войти в ChatGPT». В браузере перейдите по показанному адресу `https://auth.openai.com/codex/device` и введите код.
+4. После входа откроется каталог подписки. Выберите модель: параметры сохранятся автоматически.
+5. В параметрах профиля выберите «Использовать подключение», чтобы использовать этот аккаунт и модель в беседе. Сам вход и просмотр профиля не переключают беседу на него. [Управление подключениями](#управление-подключениями).
 
-1. Open `/settings` → “Connections” → “Add connection”.
-2. Select **ChatGPT** and set the profile ID, for example `chatgpt-personal`.
-3. Open the “Account” or “Login to ChatGPT” action. In your browser, go to the shown address `https://auth.openai.com/codex/device` and enter the code.
-4. After logging in, the subscription catalog will open. Select a model: the settings will be saved automatically.
-5. In your profile options, select "Use connection" to use this account and model in the conversation. Logging in and viewing a profile does not switch the conversation to it. [Connection management](#manage-connections).
+Нужен аккаунт с доступом к Codex через ChatGPT. Если вход по коду отключён, включите его в настройках безопасности аккаунта ChatGPT. Esc отменяет ожидание. API-ключ OpenAI для этого подключения не нужен; лимиты и доступные модели определяет подписка.
 
-You need an account with access to Codex via ChatGPT. If login using a code is disabled, enable it in your ChatGPT account security settings. Esc cancels the wait. The API OpenAI key is not needed for this connection; Limits and available models are determined by subscription.
+В беседе с выбранным подключением ChatGPT в боковой панели на вкладке «Контекст» появится блок **ChatGPT**: остаток лимитов и время сброса. Значения обновляются примерно раз в минуту и из доступных заголовков ответов. «Лимиты недоступны» или «Данные устарели» не означают полный остаток. Панель показывает лимиты Codex-доступа, а не всех сообщений на сайте ChatGPT.
 
-In a conversation with the selected ChatGPT connection, the block **ChatGPT** will appear in the side panel on the “Context” tab: remaining limits and reset time. The values ​​are updated approximately once per minute and from the available response headers. “Limits not available” or “Data is out of date” does not mean the full balance. The panel shows Codex access limits, not all messages on the ChatGPT site.
+При подключении GPT‑6.2 или его [алиаса](architecture/system-prompt.md#решение) через подписку сервис может кэшировать начало запроса с системным промптом. Если сервис сообщает число прочитанных из кэша токенов, оно отображается в [расходе сессии](interactive.md#контекст-и-расход).
 
-When connecting GPT‑6.2 or its [alias](architecture/system-prompt.md#solution) through a subscription, the service can cache the beginning of a request with a system prompt. If the service reports the number of tokens read from the cache, it is displayed in [session consumption](interactive.md#context-and-expense).
-
-For the second account, create a different profile. To re-login to an existing one, open its settings and select “Account” or “Login again”. “Deactivate account” requires confirmation and deletes the local login of only this profile; the subscription to OpenAI is maintained. Login data is encrypted in `credentials.enc`, token renewal occurs automatically. The subscription connection address is fixed.
+Для второго аккаунта создайте другой профиль. Для повторного входа в существующий откройте его параметры и выберите «Аккаунт» или «Войти заново». «Отключить аккаунт» требует подтверждения и удаляет локальный вход только этого профиля; подписка в OpenAI сохраняется. Данные входа зашифрованы в `credentials.enc`, обновление токенов происходит автоматически. Адрес подключения подписки фиксирован.
 
 ```bash
 chisel --profile chatgpt-personal "Объясни проект"
@@ -63,11 +55,9 @@ chisel --profile chatgpt-personal "Объясни проект"
 
 <a id="profiles-и-models"></a>
 
-<a name="рабочий-и-личный-аккаунты"></a>
+## Рабочий и личный аккаунты
 
-## Work and personal accounts
-
-Create separate profiles:
+Создайте отдельные профили:
 
 ```bash
 chisel setup --provider openai --profile openai-work
@@ -75,84 +65,72 @@ chisel setup --provider openai --profile openai-personal
 chisel --profile openai-work "Объясни проект"
 ```
 
-In `/settings` → “Connections” the list combines the saved profiles of all services. “Add connection” first offers the service, then the ID; “Title” changes the caption displayed. Open the profile you want and select "Use connection" to switch the conversation to that account. Switching to another profile ends the autosave first; If there is an error, the input remains in the form, and the transition is blocked until the entry is successful. [Connection management](#manage-connections).
+В `/settings` → «Подключения» список объединяет сохранённые профили всех сервисов. «Добавить подключение» сначала предлагает сервис, затем ID; «Название» меняет отображаемую подпись. Откройте нужный профиль и выберите «Использовать подключение», чтобы переключить беседу на этот аккаунт. Переход к другому профилю сначала завершает автосохранение; при ошибке ввод остаётся в форме, а переход блокируется до успешной записи. [Управление подключениями](#управление-подключениями).
 
-“Delete profile” requires confirmation. The key, address API and model of each profile are independent. If the service has several profiles, CLI requires the exact `--profile`; `--provider` does not select an account randomly.
+«Удалить профиль» требует подтверждения. Ключ, адрес API и модель каждого профиля независимы. Если у сервиса несколько профилей, CLI требует точный `--profile`; `--provider` не выбирает аккаунт случайно.
 
-The request model is selected in the order `--model` → profile model → service model. When continuing a session without explicit overrides, its profile and model are preserved. [Change model in chat](model-picker.md).
+Модель запроса выбирается в порядке `--model` → модель профиля → модель сервиса. При продолжении сессии без явных переопределений сохраняются её профиль и модель. [Смена модели в чате](model-picker.md).
 
 <a id="authentication"></a>
 
-<a name="откуда-берётся-ключ"></a>
+## Откуда берётся ключ
 
-## Where does the key come from?
+Для обычного запуска приоритет имеет первая непустая переменная окружения сервиса, затем сохранённый ключ профиля. Ключ, введённый для текущей проверки в настройках, используется раньше них. Если вы заменили сохранённый ключ, а ошибка авторизации осталась, проверьте переменные окружения.
 
-For normal startup, the first non-empty service environment variable takes precedence, then the saved profile key. The key entered for the current scan in the settings is used before them. If you have replaced the saved key and the authorization error remains, check your environment variables.
-
-The wizard hides the input and stores the key locally in `credentials.enc`. To check the entered text, click the button with an eye next to the field or select it via Tab and press Enter. When leaving the field, the key is hidden again. Manifest and configuration contain links to keys. Low-level `chisel auth set` passes the key in the process arguments; For manual configuration, use the wizard. [Keys in automation](cli.md#keys-to-automation).
+Мастер скрывает ввод и сохраняет ключ локально в `credentials.enc`. Чтобы сверить введённый текст, нажмите кнопку с глазом рядом с полем или выберите её через Tab и нажмите Enter. При выходе из поля ключ снова скрывается. Manifest и конфигурация содержат ссылки на ключи. Низкоуровневый `chisel auth set` передаёт ключ в аргументах процесса; для ручной настройки используйте мастер. [Ключи в автоматизации](cli.md#ключи-в-автоматизации).
 
 <a id="endpoints"></a>
 
-<a name="адрес-api"></a>
+## Адрес API
 
-## Address API
+Для API-ключей адрес профиля или `--base-url` заменяет стандартный адрес сервиса, включая официальные API. Для подписки ChatGPT подмена адреса запрещена. Укажите HTTP(S)-адрес без логина, пароля, query и fragment. Не добавляйте конечный `/chat/completions` или `/messages`.
 
-For API keys, the profile address or `--base-url` replaces the standard service address, including the official API. For ChatGPT subscriptions, address spoofing is prohibited. Specify the HTTP(S) address without login, password, query and fragment. Do not add the ending `/chat/completions` or `/messages`.
-
-| Address setting | Behavior |
+| Настройка адреса | Поведение |
 | --- | --- |
-| `none` | Removes trailing `/`, saves path; used by official Anthropic and OpenAI |
-| `openai-v1` | Adds `/v1` to the bare host, saves the existing path; uses OpenAI-compatible and AgentRouter |
-| `anthropic-root` | Removes the final `/v1`; the driver itself adds `/v1/messages` |
+| `none` | Удаляет конечные `/`, сохраняет путь; используется официальными Anthropic и OpenAI |
+| `openai-v1` | К голому хосту добавляет `/v1`, существующий путь сохраняет; используется OpenAI-compatible и AgentRouter |
+| `anthropic-root` | Удаляет конечный `/v1`; драйвер сам добавляет `/v1/messages` |
 
-The `ANTHROPIC_BASE_URL` variable is not automatically read: set the address in the profile or `--base-url`. HTTP is allowed for the local server; the remote HTTP transmits the key and requests without TLS, which the manifest check warns about. [Proxy, certificates and corporate network](network.md).
+Переменная `ANTHROPIC_BASE_URL` автоматически не читается: задайте адрес в профиле или `--base-url`. HTTP для локального сервера разрешён; удалённый HTTP передаёт ключ и запросы без TLS, о чём проверка manifest предупреждает. [Proxy, сертификаты и корпоративная сеть](network.md).
 
 <a id="capabilities-и-health"></a>
 
-<a name="повтор-запроса-к-модели"></a>
+## Повтор запроса к модели
 
-## Repeating a request to the model
+При временном сбое текущие исходники ChiselCode автоматически повторяют запрос к модели до двух раз. Это относится к API, совместимым шлюзам и подписке ChatGPT. Уже завершённые команды и правки остаются в истории текущей сессии. Модель получает их сохранённые результаты при каждом повторе. В OpenTUI текст появляется по мере получения. Перед повтором клиент убирает черновик оборванной попытки. В вывод CLI попадает текст завершённой попытки.
 
-In the event of a temporary failure, the current ChiselCode sources automatically repeat the request to the model up to two times. This applies to API, compatible gateways and ChatGPT subscriptions. Already completed commands and edits remain in the history of the current session. The model receives their stored results every time it repeats. In OpenTUI, text appears as it is received. Before retrying, the client removes the draft of the broken attempt. The output of CLI contains the text of the completed attempt.
+Пауза учитывает `Retry-After` от сервиса. Обычный запрос модели вместе с паузами ограничен десятью минутами. Ctrl+C прерывает и запрос, и ожидание. При ошибке входа или исчерпании квоты ход заканчивается сразу. [Что проверить при отказе](troubleshooting.md#долгое-ожидание-ответа-модели).
 
-The pause takes into account `Retry-After` from the service. A typical model request, including pauses, is limited to ten minutes. Ctrl+C aborts both the request and the wait. If there is an entry error or the quota is exhausted, the turn ends immediately. [What to check in case of failure](troubleshooting.md#long-wait-for-model-response).
+## Если подключение не работает
 
-<a name="если-подключение-не-работает"></a>
+- `chisel doctor` проверяет локальные настройки без запроса к API.
+- «Проверить подключение» проверяет соединение или список моделей, если сервис умеет их перечислять.
+- Если список недоступен, введите точный ID вручную через `/model` → «Ввести ID».
+- При 401 проверьте ключ и выбранный профиль; при 404 — базовый адрес и тип API.
+- HTTP 400 с телом только `data: [DONE]` означает отказ сервиса без объяснения. Клиент сохраняет ошибку и не повторяет принятый запрос с произвольно изменёнными параметрами.
 
-## If the connection doesn't work
-
-- `chisel doctor` checks local settings without asking API.
-- “Check connection” checks the connection or the list of models, if the service can list them.
-- If the list is not available, enter the exact ID manually via `/model` → “Enter ID”.
-- At 401, check the key and the selected profile; at 404 - base address and type API.
-- HTTP 400 with body only `data: [DONE]` means service failure without explanation. The client saves the error and does not repeat the accepted request with arbitrarily changed parameters.
-
-[Provider Diagnostics](troubleshooting.md#checking-the-connection) describes further checks. A “verification not supported” status does not in itself indicate a connection failure.
+[Диагностика провайдеров](troubleshooting.md#проверка-подключения) описывает дальнейшие проверки. Состояние «проверка не поддерживается» само по себе не означает отказ подключения.
 
 <a id="drivers-и-agentrouter"></a>
 <a id="стоимость"></a>
 
-<a name="возможности-и-стоимость"></a>
+## Возможности и стоимость
 
-## Features and cost
+Поддерживаются OpenAI Chat Completions и Anthropic Messages. Расширение ChatGPT использует Responses backend подписки; отдельного Responses driver для произвольных API нет. Совместимость инструментов и рассуждений зависит от сервиса. Известное окно контекста берётся из API модели, затем из каталога точных ID; неизвестное окно не выдумывается. Каталог включает DeepSeek V4.1 Flash и `deepseek-v4.1-flash-1017`, а также известные ID Gemini, Grok и GLM. Лимиты конкретного развёртывания сервиса могут отличаться; метаданные его API имеют приоритет над каталогом. Если шлюз возвращает только ID или использует собственный алиас без известных лимитов, см. [диагностику неизвестного окна](troubleshooting.md#неизвестное-окно-контекста).
 
-OpenAI Chat Completions and Anthropic Messages are supported. The ChatGPT extension uses Responses backend subscriptions; There is no separate Responses driver for arbitrary API. Compatibility of tools and reasoning varies by service. The known context window is taken from the API model, then from the exact ID catalog; the unknown window is not invented. The catalog includes DeepSeek V4.1 Flash and `deepseek-v4.1-flash-1017`, as well as the famous ID Gemini, Grok and GLM. Limits for a specific service deployment may vary; its API metadata takes precedence over the catalog. If the gateway returns only an ID or uses its own alias with no known limits, see [unknown window diagnosis](troubleshooting.md#unknown-context-window).
-
-Cost is an estimate based on a known rate, not a billing statement. An unknown price is shown as unknown, and the known portion of the expense is not reported as the full cost. Check the final bill in the provider's account.
+Стоимость — оценка по известному тарифу, а не выписка биллинга. Неизвестная цена показывается как неизвестная, а известная часть расхода не объявляется полной стоимостью. Проверяйте итоговый счёт в кабинете провайдера.
 
 <a id="how-to-add-a-new-provider"></a>
 <a id="how-to-add-a-new-protocol-driver"></a>
 
-For a new service on a supported API, use [provider.json](custom-providers.md). The addition of a built-in service, a new driver and the internal metadata format are described in [providers architecture](architecture/providers.md).
+Для нового сервиса на поддерживаемом API используйте [provider.json](custom-providers.md). Добавление встроенного сервиса, нового драйвера и формат внутренних метаданных описаны в [архитектуре провайдеров](architecture/providers.md).
 
-For [`/effort`](model-picker.md#depth-of-reasoning), the ChatGPT subscription uses the current account directory. Anthropic reads capabilities from model metadata, and OpenAI Chat Completions suggests levels for known models at the official address. For AgentRouter and compatible gateways, the model name alone does not indicate support. Register the gateway as [user connection with declared levels](custom-providers.md#depth-of-reasoning-at-the-gateway) if the service accepts them.
+Для [`/effort`](model-picker.md#глубина-рассуждений) подписка ChatGPT использует каталог текущего аккаунта. Anthropic читает возможности из метаданных модели, а OpenAI Chat Completions предлагает уровни для известных моделей на официальном адресе. Для AgentRouter и совместимых шлюзов название модели само по себе не подтверждает поддержку. Оформите шлюз как [пользовательское подключение с объявленными уровнями](custom-providers.md#глубина-рассуждений-на-шлюзе), если сервис их принимает.
 
-<a name="управление-подключениями"></a>
+## Управление подключениями
 
-## Manage connections
+В `/settings` → «Подключения» показаны только сохранённые пользовательские профили. На чистой установке и после удаления последнего профиля список пуст, активного профиля нет. Создавайте запись через «Добавить подключение». Просмотр профиля не выбирает его для беседы. «Использовать подключение» отдельно выбирает профиль и модель для беседы, из которой открыты настройки, делает профиль подключением по умолчанию и запоминает выбор для следующих запусков. Остальные открытые беседы сохраняют свои профили.
 
-In `/settings` → “Connections” only saved user profiles are shown. On a clean installation and after deleting the last profile, the list is empty, there is no active profile. Create an entry via “Add connection”. Viewing a profile does not select it for conversation. “Use connection” separately selects the profile and model for the conversation from which settings are opened, makes the profile the default connection and remembers the choice for subsequent launches. Other open conversations retain their profiles.
+Параметры профиля сохраняются автоматически, в том числе без ключа. Отдельной кнопки «Сохранить» нет. Редактирование уже выбранного подключения обновляет его параметры в беседе; редактирование другого профиля не переключает беседу на него. Статус «Сохранено · требуется настройка / авторизация» отличается от ошибки записи: параметры уже сохранены, но нужно добавить ключ или выполнить явный вход. Сам выбор подключения не заменяет авторизацию.
 
-Profile parameters are saved automatically, including without a key. There is no separate “Save” button. Editing an already selected connection updates its settings in the conversation; editing another profile does not switch the conversation to it. The status "Saved · setup/authorization required" is different from a write error: the settings are already saved, but you need to add a key or perform an explicit login. The choice of connection itself does not replace authorization.
-
-In the Model section, the Enter Manually... action allows you to specify an ID without waiting for a directory. Login, connection check, disconnection and deletion are performed only by explicit actions. A write error saves the entered value; correct the reason and exit the field again or select “Retry”. [Navigation and autosave](interactive.md#settings-window).
+В разделе «Модель» действие «Ввести вручную...» позволяет задать ID без ожидания каталога. Вход, проверка подключения, отключение и удаление выполняются только явными действиями. Ошибка записи сохраняет введённое значение; исправьте причину и повторите выход из поля или выберите «Повторить». [Навигация и автосохранение](interactive.md#окно-настроек).

@@ -1,63 +1,53 @@
-<a name="изменить-интерфейс-расширением"></a>
+# Изменить интерфейс расширением
 
-# Change interface with extension
+[Документация](README.md) · [Пакеты расширений](extensions.md) · [SDK композиции](extensions/ui-composition.md)
 
-[Documentation](en/README.md) · [Extension packs](extensions.md) · [SDK compositions](extensions/ui-composition.md)
+Доступно начиная с [CLI 0.6.33](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.33). Версия 0.6.32 этот контракт не поддерживает.
 
-Available starting from [CLI 0.6.33](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.33). Version 0.6.32 does not support this contract.
+Формы, самостоятельные панели, media, native props и события агента доступны начиная с [CLI 0.6.38](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.38).
 
-Forms, standalone panels, media, native props and agent events are available starting from [CLI 0.6.38](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.38).
+## Создать под свою задачу
 
-<a name="создать-под-свою-задачу"></a>
-
-## Create for your task
-
-Ask the agent, for example: “Make a bar above the message with the number of background tasks, change the logo and shorten the tooltips.” The agent can load the built-in skill `extension-creator` himself. For an explicit choice send:
+Попросите агента, например: «Сделай панель над сообщением с числом фоновых задач, замени логотип и сократи подсказки». Агент может сам загрузить встроенный навык `extension-creator`. Для явного выбора отправьте:
 
 ```text
 /extension-creator Добавь панель над вводом с кратким состоянием проекта
 ```
 
-The skill describes the current SDK. The names, explanations and README of the created extension must be in the user's language. The agent passes the completed ESM package to the `create_extension` tool. The manifest in the form of JSON-text, the sources and README are included in the `files` object. The tool passively checks the manifest, paths, ESM syntax, and known imports. Macro imports need to be removed when building. After checking, the package is installed disabled and untrusted. The extension code has not yet run.
+Навык описывает актуальный SDK. Названия, пояснения и README создаваемого расширения должны быть на языке пользователя. Агент передаёт готовый ESM-пакет инструменту `create_extension`. Манифест в виде JSON-текста, исходники и README входят в объект `files`. Инструмент пассивно проверяет манифест, пути, синтаксис ESM и известные импорты. Macro imports нужно убрать при сборке. После проверки пакет установлен выключенным и без доверия. Код расширения ещё не запускался.
 
-The skill guide shows when one `index.mjs` is enough and how to move the panel to a separate `ui/panel.mjs`. [Package structure and example object `files`](../skills/bundled/extension-creator/references/package-layout.md).
+Справочник навыка показывает, когда достаточно одного `index.mjs` и как вынести панель в отдельный `ui/panel.mjs`. [Структура пакета и пример объекта `files`](../skills/bundled/extension-creator/references/package-layout.md).
 
-Open **Settings → Extensions**, select the package and click **Trust and enable**. Review the content and establish trust. After successfully activating the UI extension with `kind: "ui"`, open the desired conversation and check the appearance and actions. `source.snapshot` data is checked when displayed. If the button declares a combination, first move the focus to the expansion area by clicking or via **Alt+U**. Disabling will return the default elements and save the draft.
+Откройте **Настройки → Расширения**, выберите пакет и нажмите **Доверить и включить**. Проверьте содержимое и подтвердите доверие. После успешной активации UI-расширения с `kind: "ui"` откройте нужную беседу и проверьте вид и действия. Данные `source.snapshot` проверяются при отображении. Если кнопка объявляет сочетание, сначала переведите фокус в область расширения кликом или через **Alt+U**. Отключение вернёт стандартные элементы и сохранит черновик.
 
-In current sources, if there is an activation error, open the “Now” line and the hint in the card. After fixing, keep the same package ID, select **Update from file** and trust the new SHA-256. A successful UI package is applied in open conversation. [How to correct registration](extensions/testing.md#activation-error-in-opentui).
+В текущих исходниках при ошибке активации откройте строку «Сейчас» и подсказку в карточке. После исправления оставьте тот же ID пакета, выберите **Обновить из файла** и подтвердите доверие к новому SHA-256. Успешный UI-пакет применяется в открытой беседе. [Как исправить регистрацию](extensions/testing.md#ошибка-активации-в-opentui).
 
-<a name="что-можно-изменить"></a>
+## Что можно изменить
 
-## What can be changed
+Расширение может добавлять элементы перед или после стандартного участка, скрывать его, заменять своим деревом или оборачивать стандартное содержимое. Доступны сообщения, группы инструментов и навыков, diff и карточки, загрузка и прогресс, логотип, вкладки, подсказки и элементы ввода, боковая панель и её разделы. Все 29 имён участков перечислены в [SDK](extensions/ui-composition.md#участки-интерфейса).
 
-An extension can add elements before or after the standard section, hide it, replace it with its own tree, or wrap the standard content. Messages, groups of tools and skills, diff and cards, loading and progress, logo, tabs, tooltips and input elements, sidebar and its sections are available. All 29 site names are listed in [SDK](extensions/ui-composition.md#interface-sections).
+Несколько расширений складываются в определённом порядке. Обёртка может сохранить результат предыдущих расширений. Текст, формы и контейнеры используют выбранную тему; расширение может задать собственные локальные цвета и рамки. Доступны поля ввода, выбор, Markdown, код, изображения и интерактивная графика. Самостоятельная панель появляется и при закрытой боковой панели; узкий терминал переносит её над вводом. **Alt+U** открывает показанные элементы и управление панелями. После выбора поля Tab/Shift+Tab переходят между элементами, Esc возвращает в чат.
 
-Several extensions are added in a certain order. The wrapper can preserve the result of previous extensions. Text, forms, and containers use the selected theme; the extension can set its own local colors and borders. Input fields, selection, Markdown, code, images and interactive graphics are available. The stand-alone panel also appears when the side panel is closed; a narrow terminal carries it above the input. **Alt+U** opens the shown elements and control panels. After selecting a field, Tab/Shift+Tab moves between elements, Esc returns to the chat.
+Ядро сохраняет родной редактор и защищённые окна разрешений, доверия и настроек. Обёртки `App`, `Main`, `Home`, `Composer` должны сохранять стандартное содержимое один раз. Ошибка инструмента также остаётся видимой. Ошибка UI-провайдера возвращает стандартный вид участка. В текущих исходниках нижняя строка показывает ID вклада и участок, а для ошибки схемы указывает поле SDK. [Диагностика пакета](extensions/testing.md).
 
-The kernel retains the native editor and secure permissions, trust and settings windows. Wrappers `App`, `Main`, `Home`, `Composer` must save the standard content once. The tool error also remains visible. UI provider error returns standard plot view. In the current sources, the bottom line shows the contribution ID and site, and for a circuit error indicates the SDK field. [Package diagnostics](extensions/testing.md).
+`Composer` сохраняет редактор и его поведение. Расширение может изменить штатную рамку, цвета, заголовок, отступы и подсказку через native props, а также отдельно оформить `PromptHints` и `PromptControls`. Пример [Refined Composer](../examples/extensions/refined-composer/README.md) меняет оформление штатной рамки и цвет подсказок.
 
-`Composer` saves the editor and its behavior. The extension can change the default frame, colors, title, padding and tooltip through native props, and also design `PromptHints` and `PromptControls` separately. Example [Refined Composer](../examples/extensions/refined-composer/README.md) changes the design of the standard frame and the color of the tooltips.
+## Когда нужен перезапуск
 
-<a name="когда-нужен-перезапуск"></a>
+`kind: "ui"` подходит для представлений, панелей и их собственных инструментов. UI-инструмент запускается по явному действию пользователя через обычную очередь беседы, с Plan/Build, guards и подтверждениями. Он не добавляется в набор инструментов модели.
 
-## When is a restart needed?
+Стандартное расширение может перехватывать сообщения, запросы модели и вызовы инструментов, возвращать локальный ответ, ждать действия пользователя в своей панели и наблюдать за выполнением. Изменённый инструмент проходит обычные проверки. [Контракт событий](extensions/agent-events.md).
 
-`kind: "ui"` is suitable for views, panels and their own tools. The UI tool is launched by an explicit user action through a regular conversation queue, with Plan/Build, guards and confirmations. It is not added to the model's toolbox.
+Для команд агента, сервисов, runtime-хуков, context providers и общих палитр используйте стандартный пакет. При включении OpenTUI активирует проверенный пакет в текущей рабочей области. Проверенное обновление применяется там же. Изменения параметров уже загруженного стандартного модуля вступают в силу при следующем запуске.
 
-A standard extension can intercept messages, model queries, and tool calls, return a local response, wait for user action in its panel, and observe execution. The modified tool goes through the usual checks. [Event contract](extensions/agent-events.md).
+Доверенный JavaScript работает внутри процесса с правами пользователя. Изоляция UI-lifecycle не является системной песочницей и не выгружает уже импортированный JS. Используйте `--no-external-extensions`, чтобы запустить стандартный интерфейс без внешнего кода; [восстановление](extensions.md#запуск-статусы-и-восстановление).
 
-Use a standard package for agent commands, services, runtime hooks, context providers, or application themes. OpenTUI activates the reviewed package in the current workspace when you enable it. Reviewed updates also apply in the current workspace. Settings changes for an already loaded standard module apply at the next launch.
+## Пример настоящего интерфейса
 
-Trusted JavaScript runs inside a process with user rights. UI-lifecycle isolation is not a system sandbox and does not unload already imported JS. Use `--no-external-extensions` to run the standard interface without external code; [restoration](extensions.md#startup-statuses-and-recovery).
+Пакет [Студия заметок](../examples/extensions/studio/README.md) показывает новые формы, вкладки, код и интерактивную карту. [Проверки и настоящие кадры](contributors/reports/extension-widgets.md).
 
-<a name="пример-настоящего-интерфейса"></a>
+Пакет [workbench](../examples/extensions/workbench) меняет логотип, оформление ответов, добавляет панель и окно сведений. Кадры ниже получены в проверочном сценарии, который добавляет к примеру кнопку записи для проверки разрешений. [Отчёт с проверками и кадрами](contributors/reports/ui-composition.md) содержит также исходные terminal captures.
 
-## Example of a real interface
+![Панель и оформление ответов после включения](assets/ui-composition/live-workbench.png)
 
-The [Note Studio package](../examples/extensions/studio/README.md) features new forms, tabs, code and an interactive map. [Checks and real shots](contributors/reports/extension-widgets.md).
-
-The [workbench](../examples/extensions/workbench/) package changes the logo, the design of the answers, and adds a panel and a detail window. The footage below is from a test script that adds a record button to the example to check permissions. [Report with checks and frames](contributors/reports/ui-composition.md) also contains the original terminal captures.
-
-![Panel and response design after switching on](assets/ui-composition/live-workbench.png)
-
-![Narrow terminal](assets/ui-composition/narrow-workbench.png)
+![Узкий терминал](assets/ui-composition/narrow-workbench.png)

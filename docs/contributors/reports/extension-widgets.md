@@ -1,70 +1,62 @@
-<a name="интерактивные-расширения-и-события-агента"></a>
+# Интерактивные расширения и события агента
 
-# Interactive extensions and agent events
+[Материалы для участников](../README.md) · [Пользовательское руководство](../../ui-mods.md) · [SDK UI](../../extensions/interactive-ui.md) · [События](../../extensions/agent-events.md)
 
-[Participant Materials](../README.md) · [User Manual](../../ui-mods.md) · [SDK UI](../../extensions/interactive-ui.md) · [Events](../../extensions/agent-events.md)
+Текущие исходники **Unreleased**, поверх CLI 0.6.37. Выпуск в рамках этой задачи не запрашивался. Реализация сохраняет API v1 и обычные trust/permissions/owner lifecycles; новые пакеты объявляют необходимые capabilities до импорта.
 
-Current sources **Unreleased**, over CLI 0.6.37. No release was requested for this task. The implementation preserves API v1 and the usual trust/permissions/owner lifecycles; new packages declare the required capabilities before import.
+Впоследствии возможности опубликованы в [CLI 0.6.38](release-0.6.38.md). При подготовке выпуска обнаружено, что production `control.wait` ограничивает один опрос 30 секундами: переданные в `6dcb1c4` 40 секунд фактически не увеличивали ожидание. В `55054eb` fixture исправлен повторным опросом в пределах прежнего общего бюджета 40 с; подробности и результаты выпуска записаны в отдельном отчёте. Приведённые ниже результаты относятся к исходной задаче и её коммитам.
 
-The capabilities were subsequently published in [CLI 0.6.38](release-0.6.38.md). In preparation for the release, it was discovered that production `control.wait` limits one poll to 30 seconds: the 40 seconds passed to `6dcb1c4` did not actually increase the wait. In `55054eb` fixture corrected by re-polling within the previous total budget of 40 s; details and results of the release are recorded in a separate report. The results below are for the original issue and its commits.
+## Реализовано
 
-<a name="реализовано"></a>
+- Поля, выбор, локальные callbacks, клавиатура, самостоятельные панели, Markdown/код, bytes-only изображения и цветные интерактивные области.
+- Локальные стили и свойства штатного ввода; обязательные input/error owners и защищённые подтверждения сохраняются.
+- Цепочки событий сообщений, модели и инструментов; перезапись до проверок, явный синтетический ответ, наблюдатели, отмена и durable replay.
+- Сохранение фактического результата перед post-effect hook, честный usage при перенаправлении запроса, одинаковый итог response filter в истории и ленте.
+- Обновлён встроенный `extension-creator`; готовый внешний пакет «Студия заметок» устанавливается прежним managed installer и активируется после доверия.
 
-## Implemented
+## Настоящие кадры OpenTUI
 
-- Fields, selection, local callbacks, keyboard, standalone panels, Markdown/code, bytes-only images and colored clickable areas.
-- Local styles and properties of regular input; mandatory input/error owners and secure confirmations are preserved.
-- Event chains of messages, models and tools; rewrite before checks, explicit synthetic response, observers, cancellation and durable replay.
-- Saving the actual result before the post-effect hook, fair usage when redirecting a request, the same response filter result in history and feed.
-- Updated built-in `extension-creator`; the ready-made external package “Note Studio” is installed by the previous managed installer and activated after trust.
+Сценарий `tests/fixtures/tui-extension-widgets.ts` устанавливает reviewed внешний пакет, запускает production `runOpenTuiAgent` и использует настоящий OpenTUI renderer/controller. JSON — `captureSpans()`, TXT — terminal frame. PNG экспортирует `scripts/render-terminal-captures.py` без перерисовки или изменения содержимого. Тестовый пакет дополняет пример маленьким PNG и кнопкой, чей handler намеренно падает; обычный пример не содержит этой ошибки.
 
-<a name="настоящие-кадры-opentui"></a>
-
-## Real OpenTUI footage
-
-The script `tests/fixtures/tui-extension-widgets.ts` installs the reviewed external package, starts production `runOpenTuiAgent` and uses the real OpenTUI renderer/controller. JSON - `captureSpans()`, TXT - terminal frame. PNG exports `scripts/render-terminal-captures.py` without redrawing or changing content. The test package completes the example with a small PNG and a button whose handler intentionally crashes; the normal example does not contain this error.
-
-| Scenario | Frame | Initial data |
+| Сценарий | Кадр | Исходные данные |
 | --- | --- | --- |
-| Form panel, code, map and standard input | [Dark theme](../../assets/extension-widgets/obsidian-form-wide.png) | [JSON](../../assets/extension-widgets/obsidian-form-wide.json) |
-| Unicode field and saved chat draft | [Focus shape](../../assets/extension-widgets/obsidian-form-focused.png) | [TXT](../../assets/extension-widgets/obsidian-form-focused.txt) |
-| Markdown and selected priority | [View](../../assets/extension-widgets/obsidian-preview.png) | [TXT](../../assets/extension-widgets/obsidian-preview.txt) |
-| This confirmation of registration | [Confirmation](../../assets/extension-widgets/obsidian-approval.png) | [TXT](../../assets/extension-widgets/obsidian-approval.txt) |
-| Panel transfer, 52×30 | [Narrow screen](../../assets/extension-widgets/obsidian-narrow.png) | [JSON](../../assets/extension-widgets/obsidian-narrow.json) |
-| Callback error, standard input available | [Error](../../assets/extension-widgets/obsidian-callback-error.png) | [TXT](../../assets/extension-widgets/obsidian-callback-error.txt) |
-| Light theme | [Shape](../../assets/extension-widgets/paper-form-wide.png) | [JSON](../../assets/extension-widgets/paper-form-wide.json) |
-| Light theme on a narrow screen | [Narrow screen](../../assets/extension-widgets/paper-narrow.png) | [TXT](../../assets/extension-widgets/paper-narrow.txt) |
+| Панель формы, код, карта и штатный ввод | [Тёмная тема](../../assets/extension-widgets/obsidian-form-wide.png) | [JSON](../../assets/extension-widgets/obsidian-form-wide.json) |
+| Поле с Unicode и сохранённый черновик чата | [Фокус формы](../../assets/extension-widgets/obsidian-form-focused.png) | [TXT](../../assets/extension-widgets/obsidian-form-focused.txt) |
+| Markdown и выбранный приоритет | [Просмотр](../../assets/extension-widgets/obsidian-preview.png) | [TXT](../../assets/extension-widgets/obsidian-preview.txt) |
+| Настоящее подтверждение записи | [Подтверждение](../../assets/extension-widgets/obsidian-approval.png) | [TXT](../../assets/extension-widgets/obsidian-approval.txt) |
+| Перенос панели, 52×30 | [Узкий экран](../../assets/extension-widgets/obsidian-narrow.png) | [JSON](../../assets/extension-widgets/obsidian-narrow.json) |
+| Ошибка callback, штатный ввод доступен | [Ошибка](../../assets/extension-widgets/obsidian-callback-error.png) | [TXT](../../assets/extension-widgets/obsidian-callback-error.txt) |
+| Светлая тема | [Форма](../../assets/extension-widgets/paper-form-wide.png) | [JSON](../../assets/extension-widgets/paper-form-wide.json) |
+| Светлая тема на узком экране | [Узкий экран](../../assets/extension-widgets/paper-narrow.png) | [TXT](../../assets/extension-widgets/paper-narrow.txt) |
 
-<a name="проверки"></a>
+## Проверки
 
-## Checks
+Код приложения: [`4f54c6d`](https://github.com/TheAsrada/ChiselCode/commit/4f54c6dfcdbde682f44dbec05c0aea1f9fa3f64f). Последующий [`6dcb1c4`](https://github.com/TheAsrada/ChiselCode/commit/6dcb1c4d433f64253e567fbb3e05ee6db5c7ff4a) изменяет только fixture, выбор платформы CI и документацию, не runtime/UI. Локальная среда — Linux x64, Bun 1.4.3; CI использует Bun 1.4.2.
 
-Application code: [`4f54c6d`](https://github.com/TheAsrada/ChiselCode/commit/4f54c6dfcdbde682f44dbec05c0aea1f9fa3f64f). The subsequent [`6dcb1c4`](https://github.com/TheAsrada/ChiselCode/commit/6dcb1c4d433f64253e567fbb3e05ee6db5c7ff4a) only changes fixture, CI platform selection and documentation, not runtime/UI. Local environment - Linux x64, Bun 1.4.3; CI uses Bun 1.4.2.
+Локально прошли быстрый профиль (428 tests), typecheck, lint и CLI/SDK build. Lint завершился без ошибок, с предупреждениями. Отдельно проверены middleware, model port, отмена observer и post-effect hook, durable replay, capabilities/редакция ключей, фокус и разделение повторяющихся полей. После исправления identity редактора полностью прошли три затронутых файла Settings/forms/side-query: 10 tests, 88 assertions.
 
-Locally passed the quick profile (428 tests), typecheck, lint and CLI/SDK build. Lint completed without errors, with warnings. Middleware, model port, observer and post-effect hook cancellation, durable replay, capabilities/editing keys, focus and separation of repeating fields were separately tested. After fixing the identity editor, the three affected files Settings/forms/side-query were completely passed: 10 tests, 88 assertions.
+Installed и compiled external SDK smoke на Linux проверили отдельный TypeScript consumer публичных declarations, точное доверие пакету, чтение/запись/Plan, model/tool hooks и coding-помощника, отказ изменённым bytes и восстановление после raw exit. Compiled UI smoke проверил реальную загрузку нового внешнего пакета, Input/Select, Markdown/code/image/canvas и cleanup. Полный внешний UI-сценарий выполнен для Obsidian и Paper: approval перед реальной записью, перенос панели, сохранение черновика и callback fallback. Взаимодействия не запускают запрос к модели или сети.
 
-Installed and compiled external SDK smoke on Linux tested separate TypeScript consumer public declarations, exact package trust, read/write/Plan, model/tool hooks and coding assistant, rejection of modified bytes and recovery after raw exit. Compiled UI smoke tested the actual loading of the new external package, Input/Select, Markdown/code/image/canvas and cleanup. Full front-end UI script done for Obsidian and Paper: approval before actual recording, moving panel, saving draft and callback fallback. Interactions do not trigger a request to the model or network.
-
-| CI | Source and result |
+| CI | Source и результат |
 | --- | --- |
-| [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/39537558185) | Successful: fast tests, typecheck, lint, build, launch CLI. |
-| [Quick CI after changing fixture](https://github.com/TheAsrada/ChiselCode/actions/runs/39538912853) | `6dcb1c4`: successful. |
-| [Full source — Linux](https://github.com/TheAsrada/ChiselCode/actions/runs/39537560942) | 1331 pass, 3 skip, 0 fail; 11897 assertions, 169 files, 326.40 pp. All 14 eval scripts and individual source UI fixtures have been successfully completed. |
-| Native smoke — Linux | Successfully: installed/compiled SDK and runtime, native OpenTUI, creator, Settings and new widgets. |
-| Native smoke — macOS arm64 | Successful: platform files, installed/compiled runtime and UI. |
-| [Native smoke — Windows x64](https://github.com/TheAsrada/ChiselCode/actions/runs/39538915609) | `6dcb1c4`: 316 pass, 1 skip, 0 fail, 2457 assertions, 41 files, 194.00 sec. Real NSIS updater, installed/compiled SDK/runtime and all UI smoke are successful; the entire job took 601 seconds. |
+| [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/39537558185) | Успешно: fast tests, typecheck, lint, build, запуск CLI. |
+| [Quick CI после изменения fixture](https://github.com/TheAsrada/ChiselCode/actions/runs/39538912853) | `6dcb1c4`: успешно. |
+| [Full source — Linux](https://github.com/TheAsrada/ChiselCode/actions/runs/39537560942) | 1331 pass, 3 skip, 0 fail; 11897 assertions, 169 файлов, 326,40 с. Все 14 eval-сценариев и отдельные source UI-fixtures успешно завершены. |
+| Native smoke — Linux | Успешно: installed/compiled SDK и runtime, native OpenTUI, creator, Settings и новые widgets. |
+| Native smoke — macOS arm64 | Успешно: платформенные файлы, installed/compiled runtime и UI. |
+| [Native smoke — Windows x64](https://github.com/TheAsrada/ChiselCode/actions/runs/39538915609) | `6dcb1c4`: 316 pass, 1 skip, 0 fail, 2457 assertions, 41 файл, 194,00 с. Настоящий NSIS updater, installed/compiled SDK/runtime и все UI smoke успешны; весь job занял 601 с. |
 
-Both Windows attempts on `4f54c6d` failed to wait for the large readonly subagent in 30 seconds: `control.wait` returned `running` without the child error. One retry on the same source reproduced the failure, after which the replays stopped. The script performs 104 reads, 27 generations, real compression, and numerous atomic checkpoints of the large parent history. On the previous source, the same unchanged test was completed in 25.59 s - close to the 30 s limit.
+Обе Windows попытки на `4f54c6d` не дождались большого readonly-субагента за 30 секунд: `control.wait` вернул `running` без ошибки child. Один повтор на том же source воспроизвёл отказ, после чего повторы остановлены. Сценарий выполняет 104 чтения, 27 генераций, настоящее сжатие и многочисленные atomic checkpoints большой родительской истории. На предшествующем source тот же неизменённый тест прошёл за 25,59 с — рядом с границей 30 с.
 
-In the `6dcb1c4`, the fixture wait is limited to 40 s inside the previous external deadline of 45 s; success still requires completion, accurate counts, real reads, compaction, usage, and a full artifact. Added measured time and progress diagnostics in case of failure. Production deadlines, restrictions and storage/cleanup checks have not changed. Locally, the script completed in 6.34 seconds of waiting. To recheck Windows, a new point native run was selected; successful Linux/macOS jobs and full source were not repeated for the sake of changing one fixture. This point run does not replace the required `platform=all` before a future release.
+В `6dcb1c4` ожидание fixture ограничено 40 с внутри прежнего внешнего deadline 45 с; success по-прежнему требует завершения, точных counts, реальных чтений, compaction, usage и полного artifact. Добавлены измеренное время и диагностика прогресса при сбое. Production deadlines, ограничения и проверки storage/cleanup не менялись. Локально сценарий завершился за 6,34 с ожидания. Для повторной проверки Windows выбран новый точечный native run; успешные Linux/macOS jobs и полный source не повторялись ради изменения одного fixture. Этот точечный run не заменяет обязательный `platform=all` перед будущим релизом.
 
-On Windows, in the final run, this entire test completed in 23.01 seconds. This measurement, together with the previous 25.59 s and two incomplete waits of 30 s, shows the spread of duration; no statement is made about a specific system cause for runner delays.
+На Windows в итоговом прогоне весь этот тест завершился за 23,01 с. Это измерение вместе с предыдущими 25,59 с и двумя незавершёнными ожиданиями по 30 с показывает разброс длительности; утверждение о конкретной системной причине задержек runner не делается.
 
-The first completed [Native run on `0abca1d`](https://github.com/TheAsrada/ChiselCode/actions/runs/39536932757) found a regression: the native textarea wrapper changed its reconciliation path with a compact layout. This broke the assertions of returning to the same editor in Settings and side query. Fixed saving of the children form; assertions on identity, text and cursor are not weakened. The repeating fields test now waits for a ready layout and hit map before sending the mouse. Earlier native runs were stopped during modifications; Quick on `6e12fe3` identified a missing mandatory usage in the test terminal event, which was fixed with the next commit.
+Первый завершённый [Native run на `0abca1d`](https://github.com/TheAsrada/ChiselCode/actions/runs/39536932757) нашёл регрессию: обёртка native textarea меняла его reconciliation path при компактном layout. Это ломало assertions возврата к тому же редактору в Settings и side query. Исправлено сохранение формы children; assertions на identity, текст и курсор не ослаблены. Тест повторяющихся полей теперь ожидает готовый layout и hit map перед отправкой мыши. Более ранние native runs остановлены при доработках; Quick на `6e12fe3` выявил отсутствующий обязательный usage в тестовом terminal event, исправленный следующим коммитом.
 
-Checked relative links and anchors in 16 modified Markdown (212 local links), existence of capture JSON/TXT/PNG and navigation to new tutorials. Delivery checks are not a complete set on every OS; separate macOS Intel runtime, assembly of a complete set of release installers and publication in this task have not been tested. Desktop is not included in this work.
+Проверены относительные ссылки и anchors в 16 изменённых Markdown (212 локальных ссылок), существование capture JSON/TXT/PNG и навигация к новым руководствам. Проверки поставки не являются полным набором на каждой ОС; отдельный macOS Intel runtime, сборка полного комплекта релизных установщиков и публикация в этой задаче не проверялись. Desktop в эту работу не входит.
 
-To play back frames:
+Для воспроизведения кадров:
 
 ```bash
 CHISEL_WIDGET_CAPTURES=docs/assets/extension-widgets bun tests/fixtures/tui-extension-widgets.ts

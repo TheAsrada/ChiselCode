@@ -1,49 +1,37 @@
-<a name="web-без-внутренних-квот"></a>
+# Web без внутренних квот
 
-# Web without internal quotas
+[Документация](../README.md) · [Архитектура](../architecture.md#native-web) · [Пользовательская справка](../web.md) · [Проверки](../contributors/reports/web-search.md)
 
-[Documentation](../en/README.md) · [Architecture](../architecture.md#native-web) · [User Help](../web.md) · [Tests](../contributors/reports/web-search.md)
+Статус: принято, текущие исходники после 0.6.35.
 
-Status: accepted, current sources after 0.6.35.
+## Причина и решение
 
-<a name="причина-и-решение"></a>
+Ранее Web учитывал вызовы инструментов и HTTP-запросы двумя независимыми счётчиками. В предел 24 запроса за ход попадали также MCP handshake, discovery и redirects. Несколько поисков могли исчерпать бюджет до завершения задачи. Общий limiter добавлял предел 120 HTTP-запросов в минуту, задержку между стартами и отдельную очередь параллельности.
 
-## Reason and solution
+Эти механизмы удалены из provider и HTTP transport, включая process maps и ожидание токенов limiter. Web использует общий планировщик инструментов; подключения ограничены сроком жизни запроса и отменяются через AbortSignal. Старые `maxRequestsPerTurn` и `maxConcurrent` удаляются preprocess-миграцией при чтении user/project config и не записываются обратно. Остальные поля проходят прежнюю строгую валидацию; разрешения, credentials и неизвестные глобальные настройки сохраняются.
 
-Previously, the Web counted tool calls and HTTP requests using two independent counters. The limit of 24 requests per turn also included MCP handshake, discovery and redirects. Several searches could exhaust the budget before completing the task. The general limiter added a limit of 120 HTTP requests per minute, a delay between starts and a separate parallel queue.
+## Поиск из коробки
 
-These mechanisms have been removed from provider and HTTP transport, including process maps and waiting for limiter tokens. Web uses a generic tool scheduler; connections are limited by the lifetime of the request and are canceled via AbortSignal. The old `maxRequestsPerTurn` and `maxConcurrent` are deleted by preprocess migration when reading user/project config and are not written back. The remaining fields undergo the same strict validation; permissions, credentials and unknown global settings are preserved.
+Стандартный Auto использует фиксированные официальные сервисы Exa и Parallel без регистрации; настроенный ключ Brave добавляет его первым. Пустой успешный ответ завершает поиск. При ошибке сервиса роутер может обратиться к следующему разрешённому кандидату, не более одного раза к каждому и в пределах общего timeout. Последний успешно ответивший backend получает приоритет до пересоздания provider. При его отказе остальные кандидаты снова доступны. Это не постоянный blacklist и не повтор неудачной операции по таймеру.
 
-<a name="поиск-из-коробки"></a>
+Eligibility заново рассчитывается по выданной executor capability. Изменение приоритета не выдаёт новых полномочий: deny, SSRF, HTTP 403 и отмена останавливают выполнение. Routing и фактический provider сохраняются в результате. Явный выбор сервиса остаётся явным: Auto не включается вместо пользовательского Brave/Exa/Parallel и не заменяет Ask/Deny.
 
-## Search out of the box
+Фиксированные публичные endpoints используют поддерживаемый `initialize` через официальный SDK в режиме legacy negotiation. Спекулятивный `server/discover`, на который оба сервиса отвечали HTTP 400, больше не отправляется. Общий менеджер пользовательских MCP-серверов сохраняет собственное согласование протокола. Search client по-прежнему закрывается после вызова; протокол и сервисные ответы не становятся инструментами модели.
 
-Standard Auto uses fixed official services Exa and Parallel without registration; the configured Brave key adds it first. An empty successful response ends the search. If a service error occurs, the router can contact the next allowed candidate, no more than once for each and within the total timeout. The last successfully responding backend gets priority before the provider is recreated. If he refuses, the remaining candidates are available again. This is not a permanent blacklist or a repeat of an unsuccessful timer operation.
+## Сохранённые границы
 
-Eligibility is recalculated based on the issued executor capability. Changing the priority does not issue new permissions: deny, SSRF, HTTP 403 and cancel stop execution. Routing and actual provider are preserved as a result. The explicit choice of service remains explicit: Auto is not included instead of the custom Brave/Exa/Parallel and does not replace Ask/Deny.
+Квоты внешнего сервиса определяются его владельцем. Auto переключает разрешённый сервис при соответствующем отказе, но не гарантирует безлимитный внешний доступ. Нет ротации IP, ключей или обхода отказов доступа.
 
-Fixed public endpoints use the supported `initialize` through the official SDK in legacy negotiation mode. The speculative `server/discover`, to which both services responded with HTTP 400, is no longer sent. The general manager of custom MCP servers maintains its own protocol negotiation. Search client still closes after calling; the protocol and service responses do not become tools of the model.
+Сохранены TLS, публичные DNS/IP, проверка каждого redirect, scoped credentials, permissions, конечные connection/request deadlines и пределы размера ответа/DOM. Эти проверки защищают чтение и cleanup; число запросов за ход они не считают. Большой вывод и источники сохраняются прежним механизмом artifacts и истории.
 
-<a name="сохранённые-границы"></a>
+## Чтение страниц и диагностика — 0.6.39
 
-## Saved boundaries
+`SafeWebHttpClient` сохраняет прежние HTTP error codes, `retryable` и Retry-After, добавляя hostname и понятное объяснение отказа. Raw error body не включается в сообщение. Fetch не делает автоматических повторов 401/403/451, не меняет credentials или transport и не блокирует весь hostname после отказа одного пути: другая публичная страница того же сайта остаётся доступна.
 
-External service quotas are determined by its owner. Auto switches the allowed service if there is a corresponding failure, but does not guarantee unlimited external access. No IP rotation, key rotation, or access failure bypass.
+Extractor различает ограничение размера и ограниченное статическое содержимое. После удаления scripts/navigation он проверяет наличие текста вне заголовков и ссылок. Если исходный HTML содержит scripts, а в выбранном теле остались только заголовки или ссылки, optional `WebDocument.warnings` получает `limited_static_content`. Короткие содержательные страницы не отклоняются. Provider сохраняет warning в source metadata, кеше и durable result и добавляет объяснение перед текстом. Это консервативная диагностика, не распознавание любой JS-страницы или paywall.
 
-Saved TLS, public DNS/IP, checking each redirect, scoped credentials, permissions, final connection/request deadlines and response size limits/DOM. These checks protect reading and cleanup; They do not count the number of requests per turn. Large output and sources are preserved by the same artifacts and history mechanism.
+Общая нормализация результатов использует `utf8Prefix` из `utils/text`, а сокращение краткой причины ошибки — `clipText`; byte/token budgets не режут кодовую точку. Прежний экспорт helper из `models/context` сохранён. Raw результат, trust metadata и `read_tool_result` не изменены. [Воспроизведение и проверки](../contributors/reports/web-fetch-diagnostics.md).
 
-<a name="чтение-страниц-и-диагностика--0639"></a>
+## Рассмотренные варианты
 
-## Page reading and diagnostics - 0.6.39
-
-`SafeWebHttpClient` retains the previous HTTP error codes, `retryable` and Retry-After, adding a hostname and a clear explanation of the failure. Raw error body is not included in the message. Fetch does not automatically retry 401/403/451, does not change credentials or transport, and does not block the entire hostname after one path fails: another public page of the same site remains accessible.
-
-Extractor distinguishes between size limitation and static content limitation. After removing scripts/navigation, it checks for text outside of headings and links. If the original HTML contains scripts, and only headers or links remain in the selected body, optional `WebDocument.warnings` gets `limited_static_content`. Short content pages are not rejected. The Provider stores the warning in the source metadata, cache and durable result and adds an explanation before the text. This is a conservative diagnostic and does not recognize any JS page or paywall.
-
-The overall result normalization uses `utf8Prefix` from `utils/text`, and the short cause error shortcut uses `clipText`; byte/token budgets do not cut the code point. The previous helper export from `models/context` has been retained. Raw result, trust metadata and `read_tool_result` are not changed. [Reproduction and testing](../contributors/reports/web-fetch-diagnostics.md).
-
-<a name="рассмотренные-варианты"></a>
-
-## Options considered
-
-Increasing the limit would leave the same refusal after more requests and ambiguity between the two counters. Disabling all protections along with quotas would open up a private network and unlimited data downloads. Custom scraping of search pages would add a dependency on HTML, CAPTCHA and custom cookies. Selected removal of internal quotas and official public API with verifiable failover.
+Увеличение лимита оставило бы тот же отказ после большего числа запросов и неоднозначность двух счётчиков. Отключение всех защит вместе с квотами открыло бы приватную сеть и неограниченную загрузку данных. Собственный scraping поисковых страниц добавил бы зависимость от HTML, CAPTCHA и пользовательских cookies. Выбраны удаление внутренних квот и официальные публичные API с проверяемым failover.

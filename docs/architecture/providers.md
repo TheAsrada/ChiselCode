@@ -1,12 +1,10 @@
-<a name="контракты-провайдеров-и-протоколов"></a>
+# Контракты провайдеров и протоколов
 
-# Provider and protocol contracts
-
-[Architecture map](../architecture.md) · [Service connection](../providers.md) · [Stream responses](provider-streams.md) · [Migration history](../contributors/reports/provider-migration.md)
+[Карта архитектуры](../architecture.md) · [Подключение сервиса](../providers.md) · [Потоковые ответы](provider-streams.md) · [История миграции](../contributors/reports/provider-migration.md)
 
 Provider != Protocol != User Configuration.
 
-**Provider Profile → Provider Definition → Protocol Driver → Provider Adapter → AgentLoop/AgentRuntime**. AgentLoop is the old compatibility API over runtime v2, and not a separate provider factory.
+**Provider Profile → Provider Definition → Protocol Driver → Provider Adapter → AgentLoop/AgentRuntime**. AgentLoop — прежний compatibility API над runtime v2, а не отдельная provider factory.
 
 ```mermaid
 flowchart TD
@@ -24,54 +22,48 @@ flowchart TD
   Adapter --> Runtime[AgentRuntime / AgentLoop compatibility]
 ```
 
-| Concept | Responsibility |
+| Понятие | Ответственность |
 | --- | --- |
-| ProviderDefinition | Service metadata without secret: ID, label, driverId, auth env names, endpoint policy/default, model, capabilities, driverOptions, optional exact-model pricing |
-| Protocol Driver | Wire protocol, SDK, streaming/tools translation, usage/cache normalization and typed errors; driverOptions validation |
-| ProviderProfile | Single account settings: providerId, apiKeyRef, label, baseUrl, defaultModel |
-| ProviderAdapter | Runtime object of the selected definition/profile/credential; providerId and required streamChat, optional methods |
-| ProviderRegistry | Definitions and source, duplicate/driver validation, lookup/list/search; does not scan filesystem |
-| DriverRegistry | Implementations by public driverId; one driver serves many definitions |
-| Provider Catalog | Built-ins + linked extension contributions + custom discovery, diagnostics and rejection of conflicting custom IDs |
+| ProviderDefinition | Metadata сервиса без secret: ID, label, driverId, auth env names, endpoint policy/default, model, capabilities, driverOptions, optional exact-model pricing |
+| Protocol Driver | Wire protocol, SDK, streaming/tools translation, usage/cache normalization и typed errors; driverOptions validation |
+| ProviderProfile | Настройки одного аккаунта: providerId, apiKeyRef, label, baseUrl, defaultModel |
+| ProviderAdapter | Runtime объект выбранного definition/profile/credential; providerId и обязательный streamChat, optional methods |
+| ProviderRegistry | Definitions и source, duplicate/driver validation, lookup/list/search; не сканирует filesystem |
+| DriverRegistry | Implementations по открытому driverId; один driver обслуживает много definitions |
+| Provider Catalog | Built-ins + linked extension contributions + custom discovery, diagnostics и отклонение конфликтующих custom IDs |
 
-For the `auth.type: "subscription"` subscription, the resolver passes `profileId` to the extension factory and does not read the API key. Login and local status are provided by `ProviderConnection`; the form of settings does not depend on the service ID. [Solution and contract ChatGPT](chatgpt.md).
+Для подписки `auth.type: "subscription"` resolver передаёт `profileId` фабрике расширения и не читает API-ключ. Вход и локальный статус предоставляет `ProviderConnection`; форма настроек не зависит от ID сервиса. [Решение и контракт ChatGPT](chatgpt.md).
 
-Resolver: profile lookup (selectProfile) → definition → transient/env/store credential → endpoint normalization → driver → adapter. The App does not import SDK, env vars or specific constructors. Definition endpoint/default model - source of truth; the global model of another provider does not apply.
+Resolver: profile lookup (selectProfile) → definition → transient/env/store credential → endpoint normalization → driver → adapter. App не импортирует SDK, env vars или конкретные constructors. Definition endpoint/default model — source of truth; global model другого provider не применяется.
 
-Drivers normalize `TokenUsage.inputTokens` before taking into account flow. Anthropic Messages summarizes `input_tokens`, `cache_read_input_tokens` and `cache_creation_input_tokens`. OpenAI Chat Completions and ChatGPT subscription pass full input to `prompt_tokens` and `input_tokens` respectively. `cacheReadTokens` and `cacheCreationTokens` detail the full entry. Missing counters remain optional and the passed zero is retained. `contextInputTokens` remains a compatible field for measured input size in context. Core summarizes tokens without defining semantics based on the current provider ID. ProviderError expanded generic status/retryable categories; context_overflow/cancelled/transport/refusal are retained for the existing Core Runtime v2. CostEstimate has optional USD, unknown pricing is not free.
+Драйверы нормализуют `TokenUsage.inputTokens` до учёта расхода. Anthropic Messages суммирует `input_tokens`, `cache_read_input_tokens` и `cache_creation_input_tokens`. OpenAI Chat Completions и подписка ChatGPT передают полный вход в `prompt_tokens` и `input_tokens` соответственно. `cacheReadTokens` и `cacheCreationTokens` детализируют полный вход. Отсутствующие счётчики остаются необязательными, а переданный ноль сохраняется. `contextInputTokens` остаётся совместимым полем для измеренного размера входа в контексте. Core суммирует токены без определения семантики по текущему provider ID. ProviderError расширен generic status/retryable categories; context_overflow/cancelled/transport/refusal сохранены для существующего Core Runtime v2. CostEstimate имеет optional USD, unknown pricing не free.
 
-The SSE data is checked at the driver boundary in `providers/stream-validation.ts`: the SDK type does not validate the structure of the JSON compatible service. Schemas check consumed fields before accumulating text, usage and tool calls; additional metadata is allowed. Core receives the same `StreamEvent`. [Streaming event contract and error handling](provider-streams.md).
+Данные SSE проверяются на границе драйвера в `providers/stream-validation.ts`: тип SDK не подтверждает структуру JSON совместимого сервиса. Схемы проверяют потребляемые поля до накопления текста, usage и tool calls; дополнительные метаданные допускаются. Core получает прежние `StreamEvent`. [Контракт потоковых событий и обработка ошибок](provider-streams.md).
 
-<a name="инварианты-provider-слоя"></a>
+## Инварианты provider слоя
 
-## Provider Layer Invariants
-
-- AgentLoop/AgentRuntime only knows ProviderAdapter, ProviderRequest and StreamEvent; not Registry/Definition/Profile storage or SDK.
-- UI/CLI receives the directory via ProviderRegistry; There is no private provider validation or separate label/default/env directory.
-- Network SDK and wire semantics are found in drivers or in the linked provider extension implementation.
-- Persistent config/session identities - open strings, providerId/profileId; Session is read without provider installed.
-- One driver serves many definitions; the new definition on the existing protocol does not change the generic layers.
-- Profile owns user config, CredentialStore - secrets, Definition - metadata.
+- AgentLoop/AgentRuntime знают только ProviderAdapter, ProviderRequest и StreamEvent; не Registry/Definition/Profile storage или SDK.
+- UI/CLI получают каталог через ProviderRegistry; нет закрытой provider validation или отдельного label/default/env каталога.
+- Сетевые SDK и wire semantics находятся в drivers или в реализации linked provider extension.
+- Persistent config/session identities — open strings, providerId/profileId; Session читается без установленного provider.
+- Один driver обслуживает множество definitions; новое определение на существующем protocol не меняет generic layers.
+- Profile владеет user config, CredentialStore — secrets, Definition — metadata.
 
 ## Manifest trust boundary
 
-Discovery reads only immediate directories/provider.json, limits size to 256 KiB, rejects symlinks/junctions, namespaces/collisions/unknown drivers/invalid options/secret fields. Folder and manifest ID are independent, ID is not filesystem path. Broken package does not break built-ins. Discovery reads packages linearly; The registry list is ordered deterministically. No credential lookup, SDK client creation, network or JS execution at startup.
+Discovery читает только immediate directories/provider.json, ограничивает size 256 KiB, отклоняет symlinks/junctions, namespaces/collisions/unknown drivers/invalid options/secret fields. Folder и manifest ID независимы, ID не filesystem path. Broken package не ломает built-ins. Discovery линейно читает packages; registry list упорядочен детерминированно. Нет credential lookup, SDK client creation, network или JS execution при startup.
 
-Executable custom drivers are not implemented: file exists != trusted code. Future support will require digest/trust approval and typed worker IPC; child process itself is not a sandbox. Today protocol drivers are only bundled source.
+Executable custom drivers не реализованы: file exists != trusted code. Будущая поддержка потребует digest/trust approval и typed worker IPC; child process сам по себе не sandbox. Сегодня protocol drivers только bundled source.
 
-<a name="persistence-и-compatibility"></a>
+## Persistence и compatibility
 
-## Persistence and compatibility
+Config v2 мигрирует v1 в памяти и делает config.v1.backup.json при первом реальном save. Session v3 мигрирует v2 только при чтении/сохранении отдельного файла; index v2 — rebuildable cache. Credentials не мигрируют. [Migration notes](../provider-migration.md) описывают записи, backups и старый CLI.
 
-Config v2 migrates v1 in memory and makes config.v1.backup.json on the first real save. Session v3 migrates v2 only when reading/saving a single file; index v2 - rebuildable cache. Credentials do not migrate. [Migration notes](../provider-migration.md) describe records, backups and the old CLI.
+Deprecated constructors в providers/openai.ts, anthropic.ts, agentrouter.ts и URL helpers остаются thin wrappers для старого API. ProviderKind/Schema — deprecated open-string aliases, не enum. Non-enumerable legacy config accessors и session.provider не сохраняются на диск. Runtime использует новые contracts; удаление wrappers не требуется для добавления providers.
 
-Deprecated constructors in providers/openai.ts, anthropic.ts, agentrouter.ts and URL helpers remain thin wrappers for the old API. ProviderKind/Schema - deprecated open-string aliases, not enum. Non-enumerable legacy config accessors and session.provider are not saved to disk. Runtime uses new contracts; removing wrappers is not required to add providers.
+## Драйверы и AgentRouter
 
-<a name="драйверы-и-agentrouter"></a>
-
-## Drivers and AgentRouter
-
-Custom connection parameters are listed in the [providers' manual](../providers.md#built-in-services). Inside runtime, built-in definitions are associated with protocols like this:
+Пользовательские параметры подключения перечислены в [руководстве провайдеров](../providers.md#встроенные-сервисы). Внутри runtime встроенные определения связаны с протоколами так:
 
 | Provider ID | Protocol Driver |
 | --- | --- |
@@ -81,48 +73,38 @@ Custom connection parameters are listed in the [providers' manual](../providers.
 | `openai-compatible` | `openai-chat` |
 | `agentrouter` | `openai-chat` |
 
-`openai-chat` uses Chat Completions, streaming, ordered tool calls and reasoning deltas. OpenAI Responses API is not implemented. includeUsage enables stream_options.include_usage by default to get actual input usage from compatible gateways as well. If the server rejects this particular parameter with 400, the driver repeats the request without it and uses the evaluation. tokenLimitFallback allows one repeat at 400 o max_completion_tokens with max_tokens; official OpenAI turns it off, gateways turns it on. In agent runtime, these retries are included in the [total attempt limit](provider-streams.md#decision-to-retry-the-request). AgentRouter - definition on top of the generic OpenAI driver, without its own wire adapter.
+`openai-chat` использует Chat Completions, streaming, ordered tool calls и reasoning deltas. OpenAI Responses API не реализован. includeUsage включает stream_options.include_usage по умолчанию, чтобы получать фактический input usage и у совместимых шлюзов. Если сервер отклоняет именно этот параметр с 400, driver повторяет запрос без него и использует оценку. tokenLimitFallback допускает один повтор при 400 о max_completion_tokens с max_tokens; official OpenAI выключает его, gateways включают. В агентном runtime эти повторы входят в [общий лимит попыток](provider-streams.md#решение-о-повторе-запроса). AgentRouter — definition поверх generic OpenAI driver, без собственного wire adapter.
 
-`anthropic-messages` uses Messages API, tool translation, streaming and optional native token count. authMode=api-key uses x-api-key; bearer - Authorization. adaptiveThinking and nativeTokenCounting are explicitly set by options/capabilities. Compatible gateways do not automatically receive adaptive thinking.
+`anthropic-messages` использует Messages API, tool translation, streaming и optional native token count. authMode=api-key использует x-api-key; bearer — Authorization. adaptiveThinking и nativeTokenCounting явно задаются options/capabilities. Совместимые шлюзы не получают adaptive thinking автоматически.
 
-Starting from CLI 0.6.37, both drivers check the structure of incoming events. OpenAI usage without `choices`, empty `choices` and trailing `finish_reason` without `delta` are processed without failure; partial usage complements the counters already received. Damaged data is returned `transport` with the name of the protocol and the problem field. Tools for such an answer are not executed. Real API errors save the reason for the service. [Formats, compatibility limits and checks](provider-streams.md).
+Начиная с CLI 0.6.37 оба драйвера проверяют структуру входящих событий. OpenAI usage без `choices`, пустые `choices` и завершающий `finish_reason` без `delta` обрабатываются без сбоя; частичный usage дополняет уже полученные счётчики. Повреждённые данные возвращают `transport` с названием протокола и проблемного поля. Инструменты такого ответа не выполняются. Настоящие API-ошибки сохраняют причину сервиса. [Форматы, границы совместимости и проверки](provider-streams.md).
 
-In the current source code, OpenAI untooled queries do not contain `tools`, and assistant text messages do not contain `tool_calls`. If the message contains both tool results and user text, all `role: tool`s are transmitted first, then the text. Tool error contents are retained. Response HTTP 400 with body only `data: [DONE]` remains `bad_request`: the gateway rejected the request without explanation. The client communicates this explicitly and does not repeat the request with arbitrarily changed parameters. The change was included in [CLI 0.6.40](../contributors/reports/release-0.6.40.md); [conversation analysis](../contributors/reports/provider-client-diagnostics.md) separates confirmed client errors from unknown cause of gateway failure.
+В текущих исходниках OpenAI-запросы без инструментов не содержат `tools`, а текстовые сообщения ассистента — `tool_calls`. Если сообщение содержит и результаты инструментов, и текст пользователя, сначала передаются все `role: tool`, затем текст. Содержимое ошибок инструментов сохраняется. Ответ HTTP 400 с телом только `data: [DONE]` остаётся `bad_request`: шлюз отклонил запрос без объяснения. Клиент сообщает об этом явно и не повторяет запрос с произвольно изменёнными параметрами. Изменение вошло в [CLI 0.6.40](../contributors/reports/release-0.6.40.md); [разбор разговора](../contributors/reports/provider-client-diagnostics.md) отделяет подтверждённые ошибки клиента от неизвестной причины отказа шлюза.
 
-<a name="возможности-и-проверка-соединения"></a>
+## Возможности и проверка соединения
 
-## Features and connection testing
+Definition.capabilities: modelListing, tokenCounting(native/unsupported), usageReporting(stream/final/unknown), toolCalling, thinking. Все built-ins перечисляют модели и поддерживают tool calling; Anthropic-compatible не заявляет thinking. Native token counting — у official Anthropic; остальные unsupported. Usage Anthropic — final, OpenAI-compatible — stream. Model capabilities сообщают известные contextWindow/maxInputTokens/maxOutputTokens. Метаданные API имеют приоритет над [встроенным каталогом](../../src/providers/model-limits.json) из models.dev и документации производителей; неизвестное окно не выдумывается. Fallback использует точные ID OpenAI, Anthropic, DeepSeek, Google, xAI, Z.ai и документированные короткие ID Fireworks. Суффиксы частных deployment не отбрасываются. Обновление каталога не добавляет новые протокольные драйверы. Параметры deployment за шлюзом могут отличаться от опубликованных пределов исходной модели.
 
-Definition.capabilities: modelListing, tokenCounting(native/unsupported), usageReporting(stream/final/unknown), toolCalling, thinking. All built-ins list models and support tool calling; Anthropic-compatible does not state thinking. Native token counting - from official Anthropic; the rest are unsupported. Usage Anthropic - final, OpenAI-compatible - stream. Model capabilities are reported by known contextWindow/maxInputTokens/maxOutputTokens. API metadata takes precedence over [built-in catalog](../../src/providers/model-limits.json) from models.dev and manufacturers documentation; the unknown window is not invented. Fallback uses OpenAI, Anthropic, DeepSeek, Google, xAI, Z.ai exact IDs and Fireworks documented short IDs. Private deployment suffixes are not discarded. The catalog update does not add new protocol drivers. The deployment parameters behind the gateway may differ from the published limits of the original model.
+Подписка ChatGPT использует [рабочее окно из каталога Codex выбранного аккаунта](chatgpt.md#окно-контекста-модели).
 
-The ChatGPT subscription uses the [work window from the Codex directory of the selected account](chatgpt.md#model-context-window).
+Health: checkConnection → listModels → unsupported. Последнее не означает failure. modelListing=false позволяет ручной выбор модели без /models. «Проверить подключение» не гарантирует tool compatibility или успешную генерацию; проверьте коротким запросом. `chisel doctor` проверяет локальную настройку без API-запросов.
 
-Health: checkConnection → listModels → unsupported. The latter does not mean failure. modelListing=false allows manual selection of a model without /models. “Check connection” does not guarantee tool compatibility or successful generation; check with a short query. `chisel doctor` checks local configuration without API queries.
+### Глубина рассуждений
 
-<a name="глубина-рассуждений"></a>
+`ProviderAdapter.getCapabilities(model)` возвращает `ModelCapabilities.reasoningEffort` для точной модели и эффективного адреса подключения. ChatGPT берёт уровни из `supported_reasoning_levels`, а значение по умолчанию из `default_reasoning_level` каталога аккаунта. Anthropic использует `capabilities.effort` из Models API для официального адреса. OpenAI Chat Completions опирается на точные ID с подтверждёнными уровнями. Совместимые шлюзы описывают их через валидируемый `driverOptions.reasoningEffort`.
 
-### Depth of reasoning
+Драйверы преобразуют `ProviderRequest.reasoningEffort` в `reasoning.effort` у ChatGPT, `reasoning_effort` у Chat Completions и `output_config.effort` у Messages. При Auto поля отсутствуют. Имена полей API остаются в адаптерах, а [снимок и проверка выбора](model-selection.md#глубина-рассуждений) выполняются ядром независимо от протокола.
 
-`ProviderAdapter.getCapabilities(model)` returns `ModelCapabilities.reasoningEffort` for the exact model and effective connection address. ChatGPT takes the levels from `supported_reasoning_levels` and the default value from the `default_reasoning_level` account directory. Anthropic uses `capabilities.effort` from Models API for the official address. OpenAI Chat Completions relies on accurate IDs with verified levels. Compatible gateways describe them through the validated `driverOptions.reasoningEffort`.
+## Добавить встроенный сервис
 
-The drivers convert `ProviderRequest.reasoningEffort` to `reasoning.effort` for ChatGPT, `reasoning_effort` for Chat Completions, and `output_config.effort` for Messages. With Auto there are no fields. The API field names remain in the adapters, and the [snapshot and selection checking of](model-selection.md#depth-of-reasoning) are performed by the kernel regardless of the protocol.
+Для встроенного сервиса на существующем protocol: создайте ProviderDefinition в definitions/, зарегистрируйте в definitions/index.ts, добавьте contract/runtime test и обновите эту справку. Label, env vars, endpoint, default model, capabilities и options принадлежат definition. Не меняйте run-prompt, core, UI, config/session schemas или CLI validation. Для пользовательского сервиса достаточно [provider.json](../custom-providers.md), без rebuild.
 
-<a name="добавить-встроенный-сервис"></a>
+## Добавить протокольный драйвер
 
-## Add a built-in service
+Реализуйте ProviderDriver(id, optional validateDefinition, create(context)) в drivers/, зарегистрируйте в createDriverRegistry, добавьте conformance tests и документацию. Adapter обязан иметь providerId и streamChat(request); listModels/countTokens/checkConnection/getCapabilities optional. Driver владеет SDK, request/response translation, cancellation и error normalization; не хранит пользовательский config. Проверьте text, multiple tools, malformed arguments, termination, refusal, usage, limits, abort и errors. После регистрации driver доступен и пользовательским manifests. Home/providers не загружает executable drivers.
 
-For a built-in service on an existing protocol: create a ProviderDefinition in definitions/, register in definitions/index.ts, add contract/runtime test and update this help. Label, env vars, endpoint, default model, capabilities and options belong to the definition. Do not change run-prompt, core, UI, config/session schemas or CLI validation. For a custom service, [provider.json](../custom-providers.md) is enough, without rebuild.
+## Стоимость
 
-<a name="добавить-протокольный-драйвер"></a>
+CostEstimate содержит optional usd и source(provider/estimated/unknown). Unknown pricing не считается $0. Сохранены ориентировочные rates старой 0.6.0 только для точных official Anthropic claude-opus-5 (5/25 USD за миллион input/output) и claude-sonnet-5 (2/10); это estimated, не billing API. Неизвестные модели и остальные providers показывают unknown. Эти оценки не учитывают все cache discounts и изменения тарифов.
 
-## Add protocol driver
-
-Implement ProviderDriver(id, optional validateDefinition, create(context)) in drivers/, register in createDriverRegistry, add conformance tests and documentation. Adapter must have providerId and streamChat(request); listModels/countTokens/checkConnection/getCapabilities optional. Driver owns SDK, request/response translation, cancellation and error normalization; does not store user config. Check text, multiple tools, malformed arguments, termination, refusal, usage, limits, abort and errors. After registration, the driver is also available to user manifests. Home/providers does not load executable drivers.
-
-<a name="стоимость"></a>
-
-## Cost
-
-CostEstimate contains optional usd and source(provider/estimated/unknown). Unknown pricing does not count as $0. The approximate rates of the old 0.6.0 are saved only for the exact official Anthropic claude-opus-5 (5/25 USD per million input/output) and claude-sonnet-5 (2/10); This is estimated, not billing API. Unknown models and other providers show unknown. These estimates do not take into account all cache discounts and rate changes.
-
-Legacy totalCost stores a known subtotal for compatibility. When the price of at least part of the requests is unknown, UI/JSON/evals do not issue subtotal for the full total. Old non-zero totals remain estimated; legacy zero does not become proof of a free request.
+Legacy totalCost хранит известный subtotal для compatibility. Когда цена хотя бы части запросов неизвестна, UI/JSON/evals не выдают subtotal за полный total. Старые ненулевые totals остаются estimated; legacy zero не становится доказательством бесплатного запроса.

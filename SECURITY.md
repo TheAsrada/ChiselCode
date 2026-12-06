@@ -1,27 +1,21 @@
-<a name="сообщение-об-уязвимости"></a>
+# Сообщение об уязвимости
 
-# Reporting a vulnerability
+## Версия и область проблемы
 
-<a name="версия-и-область-проблемы"></a>
+Укажите точную версию (`chisel --version`) или SHA коммита. Если это возможно без риска для данных, проверьте воспроизведение на [последнем релизе](https://github.com/TheAsrada/ChiselCode/releases/latest). Наличие старой версии в истории релизов само по себе не означает, что она получает исправления безопасности.
 
-## Version and problem area
+Технические ограничения и работа с данными описаны в [модели безопасности](docs/security.md).
 
-Specify the exact version (`chisel --version`) or SHA of the commit. If possible without risk to the data, check the reproduction on [latest release](https://github.com/TheAsrada/ChiselCode/releases/latest). The presence of an old version in the release history does not in itself mean that it receives security fixes.
+## Приватный отчёт
 
-Technical limitations and data handling are described in [security model](docs/security.md).
+Не открывайте публичный GitHub issue для предполагаемой уязвимости. Используйте приватный канал Security Advisory репозитория, если он доступен, или свяжитесь с владельцем через GitHub, чтобы согласовать приватную передачу деталей.
 
-<a name="приватный-отчёт"></a>
+Включите в отчёт:
 
-## Private report
+- Версию, платформу и необходимые условия.
+- Минимальные шаги воспроизведения.
+- Ожидаемое и фактическое поведение, возможное влияние.
 
-Do not open a public GitHub issue for a suspected vulnerability. Use the repository's private Security Advisory channel if available, or contact the owner via GitHub to arrange private transfer of details.
+Не включайте ключи провайдеров, учётные данные, приватные исходники и избыточные эксплуатационные материалы. Достаточно минимального примера, показывающего проблему.
 
-Include in your report:
-
-- Version, platform and prerequisites.
-- Minimal steps to reproduce the issue.
-- Expected and actual behavior, possible impact.
-
-Do not include provider keys, credentials, private sources, or unnecessary exploit details. A minimal example to show the problem is enough.
-
-Once we receive the report, we will assess the impact and agree on corrections and disclosures where applicable.
+После получения отчёта мы оценим влияние и согласуем исправление и раскрытие информации, когда это применимо.

@@ -1,41 +1,35 @@
-<a name="выпуск-cli-0651"></a>
+# Выпуск CLI 0.6.51
 
-# Release CLI 0.6.51
+[Материалы для участников](../README.md) · [Установка](../../installation.md) · [Диагностика ожидания модели и LSP](provider-wait-and-lsp.md)
 
-[Materials for participants](../README.md) · [Installation](../../installation.md) · [Model waiting diagnostics and LSP](provider-wait-and-lsp.md)
+[CLI 0.6.51](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.51) опубликован 9 ноября 2026 года в 21:32:31 (UTC+05:00). Изменения включают ограничение пауз в потоке ответа, отдельные статусы модели и инструментов, повтор диагностики после тайм-аута подготовки LSP, подключение ChatGPT и автосохранение Settings. [История изменений](../../../CHANGELOG.md#0651---2026-11-09).
 
-[CLI 0.6.51](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.51) published on November 9, 2026 at 21:32:31 (UTC+05:00). Changes include limiting pauses in the response stream, separate model and tool statuses, repeating diagnostics after a LSP provisioning timeout, ChatGPT connectivity, and Settings autosave. [Change history](../../../CHANGELOG.md#0651---2026-11-09).
+Тег `v0.6.51` указывает на исходный коммит `667ed44f1dc819e8a118c4b4ecae5a7dfe5f1f86` из `main`. Объект аннотированного тега — `0ac70121a6938b3ead9ff34702283d0f77db6dad`. Версии в `package.json`, обеих записях `package-lock.json` и `src/version.ts` совпадают.
 
-The tag `v0.6.51` points to the original commit `667ed44f1dc819e8a118c4b4ecae5a7dfe5f1f86` from `main`. The annotated tag object is `0ac70121a6938b3ead9ff34702283d0f77db6dad`. The versions in `package.json`, both entries `package-lock.json` and `src/version.ts` are the same.
+## Проверки исходников
 
-<a name="проверки-исходников"></a>
+[Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/42652714142) и [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/42652713835) прошли на коммите тега. Скрипт допуска подтвердил все шесть обязательных задач и их шаги до отправки тега. Release повторил проверку перед сборкой и публикацией.
 
-## Source checks
-
-[Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/42652714142) and [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/42652713835) passed on the tag commit. The clearance script verified all six required tasks and their steps before submitting the tag. Release repeated the check before building and publishing.
-
-| Problem | Result | Duration |
+| Задача | Результат | Длительность |
 | --- | --- | ---: |
-| Full source, Linux | 1573 passed, 3 were missed due to platform conditions. JUnit verified 201 files and 1576 tests. Documentation, typecheck, lint, eval and additional UI scripts passed | 410 s |
-| Native smoke, Linux | Installed CLI and SDK, compiled CLI, real LSP and OpenTUI | 219 s |
-| Native smoke, macOS | Platform tests, native clipboard, installed and compiled smoke | 430 s |
-| Native smoke, Windows | Platform tests, updater, shortcuts, native clipboard, installed and compiled smoke | 875 s |
-| LSP lifecycle, macOS | Tests for configuration, cancellation, processes and menus, installed and compiled smoke | 183 s |
-| LSP lifecycle, Windows | Tests for configuration, cancellation, processes and menus, installed and compiled smoke | 184 s |
+| Full source, Linux | 1573 прошли, 3 пропущены по условиям платформы. JUnit подтвердил 201 файл и 1576 тестов. Документация, typecheck, lint, eval и дополнительные UI-сценарии прошли | 410 с |
+| Native smoke, Linux | Installed CLI и SDK, compiled CLI, реальные LSP и OpenTUI | 219 с |
+| Native smoke, macOS | Платформенные тесты, native clipboard, installed и compiled smoke | 430 с |
+| Native smoke, Windows | Платформенные тесты, updater, ярлыки, native clipboard, installed и compiled smoke | 875 с |
+| LSP lifecycle, macOS | Тесты конфигурации, отмены, процессов и меню, installed и compiled smoke | 183 с |
+| LSP lifecycle, Windows | Тесты конфигурации, отмены, процессов и меню, installed и compiled smoke | 184 с |
 
-Native validation took 892 seconds from creation to completion. The sum of the durations of six tasks is 2301 s. The complete Linux set was completed in 356.86 seconds. Two Windows-only shell scripts and a native clipboard without a graphical session are skipped on Linux.
+Native validation заняла 892 с от создания до завершения. Сумма длительностей шести задач — 2301 с. Полный набор Linux выполнен за 356,86 с. Два Windows-only сценария оболочки и native clipboard без графической сессии пропущены на Linux.
 
-[The previous run of](https://github.com/TheAsrada/ChiselCode/actions/runs/42651038955) on `cf7be85` detected two integration check failures. One wait was for the previous status of "I Think" and the agent fixture was passing `AbortSignal` to `structuredClone`. The scenarios were corrected and ran locally, then the entire set was run on the new SHA. The product code between these commits is the same. [Real HTML LSP](https://github.com/TheAsrada/ChiselCode/actions/runs/42651166702) tested on Linux, macOS and Windows on `cf7be85`.
+[Предыдущий прогон](https://github.com/TheAsrada/ChiselCode/actions/runs/42651038955) на `cf7be85` обнаружил два сбоя интеграционных проверок. Одно ожидание относилось к прежнему статусу «Думаю», а фикстура агента передавала `AbortSignal` в `structuredClone`. Сценарии исправлены и прошли локально, затем весь набор прошёл на новом SHA. Код продукта между этими коммитами совпадает. [Реальный HTML LSP](https://github.com/TheAsrada/ChiselCode/actions/runs/42651166702) проверен на Linux, macOS и Windows на `cf7be85`.
 
-On Linux, 525 quick tests, 27 checks LSP lifecycle/transport, typecheck, lint and assemblies JS/SDK and compiled CLI were passed locally. In the heartbeat test, after the completed command, the assembled CLI stopped waiting in 60.03 s, broke the connection and saved `timeout` and the only result of the command. In the LSP test with a forced boot timeout, the following diagnostic started the actual HTML server and returned the result `current`. Local profile `work2` with `claude-haiku-5-5` received `ExceededBudget` on both installed 0.6.50 and 0.6.51 from the local npm archive.
+На Linux локально прошли 525 быстрых тестов, 27 проверок LSP lifecycle/transport, typecheck, lint и сборки JS/SDK и compiled CLI. В тесте с heartbeat после завершённой команды собранный CLI прекратил ожидание за 60,03 с, разорвал соединение и сохранил `timeout` и единственный результат команды. В проверке LSP с принудительным тайм-аутом загрузки следующая диагностика запустила реальный HTML-сервер и вернула результат `current`. Локальный профиль `work2` с `claude-haiku-5-5` получил `ExceededBudget` как на установленном 0.6.50, так и на 0.6.51 из локального npm-архива.
 
-<a name="публикация-и-проверка-файлов"></a>
+## Публикация и проверка файлов
 
-## Publishing and checking files
+[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/42655312154) завершил шесть задач на том же SHA за 178 с. GitHub подтвердил публикацию версии как latest, четыре установщика и npm-архив с CLI и SDK. Архив доступен в GitHub Release. Публикация в npm registry в этот процесс не входит.
 
-[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/42655312154) completed six tasks on the same SHA in 178 seconds. GitHub confirmed the publication of the version as latest, four installers and an npm archive with CLI and SDK. The archive is available in GitHub Release. Publishing to the npm registry is not included in this process.
-
-| File | Size, bytes | SHA-256 |
+| Файл | Размер, байт | SHA-256 |
 | --- | ---: | --- |
 | `ChiselCode-Setup-0.6.51-linux-amd64.deb` | 37065010 | `a8cfd02050be9cfec5705a235b3c9e7fd52191051bfb4f27deb4a4e390107b27` |
 | `ChiselCode-Setup-0.6.51-macos-arm64.pkg` | 33456047 | `89ea7f3ff1cea5d89607c249f4653045727db0041354835a2fd07058e9c159b3` |
@@ -43,10 +37,8 @@ On Linux, 525 quick tests, 27 checks LSP lifecycle/transport, typecheck, lint an
 | `ChiselCode-Setup-0.6.51.exe` | 38793164 | `f52ee936c80d520bf8f98317f456f2d94eb9980e6e1353a32cd7551a05a319b1` |
 | `chiselcode-0.6.51.tgz` | 5956789 | `6a1907f709fe1a38f38b544c6b655d309012aa1e99ba008661db118ddbaca268` |
 
-The sizes and SHA-256 of all downloaded files coincided with GitHub Release API. The binary was extracted from Linux DEB via `ar` and `bsdtar`. Metadata confirmed `chiselcode`, `0.6.51` and `amd64`. The binary reported version 0.6.51 and went through the script with API local, executing the tool and saving the conversation. The same scenario happened for CLI from the published npm archive, installed in a separate prefix. Declarations SDK have been verified in the archive.
+Размеры и SHA-256 всех скачанных файлов совпали с GitHub Release API. Из Linux DEB извлечён бинарник через `ar` и `bsdtar`. Метаданные подтвердили `chiselcode`, `0.6.51` и `amd64`. Бинарник сообщил версию 0.6.51 и прошёл сценарий с локальным API, выполнением инструмента и сохранением разговора. Тот же сценарий прошёл для CLI из опубликованного npm-архива, установленного в отдельный prefix. В архиве проверены декларации SDK.
 
-<a name="ограничения-проверки"></a>
+## Ограничения проверки
 
-## Verification Limitations
-
-The full set of initial tests was performed on Linux. macOS and Windows have passed their platform tests, LSP lifecycle and smoke. The downloaded EXE and PKG are locally verified by size and SHA-256. Manual installation via Windows and macOS was not performed. The macOS x64 package is built on arm64 runner, running on Intel Mac has not been tested. Windows and macOS installers were released without a signature. macOS notarization was not performed.
+Полный набор исходных тестов выполнен на Linux. macOS и Windows прошли свои платформенные проверки, LSP lifecycle и smoke. Скачанные EXE и PKG локально проверены по размеру и SHA-256. Ручная установка через Windows и macOS не выполнялась. Пакет macOS x64 собран на arm64 runner, запуск на Intel Mac не проверен. Установщики Windows и macOS выпущены без подписи. Нотаризация macOS не выполнялась.

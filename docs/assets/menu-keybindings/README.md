@@ -1,14 +1,12 @@
-<a name="кадры-навигации-меню"></a>
+# Кадры навигации меню
 
-# Menu navigation frames
+[Отчёт реализации](../../contributors/reports/menu-keybindings.md) · [Документация](../../README.md)
 
-[Implementation report](../../contributors/reports/menu-keybindings.md) · [Documentation](../../en/README.md)
-
-Real OpenTUI renderer with demo data. `before-*` refers to source `977c4a4` (0.6.48), `after-*` - to the implementation of navigation for 0.6.49. For each of the four windows, 120x40, 80x24, 60x15 and 32x10 are stored; Next to PNG are TXT and native spans JSON. These are renderer frames played back, without checking a specific physical terminal.
+Настоящий OpenTUI renderer с демонстрационными данными. `before-*` относится к source `977c4a4` (0.6.48), `after-*` — к реализации навигации для 0.6.49. Для каждого из четырёх окон сохранены 120×40, 80×24, 60×15 и 32×10; рядом с PNG лежат TXT и native spans JSON. Это воспроизводимые кадры renderer, без проверки конкретного физического терминала.
 
 ```powershell
 bun tests/fixtures/menu-captures.tsx docs/assets/menu-keybindings after
 python scripts/render-terminal-captures.py docs/assets/menu-keybindings
 ```
 
-Fixture does not read user keys or history and does not run the model. For the “before” comparison, the sources of four windows from the specified base commit were used.
+Fixture не читает пользовательские ключи или историю и не запускает модель. Для сравнения «до» использовались исходники четырёх окон из указанного базового коммита.

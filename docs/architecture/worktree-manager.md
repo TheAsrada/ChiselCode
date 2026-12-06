@@ -1,86 +1,70 @@
-<a name="графический-менеджер-рабочих-копий"></a>
+# Графический менеджер рабочих копий
 
-# Graphical working copy manager
+[Архитектура](../architecture.md#сервис-рабочих-копий) · [Документация](../README.md) · [Руководство](../worktrees.md)
 
-[Architecture](../architecture.md#working-copy-service) · [Documentation](../en/README.md) · [Manual](../worktrees.md)
+Менеджер выпущен в [CLI 0.6.40](../contributors/reports/release-0.6.40.md). OpenTUI использует штатные `builtin.worktrees`, `WorktreeService`, ToolExecutor и механизм вкладок. Демонстрационный прототип из [плана](../contributors/plans/worktree-manager.md) не импортируется в продукт.
 
-The manager was released in [CLI 0.6.40](../contributors/reports/release-0.6.40.md). OpenTUI uses the standard `builtin.worktrees`, `WorktreeService`, ToolExecutor and tab mechanism. The demo prototype from [plan](../contributors/plans/worktree-manager.md) is not imported into the product.
+## Модель состояния и область прав
 
-<a name="модель-состояния-и-область-прав"></a>
+`WorktreeDescriptor.kind` различает `origin`, `managed`, `external`. Поле добавлено совместимо: старое `readOnly` сохранено и по-прежнему относится к управлению записью worktree service. Оно не является проверкой filesystem permission. Текстовое представление origin прямо объясняет обычные права проекта; признак commit-result появляется только для управляемой копии с известной базой и отличающимся HEAD.
 
-## State model and scope of rights
+UI не объявляет отсутствующие счётчики нулями. Недоступность удаления по известным counts/users/state — подсказка. Финальный отказ/разрешение всегда принадлежит backend, включая другой процесс и состояние, изменившееся после refresh.
 
-`WorktreeDescriptor.kind` distinguishes between `origin`, `managed`, `external`. The field added is compatible: the old `readOnly` is retained and still applies to worktree service record management. It is not a filesystem permission check. The origin textual representation directly explains the project's normal permissions; the commit-result attribute appears only for a managed copy with a known base and a different HEAD.
+Нулевые `run_shell.targetWorktreeId` и `retryOf` отклоняются Zod до prepare. Сообщение предлагает опустить поле для обычной команды. Неизвестный ID записи возвращает `INVALID_TOOL_INPUT`; mismatch существующей записи с Git/immutable marker остаётся `WORKTREE_RECOVERY_REQUIRED`. Нет перенаправления ошибочного ID в другой root.
 
-The UI does not declare missing counters to be zeros. Unavailability of deletion based on known counts/users/state - hint. The final refusal/resolution always belongs to the backend, including another process and state changed after refresh.
+## Путь действия интерфейса
 
-Zero `run_shell.targetWorktreeId` and `retryOf` are rejected by Zod before prepare. The message prompts you to omit the field for a regular command. Unknown record ID returns `INVALID_TOOL_INPUT`; mismatch of an existing entry with Git/immutable marker remains `WORKTREE_RECOVERY_REQUIRED`. There is no redirection of the wrong ID to another root.
+`OpenTuiWorktrees` получает application-owned `WorktreeManagerActions`, привязанный к controller, generation и root. Адаптер проверяет, что `/worktree` принадлежит `builtin.worktrees` в активном scope.
 
-<a name="путь-действия-интерфейса"></a>
+`runWorktreeInspection` выполняет `list`, `status` и `diff` через штатные планы `ToolExecutor` во временной сессии в памяти. Вызов использует режим Plan, проверки инструментов и общие блокировки Git и реестра. Список по-прежнему может сверить реестр с состоянием Git. Допуск проекта, ожидание блокировок и чтение связаны с временем жизни окна, разговора и scope. Отмена окна освобождает ожидающие проверки и позволяет запросу агента продолжиться.
 
-## Interface action path
+Создание, перенос, удаление и открытие используют foreground lane. Если она занята, менеджер предлагает повторить действие после завершения запроса. Перед исполнением снова проверяются владелец команды, scope и generation.
 
-`OpenTuiWorktrees` receives application-owned `WorktreeManagerActions`, bound to controller, generation and root. The adapter checks that `/worktree` belongs to `builtin.worktrees` in the active scope.
+`runExtensionCommand` создаёт привычный runtime с конфигурацией, Session, lock, policy, grants и одноразовыми core capabilities. Quiet-флаг меняет только представление: UI сам показывает результат и не добавляет повторяющиеся списки в transcript/chatPresentations. Runtime invocations и checkpoints сохраняются; отмена и повторная проверка разрешений не отключаются. Модель не вызывается, сообщения модели не создаются.
 
-`runWorktreeInspection` executes `list`, `status` and `diff` through the staff plans of `ToolExecutor` in a temporary session in memory. The call uses Plan mode, tool checks, and general Git and registry locks. The list can still check the registry against the Git state. Project grants, lock waits, and reads are related to the lifetime of the window, conversation, and scope. Canceling the window releases the pending checks and allows the agent request to continue.
+Manager не хранит свой файловый executor или алгоритм patch/rollback. CLI и явные subcommands продолжают работать через тот же backend. `/worktree` без аргументов перехватывается только интерактивной оболочкой; одноразовый CLI сохраняет текстовый/JSON результат.
 
-Creation, transfer, deletion and opening use foreground lane. If it is busy, the manager offers to repeat the action after completing the request. Before execution, the command owner, scope, and generation are checked again.
+## Открытие origin и вкладок
 
-`runExtensionCommand` creates a familiar runtime with configuration, Session, lock, policy, grants and one-time core capabilities. The Quiet flag only changes the presentation: the UI itself shows the result and does not add duplicate lists to transcript/chatPresentations. Runtime invocations and checkpoints are preserved; revoking and rechecking permissions is not disabled. The model is not called, and no model messages are generated.
+Обычный `open(ID)` принимает только проверенную управляемую копию. Новый `openOrigin()` получает основной проект из проверенной записи origin либо фактической регистрации Git того же common directory. После admission повторно сверяется Git identity; dispose закрывает временную lease. Произвольный cwd из UI/модели не принимается.
 
-Manager does not store its file executor or patch/rollback algorithm. CLI and explicit subcommands continue to work through the same backend. `/worktree` without arguments is intercepted only by the interactive shell; one-time CLI saves the text/JSON result.
+Application активирует нужный workspace scope до создания Session и вкладки. Если разговор по этой папке уже открыт, выбирается он. Origin не получает `Session.worktree` управляемой копии. Закрытие вкладки использует действующие busy/cleanup guards и сохраняет папку. Долговечные процессы и результаты не удаляются ради UI-кнопки.
 
-<a name="открытие-origin-и-вкладок"></a>
+## Связь preview и apply
 
-## Opening origin and tabs
+`diff` возвращает дополнительный `details.worktreePreview`: пути допустимых файлов и SHA-256 отпечатки пары исходного/результирующего текста, а также число omitted items. Это данные проверки, не capability и не разрешение записи.
 
-The regular `open(ID)` only accepts a verified managed copy. The new `openOrigin()` gets the main project from the verified origin entry or the actual Git check of the same common directory. After admission, the Git identity is re-verified; dispose closes the temporary lease. Arbitrary cwd from UI/model is not accepted.
+GUI передаёт `expectedFiles` для выбранных путей. На подготовке apply сервис сравнивает их с новым snapshot. Расхождение даёт `WORKTREE_STALE` до записи. Затем продолжают действовать существующие immutable plans, проверки source/target, staging, writer leases, изменения во время approval и concurrent-safe rollback.
 
-Application activates the required workspace scope before creating the Session and tab. If a conversation in this folder is already open, it is selected. Origin does not receive `Session.worktree` managed copy. Closing a tab uses the active busy/cleanup guards and saves the folder. Long-lived processes and results are not deleted for the sake of a UI button.
+Поле optional: старые CLI и инструменты сохраняют контракт. Интерактивное подтверждение штатного executor по-прежнему показывает подготовленный актуальный diff. GUI не подменяет его автоматически после устаревшего просмотра и не удаляет ошибочные результаты из истории.
 
-<a name="связь-preview-и-apply"></a>
+## Input и отображение
 
-## Relationship between preview and apply
+Использованы общие `OpenTuiDialog`, `DialogAction`, `FileDiffCard`, палитры и input ownership. Manager остаётся смонтирован под диалогом разрешения, но не принимает ввод, пока approval имеет приоритет. Mouse actions проверяют press/release, selection, drag, размеры и input revision; Enter не может подтвердить только что открытое удаление, поскольку по умолчанию выбрана отмена.
 
-`diff` returns an additional `details.worktreePreview`: paths of valid files and SHA-256 fingerprints of the source/result text pair, as well as the number of omitted items. This is test data, not capability and not write permission.
+Выбор привязан к ID, поиск — к названию и пути. При исчезновении выбранной копии UI возвращается к списку, а не подставляет другую папку под старое действие. Ошибка refresh сохраняет предыдущий снимок с меткой устаревания; полный текст ошибки доступен на отдельном экране. Маленькое окно оставляет возврат и не допускает подтверждения mutation в обрезанном диалоге.
 
-GUI transmits `expectedFiles` for the selected paths. When preparing to apply, the service compares them with the new snapshot. The discrepancy gives `WORKTREE_STALE` before recording. Then existing immutable plans, source/target checks, staging, writer leases, changes during approval and concurrent-safe rollback continue to apply.
+## Проверки
 
-Optional field: old CLI and tools retain the contract. Interactive confirmation of the regular executor still shows the prepared up-to-date diff. GUI does not automatically replace it after an outdated view and does not remove erroneous results from the history.
+- `tests/unit/worktree-actions.test.ts`: область readonly, неизвестные counts, ignored/users и nil UUID.
+- `tests/unit/opentui-worktrees.test.tsx`: настоящие renderables, две темы, форма/resize, blocked remove и безопасная отмена.
+- `tests/integration/worktrees-runtime.test.ts`: настоящие Git, grants, origin admission, обычная запись origin, preview fingerprints, conflict/stale/rollback/retention/ownership.
+- `tests/fixtures/tui-worktree-manager.ts` и integration wrapper проверяют реальный OpenTUI, Git и разрешения. Запрос к тестовому провайдеру остаётся открытым, пока менеджер загружает список. При удерживаемом lock реестра Esc закрывает окно и отменяет ожидающую проверку. Ответ агента приходит после закрытия.
 
-<a name="input-и-отображение"></a>
+Полный source выполняется один раз на Linux. Native smoke дополнительно компилирует и выполняет полный сценарий менеджера на Linux/macOS/Windows. Windows/macOS запускают целиком затронутые файлы runtime/UI/paths согласно [порядку проверок](../contributors/testing.md). Физические терминалы и пользовательский Git-config не подменяются результатами headless renderer.
 
-## Input and display
+## Сервис рабочих копий
 
-Common `OpenTuiDialog`, `DialogAction`, `FileDiffCard` palettes and input ownership were used. Manager remains mounted under the permission dialog, but does not accept input while approval takes precedence. Mouse actions check press/release, selection, drag, sizes and input revision; Enter cannot confirm the delete you just opened because the default is cancel.
+Графический менеджер, quiet command lane, origin admission и preview fingerprints описаны в [устройстве менеджера](worktree-manager.md).
 
-The selection is tied to the ID, the search is tied to the name and path. When the selected copy disappears, the UI returns to the list rather than substituting another folder for the old action. The refresh error saves the previous snapshot with an expiration label; The full text of the error is available on a separate screen. The small window leaves a return and does not allow the mutation to be confirmed in the truncated dialog.
+`builtin.worktrees` подключён в явную default composition; пустой `ExtensionHost([])` остаётся пустым. Factory владеет application/repository bookkeeping; workspace service token даёт captured-root port. Registry identity — canonical `git-common-dir`; workspace — working root + worktree-specific git-dir, полученные через Git и realpath, включая linked `.git` file и вызов из subdirectory.
 
-<a name="проверки"></a>
+`src/worktrees` готовит immutable private snapshots и планы. Mutation capability находится в core WeakMap, привязана к Session/invocation/lifetime; JSON input и mutable plan.data её не подделывают. Только ToolExecutor после Plan/policy/approvals/guards выдаёт одноразовый grant. Core-issued mixed access plan захватывается один раз: source read, origin write, worktree-local index/HEAD, repository-common Git metadata и registry. Повторного acquire внутри handler нет. File roots независимы; shared refs/config/registrations и generic shell используют common Git write lease. Revisions затрагивают write resources, не все файловые observations соседних worktrees.
 
-## Checks
+Global/per-repository registry использует version checks, atomic fsync/rename и existing cross-process Home lock. Create intent хранит immutable base до mutation; apply intent — source/target identity, selected before/after hashes и Session/invocation checkpoint link. Reconciliation не replay-ит разрешение. Ownership marker и disk stamp защищают от случайной подмены registry/path; это не sandbox против JS с полным доступом пользователя. Use admission/remove делят registry lock; heartbeats проверяют host/PID и Linux process start identity, неизвестный живой owner блокирует remove.
 
-- `tests/unit/worktree-actions.test.ts`: readonly area, unknown counts, ignored/users and nil UUID.
-- `tests/unit/opentui-worktrees.test.tsx`: real renderables, two themes, shape/resize, blocked remove and safe cancel.
-- `tests/integration/worktrees-runtime.test.ts`: real Git, grants, origin admission, regular origin record, preview fingerprints, conflict/stale/rollback/retention/ownership.
-- `tests/fixtures/tui-worktree-manager.ts` and integration wrapper check real OpenTUI, Git and permissions. The request to the test provider remains open while the manager downloads the list. While holding the registry lock, Esc closes the window and cancels the pending check. The agent's response comes after closing.
+Default worktree registration идёт перед LSP: reverse scope cleanup сначала останавливает процессы, потом освобождает use lease. Origin и все открытые tabs удерживают свои scopes; последний ушедший root закрывает LSP/scope, сохраняя disk tree. `run-command` выдаёт foreground invocation только narrow `worktrees.open(ID)`; verified descriptor передаётся core application action, удерживая admission lease до открытия scope/tab. Side-query context `/btw` этого port не получает. Session.worktree — optional presentation metadata schema 3, не capability.
 
-The full source is executed once on Linux. Native smoke additionally compiles and runs the full manager script on Linux/macOS/Windows. Windows/macOS runs the entire affected runtime/UI/paths files according to the [check order](../contributors/testing.md). Physical terminals and user Git-config are not replaced by headless renderer results.
+Apply использует existing EditingService.replaceBatch/commit, реальные fresh-read observations, staged writes, validation перед каждым write и concurrent-safe rollback. Другого patch engine/executor/history store нет. Git driver использует executable+argv, minimal environment без Git routing variables, bounded binary output, deadlines/tree termination; hooks, fsmonitor, external diff/textconv и auto-maintenance отключены. Доступ к Home не расширяет WorkspacePolicy: только issued capability конкретного owned tree/origin. Подробные пределы и recovery: [Worktrees](../worktrees.md).
 
-<a name="сервис-рабочих-копий"></a>
-
-## Working Copy Service
-
-Graphic manager, quiet command lane, origin admission and preview fingerprints are described in [device manager](worktree-manager.md).
-
-`builtin.worktrees` is included in an explicit default composition; empty `ExtensionHost([])` remains empty. Factory owns application/repository bookkeeping; workspace service token gives captured-root port. Registry identity - canonical `git-common-dir`; workspace - working root + worktree-specific git-dir obtained via Git and realpath, including linked `.git` file and call from subdirectory.
-
-`src/worktrees` prepares immutable private snapshots and plans. Mutation capability is located in the core WeakMap, tied to Session/invocation/lifetime; JSON input and mutable plan.data do not fake it. Only ToolExecutor after Plan/policy/approvals/guards issues a one-time grant. Core-issued mixed access plan is captured once: source read, origin write, worktree-local index/HEAD, repository-common Git metadata and registry. There is no re-acquire inside the handler. File roots are independent; shared refs/config/registrations and generic shell use the common Git write lease. Revisions affect write resources, not all file observations of neighboring worktrees.
-
-Global/per-repository registry uses version checks, atomic fsync/rename and existing cross-process Home lock. Create intent stores immutable base before mutation; apply intent - source/target identity, selected before/after hashes and Session/invocation checkpoint link. Reconciliation is not a replay resolution. Ownership marker and disk stamp protect against accidental registry/path substitution; This is not a sandbox vs JS with full user access. Use admission/remove share registry lock; heartbeats check host/PID and Linux process start identity, unknown live owner blocks remove.
-
-Default worktree registration comes before LSP: reverse scope cleanup first stops the processes, then releases the use lease. Origin and all open tabs retain their scopes; the last root to leave closes LSP/scope, saving the disk tree. `run-command` issues foreground invocation only narrow `worktrees.open(ID)`; verified descriptor is passed to the core application action, holding the admission lease until the scope/tab is opened. Side-query context `/btw` port does not receive this. Session.worktree — optional presentation metadata schema 3, not capability.
-
-Apply uses existing EditingService.replaceBatch/commit, real fresh-read observations, staged writes, validation before each write and concurrent-safe rollback. There is no other patch engine/executor/history store. Git driver uses executable+argv, minimal environment without Git routing variables, bounded binary output, deadlines/tree termination; hooks, fsmonitor, external diff/textconv and auto-maintenance are disabled. Access to Home does not extend WorkspacePolicy: only the issued capability of a specific owned tree/origin. Detailed limits and recovery: [Worktrees](../worktrees.md).
-
-Owners of internal modules and direction of imports: [limits of responsibility](module-boundaries.md#working-copies).
+Владельцы внутренних модулей и направление импортов: [границы ответственности](module-boundaries.md#рабочие-копии).

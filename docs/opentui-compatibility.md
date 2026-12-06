@@ -1,19 +1,15 @@
-<a name="проверка-терминального-интерфейса"></a>
+# Проверка терминального интерфейса
 
-# Checking the terminal interface
+[Разработка](development.md) · [Проверка в реальных терминалах](opentui-terminal-matrix.md)
 
-[Development](development.md) [Testing in real terminals](opentui-terminal-matrix.md)
+OpenTUI используется в интерактивном `chisel` и `chisel setup`. Отдельный
+`opentui-spike` проверяет renderer без API-ключа: историю, многострочный ввод,
+diff, изменение размера, фокус, прокрутку и восстановление терминала.
+В 0.6.34 используется только графическое оформление: ASCII-ветки и переключатель удалены; старое поле конфигурации игнорируется. [Решение и кадры](contributors/reports/opentui-graphics.md).
 
-OpenTUI is used in the interactive `chisel` and `chisel setup`. Separate
-`opentui-spike` checks renderer without API key: history, multiline input,
-diff, resize, focus, scroll and terminal recovery.
-In 0.6.34 only graphic design is used: ASCII branches and switch are removed; the old configuration field is ignored. [Solution and personnel](contributors/reports/opentui-graphics.md).
+## Запуск диагностического приложения
 
-<a name="запуск-диагностического-приложения"></a>
-
-## Launching the diagnostic application
-
-Bun 1.3+ and project dependencies are needed. CI uses Bun 1.4.2.
+Нужны Bun 1.3+ и зависимости проекта. CI использует Bun 1.4.2.
 
 ```sh
 npm ci
@@ -22,30 +18,28 @@ bun run opentui:compile
 ./dist/opentui-spike --smoke
 ```
 
-For an interactive test, run `./dist/opentui-spike`.
-Ctrl+B opens context, Ctrl+D opens diff, Tab switches focus,
-Esc closes the panel or returns focus to the input. Ctrl+C stops the request
-current tab; `/exit` terminates the application.
-Variables `CHISEL_ALT_SCREEN=0` or `CHISEL_NO_ALT_SCREEN=1` include split-footer.
+Для интерактивной проверки запустите `./dist/opentui-spike`.
+Ctrl+B открывает контекст, Ctrl+D раскрывает diff, Tab переключает фокус,
+Esc закрывает панель или возвращает фокус вводу. Ctrl+C останавливает запрос
+текущей вкладки; `/exit` завершает приложение.
+Переменные `CHISEL_ALT_SCREEN=0` или `CHISEL_NO_ALT_SCREEN=1` включают split-footer.
 
-<a name="что-проверяет-ci"></a>
+## Что проверяет CI
 
-## What CI checks
+CI на Linux, macOS и Windows устанавливает npm-пакет, компилирует CLI и probe,
+проверяет `--version`, инструменты, SDK и нативный `--smoke`. Smoke создаёт кадры
+в памяти, изменяет размер, воспроизводит 10 000 записей истории и завершает renderer.
+Release собирает оба macOS target: arm64 и x64; запуск на Intel не проверяется.
 
-CI on Linux, macOS and Windows installs the npm package, compiles CLI and probe,
-tests `--version`, tools, SDK and native `--smoke`. Smoke creates shots
-in memory, resizes, plays 10,000 history entries and exits the renderer.
-Release collects both macOS targets: arm64 and x64; launch on Intel is not checked.
-
-These checks confirm that native dependencies are loaded and the renderer is running;
-input, copy and recovery of a specific physical terminal are verified
-[manual](opentui-terminal-matrix.md). Ready-made binaries are available in CI artifacts
+Эти проверки подтверждают загрузку нативных зависимостей и работу renderer;
+ввод, копирование и восстановление конкретного физического терминала проверяются
+[вручную](opentui-terminal-matrix.md). Готовые бинарники доступны в артефактах CI
 `native-<runner>`.
 
-OpenTUI draws a large Coder Mini logo from one image per frame.
-In terminals with Sixel or Kitty, font line spacing does not affect the drawing.
-In other terminals, OpenTUI transmits the same frame in Unicode blocks, and the edges
-depend on the font. The overflow of letters works in both versions.
-[Main stage arrangement](architecture/interface-motion.md#main-stage) · [Pixel check of static logo in Foot](assets/logo-linux/README.md#coder-mini-pixel-by-pixel-output).
+OpenTUI рисует крупный логотип Coder Mini из одного изображения на кадр.
+В терминалах с Sixel или Kitty межстрочный зазор шрифта не влияет на рисунок.
+В остальных терминалах OpenTUI передаёт тот же кадр Unicode-блоками, и края
+зависят от шрифта. Перелив букв работает в обоих вариантах.
+[Устройство сцены главной](architecture/interface-motion.md#сцена-главной) · [Попиксельная проверка статического логотипа в Foot](assets/logo-linux/README.md#попиксельный-вывод-coder-mini).
 
-In built-in menus, use Tab/Shift+Tab for areas, arrows and Enter/Space for actions. On the small screen, operations are collected in the line “Actions: …”. This is a fallback path when the terminal intercepts the combination; global chat keys are preserved. [Frames and navigation checks](contributors/reports/menu-keybindings.md).
+Во встроенных меню используйте Tab/Shift+Tab для областей, стрелки и Enter/Space для действий. На маленьком экране операции собраны в строке «Действия: …». Это запасной путь, когда терминал перехватывает сочетание; глобальные клавиши чата сохранены. [Кадры и проверки навигации](contributors/reports/menu-keybindings.md).

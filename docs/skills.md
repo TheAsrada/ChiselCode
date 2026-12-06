@@ -1,12 +1,10 @@
-<a name="навыки"></a>
+# Навыки
 
-# Skills
+[Документация](README.md) · [Главная](../README.md)
 
-[Documentation](en/README.md) · [Home](../README.md)
+Правила выбора навыков общие для всех моделей. Агент загружает явно запрошенный или подходящий текущей задаче навык; при отсутствии подходящего работает без него. Помощники также могут искать и читать доступные навыки. Установка и изменение выполняются в основной беседе. В Plan инструкции установки не передаются модели; просмотр источника и чтение уже доступного навыка сохраняются в пределах разрешений.
 
-The rules for selecting skills are common to all models. The agent loads a skill that is explicitly requested or that is appropriate for the current task; in the absence of a suitable one, it works without it. Helpers can also search and read available skills. Settings and changes are made in the main conversation. In Plan, installation instructions are not passed to the model; viewing the source and reading an already available skill are preserved within the permissions.
-
-A skill is a folder with `SKILL.md` (Agent Skills format): YAML header with `name`/`description` and markdown instructions. The agent receives a short list of names and descriptions and downloads instructions for the task via `load_skill({name})`. If the required skill is not in the list, `search_skills` searches the entire local library available to the agent by names and descriptions. The `/имя` command calls the skill manually if enabled:
+Скилл — это папка с `SKILL.md` (формат Agent Skills): YAML-шапка с `name`/`description` и markdown-инструкции. Агент получает краткий список имён и описаний и по задаче загружает инструкции через `load_skill({name})`. Если нужного навыка нет в списке, `search_skills` ищет по именам и описаниям во всей доступной агенту локальной библиотеке. Команда `/имя` вызывает навык вручную, если это разрешено:
 
 ```markdown
 ---
@@ -19,107 +17,93 @@ description: Объясни API проекта, когда пользовате�
 $ARGUMENTS
 ```
 
-Local skills are stored in ChiselCode Home: built-in - in `skills/bundled/`, custom - in `skills/user/`. On Windows, the ChiselCode Home is `%LOCALAPPDATA%\ChiselCode`; on macOS/Linux - `$XDG_DATA_HOME/chiselcode` or `~/.local/share/chiselcode`. When updating, the application replaces only the built-in skills and does not affect `skills/user/`. Project catalogs are no longer sources of skills. Old custom skills are safely copied to `skills/user/` when first detected; the original files are preserved. Built-in skill names are reserved: a conflicting custom skill is ignored with diagnostics.
+Локальные навыки хранятся в ChiselCode Home: встроенные — в `skills/bundled/`, пользовательские — в `skills/user/`. На Windows ChiselCode Home равен `%LOCALAPPDATA%\ChiselCode`; на macOS/Linux — `$XDG_DATA_HOME/chiselcode` или `~/.local/share/chiselcode`. При обновлении приложение заменяет только встроенные навыки и не трогает `skills/user/`. Проектные каталоги больше не являются источниками навыков. Старые пользовательские навыки безопасно копируются в `skills/user/` при первом обнаружении; исходные файлы сохраняются. Имена встроенных навыков зарезервированы: конфликтующий пользовательский навык игнорируется с диагностикой.
 
-Built-in commands (`/settings`, etc.) cannot be overridden. `user-invocable: false` separately disables the `/имя` call, but leaves automatic loading by the agent; `disable-model-invocation: true` separately hides the skill from the agent, but leaves a manual command. From 0.6.33 onwards, the built-in `/skill-creator`, `/code-review` and `/extension-creator` are available manually and according to the appropriate task. The latter creates ready-made disabled [interface extensions](ui-mods.md) through `create_extension`. To create it, just ask the agent to create a skill or send `/skill-creator <задача>`. Changes to built-in skills are listed in the [story 0.6.33](../CHANGELOG.md#0633---2026-10-16).
+Встроенные команды (`/settings` и др.) перекрыть нельзя. `user-invocable: false` отдельно отключает вызов `/имя`, но оставляет автоматическую загрузку агентом; `disable-model-invocation: true` отдельно скрывает навык от агента, но оставляет ручную команду. Начиная с 0.6.33 встроенные `/skill-creator`, `/code-review` и `/extension-creator` доступны вручную и по подходящей задаче. Последний создаёт готовые отключённые [расширения интерфейса](ui-mods.md) через `create_extension`. Для создания достаточно попросить агента создать навык или отправить `/skill-creator <задача>`. Изменения встроенных навыков перечислены в [истории 0.6.33](../CHANGELOG.md#0633---2026-10-16).
 
-The instructions for the `skill-creator` itself are written in English. He must create new skills in the user’s language: `description`, text of instructions, examples and explanations. Explicitly specifying another language takes precedence; When changing an existing skill, its language is retained unless a translation is requested. Folder names remain Latin slug, YAML fields, commands and API are not translated.
+Инструкции самого `skill-creator` написаны на английском. Новые навыки он должен создавать на языке пользователя: `description`, текст инструкций, примеры и пояснения. Явное указание другого языка имеет приоритет; при изменении существующего навыка сохраняется его язык, если перевод не запрошен. Имена папок остаются латинскими slug, YAML-поля, команды и API не переводятся.
 
-[Real OpenTUI frame: automatic loading and `/skill-creator`](assets/skill-creator/skill-creator.png).
+[Кадр настоящего OpenTUI: автоматическая загрузка и `/skill-creator`](assets/skill-creator/skill-creator.png).
 
-`/skill-creator` creates and modifies user skills through `create_skill`, which itself limits entries to the `skills/user/` directory and does not accept absolute paths. In CLI 0.6.42 the agent reads text files inside the skill through `load_skill({name, path})`; reading is limited to UTF-8 files up to 64 KiB and does not execute scripts. The regular `read_file` is still limited by the project.
+`/skill-creator` создаёт и изменяет пользовательские навыки через `create_skill`, который сам ограничивает запись каталогом `skills/user/` и не принимает абсолютные пути. В CLI 0.6.42 агент читает текстовые файлы внутри навыка через `load_skill({name, path})`; чтение ограничено UTF-8-файлами до 64 KiB и не выполняет скрипты. Обычный `read_file` по-прежнему ограничен проектом.
 
-In OpenTUI, if you send `/имя` for a local skill with `disable-model-invocation: true`, the agent can read that skill's file through `load_skill({name, path})` in the current request. For example, after `/explain-api опиши контракт` it can request `load_skill({name: "explain-api", path: "references/guide.md"})`. For the next request, send the command again.
+Если в OpenTUI отправить `/имя` для локального навыка с `disable-model-invocation: true`, агент сможет прочитать файл этого навыка через `load_skill({name, path})` в текущем запросе. Например, после `/explain-api опиши контракт` он может запросить `load_skill({name: "explain-api", path: "references/guide.md"})`. Для следующего запроса отправьте команду снова.
 
-Library operations use the boundaries of a specific skill and do not open ChiselCode Home as a project. `load_skill` keeps checks for relative paths, symlink, file type and size; creation and update go through a common editing engine with atomic recording and conflict checking. The prohibition on access of project file tools to service data does not carry over to these operations.
+Библиотечные операции используют границы конкретного навыка и не открывают ChiselCode Home как проект. `load_skill` сохраняет проверки относительных путей, symlink, типа и размера файла; создание и обновление проходят через общий editing engine с атомарной записью и проверкой конфликтов. Запрет доступа файловых инструментов проекта к служебным данным на эти операции не переносится.
 
-<a name="библиотека-skills"></a>
+## Библиотека `/skills`
 
-## Library `/skills`
+Чат показывает загрузку `load_skill` отдельной строкой **«Навыки»**: названия в порядке чтения, успех или ошибку. Раскрытие показывает описание и источник snapshot; полный текст инструкций остаётся в истории инструмента, а чтение не помечается как применение. Эти вызовы не входят в счётчики [«Действий агента»](agent-actions.md#навыки).
 
-The chat shows the loading of `load_skill` in a separate line **“Skills”**: names in reading order, success or error. The disclosure shows the description and source of the snapshot; the full text of instructions remains in the tool's history, and reading is not marked as application. These calls are not included in the [“Agent Action” counters](agent-actions.md#skills).
+Библиотека показывает все корректные локальные навыки и подключённые MCP-навыки. Для явного выбора откройте `/skills` или нажмите Ctrl+S; текущий черновик задачи сохранится: popup показывает поиск, список и подробности выбранного навыка. На небольшом терминале используется компактный список. `Enter` добавляет `/имя` к сообщению и возвращает фокус в редактор, сохраняя черновик задачи. Отправьте сообщение, чтобы применить навык один раз. Сам выбор ничего не запускает и не закрепляет. Навыки с `user-invocable: false` доступны для просмотра, но не для ручного вызова.
 
-The library shows all correct local skills and connected MCP skills. To make an explicit selection, open `/skills` or press Ctrl+S; the current draft of the task will be saved: the popup shows the search, list and details of the selected skill. A small terminal uses a compact list. `Enter` appends `/имя` to the message and returns focus to the editor, saving the draft task. Send a message to use the skill once. The choice itself does not trigger or reinforce anything. Skills with `user-invocable: false` are viewable, but not manually callable.
+- `↑/↓`, `PageUp/PageDown` — выбрать навык; название и описание участвуют в поиске, поддерживается вставка текста.
+- «Инструкции» в действиях — открыть полный текст; `Esc` — вернуться к списку или закрыть окно. Можно выбирать мышью и закрывать окно нажатием вне него.
+- «Создать» — подготовить создание через `/skill-creator`; «Изменить» — подготовить изменение пользовательского навыка с его текущим `SKILL.md`, включая настройки вызова. Изменения выполняются после отправки сообщения и обычного подтверждения записи.
+- Tab переводит фокус на полосу подразделов; ←/→ выбирают «Библиотека / Закрепление». Здесь `Enter` закрепляет или открепляет инструкции для каждого следующего сообщения текущей открытой вкладки (`*` — закреплён). Это дополнительный режим для постоянных правил. Закрепление не восстанавливается после закрытия вкладки или перезапуска приложения; ранее отправленные инструкции остаются в истории.
 
-- `↑/↓`, `PageUp/PageDown` — select a skill; title and description are included in the search, text insertion is supported.
-- “Instructions” in actions - open full text; `Esc` — return to the list or close the window. You can select with the mouse and close the window by clicking outside it.
-- “Create” - prepare creation via `/skill-creator`; "Change" - prepare a change to the user skill with its current `SKILL.md`, including call settings. Changes are made after sending a message and the usual confirmation of the entry.
-- Tab brings focus to the subsection strip; ←/→ select “Library / Pin”. Here `Enter` pins or unpins instructions for each next message in the current open tab (`*` is pinned). This is an additional mode for permanent rules. The pin is not restored after closing the tab or restarting the application; previously sent instructions remain in history.
+## Поиск навыков агентом
 
-<a name="поиск-навыков-агентом"></a>
+Начальный блок `<available_skills>` занимает до 8 KiB после экранирования. Встроенные навыки идут первыми. При наличии остальных записей блок подсказывает вызвать `search_skills`. Поиск возвращает до 12 результатов с короткими описаниями и, если есть продолжение, `nextOffset` для следующей страницы. Поля `query` и `offset` можно опустить, чтобы получить начало каталога.
 
-## Agent skill search
+Поиск и автоматическая загрузка учитывают `disable-model-invocation`. Значение `user-invocable: false` управляет только ручным вызовом. [Контракт каталога](architecture/skill-catalog.md).
 
-The initial block `<available_skills>` occupies up to 8 KiB after shielding. Built-in skills come first. If there are other entries, the block prompts to call `search_skills`. The search returns up to 12 results with short descriptions and, if there is a continuation, `nextOffset` for the next page. The fields `query` and `offset` can be omitted to get the beginning of the directory.
+## Навыки из MCP
 
-Search and automatic download take into account `disable-model-invocation`. The value `user-invocable: false` controls manual calling only. [Catalog contract](architecture/skill-catalog.md).
+1. Подключите доверенный сервер с поддержкой [Skills over MCP](mcp.md#как-сервер-публикует-навыки). Для примера ниже задайте серверу ID `github`. Сервер должен публиковать навык `review`.
+2. Откройте `/skills` или нажмите Ctrl+S. Найдите `github:review` в общем каталоге. В подробностях указан источник MCP, а действие «Инструкции» открывает проверенный текст с сервера.
+3. Нажмите Enter на навыке, чтобы добавить команду к черновику. Её можно набрать и напрямую, например `/github:review PR 42`. Отправка применяет инструкции к текущей задаче, а аргумент `PR 42` подставляется в `$ARGUMENTS` или добавляется в конец инструкций.
 
-<a name="навыки-из-mcp"></a>
+Ввод `/` также запускает поиск команд доступных MCP-серверов выбранного проекта. При изменении каталога выберите «Обновить каталог» в `/skills`. Отключённые, отсоединённые и недоверенные серверы не предлагают навыки. Навык с `user-invocable: false` остаётся доступен для просмотра.
 
-## Skills from MCP
+MCP-навык применяется по явной команде. Автовыбор агентом, закрепление и редактирование относятся к локальной библиотеке. Во время вызова агент может прочитать текстовый справочный файл через `load_skill({name: "github:review", path: "references/checklist.md"})`. ChiselCode сверяет файл с манифестом и запрашивает его у того же сервера. [Доверие и разрешения](security.md#mcp).
 
-1. Connect a trusted server with support [Skills over MCP](mcp.md#how-the-server-publishes-skills). For the example below, give the server ID `github`. The server must publish skill `review`.
-2. Open `/skills` or press Ctrl+S. Find `github:review` in the general catalog. The details indicate the source MCP, and the Instructions action opens the verified text from the server.
-3. Press Enter on the skill to add the command to the draft. You can also dial it directly, for example `/github:review PR 42`. Dispatch applies the instructions to the current task, and the argument `PR 42` is substituted into `$ARGUMENTS` or appended to the end of the instructions.
+## Настройки → Инструменты → Навыки
 
-Entering `/` also starts a command search for available MCP servers in the selected project. When changing the catalog, select "Update Catalog" in `/skills`. Disabled, disconnected and untrusted servers do not offer skills. The skill with `user-invocable: false` remains available for viewing.
+В 0.6.34 библиотека встроена в настройки. Поиск, список, описание и источник выбранного навыка находятся в том же разделе. На узком экране подробности доступны через действие «Инструкции». Отдельного окна поверх Settings нет; `/skills` и Ctrl+S из чата сохраняют привычный popup.
 
-MCP skill is used by explicit command. Agent auto-selection, pinning, and editing are local library related. During a call, the agent can read a text help file via `load_skill({name: "github:review", path: "references/checklist.md"})`. ChiselCode checks the file against the manifest and requests it from the same server. [Trust and permissions](security.md#mcp).
+Tab/Shift+Tab обходят подразделы, поиск, список и действия внутри Settings. ←/→ на полосе меняют библиотеку и закрепление; в действиях — выбирают операцию. «Обновить каталог» перечитывает навыки. Enter или Space выполняет выбранное действие. На малом экране все операции доступны в строке «Действия: …». Esc сначала закрывает инструкции; следующий Esc закрывает Settings на широком экране или возвращает к разделам на узком. Закрепление применяется сразу к беседе, из которой открыли настройки, без отправки сообщения. Выбор навыка для задачи, создание и изменение сначала завершают автосохранение остальных форм, затем закрывают Settings и подготавливают черновик. Ошибка записи сохраняет ввод и блокирует переход до успешного повтора.
 
-<a name="настройки--инструменты--навыки"></a>
+[Кадры библиотеки и закрепления](contributors/reports/settings-tools.md#кадры-opentui).
 
-## Settings → Tools → Skills
+## Добавить пользовательский навык
 
-In 0.6.34 the library is built into the settings. The search, list, description and source of the selected skill are in the same section. On the narrow screen, details are available through the Instructions action. There is no separate window on top of Settings; `/skills` and Ctrl+S from the chat save the usual popup.
+### Установить по ссылке или команде
 
-Tab/Shift+Tab bypass subsections, search, list and actions inside Settings. ←/→ change the library and assignment on the strip; in actions - select an operation. "Update Catalog" rereads skills. Enter or Space performs the selected action. On the small screen, all operations are available in the “Actions: …” line. Esc closes instructions first; the next Esc closes Settings on a wide screen or returns to sections on a narrow screen. The pin is applied immediately to the conversation from which you opened the settings, without sending a message. Selecting a skill for a task, creating and editing first completes the autosave of the remaining forms, then closes Settings and prepares a draft. A write error saves the input and blocks the transition until a successful retry.
-
-[Library frames and fixings](contributors/reports/settings-tools.md#opentui-frames).
-
-<a name="добавить-пользовательский-навык"></a>
-
-## Add a custom skill
-
-<a name="установить-по-ссылке-или-команде"></a>
-
-### Install via link or command
-
-In [CLI 0.6.42](contributors/reports/release-0.6.42.md) you can ask the agent to install the skill directly in the conversation:
+В [CLI 0.6.42](contributors/reports/release-0.6.42.md) можно попросить агента установить навык прямо в разговоре:
 
 ```text
 Установи навык: npx skills add https://github.com/msmps/opentui-skill --skill opentui
 ```
 
-The agent passes the string to the built-in `install_skill` as a description of the source. ChiselCode does not run `npx`, npm packages, skill scripts, or installing skill dependencies. Public GitHub repositories are supported (`owner/repo`, HTTPS link, `tree` to a folder, `blob`/raw to `SKILL.md`) and direct HTTPS links to a separate `SKILL.md`. The entire selected skill is downloaded for GitHub: instructions, help files, scripts and assets; a separate link to Markdown saves only `SKILL.md` itself.
+Агент передаёт строку встроенному `install_skill` как описание источника. ChiselCode не запускает `npx`, npm-пакеты, скрипты навыка или установку его зависимостей. Поддерживаются публичные GitHub-репозитории (`owner/repo`, HTTPS-ссылка, `tree` на папку, `blob`/raw на `SKILL.md`) и прямые HTTPS-ссылки на отдельный `SKILL.md`. Для GitHub скачивается весь выбранный навык: инструкции, справочные файлы, скрипты и assets; отдельная ссылка на Markdown сохраняет только сам `SKILL.md`.
 
-If there are several skills, `inspect_skills` shows the paths and source commit. The agent selects the user-specified skill; if the choice is unclear, clarifies it. The missing name is not replaced with a similar one. In 0.6.42, the same names in different folders require the full path. Starting with 0.6.43, normal selection by name prioritizes the standard `skills/<имя>` over plugin packaging; full path selects a specific option. If there is no standard option and there are several matches, the agent receives only suitable commit paths and refines the choice. The installation directory is always `skills/user/` in ChiselCode Home, including with `-g`; `--agent` only accepts `chiselcode`. Arbitrary shell commands, archives, local folders, other Git hosting sites, private repositories, and unknown parameters are not currently supported. For a branch with a slash, use `owner/repo`, the full skill path in `skill`, and the commit SHA in `revision`.
+Если навыков несколько, `inspect_skills` показывает пути и коммит источника. Агент выбирает указанный пользователем навык; при неясном выборе уточняет его. Отсутствующее имя не заменяется похожим. В 0.6.42 одинаковые имена в разных папках требуют полного пути. Начиная с 0.6.43 обычный выбор по имени отдаёт приоритет стандартному `skills/<имя>` перед упаковкой для плагинов; полный путь выбирает конкретный вариант. Если стандартного варианта нет и совпадений несколько, агент получает только подходящие пути с коммитом и уточняет выбор. Каталог установки всегда `skills/user/` в ChiselCode Home, в том числе при `-g`; `--agent` допускает только `chiselcode`. Произвольные shell-команды, архивы, локальные папки, другие Git-хостинги, приватные репозитории и неизвестные параметры сейчас не поддерживаются. Для ветки со слешем используйте `owner/repo`, полный путь навыка в `skill` и SHA коммита в `revision`.
 
-Starting with 0.6.43, the optional `revision` is skipped or passed as `null` until the user specifies a specific SHA or `inspect_skills` returns it. The client defines the commit itself and returns the real `revision` as a result. The 40-zero stub is rejected before contacting GitHub with a prompt to fix the field. The agent must correct the arguments; Changing the link form or tool with the same incorrect SHA does not help. If the user has explicitly pinned a version, the client does not replace it with another one.
+Начиная с 0.6.43 необязательный `revision` пропускается или передаётся как `null`, пока пользователь не указал конкретный SHA или `inspect_skills` не вернул его. Клиент определяет коммит сам и возвращает настоящий `revision` в результате. Заглушка из 40 нулей отклоняется до обращения к GitHub с подсказкой исправить поле. Агент должен исправить аргументы; смена формы ссылки или инструмента с тем же неверным SHA не помогает. Если пользователь явно закрепил версию, клиент не заменяет её другой.
 
-Installation is available in Build and requires normal edit library permission; Accept edits does not issue it on its own. Web bans continue to apply. GitHub uploads via `api.github.com` without automatic use of credentials. The failure is not avoided by running another installer. If GitHub returned 403/429, consider the service limitation rather than repeat the installation without changing the conditions. Starting from 0.6.43, the error has been supplemented with a short reason from JSON GitHub API; for the unsuitable `revision`, a field is specified that needs to be corrected.
+Установка доступна в Build и требует обычного разрешения на изменение библиотеки; Accept edits самостоятельно его не выдаёт. Сетевые запреты Web продолжают действовать. Загрузка GitHub идёт через `api.github.com` без автоматического использования credentials. Отказ не обходится запуском другого установщика. Если GitHub вернул 403/429, учитывайте ограничение сервиса, а не повторяйте установку без изменения условий. Начиная с 0.6.43 ошибка дополнена короткой причиной из JSON GitHub API; для неподходящего `revision` указано поле, которое нужно исправить.
 
-After success, the skill is immediately available in `/skills`. Search and reading for the model take into account the call parameters from the installed `SKILL.md`. If the library is already open, select Update Catalog. The installation does not lock the skill into the conversation or trigger its instructions. At the next suitable task, the agent will load them itself; It reads help files via `load_skill({name, path: "references/guide.md"})`. Binaries are saved, but this tool only reads UTF-8-text up to 64 KiB.
+После успеха навык доступен в `/skills` сразу. Поиск и чтение для модели учитывают параметры вызова из установленного `SKILL.md`. Если библиотека уже открыта, выберите «Обновить каталог». Установка не закрепляет навык в беседе и не запускает его инструкции. При следующей подходящей задаче агент сам загрузит их; справочные файлы он читает через `load_skill({name, path: "references/guide.md"})`. Бинарные файлы сохраняются, но этот инструмент читает только UTF-8-текст до 64 KiB.
 
-The existing skill is retained. Reinstalling an identical package confirms its presence; a modified package or local edits cause a conflict. There is no automatic update or rewrite. The GitHub package is linked to the commit and verified blob SHA; the source, commit and SHA-256 of the package are written to the service `.chisel-source.json`. The library name is taken from `SKILL.md`, so it may differ from the folder in the repository. Reserved names, links, unsafe paths, nested skills, and case conflicts are rejected. Limits: 128 files, 1 MiB per file, 8 MiB per package and 64 KiB for `SKILL.md`; stricter user network limits are also maintained.
+Существующий навык сохраняется. Повторная установка идентичного пакета подтверждает его наличие; изменённый пакет или локальные правки вызывают конфликт. Автоматического обновления и перезаписи нет. GitHub-пакет привязан к коммиту и проверенным blob SHA; источник, коммит и SHA-256 пакета записываются в служебный `.chisel-source.json`. Имя библиотеки берётся из `SKILL.md`, поэтому оно может отличаться от папки в репозитории. Зарезервированные имена, ссылки, опасные пути, вложенные навыки и конфликты регистра отклоняются. Пределы: 128 файлов, 1 MiB на файл, 8 MiB на пакет и 64 KiB для `SKILL.md`; более строгие сетевые пределы пользователя также сохраняются.
 
-<a name="создать-вручную"></a>
+### Создать вручную
 
-### Create manually
+1. Создайте папку `skills/user/explain-api/` внутри ChiselCode Home.
+2. Сохраните пример выше в `SKILL.md` этой папки.
+3. Откройте `/skills` и проверьте, что навык обнаружен; в уже открытой библиотеке выберите «Обновить каталог».
+4. Вызовите `/explain-api опиши публичные endpoints` или выберите навык в библиотеке `/skills` и допишите задачу.
 
-1. Create a folder `skills/user/explain-api/` inside ChiselCode Home.
-2. Save the example above in `SKILL.md` of this folder.
-3. Open `/skills` and check that the skill is detected; In an already open library, select “Update Catalog.”
-4. Call `/explain-api опиши публичные endpoints` or select a skill in the `/skills` library and complete the task.
+Для создания через помощника используйте `/skill-creator`. Перед сохранением проверьте предложенные инструкции. Навык добавляет инструкции, но не отменяет подтверждения инструментов и проверки путей.
 
-To create through the assistant, use `/skill-creator`. Please check the instructions provided before saving. The skill adds instructions, but does not cancel tool confirmation and path checks.
-
-| Field YAML | Purpose |
+| Поле YAML | Назначение |
 | --- | --- |
-| `name` | Skill and manual command name |
-| `description` | When should an agent use a skill? |
-| `user-invocable: false` | Disable manual call |
-| `disable-model-invocation: true` | Disable automatic agent selection |
+| `name` | Имя навыка и ручной команды |
+| `description` | Когда агенту следует использовать навык |
+| `user-invocable: false` | Отключить ручной вызов |
+| `disable-model-invocation: true` | Отключить автоматический выбор агентом |
 
-YAML header supports comments, quotes and multi-line descriptions. For `user-invocable` and `disable-model-invocation`, use `true` or `false`. Existing values ​​in quotes are also read. If there is a syntax error, duplicate keys, or an incorrect field value, ChiselCode skips the file and displays diagnostics with its path. Correct `SKILL.md` and update the catalog.
+YAML-шапка поддерживает комментарии, кавычки и многострочные описания. Для `user-invocable` и `disable-model-invocation` используйте `true` или `false`. Существующие значения в кавычках также читаются. При ошибке синтаксиса, повторяющихся ключах или некорректном значении поля ChiselCode пропускает файл и выводит диагностику с его путём. Исправьте `SKILL.md` и обновите каталог.
 
-See also: [data location](configuration.md), [security](security.md).
+См. также: [расположение данных](configuration.md), [безопасность](security.md).

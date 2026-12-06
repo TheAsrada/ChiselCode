@@ -1,51 +1,43 @@
-<a name="выпуск-cli-0641"></a>
+# Выпуск CLI 0.6.41
 
-# Release CLI 0.6.41
+[Материалы участников](../README.md) · [Установка](../../installation.md) · [Искра и состояния запроса](request-activity.md) · [Оформление интерфейса](interface-design.md) · [Чистая главная](home-commands.md)
 
-[Participant materials](../README.md) · [Installation](../../installation.md) · [Spark and request states](request-activity.md) · [Interface design](interface-design.md) · [Clean home](home-commands.md)
+[CLI 0.6.41](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.41) опубликован 25 октября 2026 года в 12:25:11 UTC. В выпуск входят обновлённый композер и меню, общая система движения и настройка reduced motion, фирменная искра со статусами реальных действий и главная без служебной ленты. Slash-команды `/status` и `/doctor` удалены.
 
-[CLI 0.6.41](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.41) published Oct 25, 2026 12:25:11 PM UTC. The release includes an updated composer and menu, a general motion system and reduced motion setting, a branded spark with real action statuses, and the main one without a service tape. Slash commands `/status` and `/doctor` have been removed.
+Release source — `4e06523fdf8451228ad338b665fefaa996312d08`, отправлен прямо в `main`. Версии `package.json`, корневого `package-lock.json` и `src/version.ts` синхронизированы. Annotated tag `v0.6.41` создан после успешного допуска всех четырёх обязательных jobs и указывает на этот source; объект тега — `fdbc96d70cd7eae930f99c3963d4abdf9d1ebe46`.
 
-Release source - `4e06523fdf8451228ad338b665fefaa996312d08`, sent directly to `main`. The versions of `package.json`, root `package-lock.json` and `src/version.ts` are synchronized. Annotated tag `v0.6.41` is created after successful admission of all four required jobs and points to this source; tag object is `fdbc96d70cd7eae930f99c3963d4abdf9d1ebe46`.
+Код продукта совпадает с проверенной реализацией `95b4e36ccf94b9e8411ef179bd8e8826af1ba7a6`, кроме номера версии; предыдущие результаты сохранены в [отчёте об искре](request-activity.md#итоговая-ci). Допуск релиза заново проверен на точном release source.
 
-The product code is the same as the tested implementation `95b4e36ccf94b9e8411ef179bd8e8826af1ba7a6`, except for the version number; previous results are stored in [spark report](request-activity.md#final-ci). The release tolerance is re-checked against the exact release source.
+## Проверки release source
 
-<a name="проверки-release-source"></a>
+[Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/40191135394) и [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/40191130641) прошли на точном release source, Bun 1.4.2. Скрипт `verify-release-ci.ts` подтвердил все четыре обязательные jobs перед созданием тега; Release повторно проверил тот же допуск через GitHub API.
 
-## Release source checks
-
-[Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/40191135394) and [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/40191130641) passed on the exact release source, Bun 1.4.2. The `verify-release-ci.ts` script confirmed all four required jobs before creating the tag; Release re-verified the same tolerance via GitHub API.
-
-| Job | Result | Successful job time |
+| Job | Результат | Время успешного job |
 | --- | --- | --- |
-| Full source, Linux | 1373 pass, 3 skip, 0 fail; 1376 tests in 177 files in 264.85 s; typecheck, lint, eval and additional source UI-fixtures passed | 311 s |
-| Native Linux | Installed npm/SDK, compiled CLI and OpenTUI scripts, including spark, passed | 171 s |
-| Native macOS | 361 pass, 3 skip, 0 fail in 139.22 s; installed/compiled smoke passed | 364 s |
-| Native Windows | 363 pass, 1 skip, 0 fail in 391.73 s; real updater, installed/compiled smoke and UI passed in one repeat | 848 s |
+| Full source, Linux | 1373 pass, 3 skip, 0 fail; 1376 тестов в 177 файлах за 264,85 с; typecheck, lint, eval и дополнительные source UI-fixtures прошли | 311 с |
+| Native Linux | Installed npm/SDK, compiled CLI и OpenTUI-сценарии, включая искру, прошли | 171 с |
+| Native macOS | 361 pass, 3 skip, 0 fail за 139,22 с; installed/compiled smoke прошли | 364 с |
+| Native Windows | 363 pass, 1 skip, 0 fail за 391,73 с; реальный updater, installed/compiled smoke и UI прошли на одном повторе | 848 с |
 
-The complete source set was completed once on Linux. Windows/macOS received a platform set of 364 tests in 47 files and delivery checks. The source script and compiled design fixture tested the real SDK and tools: parallel read/search, separate search, confirmed write and shell, streaming response, stable draft and no model requests from the menu. CI uses Obsidian; Paper separately passed production fixture and native tests of both themes on Linux during implementation.
+Полный source-набор выполнен один раз на Linux. Windows/macOS получили платформенный набор из 364 тестов в 47 файлах и проверки поставки. Source-сценарий и compiled design fixture проверили настоящие SDK и инструменты: параллельные чтение/поиск, отдельный поиск, подтверждённые запись и shell, потоковый ответ, стабильный черновик и отсутствие модельных запросов от меню. В CI используется Obsidian; Paper отдельно прошла production fixture и native tests обеих тем на Linux при реализации.
 
-Locally, before the release source, 446 quick tests were passed in 47 files in 2.16 s, typecheck, lint, JS/SDK build and launch of CLI with version 0.6.41. Lint retains 401 previous warnings and 58 informational notes, no blocking errors. Overlapping sets are not summed.
+Локально перед release source прошли 446 быстрых тестов в 47 файлах за 2,16 с, typecheck, lint, JS/SDK build и запуск CLI с версией 0.6.41. Lint сохраняет 401 прежнее предупреждение и 58 информационных замечаний, блокирующих ошибок нет. Пересекающиеся наборы не суммируются.
 
-<a name="первый-windows-job-и-единственный-повтор"></a>
+### Первый Windows job и единственный повтор
 
-### First Windows job and only repeat
+Первый Windows job завершился с 362 pass, 1 skip и 1 fail за 419,93 с: `subagent-lifecycle.test.ts` превысил свою конечную границу 20000 мс. Сценарий создаёт 37 настоящих записей задач и проверяет отмену, дубликаты, закрытие владельца и границы доступа. Функциональной ошибки assertion в логе не было. Этот код и тест не менялись; на предыдущем успешном Windows source тот же сценарий занял 9343,99 мс.
 
-The first Windows job completed with 362 pass, 1 skip and 1 fail in 419.93 s: `subagent-lifecycle.test.ts` exceeded its final limit of 20000 ms. The script creates 37 real task records and checks for cancellation, duplicates, owner occlusion, and access boundaries. There was no functional assertion error in the log. This code and test have not changed; on a previous successful Windows source, the same script took 9343.99 ms.
+По правилу одного повтора при предполагаемом временном сбое заново выполнен только Windows job на том же source. На повторе сценарий завершился за 6379,67 мс при прежнем deadline 20000 мс; все остальные проверки Windows и поставки также прошли. Код, таймауты и assertions не менялись. Точная причина замедления первого job не установлена. Linux source и Linux/macOS smoke сохранили успешные результаты без повторного исполнения.
 
-According to the one-retry rule, in case of an expected temporary failure, only the Windows job on the same source is executed again. On repeat, the script completed in 6379.67 ms with the previous deadline of 20000 ms; All other Windows and delivery checks also passed. The code, timeouts and assertions have not changed. The exact reason for the slowdown of the first job has not been established. Linux source and Linux/macOS smoke preserved successful results without re-executing.
+От создания Native workflow до завершения последнего job прошло 1378 с (22 мин 58 с). Сумма фактически исполненных jobs, включая неудачный Windows job длительностью 488 с, — 2182 с (36 мин 22 с runner time). Скопированные GitHub записи успешных jobs частичного rerun не считались повторным исполнением. Это длительности проверок, а не измерение скорости UI.
 
-From the creation of the Native workflow to the completion of the last job, 1378 seconds passed (22 minutes 58 seconds). The sum of actually executed jobs, including an unsuccessful Windows job lasting 488 seconds, is 2182 seconds (36 minutes 22 seconds runner time). GitHub copied records of partial rerun successful jobs were not considered reruns. These are check durations, not a measurement of UI speed.
+## Публикация и проверка файлов
 
-<a name="публикация-и-проверка-файлов"></a>
+[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/40192830894) завершил все шесть jobs успешно: допуск source, сборки Windows/macOS/Linux и npm/SDK, публикация. Release API подтвердил `v0.6.41`, отсутствие draft/prerelease и пять assets в состоянии `uploaded`. Заметки опубликованы по-русски с абсолютными ссылками на материалы.
 
-## Publishing and checking files
+Все пять опубликованных файлов скачаны и сверены с Release API по размеру и SHA-256.
 
-[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/40192830894) completed all six jobs successfully: source approval, Windows/macOS/Linux builds and npm/SDK, publishing. Release API confirmed `v0.6.41`, absence of draft/prerelease and five assets in `uploaded` state. The notes are published in Russian with absolute links to the materials.
-
-All five published files were downloaded and compared with Release API for size and SHA-256.
-
-| Asset | Size, bytes | SHA-256 |
+| Asset | Размер, байт | SHA-256 |
 | --- | ---: | --- |
 | `ChiselCode-Setup-0.6.41-linux-amd64.deb` | 37020918 | `f8aae42490126ac276c9ff0ea11bc68f57502009a1faa2912d23d782441ce94f` |
 | `ChiselCode-Setup-0.6.41-macos-arm64.pkg` | 33394821 | `fac2cd720109ca0f48d213de5e39bce3354e7cd7fb92fcbd636729b9ec610e57` |
@@ -53,14 +45,12 @@ All five published files were downloaded and compared with Release API for size 
 | `ChiselCode-Setup-0.6.41.exe` | 38754283 | `ff64039b175e577c1574d44ef4518579725e193d669ba3dec20a67f2105302fe` |
 | `chiselcode-0.6.41.tgz` | 5901227 | `c19ea6577e5f6678580da8c95395ae1e57ed014eee1bdd372258a811bd50afc3` |
 
-The Linux binary is extracted from the published DEB without installation on the system. DEB manifest and `--version` returned 0.6.41. `update --json` confirmed `current: 0.6.41`, `latest: 0.6.41`, `updateAvailable: false` and all five assets with the same sizes and checksums. The npm archive contains `chiselcode@0.6.41`, the regular CLI, declarations extension SDK and UI composition, the built-in `extension-creator`.
+Linux binary извлечён из опубликованного DEB без установки в систему. DEB manifest и `--version` вернули 0.6.41. `update --json` подтвердил `current: 0.6.41`, `latest: 0.6.41`, `updateAvailable: false` и все пять assets с теми же размерами и контрольными суммами. npm-архив содержит `chiselcode@0.6.41`, обычный CLI, declarations extension SDK и UI composition, встроенный `extension-creator`.
 
-Installation, design help, architecture and both tables of contents have been updated. Checked 11 modified Markdown files and 206 relative links, anchors and images; the report is accessible from both tables of contents. Versions and all checksums in the table are verified against published files. Implementation reports retain their source/results and reference the release. A subsequent commit changes only the documentation; published tag and assets are not replaced.
+Установка, справка оформления, архитектура и оба оглавления обновлены. Проверены 11 изменённых Markdown-файлов и 206 относительных ссылок, anchors и изображений; отчёт достижим из обоих оглавлений. Версии и все контрольные суммы в таблице сверены с опубликованными файлами. Отчёты реализации сохраняют свои source/results и ссылаются на выпуск. Последующий коммит меняет только документацию; опубликованные tag и assets не заменяются.
 
-<a name="ограничения-проверки"></a>
+## Ограничения проверки
 
-## Verification Limitations
+Полный source-набор выполнен на Linux; Windows/macOS имеют платформенные проверки и smoke поставки. На Linux пропущены системный clipboard без desktop-сессии и две Windows-only проверки CMD/Python. На macOS пропущены detached orphan и две Windows-only проверки; на Windows — detached orphan. Эти пропуски не объявляются успешными тестами.
 
-The full source set is made on Linux; Windows/macOS have platform checks and smoke delivery. On Linux, the system clipboard without a desktop session and two Windows-only checks CMD/Python are skipped. On macOS, detached orphan and two Windows-only checks are skipped; on Windows - detached orphan. These passes are not declared as successful tests.
-
-The Intel macOS package was built, but a separate launch on a physical Intel Mac and a manual GUI run of the installers were not performed. Installers are not signed; macOS notarization was not performed. The speed of the physical terminal and SSH was not measured. The Desktop concept was not changed and was not released.
+Intel macOS package собран, но отдельный запуск на физическом Intel Mac и ручной GUI-прогон установщиков не выполнялись. Установщики не подписаны; нотариальная проверка macOS не выполнялась. Скорость физического терминала и SSH не измерялась. Концепт Desktop не изменялся и не выпускался.

@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/TheAsrada/ChiselCode/releases/latest"><strong>Download ChiselCode</strong></a> ·
   <a href="#quick-start">Quick start</a> ·
-  <a href="docs/README.md">Documentation</a>
+  <a href="docs/README.md">Documentation (Russian)</a>
 </p>
 
 <a name="быстрый-старт"></a>
@@ -31,7 +31,7 @@ npm install -g https://github.com/TheAsrada/ChiselCode/releases/download/v0.6.59
 
 [Prebuilt installers](https://github.com/TheAsrada/ChiselCode/releases/latest) for Windows, macOS, and Linux run without Bun. The [installation guide](docs/installation.md) covers Bun, Linux packages, and the portable archive.
 
-Run `chisel` in your project folder. An empty folder works for a new app, and Git is optional at startup. Choose a service and model under Connections («Подключения»). See [providers](docs/providers.md) and [connecting a local API](docs/custom-providers.md#local-server-without-a-key).
+Run `chisel` in your project folder. An empty folder works for a new app, and Git is optional at startup. Choose a service and model under Connections («Подключения»). See [providers](docs/providers.md) and [connecting a local API](docs/custom-providers.md#локальный-сервер-без-ключа).
 
 In Manual mode, ChiselCode shows the diff or command before you confirm. Press **Y** to allow the action, or **N** or **Esc** to decline it. Shell commands run with your user permissions. See [permissions](docs/permissions.md) and [security](docs/security.md).
 
@@ -47,13 +47,13 @@ In Manual mode, ChiselCode shows the diff or command before you confirm. Press *
 
 ## Built-in extensions
 
-- **ChatGPT.** Sign in with a device code to use a ChatGPT subscription with Codex access. Your account determines the available models and usage limits. See [ChatGPT subscriptions](docs/providers.md#chatgpt-subscription).
+- **ChatGPT.** Sign in with a device code to use a ChatGPT subscription with Codex access. Your account determines the available models and usage limits. See [ChatGPT subscriptions](docs/providers.md#подписка-chatgpt).
 - **Subagents.** Delegate analysis or edits while the main agent continues. Subagents edit in separate Git worktrees. Press **F7** to see progress and diffs. See [subagents and `/agent`](docs/subagents.md).
 - **Browser.** Open a local app in Chromium and inspect the interface, console, and network requests. Available on Linux x64. See the [browser guide](docs/browser.md).
 - **LSP.** The agent can jump to definitions, find symbol references, and read language-server diagnostics. See [code intelligence](docs/lsp.md).
 - **Background tasks and worktrees.** Keep a dev server running in the background, or try a change in a separate folder and bring back selected files. See [background tasks](docs/background-tasks.md) and [worktrees](docs/worktrees.md).
 
-Build your own extension with the [extension SDK](docs/extensions/README.md), or [ask ChiselCode to build one](docs/ui-mods.md#create-for-your-task).
+Build your own extension with the [extension SDK](docs/extensions/README.md), or [ask ChiselCode to build one](docs/ui-mods.md#создать-под-свою-задачу).
 
 <a name="команды-в-чате"></a>
 
@@ -68,6 +68,6 @@ Build your own extension with the [extension SDK](docs/extensions/README.md), or
 | [`/resume`](docs/sessions.md) | Searches conversations across projects and opens the selected one in its original folder. |
 | [`/import`](docs/migration.md) | Imports selected data from Claude Code, Codex CLI, and OpenCode, including history, skills, and MCP settings. |
 
-Conversations, tool results, and applied diffs are stored locally in the ChiselCode data directory. Use `/resume` to reopen a conversation after restarting. See [session storage and privacy](docs/sessions.md#backup-and-privacy).
+Conversations, tool results, and applied diffs are stored locally in the ChiselCode data directory. Use `/resume` to reopen a conversation after restarting. See [session storage and privacy](docs/sessions.md#резервная-копия-и-приватность).
 
 [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/TheAsrada/ChiselCode/issues) · [Contributing](CONTRIBUTING.md) · [Report a vulnerability](SECURITY.md) · [MIT license](LICENSE)

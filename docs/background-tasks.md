@@ -1,120 +1,104 @@
-<a name="фоновые-задачи"></a>
+# Фоновые задачи
 
-# Background tasks
+Для `run_shell` параметр `cwd` задаёт существующий каталог внутри выбранного проекта. Если указан настоящий `targetWorktreeId`, путь отсчитывается от выбранной копии. Обычно `cwd` можно опустить, чтобы запустить команду из корня. Абсолютный путь исходного проекта вместе с ID другой копии отклоняется. Для временных скриптов параметр `scratch: true` выбирает [Scratch Workspace](scratch-workspace.md) сессии.
 
-For `run_shell`, the `cwd` parameter specifies an existing directory within the selected project. If a real `targetWorktreeId` is specified, the path is measured from the selected copy. Typically `cwd` can be omitted to run the command from the root. The absolute path of the original project along with the ID of the other copy is rejected. For temporary scripts, the `scratch: true` parameter selects the [Scratch Workspace](scratch-workspace.md) session.
+Если `cwd` отсутствует на диске или указывает на файл, вызов возвращает `INVALID_TOOL_INPUT` с путём и причиной. Исправьте путь и выполните новый вызов в том же разговоре. Если каталог исчез после того, как фоновая задача получила ID в очереди, причина появится в статусе задачи `start_failed`.
 
-If `cwd` is not on disk or points to a file, the call returns `INVALID_TOOL_INPUT` with path and reason. Correct the path and make a new call in the same conversation. If the directory disappeared after the background task received an ID in the queue, the reason will appear in the task status `start_failed`.
+[Документация](README.md) · [Интерактивный режим](interactive.md) · [Команды CLI](cli.md)
 
-[Documentation](en/README.md) · [Interactive mode](interactive.md) · [Commands CLI](cli.md)
+Длительная проверка, сборка или сервер могут продолжать работу между ответами агента. У каждой команды есть постоянный ID, владелец, сохранённый вывод и отдельная остановка.
 
-A long-running check, build, or server may continue to run between agent responses. Each command has a permanent ID, an owner, a saved output, and a separate stop.
+**Доступность:** начиная с опубликованной [версии 0.6.23](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.23). На странице выпуска доступны установщики Windows, macOS и Linux. В 0.6.22 фоновых задач нет.
 
-**Availability:** starting from the published [version 0.6.23](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.23). Windows, macOS, and Linux installers are available on the release page. There are no background tasks in 0.6.22.
+## Запустить и перевести в фон
 
-<a name="запустить-и-перевести-в-фон"></a>
+Попросите агента: «Запусти проверку в фоне, в отдельной копии проекта». Агент использует обычный `run_shell` с `background: true`; разрешения shell остаются обязательными. Plan и помощник только для чтения запускать процессы не могут. Стандартное выполнение `run_shell` остаётся последовательным.
 
-## Launch and put into background
+Для уже выполняющейся команды выберите **В фон** в её карточке. Продолжит работать тот же процесс с тем же выводом и сроком: команда не запускается повторно. Если она завершилась во время подтверждения, показывается итог. Перевод в фон сам по себе не освобождает занятые файлы или Git.
 
-Ask the agent: “Run the check in the background, in a separate copy of the project.” The agent uses the regular `run_shell` with `background: true`; shell permissions remain required. Plan and read-only helper cannot start processes. The standard execution of `run_shell` remains consistent.
+Команды неинтерактивны: стандартный ввод закрыт. Пароль, REPL или вопрос установщика следует обрабатывать обычным способом вне фоновой задачи. Зависимости автоматически не устанавливаются.
 
-For a command that is already running, select **In the background** in its card. The same process will continue to run with the same output and timing: the command is not re-run. If it is completed during confirmation, the total is shown. Moving to background does not by itself free up busy files or Git.
+На Windows `run_shell` использует **CMD**, даже если ChiselCode открыт из PowerShell. Разделители команд — `&` и `&&`, пути заключаются в двойные кавычки. `;` не разделяет команды, а `tail` и другие Unix-утилиты не входят в стандартную Windows. Для чтения используйте файловые инструменты; PowerShell при необходимости запускается явно. CMD и Python настроены на UTF-8; другая программа со своей кодировкой должна явно включить UTF-8. Модель получает эти сведения и сохраняет настоящий код ошибки команды.
 
-Commands are non-interactive: standard input is closed. The password, REPL, or installer question should be handled in the normal way outside of a background task. Dependencies are not automatically installed.
+Тесты запускайте отдельной командой, например `python -m unittest discover -s tests -q`, без `| tail` и дополнительных команд после проверки. Код pipeline относится к последнему звену и может скрыть падение тестов. ChiselCode сохраняет диагностический вывод вместе с traceback; большой результат переносится в artifact и читается через `read_tool_result` по строкам. Ошибка запуска `tail` не является результатом проверки самого проекта.
 
-On Windows, `run_shell` uses **CMD**, even if ChiselCode is opened from PowerShell. Command separators are `&` and `&&`, paths are enclosed in double quotes. `;` does not share commands, and `tail` and other Unix utilities are not included in standard Windows. To read, use file tools; PowerShell is launched explicitly when necessary. CMD and Python are configured to UTF-8; another program with its own encoding must explicitly include UTF-8. The model receives this information and stores the actual command error code.
+Для обычной команды в текущем проекте агент должен опускать `targetWorktreeId` и `retryOf`. Первый параметр принимает реальный ID собственной рабочей копии, второй — ID ранее запущенной фоновой задачи при повторе. Нулевой или выдуманный UUID не означает «текущий проект» и не даёт разрешения работать в другой папке. Схемы инструментов прямо объясняют это модели; CLI 0.6.40 отклоняет нулевые UUID до исполнения с подсказкой опустить необязательное поле.
 
-Run tests as a separate command, for example `python -m unittest discover -s tests -q`, without `| tail` and additional commands after verification. The pipeline code belongs to the last link and can hide test failures. ChiselCode stores diagnostic output along with traceback; the large result is transferred to artifact and read through `read_tool_result` line by line. The startup error `tail` is not a result of checking the project itself.
+## Причина завершения обычной команды
 
-For a normal command in the current project, the agent must omit `targetWorktreeId` and `retryOf`. The first parameter takes the real ID of its own working copy, the second - the ID of a previously launched background task when repeated. Null or fictitious UUID does not mean "current project" and does not give permission to work in another folder. The tool diagrams directly explain this model; CLI 0.6.40 rejects null UUID before execution with a prompt to omit an optional field.
+Начиная с [CLI 0.6.53](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.53), `run_shell` возвращает короткую сводку перед выводом. Она различает успешный и ненулевой выход, сигнал, тайм-аут, отмену, лимит захвата и инфраструктурный сбой. `Exit code: null` означает, что числовой код не наблюдался; сигнал указан отдельно, без вычисления условного кода `128 + N`.
 
-<a name="причина-завершения-обычной-команды"></a>
+Измеренное ожидание отсчитывается от запуска managed-процесса до начала cleanup: запроса остановки, сообщения о выходе оболочки или начала очистки. Заданный лимит — отдельное значение; cleanup включает завершение дерева и закрытие захвата. Сумма измерений может превышать лимит. Она не включает ожидание разрешения и ресурса.
 
-## Reason for ending a normal command
+При тайм-ауте и отмене доступный очищенный лог остаётся в результате. Длинный вывод переносится в artifact, а причина остаётся в тексте для модели. «Полный захваченный лог» означает весь сохранённый очищенный вывод; «захват неполный» означает потерю части вывода из-за лимита или ошибки. Перенос в artifact сам по себе не означает неполный захват. Если завершение процессов не подтверждено, защитная блокировка сохраняется.
 
-Starting with [CLI 0.6.53](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.53), `run_shell` returns a short summary before output. It distinguishes between successful and non-zero exit, signal, timeout, cancellation, capture limit and infrastructure failure. `Exit code: null` means the numeric code was not observed; the signal is indicated separately, without calculating the conditional code `128 + N`.
+На Linux ChiselCode учитывает отдельные группы внутри сессии команды, в том числе группу, которую создаёт GNU `timeout`. После подтверждённого завершения связанных процессов следующая операция с проектом может выполняться сразу.
 
-The measured wait is counted from the start of the managed process to the start of cleanup: a stop request, a shell exit message, or the start of cleanup. The specified limit is a separate value; cleanup involves terminating the tree and closing the capture. The sum of measurements may exceed the limit. It does not include waiting for permission and resource.
+## Открыть задачи и вывод
 
-In case of timeout and cancellation, the available cleared log remains as a result. The long output is moved to artifact, but the reason remains in the text for the model. "Full captured log" means all saved cleared output; “capture incomplete” means loss of part of the output due to a limit or error. Transfer to artifact does not in itself mean incomplete capture. If the termination of processes is not confirmed, the security lock remains.
+Нажмите **F8** или выберите в правой панели **Меню → Фоновые задачи**. Откроется отдельное окно со списком владельцев и команд. Существующие разделы **Меню / Контекст / Агенты** сохранены. `/tasks` открывает это же окно даже во время ответа агента; нового запроса модели нет. Общее состояние доступно через **F9 → Фон**; кнопки внизу главной и чата убраны. У помощника с процессами есть ссылка **Фон N** на его задачи.
 
-On Linux, ChiselCode takes into account individual groups within a command session, including the group created by GNU `timeout`. Once the associated processes have been confirmed to be completed, the next operation on the project can proceed immediately.
+После ручного запуска через `/tasks start` откройте **Фоновые задачи**, чтобы следить за процессом и читать вывод. Команды `/tasks status` и `/tasks output` показывают результат в отдельном окне.
 
-<a name="открыть-задачи-и-вывод"></a>
+В списке используйте ↑/↓, Home/End, PageUp/PageDown; Enter открывает выбранную задачу, Esc возвращает фокус. Через Tab перейдите к действиям; стрелками выберите «Остановить», «Фильтр» или «Остановить все…». Enter или Space выполняет выбор; массовая остановка требует отдельного подтверждения. `/` или Tab переводит к поиску по названию или команде. Клавиши относятся к открытому окну, а не к черновику основного чата. F7, Ctrl+B и клавиши существующей боковой панели сохраняются.
 
-## Open tasks and output
+Окно задачи содержит **Вывод / Сведения / Итог**. В выводе доступны страницы, копирование и **Следить**. Прокрутка вверх отключает следование; **В конец** возвращает к новым строкам. Поиск в сохранённом выводе запускается явно через `/` и Enter, ограничивает количество результатов и не отправляет логи модели. **Сведения** показывают команду с скрытыми секретами, владельца, папку, базу копии, срок и занятые ресурсы. **Итог** отличает код команды от подтверждения завершения её процессов.
 
-Click **F8** or select **Menu → Background tasks** in the right panel. A separate window will open with a list of owners and teams. The existing sections **Menu / Context / Agents** are retained. `/tasks` opens the same window even while the agent is responding; There is no new model request. General condition available via **F9 → Background**; the buttons at the bottom of the main and chat have been removed. The process assistant has a link **Fond N** to its tasks.
+Длинные строки и пути просматриваются горизонтально через Shift+←/→. Чтение и прокрутка не меняют основной черновик.
 
-After manually running via `/tasks start`, open **Background Tasks** to monitor the process and read the output. The commands `/tasks status` and `/tasks output` show the result in a separate window.
+Сервер в состоянии «Работает» ещё не проверен на готовность принимать запросы. Если явно задана ожидаемая строка, появится **Сигнал готовности получен**. URL в логе не подтверждает готовность сервиса.
 
-In the list, use ↑/↓, Home/End, PageUp/PageDown; Enter opens the selected task, Esc returns focus. Via Tab go to actions; use the arrows to select “Stop,” “Filter,” or “Stop All...”. Enter or Space makes a selection; a mass stop requires separate confirmation. `/` or Tab leads to search by name or command. The keys are relative to the open window, not the main chat draft. F7, Ctrl+B and existing sidebar keys are retained.
+## Выбрать папку
 
-The task window contains **Output / Details / Total**. Pages, copy and **Follow** are available in the output. Scrolling up disables following; **To the end** Returns to new lines. The search in the saved output is launched explicitly via `/` and Enter, limits the number of results and does not send model logs. **Details** show the command with hidden secrets, owner, folder, copy base, deadline and resources used. **Total** distinguishes the command code from confirmation of the completion of its processes.
+**Текущий проект** содержит текущие незакоммиченные файлы. Пока команда работает, связанные операции с файлами и Git могут быть заняты. Карточка **Ресурс занят фоновой задачей** предлагает открыть задачу, остановить её или подождать. Новая операция не отменяет старую автоматически.
 
-Long lines and paths are viewed horizontally using Shift+←/→. Reading and scrolling do not change the main draft.
+Если выбран `/` или корень диска, занятость распространяется на вложенные проекты. Выбирайте папку проекта, с которым нужно работать. `/tasks` и `ext:builtin.background:list` показывают задачи текущего разговора. Задача другого разговора может удерживать общий ресурс и отсутствовать в этом списке. Для просмотра и управления откройте исходный разговор.
 
-A server in the “Running” state has not yet been verified to be ready to accept requests. If the expected string is explicitly specified, **Ready signal received** appears. URL in the log does not confirm the readiness of the service.
+**Собственная рабочая копия** создаётся обычным действием [рабочих копий](worktrees.md) от committed base. Незакоммиченные, новые и ignored файлы origin не переносятся; зависимости не подставляются из origin. Основной агент может работать с независимыми файлами origin. Общие Git и shell-ресурсы одного репозитория остаются занятыми: две произвольные shell-команды в его копиях безопасно параллельными не объявляются. В разных репозиториях такой конфликт отсутствует.
 
-<a name="выбрать-папку"></a>
+Активный или неподтверждённый процесс блокирует apply/remove его копии. После подтверждённого завершения результат можно перенести явным `apply`. Файлы и копии по завершении задачи не удаляются.
 
-## Select folder
+## Остановить, повторить, удалить логи
 
-**The current project** contains the current uncommitted files. While the team is working, associated file and Git operations may be busy. Card **The resource is busy with a background task** suggests opening the task, stopping it, or waiting. The new operation does not automatically cancel the old one.
+**Остановить** действует только на выбранную отслеживаемую команду и её обычных потомков. Закрытие вывода, переключение меню и отмена ожидания процесс не останавливают. Остановка сохраняет доступные логи. **Остановить все…** — отдельное подтверждаемое действие для захваченного списка задач текущего разговора.
 
-If `/` or the root of the drive is selected, the busyness applies to nested projects. Select the project folder you want to work with. `/tasks` and `ext:builtin.background:list` show the tasks of the current conversation. Another conversation's task may be holding a shared resource and not be on this list. To view and manage, open the original conversation.
+Ctrl+C в основном чате сохраняет групповую отмену: останавливает основную работу и принадлежащие разговору фоновые команды, включая команды помощников. В окне фоновых задач Ctrl+C не отменяет основной чат. Закрытие разговора или приложения останавливает его процессы; daemon после выхода не поддерживается.
 
-**Own working copy** is created by the normal action [working copies](worktrees.md) from committed base. Uncommitted, new and ignored origin files are not migrated; dependencies are not supplied from origin. The main agent can work with independent origin files. The shared Git and shell resources of one repository remain occupied: two arbitrary shell commands in its copies are not declared safely parallel. There is no such conflict in different repositories.
+Действие **Повторить** создаёт новую задачу через обычные разрешения. Команда с удалённым секретом или истёкшей историей не воспроизводится из `[секрет скрыт]`: укажите команду заново. **Удалить историю** доступно отдельно после подтверждённого завершения и требует подтверждения потери вывода. Задача исчезает из списка, но краткая запись принятого вызова остаётся, чтобы старый вызов не запустился повторно.
 
-An active or unacknowledged process blocks apply/remove copies of it. After confirmed completion, the result can be transferred to explicit `apply`. Files and copies are not deleted after the task is completed.
+## Пределы и настройки
 
-<a name="остановить-повторить-удалить-логи"></a>
+**Настройки → Инструменты → Фоновые задачи**: включение, количество активных процессов, сроки batch/service, размер вывода и хранение. Проект может только отключить функцию или сузить глобальные настройки. Отключение отменяет очередь и останавливает активные команды, сохраняя данные. Повторно включите фоновые задачи в карточке **Настройки → Расширения → Фоновые задачи**.
 
-## Stop, retry, delete logs
-
-**Stop** affects only the selected monitored command and its normal children. Closing the output, switching the menu and canceling the wait does not stop the process. Stopping saves available logs. **Stop all...** - a separate confirmable action for the captured task list of the current conversation.
-
-Ctrl+C in the main chat saves group cancel: stops the main work and background commands belonging to the conversation, including assistant commands. In the background tasks window, Ctrl+C does not cancel the main chat. Closing a conversation or application stops its processes; daemon is not supported after release.
-
-Action **Repeat** creates a new task through normal permissions. A command with a deleted secret or expired history cannot be played from `[секрет скрыт]`: specify the command again. **Delete history** is available separately after confirmed completion and requires confirmation of output loss. The task disappears from the list, but a short record of the received call remains so that the old call does not start again.
-
-<a name="пределы-и-настройки"></a>
-
-## Limits and Settings
-
-**Settings → Tools → Background tasks**: enable, number of active processes, batch/service timing, output size and storage. The project can only disable the feature or narrow the global settings. Disabling cancels the queue and stops active commands, saving data. Re-enable background tasks in the **Settings → Extensions → Background tasks** card.
-
-| Limit | Default |
+| Предел | По умолчанию |
 | --- | --- |
-| Active processes | 2 per conversation, 4 per application; resource conflicts can reduce the number |
-| Queue/accepted tasks | 8 / 256 per call |
-| Check/service | 10 minutes / 1 hour from the moment of acceptance, including waiting for permission |
-| Maximum term | 2 hours / 8 hours; there is no indefinite period |
-| Saved output | 16 MiB per task, 128 MiB per conversation, 512 MiB per application |
-| History of completed tasks | Up to 100 results in 7 days within disk budget |
-| Reading/waiting | Up to 32 KiB per call / up to 30 seconds |
-| Stop | 2 seconds for normal shutdown, up to 10 seconds for cleanup |
+| Активные процессы | 2 на разговор, 4 на приложение; конфликты ресурсов могут снизить число |
+| Очередь / принятые задачи | 8 / 256 на разговор |
+| Проверка / сервис | 10 минут / 1 час с момента принятия, включая ожидание разрешения |
+| Максимальный срок | 2 часа / 8 часов; бесконечного срока нет |
+| Сохранённый вывод | 16 MiB на задачу, 128 MiB на разговор, 512 MiB на приложение |
+| История завершённых задач | До 100 результатов за 7 дней в пределах дискового бюджета |
+| Чтение / ожидание | До 32 KiB за вызов / до 30 секунд |
+| Остановка | 2 секунды на обычное завершение, до 10 секунд на очистку |
 
-The escape sequence output is cleared before being written and displayed; known secrets are hidden even between the pieces of the stream. When the output limit is exceeded, the command stops in a controlled manner. These are application limits, not CPU/RAM quotas and not the new OS sandbox.
+Вывод с управляющими последовательностями очищается до записи и отображения; известные секреты скрываются даже между кусками потока. При превышении лимита вывода команда управляемо останавливается. Это пределы приложения, не квоты CPU/RAM и не новый OS sandbox.
 
-<a name="история-и-восстановление"></a>
+## История и восстановление
 
-## History and restoration
+Логи и записи находятся в `background-tasks` внутри [ChiselCode Home](configuration.md#где-лежат-настройки-и-данные). Сессия хранит ссылки и последние карточки, а не полные логи. Открытие истории не запускает пользовательские команды, модель или сеть. Прежний процесс после crash не подключается автоматически и не запускается повторно.
 
-Logs and entries are located in `background-tasks` inside [ChiselCode Home](configuration.md#where-are-the-settings-and-data-located). The session stores links and recent cards, not full logs. Opening a story does not run custom commands, the model, or the network. The previous process after crash does not connect automatically and does not start again.
+Продолжение разговора использует ту же папку проекта, даже если сохранённый путь отличается регистром букв Windows или проходит через ссылку/junction. Такое различие не требует завершать процессы: работающие задачи, их вывод и занятые ресурсы сохраняются. Одновременное открытие одной сессии в разных разговорах не передаёт им управление чужими процессами.
 
-Continuing the conversation uses the same project folder, even if the saved path is different in Windows case or goes through a link/junction. This distinction does not require processes to be terminated: running tasks, their output, and occupied resources are preserved. Simultaneously opening one session in different conversations does not transfer control of other people's processes to them.
+**Завершение процессов не подтверждено** означает, что занятость копии и ресурсов сохраняется. Историю можно читать, но PID из старой записи не является разрешением убить процесс. Проверьте процессы средствами ОС и состояние копии; метаданные или отсутствие одного PID не доказывают отсутствие потомков. Произвольный daemon escape и ограничения ОС не дают гарантии полного дерева. Автоматического restart, reconnect или destructive reset нет.
 
-**The termination of processes is not confirmed.** means that the copy and resources remain busy. The history can be read, but PID from the old entry is not permission to kill the process. Check the processes using OS tools and the status of the copy; metadata or the absence of one PID does not prove the absence of descendants. Arbitrary daemon escape and OS restrictions do not guarantee a complete tree. There is no automatic restart, reconnect or destructive reset.
+После прерывания откройте исходный разговор и выберите в задаче **Восстановить очистку** либо выполните `/tasks recover ID`. В текущих исходниках подтверждённое завершение сохраняется независимо от приложения: после перезапуска такая команда освобождает проект без повторного запуска. Ошибка сохранения результата сама по себе не отменяет уже подтверждённого завершения процессов.
 
-After interruption, open the original conversation and select **Restore Cleanup** in the task or execute `/tasks recover ID`. In current sources, confirmed completion is preserved regardless of the application: after a restart, such a command releases the project without restarting. An error in saving the result does not in itself cancel the already confirmed completion of processes.
+Для старых записей без подтверждения ChiselCode сохраняет сведения о текущем запуске ОС. Затем перезагрузите компьютер и откройте ChiselCode сразу после входа. Если смена запуска ОС подтверждена, занятость снимается при следующей проверке. Сон, гибернация и изменение часов этого не подтверждают. Если проверить завершение не удалось, блокировка остаётся; файлы и историю вручную не удаляйте.
 
-For old entries without confirmation, ChiselCode retains information about the current OS startup. Then restart your computer and open ChiselCode immediately after logging in. If the OS startup change is confirmed, the occupation is cleared at the next check. Sleeping, hibernating, and changing clocks do not support this. If completion verification fails, the lock remains; Do not delete files and history manually.
+Связанные темы: [Разрешения](permissions.md), [Помощники](subagents.md), [Рабочие копии](worktrees.md), [Сессии](sessions.md). Внутренние контракты: [архитектура фоновых задач](architecture/background-tasks.md).
 
-Related topics: [Permissions](permissions.md), [Helpers](subagents.md), [Working Copies](worktrees.md), [Sessions](sessions.md). Internal contracts: [architecture of background tasks](architecture/background-tasks.md).
+Статусы анализа кода, фоновых задач и помощников: [Статусы и панели возможностей](interface-contributions.md).
 
-Statuses of code analysis, background tasks and assistants: [Statuses and feature panels](interface-contributions.md).
+Подключение подготовленных пакетов: [Внешние расширения](extensions.md). Для автора: [SDK и примеры](extensions/README.md).
 
-Connecting prepared packages: [External extensions](extensions.md). For the author: [SDK and examples](extensions/README.md).
-
-In detail, Tab goes through sections, search, output, and actions; ←/→ changes the section on the strip. “Delete history...” prompts for a separate Enter/Esc confirmation and does not run the command again. All operations are available in a compact action bar.
+В подробностях Tab обходит разделы, поиск, вывод и действия; ←/→ на полосе меняют раздел. «Удалить историю…» запрашивает отдельное подтверждение Enter / Esc и не запускает команду повторно. Все операции доступны в компактной строке действий.

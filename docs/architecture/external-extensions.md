@@ -1,49 +1,39 @@
-<a name="external-loader-и-sdk-v1"></a>
+# External loader и SDK v1
 
-# External loader and SDK v1
+[Архитектура](../architecture.md) · [Developer SDK](../extensions/README.md) · [User trust](../extensions.md) · [Отчёт](../contributors/reports/external-extension-loader.md)
 
-[Architecture](../architecture.md) · [Developer SDK](../extensions/README.md) · [User trust](../extensions.md) · [Report](../contributors/reports/external-extension-loader.md)
+`applicationExtensions` — async ordinary composition для CLI/TUI/slash/resume. Explicit `ExtensionHost([])`, borrowed scope/host и custom linked definitions не autoload-ят внешнее code. Builtins идут первыми. Frozen user registry snapshot находится в canonical Home/extensions, project policy только сужает его до import.
 
-`applicationExtensions` - async ordinary composition for CLI/TUI/slash/resume. Explicit `ExtensionHost([])`, borrowed scope/host and custom linked definitions do not autoload external code. Builtins go first. Frozen user registry snapshot is in canonical Home/extensions, project policy only narrows it down to import.
+Pipeline: registry/enabled → project narrowing → manifest/paths/compatibility/conflicts → exact trust receipt → verified snapshot → canonical dynamic import → default factory с injected SDK → public adapter → optional activation transaction → seal → active metadata. Inspect/trust/status/help/version/doctor/recovery не проходят import path.
 
-Pipeline: registry/enabled → project narrowing → manifest/paths/compatibility/conflicts → exact trust receipt → verified snapshot → canonical dynamic import → default factory with injected SDK → public adapter → optional activation transaction → seal → active metadata. Inspect/trust/status/help/version/doctor/recovery does not pass import path.
+[Управление локальными пакетами](extension-packages.md) добавляет source capture, schema 1→2 migration, immutable versions, journals/CAS и application use lease до snapshot/import. Installer не ослабляет Home-only inspector и не делает пробный import. Реестр хранит выбранную версию, доверие и включённость. OpenTUI применяет явное включение, обновление и возврат версии в разрешённых рабочих областях. Команды пакетов из отдельного процесса CLI сохраняют выбор для следующего запуска.
 
-[Local package management](extension-packages.md) adds source capture, schema 1→2 migration, immutable versions, journals/CAS and application use lease to snapshot/import. Installer does not weaken the Home-only inspector and does not do a test import. The registry records the desired selection, trust and enabled state. OpenTUI applies explicit enables, updates and rollbacks to the owner in each allowed workspace. CLI package commands in a separate process write the desired selection for the next launch.
+## Integrity и snapshot
 
-<a name="integrity-и-snapshot"></a>
+Receipt связывает id/version/apiVersion/entry/location/digest и enabled. Atomic file writes + existing storage lock сохраняют чужие global settings: bootstrap registry отдельный. Все regular paths/bytes, включая manifest/assets, входят в deterministic digest [описанного формата](../extensions/package.md). Ссылки/junctions/case collisions и специальные файлы отклоняются.
 
-## Integrity and snapshot
+Loader captures bounded bytes, проверяет digest against receipt, создаёт частный `.runtime/<digest>` snapshot и rechecks его после atomic publication. Import получает canonical file URL этих bytes без cache-busting query. Config/registry lock не удерживается при import/activation/tools. Это защита от случайной подмены и часть trusted user-filesystem contract, не абсолютный запрет concurrent hostile modification тем же OS user.
 
-Receipt binds id/version/apiVersion/entry/location/digest and enabled. Atomic file writes + existing storage lock save other people's global settings: bootstrap registry separate. All regular paths/bytes, including manifest/assets, are included in the deterministic digest [of the described format](../extensions/package.md). Links/junctions/case collisions and special files are rejected.
+## Module и workspace lifetimes
 
-Loader captures bounded bytes, checks digest against receipt, creates a private `.runtime/<digest>` snapshot and rechecks it after atomic publication. Import gets canonical file URL of these bytes without cache-busting query. Config/registry lock is not held during import/activation/tools. This is protection against accidental substitution and part of the trusted user-filesystem contract, not an absolute ban on concurrent hostile modification by the same OS user.
+Import/factory dedupe по approved canonical identity/digest в process lifetime, до четырёх concurrent loader операций; queued загрузка без живого workspace отменяется до import; import/factory/optional activation waits до 10 секунд. Failed promise не replay-ится на каждом prompt. Новый digest не hot-replace-ит definition живого host. Restart обязателен для code/trust/enabled changes.
 
-<a name="module-и-workspace-lifetimes"></a>
+Factory helpers принадлежат host SDK; tokens и plans определяются WeakMap identity, не diagnostic strings/JSON/instanceof из чужой копии. Activation создаёт новый workspace state. Canonical aliases reuse прежний scope; соседняя conversation не закрывает frame, пока root ещё используется.
 
-## Module and workspace lifetimes
+Optional provenance приватная. Frame имеет собственный AbortController, registrations/resources; timeout/failure закрывает регистрацию, abort-ит signal, reverse cleanup снимает только его contributions. Cleanup продолжает остальные ресурсы после ошибки, ожидание optional frame ограничено 10 секундами, outcome честный. Закрытый workspace удаляется из active metadata; cleanup failure сохраняется отдельно. Builtin/explicit required linked failure по-прежнему откатывает scope. External DTO не может пометить builtin optional.
 
-Import/factory dedupe by approved canonical identity/digest in process lifetime, up to four concurrent loader operations; queued loading without live workspace is canceled before import; import/factory/optional activation waits up to 10 seconds. Failed promise is not replayed on every prompt. The new digest does not hot-replace the definition of a live host. Restart is required for code/trust/enabled changes.
+## Узкие adapters
 
-Factory helpers belong to host SDK; tokens and plans are determined by WeakMap identity, not diagnostic strings/JSON/instanceof from someone else's copy. Activation creates a new workspace state. Canonical aliases reuse previous scope; the adjacent conversation does not close the frame while root is still in use.
+Public barrel не экспортирует host/scopes/executor/controller/registry/credentials/private constructors. Generated SDK declarations не ссылаются на `../src`. Runtime entry лишь tooling API_VERSION; helpers injected, поэтому compiled executable не требует plugin-side bare SDK import.
 
-Optional provenance private. Frame has its own AbortController, registrations/resources; timeout/failure closes the registration, aborts the signal, reverse cleanup removes only its contributions. Cleanup continues the remaining resources after an error, the optional frame wait is limited to 10 seconds, the outcome is fair. The closed workspace is removed from the active metadata; cleanup failure is saved separately. Builtin/explicit required linked failure still rolls back scope. External DTO cannot mark builtin optional.
+Tool callback получает заново созданный объект. Prepare helpers используют native file/EditingService/shell planners под текущей preparation lease. Opaque EffectPlan захватывает native plan/root/session/invocation. Execute port не принимает новый path/command; эффект идёт через существующий approved execution context без второго nested acquire. Начатый effect drain-ится до lease release даже при ошибке callback.
 
-<a name="узкие-adapters"></a>
+Command tools идут обычным owner runtime и whitelist own/documented native/builtin operations. Model port invocation-bound, возвращает original core result по private identity для side-query accounting. Activation/UI/context/autocomplete capabilities отсутствуют. P2.5 own-tool UI actions сохраняют очередь, live revision, permissions/checkpoint и captured owner.
 
-## Narrow adapters
+## Ошибки и дисплей
 
-Public barrel does not export host/scopes/executor/controller/registry/credentials/private constructors. Generated SDK declarations do not reference `../src`. Runtime entry only tooling API_VERSION; helpers are injected, so compiled executable does not require plugin-side bare SDK import.
+Safe bounded diagnostics разделяют loaded module и workspace active. Optional failures не запускают fallback model. TUI показывает один startup notice на package/root/controller, без раскрытия окна или изменения draft. Slot snapshots ephemeral, не новая память. Saved chat receipts читаются без runtime package; unavailable view не replay-ится.
 
-Tool callback receives the newly created object. Prepare helpers use native file/EditingService/shell planners under the current preparation lease. Opaque EffectPlan captures native plan/root/session/invocation. Execute port does not accept new path/command; the effect goes through the existing approved execution context without a second nested acquire. The started effect drain is completed before lease release even with a callback error.
+Trusted code исполняется в процессе: raw fs/network/process вызовы возможны и не ограничиваются SDK permissions. Cooperative signal не прерывает sync hang и не откатывает module-level effects. Recovery bootstrap доступен до первого external import. [Установка и версии](extension-packages.md) используют общий сервис; [каталог и настройки](extension-settings.md) объединяют обе оболочки.
 
-Command tools come with the usual owner runtime and whitelist own/documented native/builtin operations. Model port invocation-bound, returns original core result by private identity for side-query accounting. Activation/UI/context/autocomplete capabilities are missing. P2.5 own-tool UI actions save queue, live revision, permissions/checkpoint and captured owner.
-
-<a name="ошибки-и-дисплей"></a>
-
-## Errors and display
-
-Safe bounded diagnostics separate loaded module and workspace active. Optional failures do not trigger the fallback model. TUI shows one startup notice on package/root/controller, without opening the window or changing the draft. Slot snapshots ephemeral, not new memory. Saved chat receipts are read without runtime package; unavailable view is not replayable.
-
-Trusted code is executed in the process: raw fs/network/process calls are possible and not limited by SDK permissions. Cooperative signal does not interrupt sync hang and does not rollback module-level effects. Recovery bootstrap is available before the first external import. [Installation and versions of](extension-packages.md) use a common service; [catalog and settings](extension-settings.md) combines both shells.
-
-Optional factory `themes` connects to application catalog after successful seal; API v1 remains compatible. [Contract themes](themes.md).
+Optional factory `themes` подключается к application catalog после successful seal; API v1 остаётся совместимым. [Контракт тем](themes.md).

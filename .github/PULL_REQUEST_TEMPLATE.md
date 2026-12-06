@@ -1,15 +1,15 @@
-## Why this change is needed
+## Зачем нужно изменение
 
-<!-- Describe the problem and its impact on users. -->
+<!-- Какая проблема решается и как она влияет на пользователя? -->
 
-## What changed
+## Что изменилось
 
-<!-- Summarize the changes and include an image for interface changes when relevant. -->
+<!-- Основные изменения и новое поведение. Для интерфейса приложите изображение при необходимости. -->
 
-## Verification
+## Проверка
 
-<!-- List the commands you ran and their results. Explain any relevant checks you skipped. -->
+<!-- Укажите реально выполненные команды и результаты. Если проверка не запускалась, объясните почему. -->
 
-## Related issues
+## Связанные задачи
 
-<!-- Link related issues, if any. -->
+<!-- Ссылки на issues, если есть. -->

@@ -1,81 +1,67 @@
-<a name="подписка-chatgpt-как-стандартное-расширение"></a>
+# Подписка ChatGPT как стандартное расширение
 
-# ChatGPT subscription as a standard extension
+[Архитектура](../architecture.md) · [Провайдеры](providers.md) · [Внутренние расширения](linked-extensions.md) · [Подключение подписки](../providers.md#подписка-chatgpt)
 
-[Architecture](../architecture.md) · [Providers](providers.md) · [Internal extensions](linked-extensions.md) · [Subscription connection](../providers.md#chatgpt-subscription)
+## Решение
 
-<a name="решение"></a>
+В текущих исходниках `builtin.chatgpt` входит в стандартную композицию. Расширение владеет входом, токенами, адаптером Responses, каталогом моделей и кешем лимитов. Ядро агента получает обычный `ProviderAdapter`; настройки используют общий `ProviderConnection`. Проверок конкретного provider ID в runtime и форме подключения нет.
 
-## Solution
+`ChiselExtension.providers` — необязательные application contributions внутреннего linked-контракта: `definition`, `create(context)`, `connection`. Эти contributions регистрирует `registerExtensionProviders` при построении каталога, до открытия проекта. `ProviderRegistry` сохраняет source `{type: "extension", extensionId}`, проверяет определения и конфликты драйверов. Один application instance используется каталогом, входом и workspace UI. Создание каталога не читает токены и не выполняет сетевые запросы.
 
-In current sources, `builtin.chatgpt` is included in the standard composition. The extension owns the input, tokens, Responses adapter, model catalog and limit cache. The agent core receives the usual `ProviderAdapter`; settings use the common `ProviderConnection`. There are no checks for a specific provider ID in runtime and the connection form.
+Это дополнение внутреннего контракта. Внешний ESM SDK не получил загрузку исполняемых провайдеров: у внешних пакетов сохраняются прежние trust/lifecycle и ограничения. SDK v1 дополнен только проекцией выбранной модели и видимостью UI snapshots.
 
-`ChiselExtension.providers` - optional application contributions of the internal linked contract: `definition`, `create(context)`, `connection`. These contributions are registered by `registerExtensionProviders` when building the catalog, before opening the project. `ProviderRegistry` saves source `{type: "extension", extensionId}`, checks driver definitions and conflicts. One application instance is used by the directory, login and workspace UI. Directory creation does not read tokens or make network requests.
+## Вход и профили
 
-This is an addition to the internal contract. External ESM SDK did not receive loading of executable providers: external packages retain the same trust/lifecycle and restrictions. SDK v1 is supplemented only by the projection of the selected model and the visibility of UI snapshots.
+Проверка ID, принадлежности профиля и отмены перед входом находится в settings service; renderer получает готовое действие без прямого импорта config schema. Это сохраняет независимую инициализацию compiled UI.
 
-<a name="вход-и-профили"></a>
+`ProviderDefinition.auth.type` опционален: отсутствие означает прежний API-ключ; `subscription` выбирает `ProviderConnection`. Контракт предоставляет `status(profileId)`, `connect({profileId, signal, challenge})` и `disconnect(profileId)`. Challenge содержит адрес, одноразовый код и deadline. UI показывает эти данные, позволяет отменить ожидание и применяет результат только своей живой операции.
 
-## Login and profiles
+ChatGPT использует device authorization через `auth.openai.com`: получение кода, bounded polling до 15 минут и обмен authorization code с verifier. Access token, refresh token, account ID и срок действия сохраняются в `CredentialStore` под `subscription:chatgpt:<profileId>`. В config остаются provider/profile IDs, название и модель. `OPENAI_API_KEY` не участвует во входе по подписке.
 
-Checking ID, profile affiliation and cancellation before logging in is in the settings service; renderer receives a ready-made action without directly importing the config schema. This preserves the independent initialization of the compiled UI.
+Refresh начинается перед запросом, если до истечения access token осталось меньше минуты. Отдельная межпроцессная блокировка профиля охватывает повторное чтение, обмен и запись, сохраняя ротацию refresh token. Отключение удаляет локальный вход этого профиля; оно не отменяет подписку в OpenAI. Данные другого профиля остаются независимыми.
 
-`ProviderDefinition.auth.type` is optional: absence means the same API key; `subscription` chooses `ProviderConnection`. The contract provides `status(profileId)`, `connect({profileId, signal, challenge})` and `disconnect(profileId)`. Challenge contains address, one-time code and deadline. The UI shows this data, allows you to cancel the wait, and only applies the result of its live operation.
+Ответы HTTP и SSE передают в общий runtime код сервиса и `Retry-After`, когда они доступны. `usage_limit_reached` завершает ход, а `rate_limit_exceeded` допускает повтор в пределах общего срока. [Повторы запроса](provider-streams.md#решение-о-повторе-запроса).
 
-ChatGPT uses device authorization via `auth.openai.com`: receiving a code, bounded polling for up to 15 minutes and exchanging authorization code with a verifier. Access token, refresh token, account ID and expiration date are stored in `CredentialStore` under `subscription:chatgpt:<profileId>`. The config contains provider/profile IDs, name and model. `OPENAI_API_KEY` does not participate in subscription login.
+Адрес API фиксирован, redirects запрещены. Subscription token не отправляется на `baseUrl` пользователя. Сеть использует общий `enterpriseFetch`, proxy и CA приложения. JSON и SSE frames ограничены по размеру; ошибки HTTP не включают тела ответов с credentials.
 
-Refresh starts before the request if there is less than a minute left before the access token expires. Separate inter-process profile locking covers re-reading, sharing and writing, maintaining refresh token rotation. Disabling removes that profile's local entry; it does not unsubscribe from OpenAI. The data of the other profile remains independent.
+## Поток ответов
 
-The responses HTTP and SSE pass the service code and `Retry-After` to the common runtime when available. `usage_limit_reached` ends the turn, and `rate_limit_exceeded` allows a replay within the total time limit. [Repeat request](provider-streams.md#decision-to-retry-the-request).
+Адаптер запрашивает каталог `/codex/models` с `client_version` протокола Codex. Сейчас зафиксирована версия `0.166.0` независимо от номера выпуска ChiselCode. Каталог привязан к аккаунту и пропускает скрытые или повреждённые записи. Отсутствие доступных записей возвращает диагностику. [Запрос каталога в Codex](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/codex-api/src/endpoint/models.rs).
 
-The address API is fixed, redirects are prohibited. Subscription token is not sent to user `baseUrl`. The network uses a common `enterpriseFetch`, proxy and CA application. JSON and SSE frames are limited in size; errors HTTP do not include response bodies with credentials.
+Уровни для `/effort` берутся из `supported_reasoning_levels` видимой записи выбранной модели в каталоге аккаунта. Если `default_reasoning_level` входит в список, OpenTUI отмечает его. Явный выбор адаптер передаёт как `reasoning.effort`. При Auto или недоступном каталоге поле опускается.
 
-<a name="поток-ответов"></a>
+Запрос `/codex/responses` отправляется с `stream: true` и `store: false`. История преобразуется в сообщения, `function_call` и `function_call_output`. `call_id` и namespaced aliases инструментов сохраняются. Все вызовы проверяются до публикации исполняемых `tool_call`.
 
-## Flow of responses
+Для [GPT‑6.2 и его алиасов](system-prompt.md#решение) адаптер передаёт исходный `request.system` как первое сообщение `developer` в `input`, чтобы сервис мог кэшировать этот префикс. Поле `instructions` опускается, а элементы истории идут следом в исходном порядке. Для остальных моделей подписки системный промпт передаётся в `instructions`. [Размещение инструкций в Responses API](https://developers.openai.com/api/docs/guides/latest-model#whats-new) · [Замеры форматов запроса в OpenCode](https://github.com/anomalyco/opencode/pull/64542).
 
-The adapter requests the directory `/codex/models` from `client_version` of the Codex protocol. The version currently fixed is `0.166.0` regardless of the ChiselCode release number. The directory is linked to the account and skips hidden or damaged entries. No records available returns diagnostic. [Catalogue request in Codex](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/codex-api/src/endpoint/models.rs).
+`response.completed` / `response.done` завершают ход только с подтверждённым `status: completed`. Обрыв, incomplete response, неверные аргументы и отказ остаются ошибками. `input_tokens` уже включает токены из кэша. Адаптер отдельно передаёт `input_tokens_details.cached_tokens` как `cacheReadTokens`, когда сервис возвращает этот счётчик. Тариф API не применяется к расходу подписки.
 
-The levels for `/effort` are taken from the `supported_reasoning_levels` visible entry of the selected model in the account catalog. If `default_reasoning_level` is included in the list, OpenTUI marks it. The adapter transmits an explicit choice as `reasoning.effort`. If Auto or the directory is unavailable, the field is omitted.
+Параметр `max_output_tokens` в Codex backend не отправляется. Ограничения вспомогательных model requests по времени и объёму по-прежнему обеспечивает их core service. Подключение подписки не добавляет обычный OpenAI Responses driver для произвольных API.
 
-Request `/codex/responses` is sent with `stream: true` and `store: false`. The history is converted into messages, `function_call` and `function_call_output`. `call_id` and namespaced aliases of instruments are preserved. All calls are checked before executable `tool_call` is published.
+## Окно контекста модели
 
-For [GPT‑6.2 and its aliases](system-prompt.md#solution), the adapter passes the original `request.system` as the first message of `developer` to `input` so that the service can cache this prefix. The `instructions` field is omitted and the story elements follow in their original order. For other subscription models, the system prompt is sent to `instructions`. [Placing instructions in Responses API](https://developers.openai.com/api/docs/guides/latest-model#whats-new) · [Measuring request formats in OpenCode](https://github.com/anomalyco/opencode/pull/64542).
+`builtin.chatgpt` определяет рабочее окно из записи модели в каталоге аккаунта. Базой служит положительное `context_window`, а при его отсутствии используется `max_context_window`. Адаптер умножает базу на `effective_context_window_percent` и округляет вниз до целых токенов. По умолчанию доля равна 95%. Например, для базового окна 272 000 токенов рабочее окно составляет 258 400. [Расчёт рабочего окна в Codex](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/protocol/src/openai_models.rs#L522-L532).
 
-`response.completed` / `response.done` complete the turn only with a confirmed `status: completed`. Abort, incomplete response, invalid arguments, and failure remain errors. `input_tokens` already includes cached tokens. The adapter separately passes `input_tokens_details.cached_tokens` as `cacheReadTokens` when the service returns this counter. Tariff API does not apply to subscription costs.
+Из одной записи получаются `ModelInfo` для каталога и `ModelCapabilities` для runtime. Их используют `/model`, панель «Контекст» и расчёт бюджета запроса. Порог сжатия определяется настройками ChiselCode. Если каталог недоступен или запись не сообщает размер окна, адаптер оставляет его неизвестным. Каталог публичного API к подписке не применяется, даже для совпадающего ID.
 
-The `max_output_tokens` parameter is not sent to the Codex backend. The limitations of auxiliary model requests in terms of time and volume are still ensured by their core service. Connecting a subscription does not add the usual OpenAI Responses driver for arbitrary API.
+## Лимиты в боковой панели
 
-<a name="окно-контекста-модели"></a>
+Расширение регистрирует `context_section` и отдельный details view с conversation scope. `UiBinding.read.ownerSummary().modelSelection` содержит только `provider`, `profileId`, `model`. Credentials и изменяемое состояние беседы через этот порт не выдаются. Для workspace scope проекция отсутствует.
 
-## Model Context Window
+Доменная подписка расширения получает `/wham/usage` с периодом до одного запроса в минуту на профиль; response headers обновляют доступные значения после генерации. Snapshot и page читают только кеш, без сети или filesystem. При смене владельца или закрытии подписки отменяется её фоновое ожидание и удаляются таймеры.
 
-`builtin.chatgpt` defines the working window from the model entry in the account directory. The base is the positive `context_window`, and in its absence, `max_context_window` is used. The adapter multiplies the base by `effective_context_window_percent` and rounds down to whole tokens. The default share is 95%. For example, for a base window of 272,000 tokens, the working window is 258,400. [Calculation of the working window in Codex](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/protocol/src/openai_models.rs#L522-L532).
+Показываются оставшиеся проценты и время сброса для окон, которые вернул сервис. Неизвестные данные не заменяются полным лимитом; ошибка обновления помечает сохранённые значения как устаревшие. Это лимиты Codex-доступа подписки, а не счётчик всех сообщений сайта ChatGPT.
 
-From one record we get `ModelInfo` for the directory and `ModelCapabilities` for runtime. They are used by `/model`, the Context panel and query budget calculation. The compression threshold is determined by the ChiselCode settings. If the directory is not available or the entry does not report the window size, the adapter leaves it unknown. The public directory API is not applied to the subscription, even for a matching ID.
+`UiSnapshot.visible: false` убирает contribution из общей проекции, сохраняя её subscription. При другом provider/profile или отключённом аккаунте блок подписки скрыт. Для авторов SDK доступны additive capabilities `ui.modelSelection` и `ui.visibility`; API version остаётся 1.
 
-<a name="лимиты-в-боковой-панели"></a>
+## Проверки и кадры
 
-## Limits in the sidebar
+`chatgpt.test.ts` проверяет device flow, отмену, разделение аккаунтов, refresh, защиту endpoint, terminal stream и лимиты. `chatgpt-runtime.test.ts` выполняет вход через локальный HTTP fixture, шифрование credentials и запись настоящего файла через `AgentRuntime`. OpenTUI-сценарии проверяют вход, выбор модели, профили, подтверждения, sidebar и размеры терминала.
 
-The extension registers `context_section` and a separate details view with conversation scope. `UiBinding.read.ownerSummary().modelSelection` only contains `provider`, `profileId`, `model`. Credentials and mutable conversation state are not issued through this port. There is no projection for workspace scope.
+![Профили подключений](../assets/connections/obsidian-profiles-120x40.png)
 
-The extension's domain subscription receives `/wham/usage` with a period of up to one request per minute per profile; response headers update the available values ​​after generation. Snapshot and page read cache only, no network or filesystem. When the owner changes or the subscription is closed, its background waiting is canceled and the timers are deleted.
+![Вход по коду](../assets/connections/paper-login-120x40.png)
 
-Shows remaining percentages and reset time for windows returned by the service. Unknown data is not replaced by the full limit; an update error marks the stored values ​​as out of date. These are the subscription's Codex access limits, not a count of all messages on the ChatGPT site.
+![Остаток лимитов в панели контекста](../assets/connections/obsidian-limits-120x40.png)
 
-`UiSnapshot.visible: false` removes contribution from the general projection, keeping it subscription. If the provider/profile is different or the account is disabled, the subscription block is hidden. Additive capabilities `ui.modelSelection` and `ui.visibility` are available for authors of SDK; API version remains 1.
-
-<a name="проверки-и-кадры"></a>
-
-## Checks and personnel
-
-`chatgpt.test.ts` checks device flow, cancellation, account separation, refresh, endpoint protection, terminal stream and limits. `chatgpt-runtime.test.ts` logs in via local HTTP fixture, encrypts credentials and writes real file via `AgentRuntime`. OpenTUI scripts check input, model selection, profiles, confirmations, sidebar and terminal dimensions.
-
-![Connection profiles](../assets/connections/obsidian-profiles-120x40.png)
-
-![Login using code](../assets/connections/paper-login-120x40.png)
-
-![Remaining limits in the context panel](../assets/connections/obsidian-limits-120x40.png)
-
-[Narrow window 32×10](../assets/connections/obsidian-profiles-32x10.png) · [Window 80×24](../assets/connections/obsidian-profiles-80x24.png). The frames are received by a real OpenTUI renderer; The account data and codes in them are test. Local fixtures do not confirm access for a specific paid subscription to the OpenAI service.
+[Узкое окно 32×10](../assets/connections/obsidian-profiles-32x10.png) · [Окно 80×24](../assets/connections/obsidian-profiles-80x24.png). Кадры получены настоящим OpenTUI renderer; данные аккаунта и коды в них тестовые. Локальные fixtures не подтверждают доступ конкретной платной подписки к сервису OpenAI.

@@ -1,51 +1,43 @@
-<a name="выпуск-cli-0644"></a>
+# Выпуск CLI 0.6.44
 
-# Release CLI 0.6.44
+[Материалы для участников](../README.md) · [Установка](../../installation.md) · [Первый запуск](../../getting-started.md) · [Архитектура запуска](../../architecture/project-startup.md)
 
-[Materials for participants](../README.md) · [Installation](../../installation.md) · [First launch](../../getting-started.md) · [Launch architecture](../../architecture/project-startup.md)
+[CLI 0.6.44](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.44) опубликован 01.11.2026 в 21:54:41 UTC+05:00 (Asia/Yekaterinburg). Выпуск добавляет главную без проекта, единый допуск путей, защищённые черновики и контекст текущего запроса агента. Полный список — в [CHANGELOG](../../../CHANGELOG.md#0644---2026-11-01). [Локальный отчёт от 30 октября](project-startup.md) сохранён как история этапа реализации.
 
-[CLI 0.6.44](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.44) published by 01.11.2026 at 21:54:41 UTC+05:00 (Asia/Yekaterinburg). The release adds master without project, single path tolerance, protected drafts, and current agent request context. The complete list is in [CHANGELOG](../../../CHANGELOG.md#0644---2026-11-01). [Local report dated October 30](project-startup.md) saved as history of the implementation phase.
+Release source — `89a6fe2b0ae0bd87575efdade95377e0d6f8acf4` из `main`. Версии `package.json`, обеих записей `package-lock.json` и `src/version.ts` равны 0.6.44. Annotated tag `v0.6.44` создан после допуска четырёх обязательных jobs и указывает на этот source; объект тега — `2a90a203507fc59de1fe4b831e625069a6520ea7`.
 
-Release source - `89a6fe2b0ae0bd87575efdade95377e0d6f8acf4` from `main`. The versions of `package.json`, both `package-lock.json` and `src/version.ts` entries are equal to 0.6.44. Annotated tag `v0.6.44` was created after the four required jobs were accepted and points to this source; tag object is `2a90a203507fc59de1fe4b831e625069a6520ea7`.
+## Проверки release source
 
-<a name="проверки-release-source"></a>
+[Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/41327242438), [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41326949195) и [Docs CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41326949132) прошли на точном release source. Все четыре обязательных Native jobs завершились с первой попытки, без повторов. Перед тегом `verify-release-ci.ts` подтвердил допуск; Release повторно проверил тот же source через GitHub API. Использована закреплённая версия Bun 1.4.2.
 
-## Release source checks
-
-[Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/41327242438), [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41326949195) and [Docs CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41326949132) passed on the exact release source. All four required Native jobs were completed on the first try, without repetitions. Before the tag `verify-release-ci.ts` confirmed the admission; Release re-checked the same source via GitHub API. Used the fixed version of Bun 1.4.2.
-
-| Job | Result | Job time |
+| Job | Результат | Время job |
 | --- | --- | ---: |
-| Full source, Linux | 1454 pass, 3 skip, 0 fail; 1457 tests in 184 files in 288.80 s; typecheck, lint, eval and additional UI-fixtures passed | 330 s |
-| Native Linux | Installed npm/SDK, compiled CLI and OpenTUI scripts passed | 143 s |
-| Native macOS | Platform set of paths, atomic storage and processes; installed/compiled smoke and OpenTUI passed | 395 s |
-| Native Windows | Platform set, real updater with replacement EXE, shortcuts/finish-page, installed/compiled smoke and OpenTUI passed | 784 s |
+| Full source, Linux | 1454 pass, 3 skip, 0 fail; 1457 тестов в 184 файлах за 288,80 с; typecheck, lint, eval и дополнительные UI-fixtures прошли | 330 с |
+| Native Linux | Installed npm/SDK, compiled CLI и OpenTUI-сценарии прошли | 143 с |
+| Native macOS | Платформенный набор путей, atomic storage и процессов; installed/compiled smoke и OpenTUI прошли | 395 с |
+| Native Windows | Платформенный набор, настоящий updater с заменой EXE, ярлыки/finish-page, installed/compiled smoke и OpenTUI прошли | 784 с |
 
-The complete source set was completed once on Linux. Windows/macOS received platform set and delivery checks; overlapping results are not summed. The total time of four jobs is 1652 s (27 min 32 s runner time); this is the amount of runner busyness, not the duration of the workflow wait.
+Полный source-набор выполнен один раз на Linux. Windows/macOS получили платформенный набор и проверки поставки; пересекающиеся результаты не суммируются. Суммарное время четырёх jobs — 1652 с (27 мин 32 с runner time); это сумма занятости runner, а не длительность ожидания workflow.
 
-On Windows, we ran 490 quick tests locally (0 fail, 3440 assertions, 50 files, 9.33 sec), typecheck and JS/SDK build. Lint completed without errors with 412 warnings and 58 informational notes. Individual full files tested project open/cancel and request context: 47 pass, 0 fail, 433 assertions in five files; `subagents-runtime.test.ts` - 4 pass, 0 fail; `background-process.test.ts` - 9 pass, 1 skip, 0 fail. These local results complement the remote admission.
+На Windows локально прошли 490 быстрых тестов (0 fail, 3440 assertions, 50 файлов, 9,33 с), typecheck и JS/SDK build. Lint завершился без ошибок с 412 предупреждениями и 58 информационными замечаниями. Отдельные полные файлы проверили открытие/отмену проекта и контекст запроса: 47 pass, 0 fail, 433 assertions в пяти файлах; `subagents-runtime.test.ts` — 4 pass, 0 fail; `background-process.test.ts` — 9 pass, 1 skip, 0 fail. Эти локальные результаты дополняют удалённый допуск.
 
-<a name="найденные-сбои-и-исправления"></a>
+### Найденные сбои и исправления
 
-### Found glitches and fixes
+Подготовительные прогоны выявили реальные ошибки и расхождения fixtures с новым поведением. Операции библиотеки навыков получили собственную проверенную файловую границу вместо отказа со стороны политики workspace. Исправлены ранняя инициализация выбора проекта и компактный fallback, сохранены проверки первого пользовательского сообщения помощника и отсутствующих расширений. Прямой `/cwd path` теперь возвращает редактор при отмене, а deadline остаётся явным отказом; поздний результат не меняет проект. Защищённое сохранение черновика входит в ту же отменяемую операцию до допуска.
 
-Preparatory runs revealed real errors and discrepancies between fixtures and new behavior. Skill library operations have their own validated file boundary instead of being denied by the workspace policy. Fixed early initialization of project selection and compact fallback, saved checks for the first user assistant message and missing extensions. Direct `/cwd path` now returns the editor when canceled, and deadline remains an explicit refusal; the late result does not change the project. Secure saving of a draft is part of the same cancelable operation before acceptance.
+Windows [Native run на `bd7525e`](https://github.com/TheAsrada/ChiselCode/actions/runs/41311978179) выявил пустые поля ярлыка при чтении через WScript Automation на англоязычном runner. Передача пути через Unicode environment сама по себе не исправила проверку. Диагностика подтвердила наличие правильных Unicode-полей в LNK. Fixture теперь читает `IShellLinkW`/`IPersistFile` с `SLGP_RAWPATH`; [отдельная проверка ярлыков](https://github.com/TheAsrada/ChiselCode/actions/runs/41323658807) прошла на `29cca229a01322dd08a14e18656afe719163ca1b`. Настоящие ShellExecute обоих ярлыков и finish-page handler сохранены.
 
-Windows [Native run on `bd7525e`](https://github.com/TheAsrada/ChiselCode/actions/runs/41311978179) detected empty label fields when read through WScript Automation on the English runner. Passing the path through the Unicode environment did not by itself fix the check. Diagnostics confirmed the presence of correct Unicode fields in LNK. Fixture now reads `IShellLinkW`/`IPersistFile` from `SLGP_RAWPATH`; [separate check of labels](https://github.com/TheAsrada/ChiselCode/actions/runs/41323658807) was carried out on `29cca229a01322dd08a14e18656afe719163ca1b`. The actual ShellExecute of both shortcuts and the finish-page handler are preserved.
+В [Native run на `29cca229`](https://github.com/TheAsrada/ChiselCode/actions/runs/41323867077) первая попытка Windows завершилась ошибкой освобождения дочернего процесса. После диагностики и успешной локальной проверки разрешён один повтор только Windows job на том же source. Повтор выявил другой сбой: внешний предел 15 с завершал тест inherited output раньше возможного окончания command deadline 10 с и teardown до 10 с. Третьего повтора не было. На release source внешний предел fixture разделён с командным deadline, добавлены watchdog с фазой выполнения, обязательный `process.stop()` в `finally` и assertion отсутствия `timed_out`. Production deadlines не увеличены, assertions не отключены.
 
-In [Native run on `29cca229`](https://github.com/TheAsrada/ChiselCode/actions/runs/41323867077), Windows' first attempt failed to free the child process. After diagnostics and successful local verification, one repetition of only Windows jobs on the same source is allowed. The replay revealed another glitch: the external limit of 15 s completed the inherited output test before the possible end of the command deadline of 10 s and teardown to 10 s. There was no third repetition. On the release source, the external fixture limit is separated from the command deadline, a watchdog with an execution phase is added, a mandatory `process.stop()` in `finally` and an absence assertion `timed_out`. Production deadlines have not been increased, assertions have not been disabled.
+[Отдельный Windows process run](https://github.com/TheAsrada/ChiselCode/actions/runs/41326959475) на release source прошёл: 13 pass, 1 skip, 0 fail, два полных файла за 94,16 с. После него весь обязательный Native validation на этом source прошёл с первой попытки.
 
-[Separate Windows process run](https://github.com/TheAsrada/ChiselCode/actions/runs/41326959475) on release source passed: 13 pass, 1 skip, 0 fail, two complete files in 94.16 s. After that, I passed all the required Native validation on this source on the first try.
+## Публикация и проверка файлов
 
-<a name="публикация-и-проверка-файлов"></a>
+[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/41328518341) успешно завершил все шесть jobs: допуск source, сборки Windows/macOS/Linux и npm/SDK, публикация. Release API подтвердил `v0.6.44`, отсутствие draft/prerelease и ровно пять assets в состоянии `uploaded`. npm-пакет опубликован в GitHub Release как архив `chiselcode-0.6.44.tgz`.
 
-## Publishing and checking files
+Все пять опубликованных файлов скачаны; их размеры и SHA-256 совпали с Release API.
 
-[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/41328518341) successfully completed all six jobs: source approval, Windows/macOS/Linux builds and npm/SDK, publication. Release API confirmed `v0.6.44`, the absence of draft/prerelease and exactly five assets in the `uploaded` state. The npm package is published in GitHub Release as archive `chiselcode-0.6.44.tgz`.
-
-All five published files have been downloaded; their dimensions and SHA-256 coincided with Release API.
-
-| Asset | Size, bytes | SHA-256 |
+| Asset | Размер, байт | SHA-256 |
 | --- | ---: | --- |
 | `ChiselCode-Setup-0.6.44-linux-amd64.deb` | 37036140 | `87544e214548b897311f32f451fe27a52b60721084563ba81e4bda656dc69687` |
 | `ChiselCode-Setup-0.6.44-macos-arm64.pkg` | 33420306 | `5de1ab71d9e099dc2ef048919bde9e67044b27fb6b11adc0dee3f8044f0038b9` |
@@ -53,26 +45,22 @@ All five published files have been downloaded; their dimensions and SHA-256 coin
 | `ChiselCode-Setup-0.6.44.exe` | 38769796 | `a148511ca0034ac9c9a606986e5201f520e2b0be67edf33a230a3ae33d775118` |
 | `chiselcode-0.6.44.tgz` | 5920064 | `6ecb5ff751a6bd08e8c10a88690407b707b88fd32bdc391615e1f469a4af64ff` |
 
-The actual payload has been extracted from the published Windows installer; The binary is launched in a separate directory with isolated data paths. The published npm archive is installed into a separate directory via `npm install --offline` from the warmed-up dependency cache, without skipping install scripts. The initial network wait for the installation was stopped; offline installation completed successfully in 10 seconds. npm for Node 24.19.0 produced `EBADENGINE` for OpenTUI's Node requirement; CLI is tested under the intended Bun 1.4.2. Node runtime is not confirmed by this check.
+Из опубликованного Windows установщика извлечён настоящий payload; бинарник запущен в отдельном каталоге с изолированными путями данных. Опубликованный npm-архив установлен в отдельный каталог через `npm install --offline` из прогретого кэша зависимостей, без пропуска install scripts. Первоначальное сетевое ожидание установки было остановлено; offline-установка завершилась успешно за 10 с. npm под Node 24.19.0 выдал `EBADENGINE` для требования Node у OpenTUI; CLI проверен под предназначенным для него Bun 1.4.2. Node runtime этой проверкой не подтверждается.
 
-Both published deliveries returned 0.6.44 and passed `manifest-cli.ts` and `skill-install-cli.ts`: real SSE → tool → model → persisted source, installing the skill via HTTPS/proxy, restoring the wrong revision to the network and immediately loading instructions and references. The npm package additionally tested declarations extension SDK and UI composition, built-in `extension-creator`. The user's installation and data were not replaced.
+Обе опубликованные поставки вернули 0.6.44 и прошли `manifest-cli.ts` и `skill-install-cli.ts`: настоящий SSE → tool → model → persisted source, установка навыка через HTTPS/proxy, восстановление неверного revision до сети и немедленная загрузка инструкций и references. В npm-пакете дополнительно проверены declarations extension SDK и UI composition, встроенный `extension-creator`. Пользовательская установка и данные не заменялись.
 
-`update --json` published Windows binary confirmed `current: 0.6.44`, `latest: 0.6.44`, `updateAvailable: false` and five assets. Since publication, the installation/first start guides, architecture, plan statuses and report index have been updated. The subsequent commit contains only the documentation and interface frame; tag and assets remain tied to the release source above.
+`update --json` опубликованного Windows binary подтвердил `current: 0.6.44`, `latest: 0.6.44`, `updateAvailable: false` и пять assets. После публикации обновлены руководства установки/первого запуска, архитектура, статусы планов и индекс отчётов. Последующий коммит содержит только документацию и кадр интерфейса; tag и assets остаются привязаны к release source выше.
 
-<a name="настоящий-кадр-opentui"></a>
+## Настоящий кадр OpenTUI
 
-## Real OpenTUI frame
+Кадр получен из `captureSpans()` production composition через startup fixture версии 0.6.44. После его получения до release source менялись только тесты и CI. Данные провайдера и проектов синтетические; это настоящий терминальный renderer, а не макет.
 
-The frame was obtained from the `captureSpans()` production composition via the startup fixture version 0.6.44. After receiving it, only the tests and CI changed until the release source. Provider and project data are synthetic; This is a real terminal renderer, not a layout.
+![Главная CLI 0.6.44 без проекта, 80×24](../../assets/project-startup/release-0.6.44-home.png)
 
-![Home CLI 0.6.44 without project, 80×24](../../assets/project-startup/release-0.6.44-home.png)
+## Ограничения проверки
 
-<a name="ограничения-проверки"></a>
+Полный source-набор выполнен на Linux. На Linux пропущены системный clipboard без desktop-сессии и две Windows-only проверки CMD/Python. На macOS пропущены detached orphan и две Windows-only проверки; на Windows — detached orphan. Windows/macOS имеют платформенные проверки и installed/compiled smoke, а не второй полный source-прогон.
 
-## Verification Limitations
+После публикации локально исполнены Windows payload и npm-пакет; DEB и macOS PKG после скачивания проверены по размерам и SHA-256. Linux и macOS ARM64 binaries запускались в Release workflow. macOS Intel собран на ARM64 runner; отдельный запуск на Intel Mac не выполнялся.
 
-The full source set is made on Linux. On Linux, the system clipboard without a desktop session and two Windows-only checks CMD/Python are skipped. On macOS, detached orphan and two Windows-only checks are skipped; on Windows - detached orphan. Windows/macOS have platform checks and installed/compiled smoke, rather than a second full source run.
-
-After publication, the Windows payload and npm package are executed locally; DEB and macOS PKG after downloading are checked for size and SHA-256. Linux and macOS ARM64 binaries were launched in the Release workflow. macOS Intel is built on ARM64 runner; There was no separate launch on Intel Macs.
-
-Manual installation via GUI and physical terminals on all platforms has not been tested. The Windows installer has the status Authenticode `NotSigned`; macOS installers are not signed and notarized. Compatible test API uses real transport, but the quality of responses from live models from different providers is not verified.
+Ручная установка через GUI и физические терминалы на всех платформах не проверялись. Windows установщик имеет статус Authenticode `NotSigned`; установщики macOS не подписаны и не прошли notarization. Совместимые тестовые API используют настоящий транспорт, но качество ответов живых моделей разных провайдеров не проверяется.

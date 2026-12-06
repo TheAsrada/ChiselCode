@@ -1,18 +1,14 @@
-<a name="композиция-интерфейса"></a>
+# Композиция интерфейса
 
-# Interface composition
+[Разработка расширений](README.md) · [Включение и создание агентом](../ui-mods.md) · [Архитектура](../architecture/ui-contributions.md#композиция-и-live-ui)
 
-[Extension development](README.md) [Enabling and agent creation](../ui-mods.md) [Architecture](../architecture/ui-contributions.md#composition-and-live-ui)
+Дополнение SDK v1 начиная с CLI 0.6.33. Старые пакеты совместимы с текущим host; опубликованная 0.6.32 не поддерживает этот контракт. Новое поле `kind` отклоняется старым host, поэтому UI-пакет не активируется в нём частично.
 
-Addition SDK v1 starting from CLI 0.6.33. Old packages are compatible with the current host; published 0.6.32 does not support this contract. The new field `kind` is rejected by the old host, so the UI package is not partially activated in it.
+Расширенные компоненты, локальные обработчики, native props, самостоятельные панели и `requires` доступны начиная с CLI 0.6.38. [Полный контракт интерактивного UI](interactive-ui.md).
 
-Extended components, local handlers, native props, standalone panels and `requires` are available starting from CLI 0.6.38. [Full contract interactive UI](interactive-ui.md).
+## Зарегистрировать оформление
 
-<a name="зарегистрировать-оформление"></a>
-
-## Register your design
-
-Manifest with `kind: "ui"` is loaded as a separate live UI lifecycle in OpenTUI. Example [workbench](../../examples/extensions/workbench/index.mjs) - self-contained ESM without dependencies on the renderer. For installation, a folder with manifest and `.mjs` is enough; no separate assembly required.
+Manifest с `kind: "ui"` загружается отдельным live UI lifecycle в OpenTUI. Пример [workbench](../../examples/extensions/workbench/index.mjs) — self-contained ESM без зависимостей на renderer. Для установки достаточно папки с manifest и `.mjs`; отдельная сборка не нужна.
 
 ```js
 ctx.ui.register({
@@ -33,70 +29,64 @@ ctx.ui.register({
 });
 ```
 
-This is the same `ctx.ui.register`, with a new slot. Scope, actions, readonly binding, source restrictions and cleanup are preserved. The provider JavaScript is called when the cache is updated, not during React render. `subscribe(binding, changed)` reports changes and returns Disposable. `revision` is incremented by a counter; The clock value is not suitable for this.
+Это прежний `ctx.ui.register`, с новым slot. Сохраняются scope, actions, readonly binding, ограничения источников и cleanup. JavaScript провайдера вызывается при обновлении cache, не во время React render. `subscribe(binding, changed)` сообщает об изменениях и возвращает Disposable. `revision` увеличивается счётчиком; значение часов для этого не подходит.
 
-| `render.mode` | Behavior |
+| `render.mode` | Поведение |
 | --- | --- |
-| `before` | Add tree before previous layer |
-| `after` | Add after previous layer |
-| `replace` | Replace layer; `native` in the tree saves it once |
-| `hide` | Remove area, `content` missing |
+| `before` | Добавить дерево перед предыдущим слоем |
+| `after` | Добавить после предыдущего слоя |
+| `replace` | Заменить слой; `native` в дереве сохраняет его один раз |
+| `hide` | Убрать участок, `content` отсутствует |
 
-Order: `order` from 0 to 100 (default 50), then extension ID and contribution ID. Each next layer works with the result of the previous ones. Only `replace` can contain `native`; re-embedding is prohibited. Loading, stale, error and unavailable do not replace the standard section. The source error shows a notification outside the modifiable regions.
+Порядок: `order` от 0 до 100 (по умолчанию 50), затем extension ID и contribution ID. Каждый следующий слой работает с результатом предыдущих. Только `replace` может содержать `native`; повторное встраивание запрещено. Loading, stale, error и unavailable не заменяют стандартный участок. Ошибка источника показывает уведомление вне изменяемых участков.
 
-<a name="дерево-элементов"></a>
+## Дерево элементов
 
-## Tree of elements
+`UiNode`, `UiRenderPatch`, `UiSurface` и список `UI_SURFACES` экспортируются из публичного SDK. Для исполняемого пакета используйте injected `sdk`; TypeScript types удаляются при сборке.
 
-`UiNode`, `UiRenderPatch`, `UiSurface` and the `UI_SURFACES` list are exported from the public SDK. For an executable package, use injected `sdk`; TypeScript types are removed during build.
-
-| element | Fields |
+| Элемент | Поля |
 | --- | --- |
-| `text` | `text` up to 2000 characters, `tone?`, `bold?` |
+| `text` | `text` до 2000 символов, `tone?`, `bold?` |
 | `value` | `field`: `text`, `title`, `state`, `count`, `path`; `tone?`, `maxLength?` 1–20000 |
 | `box` | `children`, `direction?` row/column, `gap?` 0–3, `padding?` 0–2, `border?`, `tone?`, `grow?` |
 | `button` | `label`, `action: {id, args?}`, `hotkey?`, `tone?` |
-| `native` | Contents of the previous layer, `props?` for standard design |
-| `input`, `select` | Form fields with local handlers |
-| `markdown`, `code` | Rich text and code |
-| `image`, `canvas` | Byte images and interactive color areas |
+| `native` | Содержимое предыдущего слоя, `props?` для штатного оформления |
+| `input`, `select` | Поля формы с локальными обработчиками |
+| `markdown`, `code` | Форматированный текст и код |
+| `image`, `canvas` | Изображения из байтов и интерактивные цветные области |
 
-Any element can have a stable `key` in UI ID format. Adjacent explicit keys are unique. Do not change the key when updating the signature. For lists, specify keys so that rearranging elements preserves their state. A native section without an explicit key receives a persistent key. `grow: true` needs container wrapping stretch tape. Row allows transfer if there is insufficient width; for vertical panels use column.
+Любой элемент может иметь стабильный `key` в формате UI ID. Соседние явные keys уникальны. Не меняйте key при обновлении подписи. Для списков задавайте keys, чтобы перестановка элементов сохраняла их состояние. Нативный участок без явного key получает устойчивый ключ. `grow: true` нужен контейнеру, оборачивающему растягиваемую ленту. Row допускает перенос при недостатке ширины; для вертикальных панелей используйте column.
 
-Tones: `muted`, `accent`, `success`, `warning`, `error`. The `style` common field supports palette tokens and `#RRGGBB` dimensions, flex, borders and text attributes. There are no arbitrary terminal escape sequences, JSX, or references to the controller. Handlers are registered separately via `ctx.ui.on`, only identifiers remain in the tree. Rows are cleaned by the same sanitizer/redactor. `value` reads site-specific structured data; it is not a boilerplate language or parsing rendered strings. Unknown value is empty. The history and full result of the tool are saved regardless of the design.
+Тоны: `muted`, `accent`, `success`, `warning`, `error`. Общее поле `style` поддерживает токены палитры и `#RRGGBB`, размеры, flex, рамки и текстовые атрибуты. Произвольных терминальных escape-последовательностей, JSX и ссылок на controller нет. Обработчики регистрируются отдельно через `ctx.ui.on`, в дереве остаются только идентификаторы. Строки очищаются прежним sanitizer/redactor. `value` читает структурированные данные конкретного участка; это не шаблонный язык и не разбор отрисованных строк. Неизвестное значение пустое. История и полный результат инструмента сохраняются независимо от оформления.
 
-Limitations: 128 nodes, depth 8, up to 32 children per container, 64 KiB snapshot, 256 KiB snapshot cache on registry/binding. 12 contributions and 8 views per extension are saved, provider cooperative deadline is 2 seconds and coalescing up to 10 updates/s. The total number of UI packages is limited by the total limit of installed extensions.
+Ограничения: 128 узлов, глубина 8, до 32 children в контейнере, 64 KiB snapshot, 256 KiB snapshot cache на registry/binding. Сохраняются 12 contributions и 8 views на расширение, cooperative deadline провайдера 2 секунды и coalescing до 10 обновлений/с. Суммарное число UI-пакетов ограничено общим лимитом установленных расширений.
 
-<a name="участки-интерфейса"></a>
+## Участки интерфейса
 
-## Interface sections
-
-| Region | Names |
+| Область | Имена |
 | --- | --- |
-| Main layout | `App`, `Main`, `WorkspaceTabs`, `Header`, `Home` |
-| Home | `HomeLogo`, `HomeHints` |
-| Tape | `Transcript`, `UserMessage`, `AssistantMessage`, `SystemMessage`, `CommandOutput` |
-| Submissions | `ToolActions`, `Skills`, `FileDiff`, `ChatCard`, `Compaction` |
-| Agent's work | `RequestStatus`, `ToolProgress` |
-| Enter | `Composer`, `AbovePrompt`, `BelowPrompt`, `PromptHints`, `PromptControls`, `StatusLine` |
-| Sidebar | `Sidebar`, `SidebarMenu`, `ContextPanel`, `AgentTree` |
+| Основная раскладка | `App`, `Main`, `WorkspaceTabs`, `Header`, `Home` |
+| Главная | `HomeLogo`, `HomeHints` |
+| Лента | `Transcript`, `UserMessage`, `AssistantMessage`, `SystemMessage`, `CommandOutput` |
+| Представления | `ToolActions`, `Skills`, `FileDiff`, `ChatCard`, `Compaction` |
+| Работа агента | `RequestStatus`, `ToolProgress` |
+| Ввод | `Composer`, `AbovePrompt`, `BelowPrompt`, `PromptHints`, `PromptControls`, `StatusLine` |
+| Боковая панель | `Sidebar`, `SidebarMenu`, `ContextPanel`, `AgentTree` |
 
-`Header` refers to the session header without workspace tabs. The site appears only together with its regular component. For example, a closed Sidebar is not created by the extension itself; for a permanently visible stripe use `AbovePrompt`.
+`Header` относится к заголовку сеанса без workspace-вкладок. Участок появляется только вместе со своим штатным компонентом. Например, закрытый Sidebar не создаётся расширением сам по себе; для постоянно видимой полосы используйте `AbovePrompt`.
 
-`App`, `Main`, `Home`, `Composer` save native exactly once. Hide or replace without native is skipped for them. Error lines and the tape containing the error are similarly protected. Permissions, trust, settings and modals remain outside the composition. Core saves the draft, cursor and reading position when rebuilding the native wrapper; switching the conversation continues to use its own representation.
+`App`, `Main`, `Home`, `Composer` сохраняют native ровно один раз. Hide или replace без native для них пропускается. Аналогично защищены строки ошибок и лента, содержащая ошибку. Разрешения, доверие, настройки и модальные окна остаются вне композиции. Core сохраняет черновик, позицию курсора и чтения при перестройке native-обёртки; переключение беседы продолжает использовать её собственное представление.
 
-<a name="действия-и-lifecycle"></a>
+## Действия и lifecycle
 
-## Actions and lifecycle
+ID вклада, представления, действия, события и узла соответствует `^[a-z][a-z0-9_-]{0,63}$`. Для события подойдёт `counter-next`, а `personal.focus-panel` подходит для ID пакета. Зарегистрируйте обработчик через `ctx.ui.on("counter-next", handler)` и объявите действие `{ id: "next", label: "Дальше", type: "event", eventId: "counter-next" }`. Кнопка в `source.snapshot` ссылается на него через `action: { id: "next" }`. Поле `hotkey: "alt+o"` задаётся у узла `type: "button"`. **Alt+O** работает при фокусе в области расширения. [Полный пример в extension-creator](../../skills/bundled/extension-creator/SKILL.md#package-contract).
 
-The contribution, view, action, event and node ID corresponds to `^[a-z][a-z0-9_-]{0,63}$`. For the event, `counter-next` is suitable, and `personal.focus-panel` is suitable for the package ID. Register the handler via `ctx.ui.on("counter-next", handler)` and declare the action `{ id: "next", label: "Дальше", type: "event", eventId: "counter-next" }`. The button in `source.snapshot` links to it through `action: { id: "next" }`. The `hotkey: "alt+o"` field is set at the `type: "button"` node. **Alt+O** works with focus in the expansion area. [Full example in extension-creator](../../skills/bundled/extension-creator/SKILL.md#package-contract).
+Передайте `ctx.add({ dispose() {} })` для очистки ресурсов активации. Если функция очистки уже есть, заверните её в `ctx.add({ dispose: cleanup })`. `source.subscribe` также возвращает объект с методом `dispose`.
 
-Pass `ctx.add({ dispose() {} })` to clean up activation resources. If there is already a cleaning function, wrap it in `ctx.add({ dispose: cleanup })`. `source.subscribe` also returns an object with method `dispose`.
+Button ссылается на объявленный own action. Разрешены own view, own tool и own event handler. Поля и выбор передают типизированные события через `ctx.ui.on`. `slot: "pane"` создаёт отдельную панель с `placement`; она не зависит от видимости штатного Sidebar. Отсутствующее действие или чужое имя не получает authority; аргументы и revision сверяются с сохранённым snapshot. Alt+U открывает host-owned список показанных элементов и сворачивание панелей. Мышь или выбор поля передаёт ему фокус; Tab/Shift+Tab переходят между элементами, Esc возвращает в чат. Системные сочетания сохраняют приоритет.
 
-Button refers to the declared own action. Own view, own tool and own event handler are allowed. Fields and selections pass typed events through `ctx.ui.on`. `slot: "pane"` creates a separate panel with `placement`; it does not depend on the visibility of the standard Sidebar. An absent action or someone else's name does not receive authority; arguments and revision are checked against the saved snapshot. Alt+U opens a host-owned list of displayed items and collapses panels. Mouse or selecting a field gives it focus; Tab/Shift+Tab moves between elements, Esc returns to the chat. System combinations retain priority.
+UI-пакеты регистрируют UI/views, chat formatters, собственные tools и Disposables. Commands, services, guards, context providers и themes в таком пакете отклоняются с rollback activation. Для них используйте стандартный пакет. Кнопка UI-tool прикрепляет единственный подтверждённый handler к обычному core-scoped runtime. Сохраняются guards основного workspace, разрешения, очередь и checkpoints. Отключение UI-owner отменяет ожидание approval и выполнение его инструмента.
 
-UI packages register UI/views, chat formatters, custom tools and Disposables. Commands, services, guards, context providers and themes in such a package are rejected with rollback activation. For them, use the standard package. The UI-tool button attaches a single confirmed handler to the normal core-scoped runtime. The guards of the main workspace, permissions, queue and checkpoints are saved. Disabling the UI-owner cancels the waiting for approval and execution of its tool.
+UI scopes принадлежат паре workspace/package. Изменение одного не останавливает core или соседний пакет. Factory UI-пакета получает новый settings snapshot при изменении settings revision; JS-модуль импортируется по canonical path без cache-busting. Mutable state храните внутри activation с учётом conversation ID. Headless runtime UI-пакеты не активирует.
 
-UI scopes belong to the workspace/package pair. Changing one does not stop the core or neighboring package. Factory UI package receives a new settings snapshot when the settings revision changes; The JS module is imported via the canonical path without cache-busting. Store Mutable state inside activation, taking into account the conversation ID. Headless runtime does not activate UI packages.
-
-If an update moves a standard package already known to the current boot plan to `kind: ui`, a restart is needed first: the host does not mount the new UI on top of the old code with the same ID. A failed cleanup also retains a restart requirement.
+Если обновление переводит standard-пакет, уже известный текущему boot plan в `kind: ui`, сначала нужен перезапуск: host не монтирует новый UI поверх старого кода с тем же ID. Неудачный cleanup также сохраняет требование перезапуска.

@@ -1,20 +1,18 @@
-<a name="opentui-после-рефакторинга-модулей"></a>
+# OpenTUI после рефакторинга модулей
 
-# OpenTUI after module refactoring
+[Документация](../../README.md) · [Границы модулей](../../architecture/module-boundaries.md)
 
-[Documentation](../../en/README.md) [Module boundaries](../../architecture/module-boundaries.md)
+Кадры получены 10 ноября 2026 года на Linux из настоящего OpenTUI 0.5.12 через `testRender`/`captureSpans`. PNG экспортированы штатным скриптом из исходных JSON; TXT сохраняет текст ячеек. Это headless renderer, не снимки физических терминалов.
 
-Footage received November 10, 2026 on Linux from real OpenTUI 0.5.12 via `testRender`/`captureSpans`. PNG were exported by a standard script from the original JSON; TXT saves cell text. This is a headless renderer, not snapshots of physical terminals.
-
-| Scenario | Frame |
+| Сценарий | Кадр |
 | --- | --- |
-| Home production application | [120×36](obsidian-home-120x36.png) |
-| Completed conversation | [120×36](obsidian-chat-120x36.png) |
-| Editing a profile after an error and delayed recording | [120×40](connections-120x40.png) · [80×24](connections-80x24.png) · [40×16](connections-40x16.png) · [24×8](connections-24x8.png) |
+| Главная production application | [120×36](obsidian-home-120x36.png) |
+| Завершённый разговор | [120×36](obsidian-chat-120x36.png) |
+| Редактирование профиля после ошибки и задержанной записи | [120×40](connections-120x40.png) · [80×24](connections-80x24.png) · [40×16](connections-40x16.png) · [24×8](connections-24x8.png) |
 
-For built-in menus, all 16 `captureSpans` JSON before/after highlighting UI modules were separately compared: models, skills, history and Settings on four sizes. The text, colors, attributes and sizes matched. Autosave fixture tested saving new input and cursor on delay, resize, write error, closing and reopening. Production design fixture checked home, chat, Unicode, resize, search and lack of model calls from the menu.
+Для встроенных меню отдельно сравнены все 16 `captureSpans` JSON до/после выделения UI-модулей: модели, навыки, история и Settings на четырёх размерах. Текст, цвета, атрибуты и размеры совпали. Autosave fixture проверил сохранение нового ввода и курсора при задержке, resize, ошибку записи, закрытие и повторное открытие. Production design fixture проверил главную, чат, Unicode, resize, поиск и отсутствие model calls от меню.
 
-Playing from the repository root:
+Воспроизведение из корня репозитория:
 
 ```bash
 CHISEL_AUTOSAVE_CAPTURES=/tmp/chisel-captures bun test tests/unit/settings-autosave-runtime.test.tsx
@@ -23,4 +21,4 @@ python scripts/render-terminal-captures.py /tmp/chisel-captures
 bun tests/fixtures/menu-captures.tsx /tmp/chisel-menus before
 ```
 
-To compare the menu, run the last command before and after the change with different directories and the same argument `before`, then compare JSON. Fixture only uses isolated sample data.
+Для сравнения меню выполните последнюю команду до и после изменения с разными каталогами и одинаковым аргументом `before`, затем сравните JSON. Fixture использует только изолированные демонстрационные данные.

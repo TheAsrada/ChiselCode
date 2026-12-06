@@ -1,16 +1,14 @@
-<a name="главная-без-служебных-кнопок"></a>
+# Главная без служебных кнопок
 
-# Home without service buttons
+[Реализация и проверки](../../contributors/reports/clean-navigation.md) · [Панель сеанса](../../design/sidebar.md)
 
-[Implementation and checks](../../contributors/reports/clean-navigation.md) [Session panel](../../design/sidebar.md)
+Это кадры настоящего OpenTUI 0.5.12. PNG экспортированы из `captureSpans` скриптом `scripts/render-terminal-captures.py`; одноимённые JSON сохраняют native spans, TXT — `captureCharFrame` с исходным заполнением строк.
 
-This is footage of a real OpenTUI 0.5.12. PNG exported from `captureSpans` by script `scripts/render-terminal-captures.py`; JSON of the same name retain native spans, TXT - `captureCharFrame` with original line filling.
-
-| Scenario | Obsidian | Paper |
+| Сценарий | Obsidian | Paper |
 | --- | --- | --- |
-| Home without technical buttons | [PNG](obsidian-home.png) | [PNG](paper-home.png) |
-| Automatic chat panel | [PNG](obsidian-chat.png) | [PNG](paper-chat.png) |
-| Service states using F9 | [PNG](obsidian-services.png) | [PNG](paper-services.png) |
-| Narrow chat, 80×24 | [PNG](obsidian-narrow.png) | [PNG](paper-narrow.png) |
+| Главная без технических кнопок | [PNG](obsidian-home.png) | [PNG](paper-home.png) |
+| Автоматическая панель чата | [PNG](obsidian-chat.png) | [PNG](paper-chat.png) |
+| Состояния сервисов по F9 | [PNG](obsidian-services.png) | [PNG](paper-services.png) |
+| Узкий чат, 80×24 | [PNG](obsidian-narrow.png) | [PNG](paper-narrow.png) |
 
-Home and F9 are removed through the usual `runOpenTuiAgent` into `tests/fixtures/tui-ui-contributions.ts` with a registry of built-in capabilities. Chat and narrow window frames were shot with native renderer in `tests/unit/opentui-sidebar.test.tsx`; test switches real `TuiWorkspace`/`TuiController`, checks focus and draft. This is fixture data; the external model for snapshots was not called.
+Главная и F9 сняты через обычный `runOpenTuiAgent` в `tests/fixtures/tui-ui-contributions.ts` с реестром встроенных возможностей. Кадры чата и узкого окна сняты native renderer в `tests/unit/opentui-sidebar.test.tsx`; тест переключает настоящие `TuiWorkspace`/`TuiController`, проверяет фокус и черновик. Это fixture-данные; внешняя модель для снимков не вызывалась.

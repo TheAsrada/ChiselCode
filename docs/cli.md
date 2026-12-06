@@ -1,12 +1,8 @@
-<a name="cli-и-автоматизация"></a>
+# CLI и автоматизация
 
-# CLI and automation
+[Документация](README.md) · [Главная](../README.md)
 
-[Documentation](en/README.md) · [Home](../README.md)
-
-<a name="основные-команды"></a>
-
-## Basic commands
+## Основные команды
 
 ```bash
 chisel
@@ -20,115 +16,105 @@ chisel --help
 chisel --version
 ```
 
-`chisel update` shows the file and update method for the installed copy. `chisel update --json` outputs one object with the result of a GitHub check. [Installation and update](installation.md#update).
+`chisel update` показывает файл и способ обновления для установленной копии. `chisel update --json` выводит один объект с результатом проверки GitHub. [Установка и обновление](installation.md#обновление).
 
-Without a task, the interactive mode opens, which requires a terminal. One request is executed with the task in the arguments:
+Без задачи открывается интерактивный режим, которому нужен терминал. С задачей в аргументах выполняется один запрос:
 
 ```bash
 chisel --cwd ./my-project "Объясни структуру проекта"
 chisel --cwd ./my-project --resume <session-id> "Продолжи анализ"
 ```
 
-The `--resume` flag looks for an ID in the current project or `--cwd`. To select between projects, open `/resume` interactively: [search and restore sessions](sessions.md).
+Флаг `--resume` ищет ID в текущем проекте или `--cwd`. Для выбора между проектами откройте `/resume` в интерактивном режиме: [поиск и восстановление сессий](sessions.md).
 
-<a name="запустить-mcp-навык"></a>
-
-### Launch MCP-skill
+### Запустить MCP-навык
 
 ```bash
 chisel --mode plan "/github:review PR 42"
 ```
 
-Here `github` is the ID of the configured server, and `review` is the name of the published skill. Quotes keep the command and arguments as a single task. [Connect and view skills](skills.md#skills-from-mcp).
+Здесь `github` — ID настроенного сервера, а `review` — имя опубликованного навыка. Кавычки сохраняют команду и аргументы как одну задачу. [Подключение и просмотр навыков](skills.md#навыки-из-mcp).
 
-<a name="флаги-запроса"></a>
+## Флаги запроса
 
-## Request Flags
+Для локальных пакетов расширений: `chisel extensions inspect/install/update/enable/disable/versions/rollback/remove/status/recover`. Эти команды не запускают внешний JS или модель. Установка по умолчанию выключена без доверия; [точные flags, ZIP и restart](extensions.md) описаны отдельно. Tarball приложения/SDK не является ZIP пакетом расширения.
 
-For local extension packs: `chisel extensions inspect/install/update/enable/disable/versions/rollback/remove/status/recover`. These commands do not run external JS or model. The default installation is disabled without trust; [exact flags, ZIP and restart](extensions.md) are described separately. Application Tarball/SDK is not a ZIP expansion pack.
+Для внешних инструментов доступны `chisel mcp list`, `add`, `remove`, `info`, `tools`, `enable`, `disable`, `doctor`, `logs` и `trust`. `chisel mcp` показывает список без запуска команд. Общие `--cwd` и `--json` поддерживаются. `mcp doctor` возвращает 0 при успешных проверках, 2 при ошибке сервера, необходимом доверии или авторизации; ошибка команды возвращает 1. Примеры и настройка без TUI: [MCP → CLI](mcp.md#cli).
 
-For external tools, `chisel mcp list`, `add`, `remove`, `info`, `tools`, `enable`, `disable`, `doctor`, `logs` and `trust` are available. `chisel mcp` shows the list without running commands. Common `--cwd` and `--json` are supported. `mcp doctor` returns 0 on successful checks, 2 on server error, trust or authorization required; command error returns 1. Examples and configuration without TUI: [MCP → CLI](mcp.md#cli).
-
-| Flag | Purpose |
+| Флаг | Назначение |
 | --- | --- |
-| `--cwd <path>` | Project Root; by default the current terminal folder |
-| `--launcher` | In current sources, open the main one without the project; explicit valid `--cwd` takes precedence |
-| `--profile <profile-id>` | Specific account/profile |
-| `--provider <provider>` | Compatibility select provider ID from `chisel providers list`; need only one profile |
-| `--model <model>` | Model ID of the selected service |
-| `--mode <build\|plan>` | Agent mode; a new session starts in Build, resume without a flag restores the saved mode |
-| `--base-url <url>` | Address of compatible API |
-| `--resume <session-id>` | Full ID or unique session prefix of the current project |
-| `--allow <tools>` | Allow comma-separated tools without asking |
-| `--approval <режим>` | `default`, `acceptEdits`, `dontAsk` or `bypassPermissions`, regardless of Plan/Build; resume restores a saved selection |
-| `--yes` | Select Accept edits; explicit `--approval` takes precedence |
-| `--json` | Output the result of the request with one JSON object |
-| `--pause` / `--no-pause` | Wait/don't wait for Enter when exiting normally; restart for update skips pause |
+| `--cwd <path>` | Корень проекта; по умолчанию текущая папка терминала |
+| `--launcher` | В текущих исходниках открыть главную без проекта; явный допустимый `--cwd` имеет приоритет |
+| `--profile <profile-id>` | Конкретный аккаунт/profile |
+| `--provider <provider>` | Compatibility выбор provider ID из `chisel providers list`; нужен единственный profile |
+| `--model <model>` | ID модели выбранного сервиса |
+| `--mode <build\|plan>` | Режим агента; новая сессия начинает в Build, resume без флага восстанавливает сохранённый режим |
+| `--base-url <url>` | Адрес совместимого API |
+| `--resume <session-id>` | Полный ID или однозначный префикс сессии текущего проекта |
+| `--allow <tools>` | Разрешить перечисленные через запятую инструменты без вопроса |
+| `--approval <режим>` | `default`, `acceptEdits`, `dontAsk` или `bypassPermissions`, независимо от Plan/Build; resume восстанавливает сохранённый выбор |
+| `--yes` | Выбрать Accept edits; явный `--approval` имеет приоритет |
+| `--json` | Вывести итог запроса одним JSON-объектом |
+| `--pause` / `--no-pause` | Ждать / не ждать Enter при обычном выходе; перезапуск для обновления пропускает паузу |
 
-A one-time run uses a handler without interactive confirmation. In Manual and Accept edits, the action that requires permission returns `approval_required`; in Dont ask it is rejected without waiting for confirmation. To change, use interactive mode or enable the necessary tools in advance.
+Одноразовый запуск использует обработчик без интерактивного подтверждения. В Manual и Accept edits действие, требующее разрешения, возвращает `approval_required`; в Dont ask оно отклоняется без ожидания подтверждения. Для изменения используйте интерактивный режим или заранее разрешите необходимые инструменты.
 
 ```bash
 chisel --cwd ./my-project --allow edit_file "Исправь опечатку в README.md"
 ```
 
-`--allow edit_file` does not allow `write_file`, `run_shell` or other tools. For MCP the full name is used, for example `--allow github.comment_issue`; This is not a permission for the entire server. Explicit MCP denies and Plan take precedence. There is no separate CLI flag to allow one specific shell command: this is configured in `.chiselrc`. Check [semantics of](configuration.md) rules before automation.
+`--allow edit_file` не разрешает `write_file`, `run_shell` или другие инструменты. Для MCP используется полное имя, например `--allow github.comment_issue`; это не разрешение всему серверу. Явные MCP denies и Plan имеют приоритет. Отдельного CLI-флага для разрешения одной конкретной shell-команды нет: это настраивается в `.chiselrc`. Проверяйте [семантику правил](configuration.md) перед автоматизацией.
 
-In Plan, modification tools and shell are not available regardless of `--yes` and `--allow`. The result is a plan in conversation; To implement, continue the same session in Build:
+В Plan изменяющие инструменты и shell недоступны независимо от `--yes` и `--allow`. Результат — план в разговоре; для реализации продолжите ту же сессию в Build:
 
 ```bash
 chisel --mode plan --cwd ./my-project "Изучи обработку ошибок и составь план исправления"
 chisel --mode build --cwd ./my-project --resume <session-id> "Выполни предложенный план"
 ```
 
-<a name="json-и-коды-завершения"></a>
+## JSON и коды завершения
 
-## JSON and completion codes
+Для задачи или `--resume` нужен допустимый проект. Явный неверный `--cwd` не заменяется другой папкой; служебный invocation cwd и `--launcher` без явного проекта не запускают модель. Ошибка допуска в `--json` возвращает `status: "failed"` и объект `error` с `code` (`WORKSPACE_REQUIRED`, `WORKSPACE_PRIVATE`, `WORKSPACE_UNAVAILABLE` или `WORKSPACE_CHANGED`) и `message`; процесс завершается с кодом 1. Глобальные `setup`, `doctor`, `providers list`, `update` и настройки MCP не требуют проектного root. Для stdio MCP без проекта укажите абсолютный `transport.cwd`.
 
-The task or `--resume` requires a valid project. The obviously invalid `--cwd` is not replaced by another folder; service invocation cwd and `--launcher` without an explicit project do not launch the model. Tolerance error in `--json` returns `status: "failed"` and object `error` with `code` (`WORKSPACE_REQUIRED`, `WORKSPACE_PRIVATE`, `WORKSPACE_UNAVAILABLE` or `WORKSPACE_CHANGED`) and `message`; the process exits with code 1. Global `setup`, `doctor`, `providers list`, `update` and MCP settings do not require project root. For stdio MCP without a project, specify absolute `transport.cwd`.
-
-`--approval acceptEdits` allows changes to the project, and the shell and Git record are checked separately. Old `auto` - alias Accept edits, `ask` and `manual` - aliases `default`. Bypass is available after enabling in user Settings. Priority: `--approval` → `--yes` → saved selection → `.chiselrc.autoApprove` → Manual. Explicit `--allow` and `allowedCommands` are retained; `deniedCommands` and Plan restrictions apply in all modes. More details: [permission](permissions.md).
+`--approval acceptEdits` разрешает правки проекта, а shell и Git-запись проверяются отдельно. Старый `auto` — алиас Accept edits, `ask` и `manual` — алиасы `default`. Bypass доступен после включения в пользовательских Settings. Приоритет: `--approval` → `--yes` → сохранённый выбор → `.chiselrc.autoApprove` → Manual. Явные `--allow` и `allowedCommands` сохраняются; `deniedCommands` и ограничения Plan действуют во всех режимах. Подробнее: [разрешения](permissions.md).
 
 ```bash
 chisel --cwd ./my-project --json "Объясни структуру проекта" > result.json
 ```
 
-| Result field | Contents |
+| Поле результата | Содержание |
 | --- | --- |
 | `status` | `completed`, `approval_required`, `failed`, `cancelled` |
-| `text` | Final text |
-| `sessionId` | Saved session ID |
-| `mode` | `build` or `plan` for completed request |
-| `approvalMode` | `default`, `acceptEdits`, `dontAsk` or `bypassPermissions` for completed request |
-| `totalTokens` | Counters `inputTokens`, `outputTokens` and optional cache counters |
-| `totalCost` | Optional known estimated cost; missing for unknown pricing |
-| `costEstimate` | source=provider/estimated/unknown, optional usd; does not replace billing |
-| `error` | Error message, if any |
-| `pendingApproval` | Tool and preview if permission needed |
+| `text` | Итоговый текст |
+| `sessionId` | ID сохранённой сессии |
+| `mode` | `build` или `plan` для выполненного запроса |
+| `approvalMode` | `default`, `acceptEdits`, `dontAsk` или `bypassPermissions` для выполненного запроса |
+| `totalTokens` | Счётчики `inputTokens`, `outputTokens` и необязательные счётчики кэша |
+| `totalCost` | Optional известная estimated стоимость; отсутствует при unknown pricing |
+| `costEstimate` | source=provider/estimated/unknown, optional usd; не заменяет billing |
+| `error` | Сообщение ошибки, если есть |
+| `pendingApproval` | Инструмент и предпросмотр, если нужно разрешение |
 
-Optional fields may be missing. JSON here is the final object, not the stream JSONL. Errors before the agent loop starts (for example, configuration or missing key) can be output in plain text to stderr: check the exit code before parsing stdout.
+Необязательные поля могут отсутствовать. JSON здесь — итоговый объект, не поток JSONL. Ошибки до запуска агентного цикла (например, конфигурация или отсутствие ключа) могут выводиться обычным текстом в stderr: проверяйте код завершения до разбора stdout.
 
-| Code | For the result of an agent request |
+| Код | Для результата агентного запроса |
 | --- | --- |
-| `0` | Completed |
-| `1` | Error |
-| `2` | Need confirmation |
-| `130` | Canceled |
+| `0` | Завершено |
+| `1` | Ошибка |
+| `2` | Нужно подтверждение |
+| `130` | Отменено |
 
-Service commands have their own results: `doctor` returns `2` if the key is not configured; `update --json` - `1` if update check failed, otherwise `0`. Its JSON contains `current` and optional `latest`, `latestUrl`, `updateAvailable`, `error`.
+У служебных команд свои результаты: `doctor` возвращает `2`, если ключ не настроен; `update --json` — `1` при ошибке проверки обновления, иначе `0`. Его JSON содержит `current` и необязательные `latest`, `latestUrl`, `updateAvailable`, `error`.
 
-<a name="ключи-в-автоматизации"></a>
+## Ключи в автоматизации
 
-## Keys to automation
+Передавайте ключ через секреты среды CI в [переменную своего провайдера](providers.md). Не включайте его в репозиторий, вывод команд или JSON-артефакты. Учитывайте, что сессии сохраняются локально и могут содержать исходный код.
 
-Pass the key through the CI environment secrets to your provider's [variable](providers.md). Do not include it in the repository, command output, or JSON artifacts. Please note that sessions are saved locally and may contain source code.
+Низкоуровневые команды `chisel auth set <name> <secret>` и `chisel auth get <name>` сохраняют ключ и проверяют его наличие. `get` не печатает значение; `set` передаёт секрет в аргументах и может оставить его в истории shell. Для обычной настройки используйте `chisel setup`.
 
-The low-level commands `chisel auth set <name> <secret>` and `chisel auth get <name>` store the key and check for its presence. `get` does not print value; `set` passes the secret as arguments and may leave it in the shell history. For normal setup, use `chisel setup`.
+## Пользовательский provider catalog
 
-<a name="пользовательский-provider-catalog"></a>
-
-## Custom provider catalog
-
-`chisel providers path` creates Home layout and prints the absolute path. `chisel providers list` shows IDs, sources, drivers and diagnostics. `chisel providers validate` checks manifests offline; exit 0 - no errors, 1 - there are errors. Warnings, for example remote HTTP, do not validate failed. The Catalog is built at startup; after changing manifests, restart the application.
+`chisel providers path` создаёт Home layout и печатает абсолютный путь. `chisel providers list` показывает IDs, sources, drivers и diagnostics. `chisel providers validate` проверяет manifests offline; exit 0 — нет errors, 1 — есть errors. Warnings, например remote HTTP, не делают validate failed. Catalog строится при запуске; после изменения manifests перезапустите приложение.
 
 ## Provider profiles
 
@@ -139,11 +125,9 @@ chisel --provider openai --model gpt-5 "Объясни проект"
 chisel --profile openai-work --resume <session-id> "Продолжи"
 ```
 
-`--profile` selects the exact profile. The old `--provider` selects the only configured service profile; if there is no profile, it reports that the connection is not configured; if there are several, it requires `--profile`. Together the flags must point to the same service. Model priority: `--model` → `profile.defaultModel` → `definition.defaults.model`; if the model is not specified, you need to select it. Continuing a session without overriding preserves its profile and model; explicit `--profile`/`--provider` can replace them. `setup --profile` creates or edits a precise profile. In `/settings` → “Connections” creation is performed through “Add connection”, the parameters are saved automatically, and “Use connection” separately selects a profile for the conversation. [Connection management](providers.md#manage-connections). `doctor` checks local metadata and key references, does not call API.
+`--profile` выбирает точный профиль. Старый `--provider` выбирает единственный настроенный профиль сервиса; при отсутствии профиля сообщает, что подключение не настроено, при нескольких требует `--profile`. Вместе флаги должны указывать на один сервис. Приоритет модели: `--model` → `profile.defaultModel` → `definition.defaults.model`; если модель не задана, требуется её выбрать. Продолжение сессии без переопределений сохраняет её профиль и модель; явные `--profile`/`--provider` могут их заменить. `setup --profile` создаёт или редактирует точный профиль. В `/settings` → «Подключения» создание выполняется через «Добавить подключение», параметры сохраняются автоматически, а «Использовать подключение» отдельно выбирает профиль для беседы. [Управление подключениями](providers.md#управление-подключениями). `doctor` проверяет локальные метаданные и ссылки на ключи, не вызывает API.
 
-<a name="web-статус-настройка-и-проверка"></a>
-
-## Web: status, configuration and verification
+## Web: статус, настройка и проверка
 
 ```sh
 chisel web status
@@ -162,15 +146,13 @@ chisel web configure --search ask --fetch ask
 chisel web configure --disable
 ```
 
-`web status` does not make a network request. `web test` uses the usual tools and PermissionPolicy: with the default Allow, the public Web is accessible without `--allow`; if Ask is explicitly selected without grant, `approval_required` is returned, exit 2. Dont Ask allows Allow and rejects Ask without dialogue. Success - 0, controlled error - 1, Ctrl+C - 130. `--allow` allows only explicitly named tools, does not disable SSRF, user/project deny and disable Web. JSON includes structured result/source metadata; does not contain raw HTML or credential values.
+`web status` не делает сетевого запроса. `web test` использует обычные tools и PermissionPolicy: с дефолтным Allow публичный Web доступен без `--allow`; при явно выбранном Ask без grant возвращается `approval_required`, exit 2. Dont Ask разрешает Allow и отклоняет Ask без диалога. Успех — 0, controlled error — 1, Ctrl+C — 130. `--allow` разрешает только явно названные tools, не отключает SSRF, user/project deny и отключение Web. JSON включает структурированные result/source metadata; не содержит raw HTML или credential values.
 
-`web configure` writes only user config. `--search-provider auto|exa|parallel|brave` selects search mode. By default, Auto uses Exa → Parallel without a key; if there is a Brave key, it comes first. The next allowed service is called only when the current one is unavailable/out of quota. Explicit Exa/Parallel do not require a key and do not switch to another backend. For optional Brave, the API key is not passed by the CLI argument: use environment/secret reference or the hidden field `/settings` → Web. `--key-env`/`--key-ref` choose Brave unless another service is explicitly specified. `web status --json` shows mode preference, primary backend, Auto candidates, key requirement and proxy/CA/mTLS security features. Headless `chisel --json "Найди документацию и объясни ошибку"` uses the same default Allow and priority Deny, without separate permission to the Internet. For confirmations, enable Ask via Settings or `web configure`; the already saved Ask continues to operate. [Manual Web](web.md) · [Corporate network](network.md).
+`web configure` пишет только user config. `--search-provider auto|exa|parallel|brave` выбирает режим поиска. По умолчанию Auto использует Exa → Parallel без ключа; при наличии ключа Brave он идёт первым. Следующий разрешённый сервис вызывается только при недоступности/квоте текущего. Явные Exa/Parallel не требуют ключа и не переключаются на другой backend. Для optional Brave API-ключ не передаётся аргументом CLI: используйте environment/secret reference или скрытое поле `/settings` → Web. `--key-env`/`--key-ref` выбирают Brave, если другой сервис не указан явно. `web status --json` показывает предпочтение режима, первичный backend, кандидатов Auto, необходимость ключа и безопасные признаки proxy/CA/mTLS. Headless `chisel --json "Найди документацию и объясни ошибку"` использует те же дефолтные Allow и приоритетные deny, без отдельного разрешения интернету. Для подтверждений включите Ask через Settings или `web configure`; уже сохранённый Ask продолжает действовать. [Руководство Web](web.md) · [Корпоративная сеть](network.md).
 
-<a name="побочные-вопросы-и-рабочие-копии"></a>
+## Побочные вопросы и рабочие копии
 
-## Side questions and working copies
-
-Built-in Slash commands are also available to the regular CLI:
+Slash-команды встроенных возможностей также доступны обычному CLI:
 
 ```bash
 chisel --cwd ./my-project --resume <session-id> "/btw Объясни принятое решение"
@@ -178,12 +160,10 @@ chisel --cwd ./my-project "/worktree list"
 chisel --cwd ./my-project "/worktree diff <ID>"
 ```
 
-`/btw` receives a separate text response without tools and a floating window; the selected model and saved history are recorded upon sending. [Behaviour and restrictions](side-questions.md#one-time-request-in-cli).
+`/btw` получает отдельный текстовый ответ без инструментов и плавающего окна; выбранная модель и сохранённая история фиксируются при отправке. [Поведение и ограничения](side-questions.md#разовый-запрос-в-cli).
 
-Working copy management does not require a model. `/worktree open <ID>` outputs the verified path for `chisel --cwd <путь> "задача"`. Creating, applying, and deleting use normal permissions: when launched without interactive confirmation, `approval_required` may return. Explicit `--allow` for a specific tool works according to general rules; Plan remains for viewing only. [Full script](worktrees.md).
+Управление рабочими копиями не требует модели. `/worktree open <ID>` выводит проверенный путь для `chisel --cwd <путь> "задача"`. Создание, применение и удаление используют обычные разрешения: в запуске без интерактивного подтверждения может вернуться `approval_required`. Явное `--allow` для конкретного инструмента работает по общим правилам; Plan остаётся только для просмотра. [Полный сценарий](worktrees.md).
 
-<a name="фоновые-задачи"></a>
+## Фоновые задачи
 
-## Background tasks
-
-`/tasks list`, `status <ID>`, `output <ID> [cursor] [limit]`, `wait <ID>… [--timeout ms]`, `stop <ID>` control saved local commands without asking for a model. `/tasks start <command>` passes normal shell permissions; `retry <ID>` creates a new launch with permissions checked. `recover <ID>` uses a saved completion confirmation or a proven OS startup change on the same computer. The absence of PID and the age of the record do not give such a right. `stop-all --confirm` explicitly stops the current owner's captured list. Headless batch drain is limited by deadline, service stops when exiting; failed/unresolved outcomes give a non-zero main code, including reading a conversation with such results. JSON contains accepted IDs, outcomes and cleanup; see [Background tasks](background-tasks.md).
+`/tasks list`, `status <ID>`, `output <ID> [cursor] [limit]`, `wait <ID>… [--timeout ms]`, `stop <ID>` управляют сохранёнными локальными командами без запроса модели. `/tasks start <command>` проходит обычные shell permissions; `retry <ID>` создаёт новый запуск с проверкой разрешений. `recover <ID>` использует сохранённое подтверждение завершения либо доказанную смену запуска ОС на том же компьютере. Отсутствие PID и возраст записи такого права не дают. `stop-all --confirm` явно останавливает захваченный список текущего владельца. Headless batch drain ограничен deadline, service останавливается при выходе; failed/unresolved outcomes дают ненулевой код main, включая чтение разговора с такими результатами. JSON содержит accepted IDs, outcomes и cleanup; см. [Фоновые задачи](background-tasks.md).

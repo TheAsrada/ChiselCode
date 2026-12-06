@@ -30,37 +30,33 @@ test("architecture: SDK imports only in drivers; generic layers have no provider
   );
 });
 test("documentation examples parse actual schemas and metadata remains consistent", async () => {
-  for (const docs of ["docs", "docs/ru"]) {
-    const [providers, architecture] = await Promise.all([
-      readFile(`${docs}/providers.md`, "utf8"),
-      readFile(`${docs}/architecture/providers.md`, "utf8"),
-    ]);
-    for (const definition of builtinDefinitions) {
-      const prefix = `| \`${definition.id}\` |`;
-      const row = providers.split("\n").find((line) => line.startsWith(prefix));
-      expect(row).toBeDefined();
-      if (docs === "docs/ru") expect(row).toContain(definition.label);
-      const binding = architecture
-        .split("\n")
-        .find((line) => line.startsWith(prefix));
-      expect(binding).toContain(definition.driverId);
-      for (const env of definition.auth.envVars) expect(row).toContain(env);
-      if (definition.defaults.model)
-        expect(row).toContain(definition.defaults.model);
-      if (definition.endpoint.defaultBaseUrl)
-        expect(row).toContain(definition.endpoint.defaultBaseUrl);
-    }
-    for (const name of ["custom-providers", "configuration"]) {
-      const text = await readFile(`${docs}/${name}.md`, "utf8");
-      for (const block of text.matchAll(/```json\n([\s\S]*?)\n```/g)) {
-        const value = JSON.parse(block[1] ?? "{}");
-        if (value.schemaVersion === 1 && value.driver)
-          expect(CustomProviderManifestV1Schema.safeParse(value).success).toBe(
-            true,
-          );
-        if (value.schemaVersion === 2)
-          expect(GlobalConfigV2Schema.safeParse(value).success).toBe(true);
-      }
+  const providers = await readFile("docs/providers.md", "utf8");
+  const architecture = await readFile("docs/architecture/providers.md", "utf8");
+  for (const d of builtinDefinitions) {
+    const row = providers
+      .split("\n")
+      .find((line) => line.startsWith(`| \`${d.id}\` |`));
+    expect(row).toBeDefined();
+    expect(row).toContain(d.label);
+    const binding = architecture
+      .split("\n")
+      .find((line) => line.startsWith(`| \`${d.id}\` |`));
+    expect(binding).toContain(d.driverId);
+    for (const env of d.auth.envVars) expect(row).toContain(env);
+    if (d.defaults.model) expect(row).toContain(d.defaults.model);
+    if (d.endpoint.defaultBaseUrl)
+      expect(row).toContain(d.endpoint.defaultBaseUrl);
+  }
+  for (const name of ["custom-providers", "configuration"]) {
+    const text = await readFile(`docs/${name}.md`, "utf8");
+    for (const block of text.matchAll(/```json\n([\s\S]*?)\n```/g)) {
+      const value = JSON.parse(block[1] ?? "{}");
+      if (value.schemaVersion === 1 && value.driver)
+        expect(CustomProviderManifestV1Schema.safeParse(value).success).toBe(
+          true,
+        );
+      if (value.schemaVersion === 2)
+        expect(GlobalConfigV2Schema.safeParse(value).success).toBe(true);
     }
   }
 });

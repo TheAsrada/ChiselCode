@@ -1,190 +1,162 @@
-<a name="предложение-графическое-управление-рабочими-копиями"></a>
+# Предложение: графическое управление рабочими копиями
 
-# Suggestion: Graphical management of working copies
+[Материалы для участников](../README.md) · [Разбор исходной сессии](../reports/worktree-session-review.md) · [Текущие команды](../../worktrees.md)
 
-[Materials for participants](../README.md) · [Review of the initial session](../reports/worktree-session-review.md) · [Current teams](../../worktrees.md)
+Статус: реализовано и опубликовано в [CLI 0.6.40](../reports/release-0.6.40.md). Ниже сохранены план и демонстрационные кадры от 24 октября 2026 года (`de9a4cf`); актуальные сценарии описаны в [руководстве](../../worktrees.md), реализация и проверки — в [отчёте](../reports/worktree-manager-0.6.40.md). Прототип не импортируется в приложение. Desktop не входит в выпуск CLI.
 
-Status: implemented and published in [CLI 0.6.40](../reports/release-0.6.40.md). Below is the plan and demo footage from October 24, 2026 (`de9a4cf`); actual scenarios are described in the [manual,](../../worktrees.md), implementation and checks in the [report,](../reports/worktree-manager-0.6.40.md). The prototype is not imported into the application. Desktop is not included in the CLI release.
+## Что пользователь должен понимать
 
-<a name="что-пользователь-должен-понимать"></a>
+Менеджер отвечает на пять вопросов: где я работаю, зачем нужна отдельная копия, что в ней изменилось, как вернуть результат и как закончить работу. UUID, внутренний реестр и Git leases не должны быть обязательными знаниями пользователя.
 
-## What the user needs to understand
+Рабочая копия — отдельная папка для независимой задачи. Создание копии не скачивает последнюю версию GitHub, не переносит текущие незакоммиченные файлы и не делает обычный проект «доступным для записи». Для обновления основного проекта отдельная копия не нужна.
 
-The manager answers five questions: where do I work, why do I need a separate copy, what has changed in it, how to return the result and how to finish the work. UUID, internal registry and Git leases should not be required knowledge of the user.
+Главное изменение модели интерфейса: **основной проект, владение копией и разрешения на работу с файлами — разные сущности**. В исходной сессии агент и пользователь потеряли это различие из-за общей метки «Внешняя (только просмотр)».
 
-A working copy is a separate folder for an independent task. Creating a copy does not download the latest version of GitHub, does not migrate current uncommitted files, and does not make the normal project "writable". To update the main project, a separate copy is not needed.
+## Вход в меню
 
-The main change in the interface model: **main project, copy ownership and permissions to work with files are different entities**. In the original session, the agent and user lost this distinction due to the shared "External (View Only)" label.
+- `/worktree` без аргументов в интерактивном режиме открывает менеджер; в одноразовом CLI сохраняется текстовый/JSON-список.
+- В существующем правом меню появляется пункт «Рабочие копии» в группе «Проект». Он доступен и через мышь, и через действующий порядок клавиатурного фокуса.
+- Название текущей копии в панели контекста открывает ту же карточку. Для обычного проекта показывается «Основной проект», а не «Внешняя».
+- Существующие `/worktree create/list/status/diff/open/apply/remove` сохраняются для автоматизации и опытных пользователей. UUID можно копировать из подробностей; вручную вводить его в меню не требуется.
 
-<a name="вход-в-меню"></a>
+Не вводим ещё одну обязательную глобальную F-клавишу и не возвращаем `/help`. Горячие клавиши на главной сохраняются. Открытие менеджера не отправляет запрос модели, не создаёт пользовательское сообщение и не очищает черновик чата.
 
-## Login to menu
+## Главный экран
 
-- `/worktree` opens the manager interactively without arguments; in the one-time CLI the text/JSON list is stored.
-- In the existing right menu, the “Working Copies” item appears in the “Project” group. It is accessible both through the mouse and through the current keyboard focus order.
-- The name of the current copy in the context panel opens the same card. For a regular project, it shows "Main Project" rather than "External".
-- Existing `/worktree create/list/status/diff/open/apply/remove` are retained for automation and advanced users. UUID can be copied from details; There is no need to manually enter it into the menu.
+На широком терминале слева список, справа сведения и действия выбранной строки. Одна внешняя рамка, спокойные поверхности, чёткие названия, свободная строка между группами. Встроенные темы и `themePalette` задают цвета; отдельная палитра для менеджера не нужна.
 
-We do not introduce another mandatory global F-key and do not return `/help`. Hotkeys on the main page are saved. Opening the manager does not send a model request, create a custom message, or clear the chat draft.
+Группы имеют фиксированный смысл:
 
-<a name="главный-экран"></a>
-
-## Home screen
-
-On a wide terminal, there is a list on the left, information and actions of the selected line on the right. One outer frame, calm surfaces, clear titles, free line between groups. Built-in themes and `themePalette` set colors; There is no need for a separate palette for the manager.
-
-Groups have a fixed meaning:
-
-| Group | What's here | Main action |
+| Группа | Что здесь находится | Основное действие |
 | --- | --- | --- |
-| Main project | Source folder relative to which managed copies were created | Return to her conversation or open a project conversation |
-| Copies of ChiselCode | Copies with verified ownership in the registry | Open, see the result, move, delete if the condition is acceptable |
-| Other copies of Git | Copies found by Git that the manager does not own | View details and copy path |
+| Основной проект | Исходная папка, относительно которой созданы управляемые копии | Вернуться в её разговор или открыть разговор по проекту |
+| Копии ChiselCode | Копии с проверенным владением в реестре | Открыть, посмотреть результат, перенести, удалить при допустимом состоянии |
+| Другие копии Git | Копии, найденные Git, которыми менеджер не владеет | Посмотреть сведения и скопировать путь |
 
-The main project is shown once, separately from other external copies. For each line, a name, an indication of the current folder and a short status are enough: “3 files changed”, “Opened in 2 tabs”, “Used by a task”, “Needs verification”. The text remains clear without color. UUID and full SHA are hidden in the technical disclosure.
+Основной проект показывается один раз, отдельно от остальных внешних копий. Для каждой строки достаточно названия, признака текущей папки и короткого состояния: «3 файла изменены», «Открыта в 2 вкладках», «Используется задачей», «Нужна проверка». Текст остаётся понятен без цвета. UUID и полный SHA скрыты в раскрываемых технических сведениях.
 
-The card on the right shows the path, source project, base, current HEAD, changes and folder users. The path can be expanded and copied entirely; shortening the string does not change the actual path of the operation. If there is no data, “Not Verified” is shown, not zeros or “Clean”.
+Карточка справа показывает путь, исходный проект, базу, текущий HEAD, изменения и пользователей папки. Путь можно раскрыть и скопировать целиком; сокращение строки не меняет фактический путь операции. При отсутствии данных показывается «Не проверено», а не нули и не «Чистая».
 
-![Prototype list, Obsidian 120×36](../../assets/worktree-manager-proposal/obsidian-list-120x36.png)
+![Прототип списка, Obsidian 120×36](../../assets/worktree-manager-proposal/obsidian-list-120x36.png)
 
-![The same manager in Paper](../../assets/worktree-manager-proposal/paper-list-120x36.png)
+![Тот же менеджер в Paper](../../assets/worktree-manager-proposal/paper-list-120x36.png)
 
-<a name="карточка-основного-проекта"></a>
+## Карточка основного проекта
 
-## Main project card
+Текст: «Это основной проект. Работа с файлами подчиняется обычным разрешениям проекта». Это объяснение области прав, а не обещание наличия разрешения или успешного доступа ОС.
 
-Text: “This is the main project. Working with files is subject to normal project permissions." This is an explanation of the scope of permissions, not a promise of permission or successful OS access.
+Действия: «Вернуться в чат», «Закрыть текущую вкладку», «Создать отдельную копию». Если разговора по исходной папке нет, приложение открывает его по проверенному origin, сохраняя admission lease до привязки scope. При нескольких разговорах предлагается выбрать нужный, а не закрывать все.
 
-Actions: “Return to chat”, “Close current tab”, “Create a separate copy”. If there is no conversation in the source folder, the application opens it using the verified origin, maintaining the admission lease until the scope binding. During several conversations, you are asked to select the one you need, rather than closing everything.
+Кнопки «Удалить основной проект» в менеджере копий нет. Удаление/повторное клонирование пользовательского проекта — другая операция с отдельным предметом поручения. Менеджер не должен заставлять пользователя создавать worktree ради обычной работы с файлами.
 
-There is no “Delete main project” button in the copy manager. Deleting/re-cloning a user project is another operation with a separate assignment item. The manager should not force the user to create a worktree for the sake of normal work with files.
+![Различие основного проекта и владения копией](../../assets/worktree-manager-proposal/obsidian-origin-120x36.png)
 
-![Difference between main project and copy ownership](../../assets/worktree-manager-proposal/obsidian-origin-120x36.png)
+## Создание копии
 
-<a name="создание-копии"></a>
+1. «Новая копия» открывает форму с названием задачи и явным исходным проектом.
+2. По умолчанию берётся текущий сохранённый коммит этого проекта. Выбор другой локальной ссылки находится в дополнительных параметрах. Удалённый fetch не происходит скрыто.
+3. Если в origin есть изменения, форма сообщает их количество и объясняет: они останутся в origin и не попадут в копию. Создание от committed base остаётся доступным, когда это допускает текущий backend.
+4. Перед подтверждением видны название, исходная папка, выбранная база, место создания и отсутствие автоматической установки зависимостей. Подтверждение проходит обычный ToolExecutor/ApprovalGate.
+5. После успеха доступны «Открыть в новой вкладке» и «Остаться здесь». Открытие не меняет корень уже работающего разговора.
 
-## Making a copy
+Если в Git ещё нет коммита, это отдельное объяснимое состояние: «Для изолированной копии нужен первый коммит. Можно продолжать работу в основном проекте». Меню не предлагает автоматически закоммитить все файлы.
 
-1. "New Copy" opens a form with the name of the task and an explicit source project.
-2. By default, the current saved commit of this project is taken. Selecting a different local link is in the advanced options. Remote fetch does not happen behind the scenes.
-3. If there are changes in origin, the form reports their number and explains: they will remain in origin and will not be included in the copy. Creation from committed base remains available when the current backend allows it.
-4. Before confirmation, the name, source folder, selected database, creation location and absence of automatic installation of dependencies are visible. Confirmation goes through the usual ToolExecutor/ApprovalGate.
-5. After success, “Open in new tab” and “Stay here” are available. Opening does not change the root of an already running conversation.
+![Форма создания, демонстрационный экран](../../assets/worktree-manager-proposal/paper-create-80x24.png)
 
-If there is no commit in Git yet, this is a separate explainable state: “The lagged copy needs the first commit. You can continue working on the main project." The menu does not offer to automatically commit all files.
+## Просмотр и перенос результата
 
-![Creation form, demo screen](../../assets/worktree-manager-proposal/paper-create-80x24.png)
+Карточка управляемой копии содержит «Посмотреть изменения» и «Перенести в основной проект». Показываются реальные staged/unstaged/untracked/ignored/conflict counts и отдельный признак новых коммитов относительно известной базы.
 
-<a name="просмотр-и-перенос-результата"></a>
+Предпросмотр использует штатные карточки diff. В шапке всегда видны **источник и назначение**. Пользователь может выбрать поддерживаемые файлы; выбранный набор проверяется целиком. Новый коммит, рабочие правки и допустимые новые файлы входят в результат по текущему контракту `WorktreeService`, а не только в `git diff HEAD`.
 
-## View and transfer results
+Кнопка продолжения открывает существующее подтверждение. Между просмотром и записью backend повторно проверяет revision, пути, HEAD/index и содержимое. Конфликт не маскируется зелёной кнопкой: показываются затронутые файлы, причина и действие «Обновить сравнение». Нет автоматического force, stash или overwrite. Неподдерживаемые файлы имеют конкретную причину.
 
-The Managed Copy card contains “View Changes” and “Move to Main Project”. The real staged/unstaged/untracked/ignored/conflict counts and a separate indicator of new commits relative to the known base are shown.
+После переноса: «Перенесено N файлов в основной проект. Копия сохранена». Действия: «Открыть основной проект», «Остаться в копии». Не обещаем, что копия стала чистой или теперь может удаляться.
 
-The preview uses standard diff cards. The header always shows **source and destination**. The user can select supported files; the selected set is checked as a whole. The new commit, working edits, and valid new files are included in the output of the current contract `WorktreeService`, not just `git diff HEAD`.
+## Закрытие и удаление
 
-The continue button opens an existing confirmation. Between viewing and writing, the backend rechecks revision, paths, HEAD/index and content. The conflict is not masked by the green button: the affected files, the reason and the “Update comparison” action are shown. There is no automatic force, stash or overwrite. Unsupported files have a specific reason.
-
-After the transfer: “N files have been transferred to the main project. A copy has been saved." Actions: “Open main project”, “Remain in copy”. We do not promise that the copy has become clean or can now be deleted.
-
-<a name="закрытие-и-удаление"></a>
-
-## Closing and deletion
-
-| Action | Consequence |
+| Действие | Последствие |
 | --- | --- |
-| Close manager | Return to the current chat with the previous draft |
-| Close tab | Closes the selected conversation; copy files are saved |
-| Return to main project | Select or open a conversation by origin; a copy is saved |
-| Delete copy | Deletes a specific managed folder after verification and permission |
+| Закрыть менеджер | Возврат в текущий чат с прежним черновиком |
+| Закрыть вкладку | Закрывается выбранный разговор; файлы копии сохраняются |
+| Вернуться в основной проект | Выбирается или открывается разговор по origin; копия сохраняется |
+| Удалить копию | Удаляется конкретная управляемая папка после проверки и разрешения |
 
-When closing a tab with a running task, the current cancel and cleanup lifecycle is used. The interface directly says “Stop the task and close the tab” if this is the actual effect; does not promise to continue the process after closing. The quiet tab is closed as usual without additional confirmation of deletion.
+При закрытии вкладки с работающей задачей используется действующий lifecycle отмены и cleanup. Интерфейс прямо пишет «Остановить задачу и закрыть вкладку», если это фактический эффект; не обещает продолжение процесса после закрытия. Спокойная вкладка закрывается обычным действием без дополнительного подтверждения удаления.
 
-Deletion is only available for your own copy if the condition is appropriate. If it is blocked, the reason and the useful action remain nearby:
+Удаление доступно только для своей копии при подходящем состоянии. Если оно заблокировано, рядом остаётся причина и полезное действие:
 
-| Reason | What to show |
+| Причина | Что показать |
 | --- | --- |
-| Open Tabs | List of conversations and access to them |
-| Running assistant/process | Link to an active agent or background task window |
-| Changed/new/ignored files | Quantity by category and viewing the list; `node_modules` and cache do not disappear from scan |
-| Owner or registration verification required | Identity diagnosis and path, without prompting forcible deletion |
+| Открытые вкладки | Список разговоров и переход к ним |
+| Работающий помощник/процесс | Ссылка в действующее окно агента или фоновой задачи |
+| Изменённые/new/ignored файлы | Количество по категориям и просмотр списка; `node_modules` и кэш не исчезают из проверки |
+| Нужна проверка владельца или регистрации | Диагностика идентичности и путь, без предложения принудительного удаления |
 
-The final confirmation shows the name and full path of the folder, the fact that the main project has been saved, and the saved link to the commit-result, if needed. The default is Safe Return. The actual check is repeated before deletion. There is no “clear everything to make the button available” scenario.
+Финальное подтверждение показывает название и полный путь папки, факт сохранения основного проекта и сохранённую ссылку на commit-result, если она нужна. По умолчанию выбран безопасный возврат. Реальная проверка повторяется перед удалением. Нет сценария «очистить всё, чтобы кнопка стала доступной».
 
-<a name="ошибки-и-восстановление-понимания"></a>
+## Ошибки и восстановление понимания
 
-## Mistakes and recovery of understanding
+Ошибку команды нужно объяснять в области её возникновения. Для нулевого `targetWorktreeId`: «Команда не запущена: указан неизвестный ID копии. Для текущего проекта этот параметр нужно опустить». Отдельно: «Эта проверка не определяла права записи основного проекта».
 
-A command error must be explained in the area where it occurred. For zero `targetWorktreeId`: “The command was not started: an unknown copy ID was specified. For the current project, this parameter should be omitted." Separately: "This check did not determine the write permissions of the underlying project."
+Не следует предлагать создавать/регистрировать копию или повторять Bypass для ошибки аргумента. При настоящем mismatch идентичности остаётся `WORKTREE_RECOVERY_REQUIRED` с проверкой Git/реестра; неизвестный ID и повреждённый реестр не должны иметь одно неразличимое объяснение.
 
-It should not be suggested to create/register a copy or repeat Bypass for an argument error. In case of a real mismatch, the identity remains `WORKTREE_RECOVERY_REQUIRED` with Git/registry check; an unknown ID and a damaged registry should not have one indistinguishable explanation.
+![Предлагаемая карточка ошибки параметра](../../assets/worktree-manager-proposal/obsidian-diagnostic-80x24.png)
 
-![Proposed parameter error card](../../assets/worktree-manager-proposal/obsidian-diagnostic-80x24.png)
+Пустое состояние, загрузка, не-Git папка, отсутствие Git, отсутствие первого коммита, частично недоступный список и устаревшее сравнение проектируются отдельно. При сбое refresh сохраняется последний снимок с меткой «Данные устарели», а не выводится «Копий нет». «Повторить» повторяет чтение, не mutation.
 
-Empty state, loading, non-Git folder, no Git, no first commit, partially inaccessible list, and legacy diff are designed separately. If refresh fails, the last snapshot is saved with the label “Data is out of date”, rather than displaying “No copies”. "Repeat" repeats the reading, not the mutation.
+## Клавиатура, мышь и размеры
 
-<a name="клавиатура-мышь-и-размеры"></a>
+Внутри менеджера ↑/↓ выбирают строку, Enter открывает карточку или выполняет выбранное безопасное действие, Tab/Shift+Tab переключают зоны. N открывает создание, `/` — поиск, R обновляет снимок. Эти буквы не перехватываются в текстовом поле. Esc закрывает вложенный экран, затем менеджер; в форме черновик сохраняется при возврате.
 
-## Keyboard, mouse and sizes
+Production использует существующие `useUiKeyboard`, `useOverlayInputOwner` и захват mouse/input revision. Событие, открывшее экран, не должно подтверждать действие в новом экране. Открытое окно разрешения имеет приоритет; вставка, удерживаемый Enter, drag и выделение текста не запускают кнопку. Подтверждение не привязано к одному случайному нажатию в списке.
 
-Inside the manager, ↑/↓ select a line, Enter opens a card or performs the selected safe action, Tab/Shift+Tab switches zones. N opens create, `/` searches, R updates snapshot. These letters are not captured in the text field. Esc closes the subscreen, then the manager; The draft form is retained upon return.
-
-Production uses the existing `useUiKeyboard`, `useOverlayInputOwner` and mouse/input revision capture. The event that opened the screen should not confirm the action in the new screen. The open resolution window takes precedence; paste, held Enter, drag and text selection do not fire the button. Confirmation is not tied to one random click in the list.
-
-| Size | Layout |
+| Размер | Компоновка |
 | --- | --- |
-| From 100 columns and 28 lines | List and card next to it, footer with current actions |
-| 60–99 columns or small height | List → separate card; main buttons are immediately visible |
-| 32–59 columns | One screen at a time, short title, details scroll separately from main actions |
-| Less than 32 columns or 12 lines | Compact message and guaranteed return action; mutation is not confirmed in the cropped window |
+| От 100 колонок и 28 строк | Список и карточка рядом, footer с текущими действиями |
+| 60–99 колонок или небольшой height | Список → отдельная карточка; основные кнопки видимы сразу |
+| 32–59 колонок | Один экран за раз, короткий заголовок, сведения прокручиваются отдельно от основных действий |
+| Меньше 32 колонок или 12 строк | Компактное сообщение и гарантированное действие возврата; mutation не подтверждается в обрезанном окне |
 
-Focus, selected ID, search and form draft survive resize. The selected row automatically remains visible during navigation and filtering; actions are not hidden under a long description. Updating the list holds the selected ID, not the row index. If the entry has disappeared, the card reports this and does not substitute another folder under the previous button.
+Фокус, выбранный ID, поиск и черновик формы переживают resize. Выбранная строка автоматически остаётся видимой при навигации и фильтрации; действия не прячутся под длинным описанием. Обновление списка удерживает выбранный ID, а не индекс строки. Если запись исчезла, карточка сообщает это и не подставляет другую папку под прежнюю кнопку.
 
-![Compact card Paper 40×20](../../assets/worktree-manager-proposal/paper-detail-40x20.png)
+![Компактная карточка Paper 40×20](../../assets/worktree-manager-proposal/paper-detail-40x20.png)
 
-<a name="данные-и-интеграция"></a>
+## Данные и интеграция
 
-## Data and Integration
+Backend остаётся единственным источником прав на создание, перенос и удаление. UI не собирает команды shell, не восстанавливает пути по UUID и не копирует алгоритм переноса файлов.
 
-Backend remains the only source of rights to create, move and delete. The UI does not collect shell commands, does not restore paths from UUID, and does not copy the file transfer algorithm.
+1. `WorktreeDescriptor` получает явный `kind: origin | managed | external` и область ограничений управления. Старое `readOnly` сохраняется для совместимости до миграции потребителей; новый UI и описание для модели не трактуют его как filesystem permission.
+2. Доступность каждого действия передаётся отдельно: `available`, `requiresApproval`, либо `blocked` с кодом причины и данными для перехода. Это подсказка UI, не grant; финальный backend всё проверяет повторно.
+3. `base/head` и признак commit-result отображаются только при подтверждённых исходных данных. Для external с отсутствующей `base` условие `head !== base` не означает новый результат.
+4. Снимок связывается с repository/workspace identity и revision. Capability и внутренние планы не сериализуются в UI DTO. View/session metadata остаётся данными отображения.
+5. Менеджер читает состояние через узкий application port к текущему workspace service. Мутации выполняет штатный command/tool path с реальными policy, grants и lifecycle; открытие origin/managed вкладки использует проверенный core admission.
+6. Строка `/worktree` перехватывается как UI-действие только без аргументов в интерактивной оболочке. CLI JSON, старые subcommands и SDK сохраняют прежний контракт.
 
-1. `WorktreeDescriptor` receives explicit `kind: origin | managed | external` and control constraint area. The old `readOnly` is retained for compatibility until consumer migration; The new UI and description for the model do not treat it as filesystem permission.
-2. The availability of each action is transmitted separately: `available`, `requiresApproval`, or `blocked` with a reason code and data for the transition. This is a UI tooltip, not a grant; the final backend checks everything again.
-3. `base/head` and the commit-result flag are displayed only when the source data is confirmed. For external with missing `base`, the condition `head !== base` does not mean a new result.
-4. The snapshot is associated with the repository/workspace identity and revision. Capability and internal plans are not serialized in the DTO UI. View/session metadata remains display data.
-5. The manager reads the state through the narrow application port to the current workspace service. Mutations are performed by a standard command/tool ​​path with real policy, grants and lifecycle; opening the origin/managed tab uses the verified core admission.
-6. The string `/worktree` is intercepted as a UI action only without arguments in the interactive shell. CLI JSON, old subcommands and SDK retain the same contract.
+Опорные места: [расширение worktrees](../../../src/extensions/builtins/worktrees.ts), [сервис](../../../src/worktrees/service.ts), [выполнение команд](../../../src/app/run-command.ts), [создание вкладки](../../../src/ui/opentui-agent.tsx), [правое меню](../../../src/ui/opentui-spike.tsx), [input ownership](../../../src/ui/overlay-input.ts).
 
-Supporting places: [extension of worktrees](../../../src/extensions/builtins/worktrees.ts), [service](../../../src/worktrees/service.ts), [execution of commands](../../../src/app/run-command.ts), [creation of a tab](../../../src/ui/opentui-agent.tsx), [right menu](../../../src/ui/opentui-spike.tsx), [input ownership](../../../src/ui/overlay-input.ts).
+## Порядок внедрения
 
-<a name="порядок-внедрения"></a>
-
-## Implementation procedure
-
-| Stage | Result | Termination condition |
+| Этап | Результат | Условие завершения |
 | --- | --- | --- |
-| P0. Correct meaning and diagnosis | Origin/managed/external and `readOnly` area are separated; nil/unknown ID is different from identity mismatch; no false commit-result | A real ordinary project remains available to standard tools according to its policy; the wrong ID does not start the process and is not routed silently to another root |
-| P1. View Manager | Menu item, `/worktree`, list, card, search, go to origin/copy, close tab | Real workspace scopes, stable IDs and draft; no model request and hidden copy creation |
-| P1. Full working script | Creation forms, standard diff/apply, reasons for blocking and safe remove | Completed the cycle create → open → edit → preview → apply → close → remove, including failure and stale |
-| P2. Polishing and accessibility | Resize, mouse, Paper/dark themes, loading/empty/error, signatures and help | Checked target sizes, focus/input/selection and clarity of actions; no change of destination during refresh |
+| P0. Исправить смысл и диагностику | Разделены origin/managed/external и область `readOnly`; nil/unknown ID отличается от identity mismatch; нет ложного commit-result | Реальный обычный проект остаётся доступен штатным инструментам по своей policy; ошибочный ID не запускает процесс и не направляется молча в другой root |
+| P1. Менеджер просмотра | Пункт меню, `/worktree`, список, карточка, поиск, переход в origin/копию, закрытие вкладки | Реальные workspace scopes, стабильные ID и draft; нет запроса модели и скрытого создания копии |
+| P1. Полный рабочий сценарий | Формы создания, штатный diff/apply, причины блокировки и безопасное remove | Пройдён цикл create → open → edit → preview → apply → close → remove, включая отказ и stale |
+| P2. Полировка и доступность | Resize, мышь, Paper/тёмные темы, loading/empty/error, подписи и справка | Проверены целевые размеры, фокус/ввод/selection и понятность действий; нет смены назначения при refresh |
 
-First P0: a new beautiful window on top of the erroneous meaning of `readOnly` will repeat the same dead end. A separate wizard for cloning/replacing a project from GitHub is not included hidden in the work on the copy manager.
+Сначала P0: новое красивое окно поверх ошибочного смысла `readOnly` повторит тот же тупик. Отдельный мастер клонирования/замены проекта с GitHub не включается скрыто в работу над менеджером копий.
 
-<a name="проверки-перед-внедрением"></a>
+## Проверки перед внедрением
 
-## Checks before implementation
+- Runtime: nil и произвольный неизвестный ID; настоящий identity mismatch; обычный origin с shell/file tools; чужой owner; удаление external; live writer/unknown cleanup; игнорируемые файлы; retention коммитов; конфликт и изменение после preview.
+- Git: LF/CRLF и `core.autocrlf` под реальной Windows, расхождение Git-инструмента и shell; наблюдения о чистоте имеют источник и время.
+- OpenTUI: keyboard/mouse, одна активация на событие, ввод/вставка, несколько вкладок одного root, возврат в origin после перезапуска, resize во время формы и проверки разрешения, 120×36/100×30/80×24/40×20/24×8.
+- Поставка: существующий source runtime/реальный TUI fixture дополняются новыми assertions; быстрый профиль остаётся без renderer и процессов. Для финального продуктового изменения — проверки качества и подходящие installed/compiled smoke, платформы отмечаются отдельно.
+- UX-проверка: пользователь без UUID находит текущую папку, создаёт копию, возвращает изменения, закрывает вкладку и объясняет, какие файлы останутся. Наблюдение пользователей ещё не проводилось; текущие выводы основаны на одной полной сессии и коде.
 
-- Runtime: nil and arbitrary unknown ID; real identity mismatch; regular origin with shell/file tools; someone else's owner; delete external; live writer/unknown cleanup; ignored files; retention of commits; conflict and change after preview.
-- Git: LF/CRLF and `core.autocrlf` under real Windows, discrepancy between Git tool and shell; observations about cleanliness have a source and a time.
-- OpenTUI: keyboard/mouse, one activation per event, input/insert, multiple tabs of one root, return to origin after restart, resize during form and resolution check, 120x36/100x30/80x24/40x20/24x8.
-- Delivery: existing source runtime/real TUI fixture supplemented with new assertions; the fast profile remains without a renderer and processes. For final product changes - quality checks and suitable installed/compiled smoke, platforms are marked separately.
-- UX check: a user without UUID finds the current folder, creates a copy, reverts the changes, closes the tab and explains which files will remain. User observations have not yet been conducted; the current findings are based on one full session and code.
+## Что можно посмотреть сейчас
 
-<a name="что-можно-посмотреть-сейчас"></a>
-
-## What can you watch now?
-
-[Interactive prototype](../../../scripts/worktree-menu-prototype.tsx) uses real OpenTUI React renderables and built-in themes. It shows demo data, does not call Git, network or project tools. Create/transfer/delete in it are offer screens, not an implemented backend.
+[Интерактивный прототип](../../../scripts/worktree-menu-prototype.tsx) использует настоящие OpenTUI React renderables и встроенные темы. Он показывает демонстрационные данные, не вызывает Git, сеть или инструменты проекта. Создание/перенос/удаление в нём — экраны предложения, а не реализованный backend.
 
 ```bash
 bun scripts/worktree-menu-prototype.tsx
@@ -193,8 +165,8 @@ bun scripts/worktree-menu-prototype.tsx --capture /tmp/chisel-worktree-menu-capt
 python scripts/render-terminal-captures.py /tmp/chisel-worktree-menu-captures
 ```
 
-On Windows, instead of `/tmp/...`, specify a separate temporary directory. The PNG export script uses Pillow and Linux font paths; To play on another OS, you need appropriate local paths. PNG in this offer are exported from real `captureSpans` JSON; the original JSON/TXT are stored next to the selected frames.
+На Windows вместо `/tmp/...` укажите отдельный временный каталог. Скрипт экспорта PNG использует Pillow и пути шрифтов среды Linux; для воспроизведения на другой ОС нужны соответствующие локальные пути. PNG в этом предложении экспортированы из реальных `captureSpans` JSON; исходные JSON/TXT хранятся рядом с выбранными кадрами.
 
-Prototype tested on Linux x64/Bun 1.4.4: two themes, 16 frames at 120x36, 80x24, 40x20 and 24x8; keyboard transitions, search without matches, entering and saving a name, return/resize. Separate TypeScript and Biome tests passed. The native renderer validates the layout and these interactions in the test environment; physical terminals, mouse and product backend are not covered by this result.
+Прототип проверен на Linux x64/Bun 1.4.4: две темы, 16 кадров на 120×36, 80×24, 40×20 и 24×8; переходы клавиатурой, поиск без совпадений, ввод и сохранение названия, возврат/resize. Отдельные TypeScript и Biome проверки прошли. Нативный renderer подтверждает компоновку и эти взаимодействия в тестовой среде; физические терминалы, мышь и продуктовый backend этим результатом не покрыты.
 
-The [OpenTUI](https://github.com/msmps/opentui-skill) skill installed by the user command via `npx skills add` is applied. Used React, layout, keyboard, input and testing references. API was checked against the installed OpenTUI 0.5.12: for example, to update the field immediately, `onInput` is needed; `onChange` alone is not enough for live search.
+Применён [навык OpenTUI](https://github.com/msmps/opentui-skill), установленный командой пользователя через `npx skills add`. Использованы React, layout, keyboard, input и testing references. API сверялся с установленным OpenTUI 0.5.12: например, для немедленного обновления поля нужен `onInput`; одного `onChange` для живого поиска недостаточно.

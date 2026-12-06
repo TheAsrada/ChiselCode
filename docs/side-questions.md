@@ -1,77 +1,65 @@
-<a name="побочные-вопросы"></a>
+# Побочные вопросы
 
-# Side questions
+[Документация](README.md) · [Интерактивный режим](interactive.md)
 
-[Documentation](en/README.md) [Interactive mode](interactive.md)
-
-The `/btw <вопрос>` command receives a separate response while the main task continues to run or awaits your confirmation. For example:
+Команда `/btw <вопрос>` получает отдельный ответ, пока основная задача продолжает выполняться или ждёт вашего подтверждения. Например:
 
 ```text
 /btw Почему здесь лучше использовать очередь, а не запускать запросы одновременно?
 ```
 
-The answer appears in the Side Question window. The model and profile selected in this tab when sending the command are used. A side answer does not change the course of the main task and is not automatically added to its history. This feature is available starting from version 0.6.19.
+Ответ появляется в окне «Побочный вопрос». Используются модель и профиль, выбранные в этой вкладке при отправке команды. Побочный ответ не меняет ход основной задачи и автоматически не добавляется в её историю. Эта возможность доступна начиная с версии 0.6.19.
 
-<a name="открыть-скрыть-и-остановить"></a>
+## Открыть, скрыть и остановить
 
-## Open, hide and stop
-
-| Action | How to do it |
+| Действие | Как выполнить |
 | --- | --- |
-| Hide the window while saving the running query | Esc or "Hide" |
-| Show or hide the last sub-reply | F6 |
-| Open a specific saved answer | “Open” in the “Side question” entry in the chat |
-| Stop only side response | "Stop Reply" in the window |
-| Copy the received text | "Copy" |
-| Ask the next side question | "New question", then submit a separate draft |
+| Скрыть окно, сохранив выполняющийся запрос | Esc или «Скрыть» |
+| Открыть или скрыть последний побочный ответ | F6 |
+| Открыть конкретный сохранённый ответ | «Открыть» в записи «Побочный вопрос» в чате |
+| Остановить только побочный ответ | «Остановить ответ» в окне |
+| Скопировать полученный текст | «Копировать» |
+| Задать следующий побочный вопрос | «Новый вопрос», затем отправить отдельный черновик |
 
-Without a mouse, press Tab to navigate to the Open entry, select the entry using the arrows, and press Enter. In a window, Tab and Shift+Tab move focus between text, draft, and available actions. Arrows, PgUp/PgDn, Home/End scroll through the response. “To answer” returns to new text if you read above.
+Без мыши нажмите Tab, чтобы перейти к записи «Открыть», выберите запись стрелками и нажмите Enter. В окне Tab и Shift+Tab перемещают фокус между текстом, черновиком и доступными действиями. Стрелки, PgUp/PgDn, Home/End прокручивают ответ. «К ответу» возвращает к новому тексту, если вы читали выше.
 
-Hiding the **window does not stop the** request. A canned response updates the chat entry, but does not open the window itself. The stop saves the already received part of the text with a cancellation mark. **Ctrl+C** still stops the main task and its queue; for a side response, use a separate action in the window.
+Скрытие окна **не останавливает запрос**. Готовый ответ обновляет запись в чате, но не открывает окно сам. Остановка сохраняет уже полученную часть текста с отметкой об отмене. **Ctrl+C** по-прежнему останавливает основную задачу и её очередь; для побочного ответа используйте отдельное действие в окне.
 
-“New Question” opens its own draft without changing the main chat input. Enter sends it, Shift+Enter adds the line; pasting text by itself doesn't send anything. If a side request is already in progress, the second question is rejected and the draft is saved for resubmission after the first one is completed or stopped.
+«Новый вопрос» открывает собственный черновик, не меняя ввод основного чата. Enter отправляет его, Shift+Enter добавляет строку; вставка текста сама по себе ничего не отправляет. Если побочный запрос уже выполняется, второй вопрос отклоняется, а черновик сохраняется для повторной отправки после завершения или остановки первого.
 
-<a name="вкладки-и-подтверждения"></a>
+## Вкладки и подтверждения
 
-## Tabs and confirmations
+При переключении вкладки окно скрывается, а запрос продолжает выполняться в исходном разговоре. Вернувшись, откройте его через запись в чате или F6. Вкладку с активной операцией нельзя закрыть до её завершения или остановки.
 
-When you switch tabs, the window is hidden and the request continues in the original conversation. Once back, open it via chat entry or F6. A tab with an active operation cannot be closed until it is completed or stopped.
+Запрос на подтверждение основной задачи временно получает приоритет над побочным окном. Побочный ответ при этом продолжает поступать. Настройки и другие окна также имеют собственный ввод: завершение ответа не открывает его поверх них. На маленьком терминале часть сведений скрывается; действия остаются доступны через Tab.
 
-The main task confirmation request is temporarily given priority over the side window. The side response continues to come. Settings and other windows also have their own input: completing a response doesn't open it on top of them. On the small terminal, some information is hidden; actions remain accessible via Tab.
+## Контекст и ограничения
 
-<a name="контекст-и-ограничения"></a>
+«Контекст на момент отправки» — история и уже принятый запрос основной задачи на момент команды. Позднее полученные результаты, ещё выполняющиеся инструменты, незавершённый поток ответа и будущие сообщения из очереди в него не входят. Предыдущие побочные ответы также не включаются автоматически. Если история обрезана, окно показывает пометку.
 
-## Context and limitations
+Побочный ответ может объяснять и рассуждать, но не читает новые файлы, не запускает команды и не редактирует код. Он не заменяет проверку проекта основной задачей.
 
-“Context at the time of sending” - the history and already accepted request of the main task at the time of the command. Late results, still-executing tools, pending response threads, and future queued messages are not included. Previous side replies are also not automatically included. If the story is trimmed, the window shows a note.
+Действуют следующие пределы; возможности выбранной модели могут уменьшить их:
 
-The side answer can explain and reason, but does not read new files, run commands, or edit code. It does not replace design review as the main task.
+- Один активный побочный запрос на разговор, до четырёх на приложение.
+- Вопрос — до 8 КиБ текста в UTF-8; включённая история — до 64 КиБ.
+- Весь ввод — до 16 000 оценочных токенов; ответ — до 2048 токенов и 64 КиБ текста.
+- До 120 секунд от отправки, включая подготовку и допустимые повторы при ошибке сервиса.
 
-The following limits apply; the capabilities of the selected model can reduce them:
+Ошибка, истечение времени и обрезка отмечаются отдельно; полученная часть ответа остаётся доступна. Расход побочного запроса показан отдельно и входит в общий расход разговора. Неизвестные токены или стоимость не считаются нулевыми. Побочный ответ не увеличивает заполнение контекста основной задачи.
 
-- One active side request per conversation, up to four per application.
-- Question - up to 8 KiB of text in UTF-8; included history - up to 64 KiB.
-- All input is up to 16,000 evaluation tokens; the answer is up to 2048 tokens and 64 KiB of text.
-- Up to 120 seconds from sending, including preparation and allowable retries in case of a service error.
+## Сохранённые ответы
 
-Error, timeout, and trim are noted separately; the received part of the answer remains available. The cost of a side request is shown separately and is included in the total cost of the conversation. Unknown tokens or value are not considered zero. The side response does not increase the context completion of the main task.
+После повторного открытия разговора сохранённый ответ доступен через запись или F6. Окно автоматически не открывается и запрос повторно не отправляется. После аварийного выхода незавершённый запрос помечается как прерванный.
 
-<a name="сохранённые-ответы"></a>
+Хранятся тексты последних 50 завершённых побочных ответов; активные запросы не вытесняются, общий учтённый расход старых ответов сохраняется. При ошибке сохранения приложение сообщает об этом: текст остаётся в текущем окне, но его восстановление после выхода не гарантируется.
 
-## Saved Answers
-
-After reopening the conversation, the saved reply is available via recording or F6. The window does not automatically open and the request is not resent. After an emergency exit, the incomplete request is marked as aborted.
-
-The texts of the last 50 completed side responses are stored; active requests are not preempted, the total recorded consumption of old responses is preserved. If there is a saving error, the application reports this: the text remains in the current window, but its restoration after exit is not guaranteed.
-
-<a name="разовый-запрос-в-cli"></a>
-
-## One-time request in CLI
+## Разовый запрос в CLI
 
 ```bash
 chisel --cwd ./my-project --resume <session-id> "/btw Объясни выбранный способ обработки ошибок"
 ```
 
-CLI displays the response without a floating window. `--resume` uses a saved conversation; without it, the question runs on its own. Selecting a profile and model works like a regular request. `--json` returns a single result with status, text and flow details available. `/btw` reports an input error without asking and does not access the model.
+CLI выводит ответ без плавающего окна. `--resume` использует сохранённый разговор; без него вопрос выполняется самостоятельно. Выбор профиля и модели работает как у обычного запроса. `--json` возвращает отдельный результат со статусом, текстом и доступными сведениями о расходе. `/btw` без вопроса сообщает об ошибке ввода и не обращается к модели.
 
-See also: [sessions and history](sessions.md), [providers](providers.md), [CLI](cli.md).
+См. также: [сессии и история](sessions.md), [провайдеры](providers.md), [CLI](cli.md).

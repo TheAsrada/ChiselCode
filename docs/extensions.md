@@ -1,80 +1,70 @@
-<a name="установка-и-управление-расширениями"></a>
+# Установка и управление расширениями
 
-# Installing and managing extensions
+[Документация](README.md) · [Для разработчика](extensions/README.md) · [Безопасность](security.md)
 
-[Documentation](en/README.md) · [For developer](extensions/README.md) · [Security](security.md)
+Расширение добавляет инструменты, команды, статусы, представления и темы. Укажите локальную подготовленную папку или ZIP. ChiselCode проверит содержимое без выполнения JavaScript и сохранит самостоятельную копию; исходник после установки больше не нужен.
 
-The extension adds tools, commands, statuses, views and themes. Specify a local provisioned folder or ZIP. ChiselCode will check the content without running JavaScript and save a copy of itself; The source code is no longer needed after installation.
+## Настройки → Расширения
 
-<a name="настройки--расширения"></a>
+Откройте `/settings` и выберите **Расширения**. В OpenTUI 0.6.34 каталог показывает названия, описания и состояния пакетов. Поиск учитывает имя, ID и описание; меню фильтра предлагает **Все**, **Встроенные**, **Установленные**, **Требуют внимания** с фактическими счётчиками. **Установить расширение** принимает локальный пакет, **Обновить** перечитывает каталог.
 
-## Settings → Extensions
+Нажмите на расширение или выберите его стрелками и нажмите Enter. Откроется отдельная карточка в той же области Settings: описание, текущее состояние и доступные действия. Здесь можно включить или выключить пакет, открыть его настройки, обновить, выбрать сохранённую версию или удалить. **Технические сведения** раскрывают ID, источник, совместимость, доверие и полный SHA-256. Причины ошибки, ограничение проекта и необходимость перезапуска видны сразу.
 
-Open `/settings` and select **Extensions**. In OpenTUI 0.6.34, the directory shows the names, descriptions and states of packages. The search takes into account name, ID and description; the filter menu offers **All**, **Built-in**, **Installed**, **Requires attention** with actual meters. **Install extension** accepts the local package, **Update** rereads the directory.
+Мышь выбирает строки и кнопки; **↑/↓** выбирают видимое действие, **Enter / Space** выполняют его. **Esc** возвращает на предыдущий экран: параметры → карточка → каталог. После возврата сохраняются поиск, фильтр и выбранное расширение. **PgUp/PgDn** прокручивают сведения, Home/End выбирают первое/последнее действие. Tab переключает области Settings; Ctrl+F ищет раздел настроек. В каталоге `/` также переводит фокус в поиск. Буквенные команды установки, включения, обновления, версий и удаления убраны.
 
-Click on the extension or select it using the arrows and press Enter. A separate card will open in the same Settings area: description, current status and available actions. Here you can turn the package on or off, open its settings, update, select a saved version, or delete it. **Technical Details** reveal ID, source, compatibility, trust and complete SHA-256. The causes of the error, the limitation of the project and the need for a restart are immediately visible.
+[Настоящие кадры OpenTUI и проверки нового раздела](contributors/reports/extensions-cards.md).
 
-The mouse selects lines and buttons; **↑/↓** select a visible action, **Enter / Space** execute it. **Esc** returns to the previous screen: parameters → card → directory. After returning, the search, filter and selected extension are saved. **PgUp/PgDn** scroll through the information, Home/End select the first/last action. Tab switches Settings areas; Ctrl+F searches for the settings section. In the catalog, `/` also shifts focus to search. The alphabetic commands for install, enable, update, version and delete have been removed.
-
-[Real OpenTUI frames and checks of the new section](contributors/reports/extensions-cards.md).
-
-| Condition | Meaning |
+| Состояние | Значение |
 | --- | --- |
-| Saved | The setting is recorded; loading in the current session is not confirmed |
-| Works | The current session has successfully activated this version |
-| Off | The feature is disabled or prohibited by the project |
-| Not trusted | The installed bytes have not yet been explicitly trusted |
-| Error | The package, download, activation, or settings have not been verified; the reason is in the information |
-| Need a restart | The saved selection or options are different from the loaded ones |
+| Сохранено | Настройка записана; загрузка в текущем сеансе не подтверждена |
+| Работает | Текущий сеанс успешно активировал эту версию |
+| Выключено | Возможность выключена или запрещена проектом |
+| Не доверено | Установленные bytes ещё не получили явного доверия |
+| Ошибка | Пакет, загрузка, активация или настройки не прошли проверку; причина — в сведениях |
+| Нужен перезапуск | Сохранённый выбор или параметры отличаются от загруженных |
 
-**Install** accepts the folder path or ZIP. Check the name, ID, version, compatibility, full SHA-256 and verified files. The trust checkbox is initially unchecked: you can install a disabled package without trust or explicitly trust the content and enable it. Cancel closes the review and clears the prepared candidate. Pressing it again does not create a second operation.
+**Установить** принимает путь к папке или ZIP. Сверьте имя, ID, версию, совместимость, полный SHA-256 и проверенные файлы. Галочка доверия изначально снята: можно установить выключенный пакет без доверия или явно доверить содержимому и включить. Отмена закрывает review и очищает подготовленный candidate. Повторное нажатие не создаёт вторую операцию.
 
-For **Update from file** you need a package with the same ID. The details show the previous and new versions/digest. Modified content requires separate trust. **Versions** opens the rollback being checked; incompatibility, damage, failure or conflict preserves the previous choice. If there is a conflict, re-read the list and prepare a new confirmation.
+Для **Обновить из файла** нужен пакет с тем же ID. Сведения показывают прежнюю и новую версии/digest. Изменённое содержимое требует отдельного доверия. **Версии** открывает проверяемый rollback; несовместимость, повреждение, отказ или конфликт сохраняют прежний выбор. При конфликте перечитайте список и подготовьте новое подтверждение.
 
-> Extension sections in general navigation and Settings search are available from CLI 0.6.56. For CLI 0.6.55 installed, see [Manage Extensions in this release](https://github.com/TheAsrada/ChiselCode/blob/v0.6.55/docs/extensions.md#настройки--расширения).
+> Разделы расширений в общей навигации и поиске Settings доступны с CLI 0.6.56. Для установленного CLI 0.6.55 см. [управление расширениями в этом выпуске](https://github.com/TheAsrada/ChiselCode/blob/v0.6.55/docs/extensions.md#настройки--расширения).
 
-Cards [LSP](lsp.md), subagents and background tasks remain in **Extensions**. Enable the option in the card so that its form appears in **Tools** and in the Settings search. If the feature is disabled only for the current project, **Enable** in its card returns inheritance. ChatGPT adds a subscription to the general **Connections**.
+Карточки [LSP](lsp.md), субагентов и фоновых задач остаются в **Расширениях**. Включите возможность в карточке, чтобы её форма появилась в **Инструментах** и в поиске Settings. Если возможность выключена только для текущего проекта, **Включить** в её карточке возвращает наследование. ChatGPT добавляет подписку в общие **Подключения**.
 
-A trusted, enabled package that the project allows appears under **Package settings** and in the Settings search if it declares a settings section. The **Settings** action reads boolean, string, number, and enum fields from the manifest. The core validates and saves values automatically. If saving fails, the form keeps your input and **Retry** writes it again. **Restore defaults** resets known fields. Unknown fields survive updates and are listed separately. The form masks secret input and keeps stored values out of the form. Extensions without a schema show “This extension has no settings.”
+Доверенный, включённый и разрешённый проектом пакет с декларацией раздела также появляется в группе **Настройки пакетов** и в общем поиске Settings. Действие **Настройки** использует поля его manifest: boolean, string, number и enum. Значения проходят проверку в ядре и сохраняются автоматически; ошибка оставляет ввод в форме, действие **Повторить** повторяет запись. **Вернуть значения по умолчанию** сбрасывает известные поля к defaults. Неизвестные поля после обновления сохраняются и перечисляются отдельно. Секреты вводятся скрыто; сохранённое значение не возвращается в форму. При отсутствии схемы появляется «У этого расширения нет настроек».
 
-In OpenTUI, **Trust and enable** reviews the exact package digest and activates the package in allowed workspaces. Use **Enable** for a previously trusted package. Standard packages, including manifests without `kind`, register their commands, tools, services and themes in an open conversation when activation succeeds. The card reports the runtime state under **Now**.
+В OpenTUI действие **Доверить и включить** показывает точный digest и запускает пакет в разрешённых рабочих областях. Для уже доверенного пакета выберите **Включить**. Стандартные пакеты, в том числе без поля `kind`, после успешной активации регистрируют команды, инструменты, сервисы и темы в открытой беседе. Фактическое состояние видно в строке **Сейчас**.
 
-Both package types support updates and version rollback in OpenTUI. UI package settings apply immediately. Settings changes for an already loaded standard module take effect at the next launch. Disabling a package in OpenTUI revokes its registrations and releases its activation resources. Its settings, secrets, and unsubmitted draft are preserved. Loaded JavaScript and in-use files retain their process lifetime.
+Оба типа пакетов поддерживают обновление и возврат версии в OpenTUI. Параметры UI-пакета применяются сразу. Изменения параметров уже загруженного стандартного модуля вступают в силу при следующем запуске. При выключении пакета в OpenTUI его регистрации снимаются и ресурсы активации освобождаются. Настройки, секреты и неотправленный черновик сохраняются. Загруженный JavaScript и занятые файлы удерживаются до завершения процесса.
 
-The same scenario is in [Desktop](https://github.com/TheAsrada/ChiselCodeDesktop/blob/main/docs/extensions.md) settings: the source is selected by the system dialog. Catalog browsing, review, and package management do not invoke a model or run a package for the sake of browsing. In CLI the section is available from 0.6.30; Desktop is developed separately; the previous CLI commands remain available.
+Тот же сценарий есть в [настройках Desktop](https://github.com/TheAsrada/ChiselCodeDesktop/blob/main/docs/extensions.md): источник выбирается системным диалогом. Просмотр каталога, review и управление пакетами не вызывают модель и не запускают пакет ради просмотра. В CLI раздел доступен с 0.6.30; Desktop развивается отдельно; прежние CLI-команды остаются доступны.
 
-<a name="установка"></a>
-
-## Installation
+## Установка
 
 ```sh
 chisel extensions inspect ./my-extension.zip --json
 chisel extensions install ./my-extension.zip --json
 ```
 
-In ZIP manifest `chisel-extension.json` there is **at the root of**, next to the finished `.mjs` and assets. STORE/DEFLATE supported; TAR/TGZ/RAR/7z, ZIP64, encrypted ZIP and website addresses are not supported. Application Tarball/SDK `chiselcode-…tgz` is not an expansion pack.
+В ZIP manifest `chisel-extension.json` находится **в корне**, рядом с готовым `.mjs` и assets. Поддерживаются STORE/DEFLATE; TAR/TGZ/RAR/7z, ZIP64, encrypted ZIP и адреса сайтов не поддерживаются. Tarball приложения/SDK `chiselcode-…tgz` не является пакетом расширения.
 
-The default installation is **disabled and untrusted**. The result shows id, digest and installed location. Factory, activation, model, network, dependencies or install scripts do not run.
+Установка по умолчанию **выключена и без доверия**. Результат показывает id, digest и installed location. Factory, activation, модель, network, зависимости или install scripts не запускаются.
 
-<a name="проверка-и-доверие"></a>
+## Проверка и доверие
 
-## Verification and trust
-
-Check the name, id, version, compatibility, final path and full SHA-256. Confirm exactly the installed content:
+Сверьте имя, id, версию, совместимость, конечный путь и полный SHA-256. Подтвердите именно установленное содержимое:
 
 ```sh
 chisel extensions approve INSTALLED_LOCATION --id author.feature --digest SHA256_ИЗ_INSPECT --enable
 ```
 
-A confirmation will appear in the terminal. Without TTY add `--ack-process-access`; for a trust without inclusion, use `--disabled` instead of `--enable`. Also available are `install SOURCE --trust --enable` with interactive confirmation or `install SOURCE --digest SHA256 --ack-process-access --enable` without stdin.
+В терминале появится подтверждение. Без TTY добавьте `--ack-process-access`; для доверия без включения используйте `--disabled` вместо `--enable`. Также доступны `install SOURCE --trust --enable` с interactive confirmation или `install SOURCE --digest SHA256 --ack-process-access --enable` без stdin.
 
-Trusted JavaScript runs inside an application, with process access to files, the network, and running programs. This is **not OS sandbox**. SHA-256 binds bytes, but does not certify the author. Permissions of standard tools are checked separately for each action.
+Доверенный JavaScript работает внутри приложения с доступом процесса к файлам, сети и запуску программ. Это **не OS sandbox**. SHA-256 связывает bytes, а не удостоверяет автора. Разрешения штатных инструментов проверяются отдельно при каждом действии.
 
-Trust is tied to id/version/API/entry, the final canonical location and all content, including assets. It is not transferred hidden from the original folder. The changed installed package is not fixed by re-approving: prepare a new source and use update.
+Доверие привязано к id/version/API/entry, конечному canonical location и всему содержимому, включая assets. Оно не переносится скрыто из исходной папки. Изменённый installed package не исправляется повторным approve: подготовьте новый источник и используйте update.
 
-<a name="обновление-и-сохранённые-версии"></a>
-
-## Update and saved versions
+## Обновление и сохранённые версии
 
 ```sh
 chisel extensions inspect ./new-package.zip --json
@@ -83,23 +73,19 @@ chisel extensions versions author.feature
 chisel extensions rollback author.feature СОХРАНЁННЫЙ_DIGEST --json
 ```
 
-Update accepts the same id and requires a new exact trust even if the version string is the same. By default, the user's login status is preserved; a previously disabled package does not turn on itself. Check, untrust, cancel and stale conflict keep the previously selected package. For intentional downgrade from a new source, you need `--allow-downgrade`; rollback explicitly selects the saved version and rechecks its receipt.
+Update принимает тот же id и требует новое exact trust даже при прежней строке версии. По умолчанию сохраняется включённость пользователя; ранее выключенный пакет не включается сам. Проверка, отказ от trust, отмена и stale conflict сохраняют прежний выбранный пакет. Для намеренного downgrade из нового источника нужен `--allow-downgrade`; rollback явно выбирает сохранённую версию и перепроверяет её receipt.
 
-The card shows the active and latest working versions. For an enabled package, OpenTUI applies the reviewed version in the open workspace. A standard update revokes the old owner before starting the new version. A UI update prepares the new mount before switching contributions. If there is an error in loading, activation, or settings compatibility, the kernel reverts to an available working version with exact trust in effect. For manual return use **Version** or `extensions rollback`.
+Карточка показывает активную и последнюю рабочую версии. Для включённого пакета OpenTUI применяет проверенную версию в открытой рабочей области. При обновлении стандартного пакета прежние регистрации снимаются до активации новой версии. Для UI-пакета новый экземпляр подготавливается до переключения. При ошибке загрузки, активации или совместимости настроек ядро возвращается к доступной рабочей версии с действующим exact trust. Для ручного возврата используйте **Версии** или `extensions rollback`.
 
-In the current sources, the result of package activation is visible in the “Now” line. If the update is rolled back, the card shows the working version and why the new version failed in the current work session. The corrected package with the same ID can be selected via **Update from file** and confirm trust in the new SHA-256. [Frequent registration errors](extensions/testing.md#activation-error-in-opentui).
+В текущих исходниках итог активации пакета виден в строке «Сейчас». Если обновление откатилось, карточка показывает работающую версию и причину отказа новой версии в текущем рабочем сеансе. Исправленный пакет с тем же ID можно выбрать через **Обновить из файла** и подтвердить доверие к новому SHA-256. [Частые ошибки регистрации](extensions/testing.md#ошибка-активации-в-opentui).
 
-Up to four unused previous versions are saved automatically. Selected, last working, used and unknown recovery versions are protected. If the same digest matches multiple legacy locations, select the exact key from `versions`.
+До четырёх неиспользуемых предыдущих версий сохраняются автоматически. Выбранная, последняя рабочая, используемые и неизвестные recovery versions защищены. Если одинаковый digest соответствует нескольким legacy locations, выберите точный key из `versions`.
 
-<a name="автоматизации"></a>
+## Автоматизации
 
-## Automation
+В карточке расширения откройте **Автоматизации**. Для каждого расписания видны время следующего запуска в UTC, ручная пауза и последний результат. Выключение расширения приостанавливает расписания, отменяет ожидающие подтверждения и останавливает только фоновые задачи его активации. Настройки, секреты и история сохраняются. [Расписание и обработка пропусков](extensions/automations.md) · [Активное расписание в OpenTUI](assets/extension-automations/automation-active-120x36.png) · [Пауза в OpenTUI](assets/extension-automations/automation-paused-120x36.png).
 
-In the expansion card, open **Automation**. For each schedule, the next start time in UTC, manual pause and the last result are visible. Turning off an extension pauses schedules, cancels pending confirmations, and only stops background tasks that activate it. Settings, secrets and history are saved. [Schedule and processing of passes](extensions/automations.md) · [Active schedule in OpenTUI](assets/extension-automations/automation-active-120x36.png) · [Pause in OpenTUI](assets/extension-automations/automation-paused-120x36.png).
-
-<a name="включение-выключение-и-удаление"></a>
-
-## Enable, disable and delete
+## Включение, выключение и удаление
 
 ```sh
 chisel extensions enable author.feature
@@ -107,15 +93,13 @@ chisel extensions disable author.feature
 chisel extensions remove author.feature --json
 ```
 
-Enable requires an immutable compatible package with trust already issued. Disable preserves the package, data, and trust. Remove removes the connection and then only the unused bytes that are verified to belong to the manager. A running OpenTUI monitors shutdown, deletion, and trust revocation. Installation and version selection from an external process is applied by the next launch. Physical deletion of the busy version is delayed. Unknown owner also protects files.
+Enable требует неизменный совместимый пакет с уже выданным trust. Disable сохраняет пакет, данные и доверие. Remove удаляет подключение, а затем только подтверждённо принадлежащие менеджеру неиспользуемые bytes. Работающий OpenTUI отслеживает выключение, удаление и отзыв доверия. Установку и выбор версии из внешнего процесса применяет следующий запуск. Физическое удаление занятой версии откладывается. Неизвестный владелец также защищает файлы.
 
-Conversations, artifacts, worktrees, tool results, user files, desired theme and accent are saved. Manually prepared legacy folders are not deleted: only the connection is removed, the path is shown as a result. Remove does not stop background tasks and does not promise to unload arbitrary JS.
+Беседы, artifacts, worktrees, результаты инструментов, пользовательские файлы, желаемая тема и accent сохраняются. Вручную подготовленные legacy folders не удаляются: убирается только подключение, путь показывается в результате. Remove не останавливает фоновые задачи и не обещает выгрузить произвольный JS.
 
-<a name="запуск-статусы-и-восстановление"></a>
+## Запуск, статусы и восстановление
 
-## Startup, statuses and recovery
-
-Restart to apply settings changes for an already loaded standard module or package version choices made from a separate CLI process. The following commands are available to diagnose packages:
+Перезапустите приложение, чтобы применить параметры уже загруженного стандартного модуля или выбор версии из отдельного процесса CLI. Для диагностики доступны команды:
 
 ```sh
 chisel extensions status --json
@@ -123,26 +107,24 @@ chisel extensions recover --json
 chisel --no-external-extensions
 ```
 
-Status shows desired state and separately known version uses. It doesn't import the package or declare someone else's workspace active. Recovery checks journals, removes proven owned abandoned staging and safe unused versions. After a crash, unknown use records save bytes; dead PID by itself does not allow erasing them. There is no automatic replay/import/trust.
+Status показывает desired state и отдельно known version uses. Он не импортирует пакет и не объявляет чужой workspace active. Recovery проверяет journals, убирает доказанно owned abandoned staging и безопасные неиспользуемые versions. После crash неизвестные use records сохраняют bytes; мёртвый PID сам по себе не разрешает их стирание. Автоматического replay/import/trust нет.
 
-`--no-external-extensions` leaves built-in capabilities and eliminates external imports. Help/version/doctor and package-management commands also do not execute custom code and do not require the API key. An incorrect/future registry is not replaced with an empty one.
+`--no-external-extensions` оставляет встроенные возможности и исключает внешние импорты. Help/version/doctor и package-management commands также не выполняют пользовательский код и не требуют API-ключа. Некорректный/future registry не заменяется пустым.
 
-When an extension palette is unavailable, the application uses the default palette. The saved theme and accent remain available for the next successful activation.
+Если палитра расширения недоступна, приложение использует стандартную палитру. Сохранённые тема и акцент остаются доступными для следующей успешной активации.
 
-The project only narrows the user choice in `.chiselrc`:
+Проект только сужает user выбор в `.chiselrc`:
 
 ```json
 {"externalExtensions":{"disabledIds":["author.feature"]}}
 ```
 
-`disabled: true` disables all external packages for the project. Project does not install the code, does not select the source/version, and does not issue trust.
+`disabled: true` запрещает все внешние пакеты для проекта. Project не устанавливает код, не выбирает source/версию и не выдаёт trust.
 
-<a name="доступность-и-границы"></a>
+## Доступность и границы
 
-## Availability and boundaries
+Loader/SDK опубликованы в [0.6.25](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.25), темы — в [0.6.26](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.26). Локальная установка папок/ZIP, обновление, управление версиями, включение и удаление доступны с [0.6.27](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.27).
 
-Loader/SDK are published in [0.6.25](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.25), themes - in [0.6.26](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.26). Local folder installation/ZIP, upgrade, version control, enable and remove are available with [0.6.27](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.27).
+Нет marketplace, загрузки из npm/GitHub/URL, install scripts, runtime TS/JSX, native dependency resolver или sandbox изолированного JS. UI-пакеты используют отдельный цикл активации для применения параметров и обновлений на лету. Memory и перенос всех внешних UI contributions в Desktop в этот выпуск не входят.
 
-No marketplace, download from npm/GitHub/URL, install scripts, runtime TS/JSX, native dependency resolver or sandbox sandboxed JS. UI packages use a separate mount for live settings and version changes. Memory and the transfer of all external UI contributions to Desktop are not included in this release.
-
-Related topics: [interface themes](themes.md), [statuses and panels](interface-contributions.md), [permissions](permissions.md), [packaging and lifecycle](extensions/package-management.md), [bugs launch](troubleshooting.md).
+Связанные темы: [темы интерфейса](themes.md), [статусы и панели](interface-contributions.md), [разрешения](permissions.md), [упаковка и lifecycle](extensions/package-management.md), [ошибки запуска](troubleshooting.md).

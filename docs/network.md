@@ -1,16 +1,12 @@
-<a name="корпоративная-сеть"></a>
+# Корпоративная сеть
 
-# Corporate network
+[Документация](README.md) · [Провайдеры](providers.md) · [Web](web.md)
 
-[Documentation](en/README.md) · [Providers](providers.md) · [Web](web.md)
+ChiselCode поддерживает HTTP/HTTPS proxy, дополнительные сертификаты доверия и клиентские сертификаты mTLS для LLM API, удалённых HTTP MCP и native Web. Настройки задаются в окружении пользователя перед запуском; репозиторий и веб-страницы не могут устанавливать proxy или ослаблять TLS. `/settings` → Web и `chisel web status --json` показывают состояние без паролей, PEM и путей к закрытым ключам.
 
-ChiselCode supports HTTP/HTTPS proxy, additional trust certificates and mTLS client certificates for LLM API, remote HTTP MCP and native Web. Settings are set in the user's environment before launch; repository and web pages cannot install proxy or weaken TLS. `/settings` → Web and `chisel web status --json` show a state without passwords, PEM and private key paths.
+## Proxy в Windows Terminal
 
-<a name="proxy-в-windows-terminal"></a>
-
-## Proxy in Windows Terminal
-
-Example for PowerShell:
+Пример для PowerShell:
 
 ```powershell
 $env:HTTPS_PROXY = "http://proxy.company.example:8080"
@@ -19,7 +15,7 @@ $env:NO_PROXY = "localhost,127.0.0.1,::1,.company.example"
 chisel
 ```
 
-In bash/zsh:
+В bash/zsh:
 
 ```sh
 export HTTPS_PROXY=http://proxy.company.example:8080
@@ -28,15 +24,13 @@ export NO_PROXY='localhost,127.0.0.1,::1,.company.example'
 chisel
 ```
 
-HTTPS queries select `https_proxy` / `HTTPS_PROXY`, then `http_proxy` / `HTTP_PROXY`. HTTP uses HTTP proxy. Lowercase takes precedence. `no_proxy` / `NO_PROXY` accept comma- or space-separated exact addresses, `.example.com`, `*.example.com`, optional port, IP/CIDR and `*`. Rule `.example.com` includes the domain itself; `*.example.com` - subdomains only.
+HTTPS-запросы выбирают `https_proxy` / `HTTPS_PROXY`, затем `http_proxy` / `HTTP_PROXY`. HTTP использует HTTP proxy. Нижний регистр имеет приоритет. `no_proxy` / `NO_PROXY` принимают разделённые запятыми или пробелами точные адреса, `.example.com`, `*.example.com`, необязательный порт, IP/CIDR и `*`. Правило `.example.com` включает сам домен; `*.example.com` — только поддомены.
 
-Basic authentication is supported in proxy URL: `http://user:password@proxy.company.example:8080`. Install it through your organization's secure means: do not add the password to `.chiselrc`, agent messages, documentation, or general shell scripts. Proxy authorization is transmitted only to the proxy with CONNECT. SOCKS, NTLM, and Kerberos are not automatically enabled.
+Поддерживается Basic authentication в proxy URL: `http://user:password@proxy.company.example:8080`. Установите его через защищённые средства своей организации: не добавляйте пароль в `.chiselrc`, сообщения агенту, документацию или общие shell-скрипты. Proxy-авторизация передаётся только proxy при CONNECT. SOCKS, NTLM и Kerberos автоматически не включаются.
 
-<a name="собственный-центр-сертификации"></a>
+## Собственный центр сертификации
 
-## Own certification authority
-
-If the organization is verifying HTTPS through its CA, add the PEM trust certificate:
+Если организация проверяет HTTPS через свой CA, добавьте PEM-сертификат доверия:
 
 ```powershell
 $env:NODE_EXTRA_CA_CERTS = "C:\Certificates\company-ca.pem"
@@ -48,11 +42,11 @@ export NODE_EXTRA_CA_CERTS=/etc/company/company-ca.pem
 chisel
 ```
 
-The additional CA extends the trust by maintaining chain and hostname verification. By default, the built-in roots and available OS roots are used. `CHISEL_CERT_STORE=bundled`, `system` or `bundled,system` limits sources of trust; an empty store without an additional CA causes an error. `NODE_TLS_REJECT_UNAUTHORIZED=0` does not disable checking in this transport.
+Дополнительный CA расширяет доверие, сохраняя проверку цепочки и hostname. По умолчанию используются встроенные корни и доступные корни ОС. `CHISEL_CERT_STORE=bundled`, `system` или `bundled,system` ограничивает источники доверия; пустое хранилище без дополнительного CA вызывает ошибку. `NODE_TLS_REJECT_UNAUTHORIZED=0` не отключает проверку в этом transport.
 
 ## mTLS
 
-Specify the client certificate, its private key, and the addresses that are allowed to offer this identity:
+Укажите сертификат клиента, его закрытый ключ и адреса, которым разрешено предлагать эту identity:
 
 ```powershell
 $env:CHISEL_CLIENT_CERT = "C:\Certificates\client.pem"
@@ -68,11 +62,9 @@ export CHISEL_CLIENT_CERT_HOSTS='gateway.company.example proxy.company.example'
 chisel
 ```
 
-For encrypted PEM, use `CHISEL_CLIENT_KEY_PASSPHRASE` from a secure environment. Exact hostname and `*.company.example` are supported; universal `*` is prohibited. All three main variables are required together. The certificate is not offered to any arbitrary public site. TLS proxy and target server are configured independently, including their mTLS. After changing the certificate files, restart the application: PEM is cached in memory.
+Для зашифрованного PEM используйте `CHISEL_CLIENT_KEY_PASSPHRASE` из защищённого окружения. Поддерживаются точные hostname и `*.company.example`; универсальный `*` запрещён. Все три основные переменные обязательны вместе. Сертификат не предлагается произвольному публичному сайту. TLS proxy и целевого сервера настраивается независимо, включая их mTLS. После смены файлов сертификатов перезапустите приложение: PEM кешируется в памяти.
 
-<a name="проверить-подключение"></a>
-
-## Check connection
+## Проверить подключение
 
 ```sh
 chisel web status --json
@@ -81,8 +73,8 @@ chisel --allow web_search web test --search 'React Server Actions official docum
 chisel mcp doctor
 ```
 
-Permissions continue to apply: the presence of a proxy or CA in itself does not give the agent access to the Internet. In Bypass, confirmations are not needed, but explicit Deny and SSRF Web protection are preserved.
+Разрешения продолжают действовать: наличие proxy или CA само по себе не даёт агенту доступ к интернету. В Bypass подтверждения не нужны, но явный Deny и SSRF-защита Web сохраняются.
 
-Native Web verifies all DNS responses and tunnels CONNECT to the verified public IP, preserving the original Host/SNI and certificate verification. This prevents the DNS proxy from being re-enabled on the private network. Some corporate proxies require a hostname in CONNECT; they need to allow verified IPs on ports 80/443. ChiselCode does not switch to a weaker check. The private network is not accessible via the Web; local LLM and explicitly configured MCP have their own access rules.
+Native Web проверяет все DNS-ответы и туннелирует CONNECT к проверенному публичному IP, сохраняя исходный Host/SNI и проверку сертификата. Это предотвращает повторное DNS-разрешение proxy в private network. Некоторые корпоративные proxy требуют hostname в CONNECT; им нужно разрешить проверенные IP на портах 80/443. ChiselCode не переключается на более слабую проверку. Private network не становится доступной через Web; локальные LLM и явно настроенные MCP имеют собственные правила доступа.
 
-If there is an error, check the correctness of proxy URL, port availability, trust in the CA and hostname of the certificate, the cert/key pair and the list of mTLS addresses. HTTP 407 means that the proxy requires authorization. HTTP 403 may come from a corporate filter or website; ChiselCode does not bypass ban or login. Auto can fall back from Exa to Parallel after a quota error if Parallel is allowed. If all services are unavailable, use open sources, try again later, or choose your Brave. HTTP 403, deny and general limits are not bypassed by switching the service.
+При ошибке проверьте корректность proxy URL, доступность порта, доверие к CA и hostname сертификата, пару cert/key и список mTLS-адресов. HTTP 407 означает, что proxy требует авторизацию. HTTP 403 может исходить от корпоративного фильтра или сайта; ChiselCode не обходит запрет или login. Авто может перейти от квоты Exa к Parallel, только если сервис разрешён. Если все сервисы недоступны, используйте открытые источники, повторите позже или выберите свой Brave. HTTP 403, deny и общие лимиты не обходятся переключением сервиса.

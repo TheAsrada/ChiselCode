@@ -1,46 +1,40 @@
-<a name="меню-анализа-кода-реализация-и-проверки"></a>
+# Меню анализа кода: реализация и проверки
 
-# Code Analysis Menu: Implementation and Checks
+[Материалы для участников](../README.md) · [Принятое решение](../../architecture/lsp-menu.md) · [Пользовательский маршрут](../../interactive.md#анализ-кода-lsp)
 
-[Materials for participants](../README.md) · [Decision made](../../architecture/lsp-menu.md) · [Custom route](../../interactive.md#code-analysis-lsp)
+В исходниках для CLI 0.6.48 реализованы единый маршрут панели/F9/Settings, общий и индивидуальные переключатели, наследование, карточки корней и диагностика, ручная форма с отдельным сохранением, прямой `ui_tool` и удаление пользовательских LSP-команд. React и закреплённые зависимости сохранены.
 
-The sources for CLI 0.6.48 implement a single panel/F9/Settings route, general and individual switches, inheritance, root cards and diagnostics, a manual form with separate saving, direct `ui_tool` and deletion of custom LSP commands. React and pinned dependencies are preserved.
+## Настоящий OpenTUI
 
-<a name="настоящий-opentui"></a>
+Кадры получаются из production-сценария `tests/fixtures/tui-lsp-settings.ts` через `captureCharFrame()` и `captureSpans()`. PNG экспортируются `scripts/render-terminal-captures.py` без изменения текста и цветов renderer. Набор включает 120×40, 80×24, 40×12 и 24×8, тёмную и светлую темы, обзор, выключение, карточку, ошибку сервера и незавершённую форму.
 
-## Real OpenTUI
+![Настоящий обзор меню LSP, тёмная тема, 120×40](../../assets/lsp-menu/overview-120x40.png)
 
-The frames are obtained from the production script `tests/fixtures/tui-lsp-settings.ts` through `captureCharFrame()` and `captureSpans()`. PNG are exported by `scripts/render-terminal-captures.py` without changing the text and colors of the renderer. The set includes 120x40, 80x24, 40x12 and 24x8, dark and light themes, overview, shutdown, card, server error and unfinished form.
-
-![Real menu review LSP, dark theme, 120×40](../../assets/lsp-menu/overview-120x40.png)
-
-| Size | Dark theme | Light theme | Native spans |
+| Размер | Тёмная тема | Светлая тема | Native spans |
 | --- | --- | --- | --- |
-| 120×40 | [Review](../../assets/lsp-menu/overview-120x40.png) | [Review](../../assets/lsp-menu/overview-paper-120x40.png) | [JSON](../../assets/lsp-menu/overview-120x40.json) · [text](../../assets/lsp-menu/overview-120x40.txt) |
-| 80×24 | [Review](../../assets/lsp-menu/overview-80x24.png) | [Review](../../assets/lsp-menu/overview-paper-80x24.png) | [JSON](../../assets/lsp-menu/overview-80x24.json) |
-| 40×12 | [Review](../../assets/lsp-menu/overview-40x12.png) | [Review](../../assets/lsp-menu/overview-paper-40x12.png) | [JSON](../../assets/lsp-menu/overview-40x12.json) |
-| 24×8 | [Review](../../assets/lsp-menu/overview-24x8.png) | [Review](../../assets/lsp-menu/overview-paper-24x8.png) | [JSON](../../assets/lsp-menu/overview-24x8.json) |
+| 120×40 | [Обзор](../../assets/lsp-menu/overview-120x40.png) | [Обзор](../../assets/lsp-menu/overview-paper-120x40.png) | [JSON](../../assets/lsp-menu/overview-120x40.json) · [текст](../../assets/lsp-menu/overview-120x40.txt) |
+| 80×24 | [Обзор](../../assets/lsp-menu/overview-80x24.png) | [Обзор](../../assets/lsp-menu/overview-paper-80x24.png) | [JSON](../../assets/lsp-menu/overview-80x24.json) |
+| 40×12 | [Обзор](../../assets/lsp-menu/overview-40x12.png) | [Обзор](../../assets/lsp-menu/overview-paper-40x12.png) | [JSON](../../assets/lsp-menu/overview-40x12.json) |
+| 24×8 | [Обзор](../../assets/lsp-menu/overview-24x8.png) | [Обзор](../../assets/lsp-menu/overview-paper-24x8.png) | [JSON](../../assets/lsp-menu/overview-24x8.json) |
 
-Individual states: [disabled](../../assets/lsp-menu/off-120x40.png), [running server](../../assets/lsp-menu/card-running-120x40.png), [diagnostics](../../assets/lsp-menu/diagnostics-120x40.png), [error](../../assets/lsp-menu/server-error-120x40.png), [error in light theme](../../assets/lsp-menu/server-error-paper-120x40.png), [unfinished form](../../assets/lsp-menu/form-draft-120x40.png), [native input 24×8](../../assets/lsp-menu/form-input-24x8.png), [conflict](../../assets/lsp-menu/form-conflict-120x40.png).
+Отдельные состояния: [выключено](../../assets/lsp-menu/off-120x40.png), [работающий сервер](../../assets/lsp-menu/card-running-120x40.png), [диагностика](../../assets/lsp-menu/diagnostics-120x40.png), [ошибка](../../assets/lsp-menu/server-error-120x40.png), [ошибка в светлой теме](../../assets/lsp-menu/server-error-paper-120x40.png), [незавершённая форма](../../assets/lsp-menu/form-draft-120x40.png), [native input 24×8](../../assets/lsp-menu/form-input-24x8.png), [конфликт](../../assets/lsp-menu/form-conflict-120x40.png).
 
-<a name="проверки"></a>
+## Проверки
 
-## Checks
+На Windows точечные проверки подтвердили strict schemas и patches, сохранение argv/trust после Off → On, конфликты revisions, shared preparation, отмену initialize/request, реальные TS/Python/Lua и отключение только Python. Production OpenTUI проверяет три входа, native ввод и resize, прямую очередь с approval/checkpoints, отсутствие model requests, отзыв доверия, реальный failed initialize и сохранение формы при конфликте.
 
-On Windows, spot checks confirmed strict schemas and patches, saving argv/trust after Off → On, revisions conflicts, shared preparation, canceling initialize/request, real TS/Python/Lua and disabling only Python. Production OpenTUI checks three inputs, native input and resize, direct queue with approval/checkpoints, absence of model requests, trust revocation, real failed initialize and saving the form in case of conflict.
+Проверки canonical aliases и выхода за workspace используют настоящие directory junction на Windows; assertions сохранены без требования привилегии file symlink. Общее покрытие очереди, Plan/deny/Dont Ask, владельцев и отмены остаётся в `lsp-runtime.test.ts`, `ui-tools-runtime.test.ts` и существующих TUI command tests. Desktop fixture использует настоящий status tool и сохранённую историю вместо удалённой команды; публичный protocol не изменён.
 
-Checks for canonical aliases and workspace escapes use a real directory junction on Windows; assertions are saved without requiring the file symlink privilege. General coverage of queue, Plan/deny/Dont Ask, owners and cancellations remains in `lsp-runtime.test.ts`, `ui-tools-runtime.test.ts` and existing TUI command tests. Desktop fixture uses a real status tool and saved history instead of a remote command; public protocol has not been changed.
+Первый локальный запуск LSP-файлов завершился ошибкой подготовки: внешние TLS/TS ещё не были установлены. После `bun scripts/prepare-lsp-tests.ts` сценарии выполнены с закреплёнными зависимостями. Исправленные UI-fixtures ожидают фактический ввод, состояние и записанные bytes с конечными deadlines.
 
-The first local launch of LSP files failed with a preparation error: external TLS/TS have not yet been installed. After `bun scripts/prepare-lsp-tests.ts` the scripts are executed with the dependencies fixed. Fixed UI-fixtures expect actual input, state and written bytes with finite deadlines.
+На Windows быстрый профиль завершил 492 теста без ошибок; typecheck и JS/SDK build прошли. В расширенном прогоне 100 проверок прошли, две потребовали исправления fixture: TS намеренно использует одну workspace entry, поэтому проверка отдельных корней перенесена на настоящий Pyright; последовательное заполнение LRU превысило 30 секунд. Подготовка 65 настоящих документов теперь выполняется группами по четыре с прежними policy/byte checks, didClose, cap и stale assertions. Полные service/runtime/multilingual файлы после исправления прошли: 32 теста, 108,98 с; LRU — 17,07 с. Deadline и production лимиты не повышались.
 
-On Windows, the fast profile completed 492 tests without errors; typecheck and JS/SDK build passed. In the extended run, 100 checks passed, two required fixture fixes: TS intentionally uses one workspace entry, so the individual root checks were moved to the real Pyright; sequential filling of LRU exceeded 30 seconds. The preparation of 65 real documents is now done in groups of four with the same policy/byte checks, didClose, cap and stale assertions. Full service/runtime/multilingual files after the fix passed: 32 tests, 108.98 s; LRU - 17.07 s. Deadline and production limits were not increased.
+Compiled Windows CLI вернул 0.6.48 и прошёл настоящие TS/Python сценарии. Compiled menu smoke проверил три входа, очередь, approval, checkpoints и cleanup без внешнего test runtime. npm-пакет установлен отдельно из архива; version, SDK declarations и manifest runtime прошли. Зависшее сетевое получение npm metadata остановлено; установка из локального кеша завершилась. npm предупредил о Node ≥26.4.0 у OpenTUI; исполнение проверяется через Bun 1.4.2. При подготовке installed UI bundle обнаружена необходимость `--outdir` для нескольких assets; smoke и CI используют этот способ, включая настоящий gzip payload.
 
-Compiled Windows CLI returned 0.6.48 and went through real TS/Python scripts. Compiled menu smoke tested three inputs, queue, approval, checkpoints and cleanup without external test runtime. The npm package is installed separately from the archive; version, SDK declarations and manifest runtime have passed. Stuck network fetch npm metadata stopped; installation from local cache has completed. npm warned about Node ≥26.4.0 for OpenTUI; execution is verified via Bun 1.4.2. When preparing the installed UI bundle, the need for `--outdir` for several assets was discovered; smoke and CI use this method, including real gzip payload.
+Навыки установлены из источников, закреплённых в AGENTS.md. `skillfish` завис на разрешении npm metadata; `opentui-design` получен из того же akiojin/skills через `skills`. Инструкции React/API, ввода, навигации, состояния, адаптации размеров, тестирования и визуальной иерархии прочитаны; зависимости приложения сохранены.
 
-The skills are established from sources fixed in AGENTS.md. `skillfish` stuck on npm metadata permission; `opentui-design` is derived from the same akiojin/skills via `skills`. React/API, Input, Navigation, State, Adaptation Sizing, Testing, and Visual Hierarchy instructions have been read; application dependencies are preserved.
+Первый Native run на `49fed85` нашёл три ошибки полного Linux-набора: проверка контекста ожидала прежнее «Файлы ещё не проверены» при явном Off, а два Settings-сценария использовали локальный поиск серверов для перехода в другие разделы. Они воспроизведены на Windows. Проверка Off теперь требует точного сообщения о выключении; переход в общий поиск использует Shift+Tab → Ctrl+F с проверкой владельца native input. Нажатие верхнего поля также устанавливает фокус оболочки. Assertions MCP, навыков, черновиков, разрешений и отсутствия model requests сохранены; deadlines не повышены.
 
-The first Native run on `49fed85` found three errors in the full Linux set: the context check expected the same “Files have not yet been checked” when explicitly Off, and two Settings scripts used a local search for servers to navigate to other sections. They are reproduced on Windows. The Off check now requires an accurate shutdown message; going to the general search uses Shift+Tab → Ctrl+F with checking the owner of the native input. Clicking the top margin also sets shell focus. Assertions MCP, skills, drafts, permissions and lack of model requests saved; deadlines have not been increased.
+Windows native subset подтвердил ту же ошибку Settings; остальные 427 проверок прошли. Два macOS jobs первого Native run не получили runner и были отменены GitHub с сообщением о capacity constraints для arm64. Отдельный [LSP catalog](https://github.com/TheAsrada/ChiselCode/actions/runs/41476304340) на `49fed85` прошёл на Linux, Windows и macOS, включая SourceKit на macOS; последующие исправления относятся к фокусу UI и fixtures, backend не меняется.
 
-Windows native subset confirmed the same Settings error; the remaining 427 tests passed. Two macOS jobs of the first Native run did not receive a runner and were canceled by GitHub with a message about capacity constraints for arm64. A separate [LSP catalog](https://github.com/TheAsrada/ChiselCode/actions/runs/41476304340) on `49fed85` ran on Linux, Windows and macOS, including SourceKit on macOS; subsequent fixes relate to the focus of the UI and fixtures, the backend does not change.
-
-CLI 0.6.48 [published](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.48) from `cd4bd74c33cc2d626131d243a36aa504063c6dd0`. Six required Native jobs, Release and published Windows/npm payload checks have passed. [The](release-0.6.48.md) release report contains results, one Windows network replay, checksums, final source frame, and unverified platforms.
+CLI 0.6.48 [опубликован](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.48) из `cd4bd74c33cc2d626131d243a36aa504063c6dd0`. Шесть обязательных Native jobs, Release и проверки опубликованных Windows/npm payload прошли. [Отчёт выпуска](release-0.6.48.md) содержит результаты, один сетевой повтор Windows, контрольные суммы, кадр окончательного source и непроверенные платформы.

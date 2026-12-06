@@ -1,18 +1,14 @@
-<a name="пакеты-версии-и-локальные-источники"></a>
+# Пакеты, версии и локальные источники
 
-# Packages, versions and local sources
+[Разработка расширений](README.md) · [Формат manifest](package.md) · [Пользовательские команды](../extensions.md) · [Транзакции и leases](../architecture/extension-packages.md)
 
-[Extension development](README.md) · [Manifest format](package.md) · [User commands](../extensions.md) · [Transactions and leases](../architecture/extension-packages.md)
+Команды менеджера пакетов доступны с [0.6.27](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.27). Собирайте пакет вне исходников приложения с packed SDK declarations. Runtime получает injected SDK v1; managed layout не требует bare import chiselcode рядом с package. Базовый API требует 0.6.25+, optional themes — 0.6.26+. Для последующих additions используйте актуальные declarations и подходящий chiselVersion.
 
-Package manager commands are available with [0.6.27](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.27). Build the package outside the application source with packed SDK declarations. Runtime gets injected SDK v1; managed layout does not require bare import chiselcode next to package. Basic API requires 0.6.25+, optional themes - 0.6.26+. For subsequent additions, use the actual declarations and the appropriate chiselVersion.
+## Подготовка папки и ZIP
 
-<a name="подготовка-папки-и-zip"></a>
+В root находятся chisel-extension.json, self-contained index.mjs и assets. Не включайте enclosing package/ в архив, node_modules, install scripts или соседний source checkout. Runtime dependencies bundled. Для обычной папки достаточно передать её путь в extensions install.
 
-## Preparing the folder and ZIP
-
-The root contains chisel-extension.json, self-contained index.mjs and assets. Do not include enclosing package/ in the archive, node_modules, install scripts or adjacent source checkout. Runtime dependencies bundled. For a regular folder, just pass its path to extensions install.
-
-Example author-side ZIP generation via pinned fflate API; this script is not executed by the installer:
+Пример author-side ZIP generation через pinned fflate API; этот script не выполняется установщиком:
 
 ```js
 import {zipSync} from "fflate";
@@ -23,38 +19,34 @@ for (const name of ["chisel-extension.json", "index.mjs", "assets/example.txt"])
 await writeFile("extension.zip", zipSync(files, {level: 6}));
 ```
 
-Reader ChiselCode uses bounded streaming inflate, checks central/local metadata, CRC and actual output. STORE/DEFLATE, UTF-8 or ASCII filenames are supported; encryption, ZIP64, ambiguous encoding, links/special files, duplicates/case collisions, ADS/absolute/drive/UNC/traversal are prohibited. Modes/ACL/owner does not apply.
+Reader ChiselCode использует bounded streaming inflate, проверяет central/local metadata, CRC и фактический output. Поддерживаются STORE/DEFLATE, UTF-8 либо ASCII filenames; encryption, ZIP64, ambiguous encoding, links/special files, duplicates/case collisions, ADS/absolute/drive/UNC/traversal запрещены. Modes/ACL/owner не применяются.
 
-| Limitation | Maximum |
+| Ограничение | Максимум |
 | --- | --- |
-| Compressed ZIP / expanded package | 64 MiB each |
+| Compressed ZIP / expanded package | 64 MiB каждый |
 | Manifest / entry | 64 KiB / 8 MiB |
-| Regular files / all entries | 1024 / 2048 |
-| Path/depth | 512 characters / 32 |
-| Capture/extract/verify | 60 seconds, cooperative cancellation |
-| Managed packages/runtime/staging | 1 GiB with reservation |
-| Unused previous versions | 4 per id; protected versions are not preempted |
+| Regular files / все entries | 1024 / 2048 |
+| Path / глубина | 512 символов / 32 |
+| Capture/extract/verify | 60 секунд, cooperative cancellation |
+| Managed packages/runtime/staging | 1 GiB с reservation |
+| Неиспользуемые предыдущие версии | 4 на id; protected versions не вытесняются |
 
-ZIP packaging is not included in digest: identical relative files give the same [package digest](package.md), regardless of the compression level. Source can be removed after captured commit. Installer does not read it again for execution.
+ZIP упаковка не входит в digest: одинаковые relative files дают прежний [package digest](package.md), независимо от compression level. Source можно удалить после captured commit. Installer не читает его повторно для исполнения.
 
-<a name="managed-ownership-и-доверие"></a>
+## Managed ownership и доверие
 
-## Managed ownership and trust
+Canonical Home/extensions содержит packages/&lt;id&gt;/&lt;digest&gt;, .staging/&lt;operationId&gt; и .runtime/&lt;digest&gt;. Version metadata/ownership markers/journals/use records находятся отдельно в .management, вне hashed tree. Directory names назначает core; displayName/version не являются destination path.
 
-Canonical Home/extensions contains packages/<id>/<digest>, .staging/<operationId> and .runtime/<digest>. Version metadata/ownership markers/journals/use records are located separately in .management, outside the hashed tree. Directory names assigns core; displayName/version are not destination path.
+Install без trust создаёт disabled/untrusted selection без approvedAt. Trust относится к final installed location и exact tuple. Update не переносит source receipt и не выбирает новый digest без подтверждения. Enable не создаёт новый receipt. Rollback перепроверяет сохранённый location/digest/receipt; при утрате trust нужно новое exact acknowledgement.
 
-Install without trust creates disabled/untrusted selection without approvedAt. Trust refers to final installed location and exact tuple. Update does not transfer the source receipt and does not select a new digest without confirmation. Enable does not create a new receipt. Rollback rechecks the saved location/digest/receipt; if trust is lost, a new exact acknowledgment is needed.
+Модуль и его use lease принадлежат процессу приложения. При явном включении в OpenTUI проверенный стандартный пакет запускается в разрешённых рабочих областях. При выключении его регистрации и палитры убираются. OpenTUI заменяет работающую версию после просмотра и выдачи точного доверия. При сбое активации загрузчик может восстановить доступную доверенную версию. Изменения версии из отдельного процесса CLI применяются при следующем запуске. Занятые или неизвестные файлы защищены до завершения процесса и подтверждения освобождения.
 
-The module and its use lease belong to the application process. In OpenTUI, explicit enable starts the reviewed standard package in allowed workspaces. Disable revokes its registrations and removes its palettes. Updates made in OpenTUI replace the active standard version after review and exact trust. If activation fails, the loader can restore an available trusted version. Version changes made in a separate CLI process are applied at the next launch. Occupied or unknown bytes remain protected until the process exits and release is confirmed.
+## Миграция и ошибки
 
-<a name="миграция-и-ошибки"></a>
+Registry schema 1 читается без выдачи нового trust и без изменения manual location. Первая успешная mutation atomically сохраняет schema 2. Legacy directories не становятся managed и не удаляются. Для явного переноса в store используйте candidate/update с подтверждением final identity.
 
-## Migration and errors
+Stale revision/current digest даёт conflict и новое preview. Unknown/future schema не reset-ится. Publication без registry commit не выбирает пакет; commit с cleanup error остаётся committed с warning/deferred. Recover не import-ит JS и не переподтверждает доверие.
 
-Registry schema 1 is read without issuing a new trust and without changing the manual location. The first successful mutation atomically preserves schema 2. Legacy directories do not become managed and are not deleted. To explicitly transfer to store, use candidate/update with final identity confirmation.
+CLI --json содержит operationId/outcome, digest, enabled/trusted, location, restartRequired, retainedBytes/deferred и warning. Invalid/denied/conflict/error дают exit 1. Committed с cleanup warning даёт exit 0: данные уже применены, cleanup отдельно. Status пассивен; uses описывает application version lease, а не workspace activation.
 
-Stale revision/current digest gives conflict and a new preview. Unknown/future schema is not reset. Publication without registry commit does not select the package; commit with cleanup error remains committed with warning/deferred. Recover does not import JS and does not reassert trust.
-
-CLI --json contains operationId/outcome, digest, enabled/trusted, location, restartRequired, retainedBytes/deferred and warning. Invalid/denied/conflict/error gives exit 1. Committed with cleanup warning gives exit 0: data has already been applied, cleanup separately. Status is passive; uses describes application version lease, not workspace activation.
-
-Related topics: [author typecheck and tests](testing.md), [tools/permissions](tools-commands.md), [topics](themes.md), [report](../contributors/reports/extension-packages.md).
+Связанные темы: [author typecheck и tests](testing.md), [tools/permissions](tools-commands.md), [темы](themes.md), [report](../contributors/reports/extension-packages.md).

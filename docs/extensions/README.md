@@ -1,26 +1,24 @@
-<a name="разработка-расширений"></a>
+# Разработка расширений
 
-# Extension development
+[Документация](../README.md) · [Подключение пакета](../extensions.md) · [Архитектурный контракт](../architecture/external-extensions.md)
 
-[Documentation](../en/README.md) · [Package connection](../extensions.md) · [Architecture contract](../architecture/external-extensions.md)
+SDK v1 предназначен для готового self-contained ESM пакета. Runtime helpers предоставляет текущий host через default factory; автору не нужны renderer, внутренние `src` или соседняя копия ChiselCode.
 
-SDK v1 is designed for a ready-made self-contained ESM package. Runtime helpers provide the current host via the default factory; the author does not need a renderer, internal `src` or a nearby copy of ChiselCode.
-
-| Author's task | Guide |
+| Задача автора | Руководство |
 | --- | --- |
-| Build the first package and connect it | [Quick start](quickstart.md) |
-| Describe manifest, paths and compatibility | [Package format](package.md) |
-| Pack ZIP and check installation/versions | [Packages and lifecycle](package-management.md) |
-| Schedule a tool to run | [Automation](automations.md) |
-| Define tools, commands and model query | [Tools and commands](tools-commands.md) |
-| Add chat/UI, context, guards and custom state | [Performances and lifecycle](contributions.md) |
-| Replace, hide or expand OpenTUI sections | [Interface composition and live UI](ui-composition.md) |
-| Create forms, panels, custom graphics and design | [Interactive elements](interactive-ui.md) |
-| Intercept model queries and tool calls | [Agent Events](agent-events.md) |
-| Add a light and dark theme | [Palettes, check and lifecycle](themes.md) |
-| Add general settings fields and secrets | [Extension parameters](settings.md) |
-| Check the assembly and deal with the failure | [Checks and errors](testing.md) |
+| Собрать первый пакет и подключить его | [Быстрый старт](quickstart.md) |
+| Описать manifest, пути и совместимость | [Формат пакета](package.md) |
+| Упаковать ZIP и проверить установку/версии | [Пакеты и lifecycle](package-management.md) |
+| Запланировать запуск инструмента | [Автоматизации](automations.md) |
+| Определить tools, commands и запрос модели | [Инструменты и команды](tools-commands.md) |
+| Добавить chat/UI, context, guards и собственное состояние | [Представления и lifecycle](contributions.md) |
+| Заменить, скрыть или дополнить участки OpenTUI | [Композиция интерфейса и live UI](ui-composition.md) |
+| Создать формы, панели, собственную графику и оформление | [Интерактивные элементы](interactive-ui.md) |
+| Перехватывать запросы модели и вызовы инструментов | [События агента](agent-events.md) |
+| Добавить светлую и тёмную тему | [Палитры, проверка и lifecycle](themes.md) |
+| Добавить общие поля настроек и секреты | [Параметры расширения](settings.md) |
+| Проверить сборку и разобраться с отказом | [Проверки и ошибки](testing.md) |
 
-API types: `import type { ExtensionFactory, HostSdk, ActivationContext, ToolDefinition, EffectPlan, ToolResult, Command, ModelPort, UiContribution, UiDetailsView, ServiceToken } from "chiselcode/extension-sdk"`. The full list of public exports is in the declarations of this entrypoint. Runtime exports for tooling - `API_VERSION`, `UI_SURFACES` and `SDK_CAPABILITIES`; the executable package uses **injected** `sdk.defineTool` and `sdk.createServiceToken`.
+API types: `import type { ExtensionFactory, HostSdk, ActivationContext, ToolDefinition, EffectPlan, ToolResult, Command, ModelPort, UiContribution, UiDetailsView, ServiceToken } from "chiselcode/extension-sdk"`. Полный список public exports находится в declarations этого entrypoint. Runtime exports для tooling — `API_VERSION`, `UI_SURFACES` и `SDK_CAPABILITIES`; исполняемый пакет использует **injected** `sdk.defineTool` и `sdk.createServiceToken`.
 
-Linked internal barrel `src/extensions/index.ts` remains the interface of built-in capabilities and checks. It is not public SDK. Trusted code runs in-process; cooperative timeouts and typed ports do not isolate arbitrary JS from the OS.
+Linked internal barrel `src/extensions/index.ts` остаётся интерфейсом встроенных возможностей и проверок. Он не является публичным SDK. Доверенный код работает in-process; cooperative timeouts и typed ports не изолируют произвольный JS от ОС.

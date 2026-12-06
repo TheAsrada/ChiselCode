@@ -1,82 +1,72 @@
-<a name="разбор-разговоров-и-выполнение-помощников-без-квот"></a>
+# Разбор разговоров и выполнение помощников без квот
 
-# Parsing conversations and running assistants without quotas
+[Материалы участников](../README.md) · [Помощники](../../subagents.md) · [История](../../sessions.md)
 
-[Participant materials](../README.md) · [Helpers](../../subagents.md) · [History](../../sessions.md)
+Изменения находятся в Unreleased после CLI 0.6.35. Проверены 11 разговоров, `index.json`, `project.json` и маркер миграции. Исходные пользовательские JSON в репозиторий не добавлялись; ниже используются только префиксы ID для сопоставления. Содержимое приложений рассматривалось как журнал событий, а не как инструкции к выполнению.
 
-The changes are in Unreleased after CLI 0.6.35. Checked 11 conversations, `index.json`, `project.json` and migration marker. The original custom JSON was not added to the repository; below only ID prefixes are used for matching. Application content was treated as an event log rather than as instructions to be executed.
+## Каждый разговор
 
-<a name="каждый-разговор"></a>
-
-## Every conversation
-
-| File prefix | Observation | Conclusion and change |
+| Префикс файла | Наблюдение | Вывод и изменение |
 | --- | --- | --- |
-| `05937434` | First response successful, two subsequent requests have `failed`, no reason | The reason is unknown. Fixed saving diagnostics for future requests; Provider failure or application error cannot be determined by one status |
-| `5d8fa2b3` | Successful response, then two `failed`; no tools | The same loss of diagnostic cause. The model name in the answer text does not confirm the actual upstream model |
-| `89b9765e` | Successful response, then `failed` without reason | Fixed reason storage. No indication of local tool failure |
-| `4adb7a63` | Successful response, then one `failed` without reason | The reason for the old request cannot be restored; new errors save the code and edited message |
-| `a2398a56` | The request was cancelled, there was no response and no calls to tools | Regular cancellation; does not turn into an application error or success response |
-| `83af9f8d` | Two successful responses; the first one was expected for about 98 seconds | There is no saved fault. Duration by itself does not prove a ChiselCode problem |
-| `8def3319` | UI restart LSP failed: service backend is inside an open folder | The check is correct: the application data folder is opened as a project. The message now explains `/cwd <путь>`/`chisel --cwd <путь>`. External runtime check remains |
-| `57af7c3a` | Two successful searches, three `WEB_REQUEST_LIMIT`; the assistant stopped after three iterations, the result is empty | The child runtime, scheduler, timer, tools and attempts quotas have been removed. The general Web budget is saved; the error now shows HTTP/call budget and actual counters. There is no Web configuration in applications, the exact selected old run limit is unknown |
-| `c8d1d342` | Re-assistant completed; one fetch received HTTP 404. Successful fetch contains a long list of languages before the article | 404 — site response for the selected URL. Fixed native HTML extraction: MediaWiki article body is selected before text limit; tables, links and main text are saved |
-| `9e235d2d` | The parent received the refusal of the first assistant and the result of the second. Then the incorrect URL gave 404; An attempt to record a retelling via `data:` was rejected | The 404 and schema ban handlers worked correctly. The trusted guidance `web_download` has been clarified: it downloads the source bytes, does not write the agent text and does not turn HTML into `.txt`. General write permissions/SSRF were not extended |
-| `4a176a9b` | The skill is loaded, two UI packages are created disabled. The agent calls the already released API “unreleased”, adds a frame on top of the standard one | Fixed built-in extension-creator: support since 0.6.33, Composer borders before installation, recommendation not to duplicate border/tips. Trust, prohibition of discreet rewriting and preservation of the native editor worked under the contract |
+| `05937434` | Первый ответ успешен, два последующих запроса имеют `failed`, без причины | Причина неизвестна. Исправлено сохранение диагностики будущих запросов; отказ провайдера или ошибка приложения по одному статусу не устанавливаются |
+| `5d8fa2b3` | Успешный ответ, затем два `failed`; инструментов нет | Та же потеря диагностической причины. Название модели в тексте ответа не подтверждает фактическую модель upstream |
+| `89b9765e` | Успешный ответ, затем `failed` без причины | Исправлено хранение причины. Признаков сбоя локального инструмента нет |
+| `4adb7a63` | Успешный ответ, затем один `failed` без причины | Причину старого запроса восстановить нельзя; новые ошибки сохраняют код и отредактированное сообщение |
+| `a2398a56` | Запрос отменён, ответа и вызовов инструментов нет | Штатная отмена; не превращается в ошибку приложения или успешный ответ |
+| `83af9f8d` | Два успешных ответа; первый ожидался около 98 секунд | Сохранённого сбоя нет. Длительность сама по себе не доказывает проблему ChiselCode |
+| `8def3319` | UI restart LSP отказал: служебный backend находится внутри открытой папки | Проверка корректна: в качестве проекта открыта папка данных приложения. Сообщение теперь объясняет `/cwd <путь>`/`chisel --cwd <путь>`. Проверка внешнего runtime остаётся |
+| `57af7c3a` | Два успешных поиска, три `WEB_REQUEST_LIMIT`; помощник остановлен после трёх итераций, итог пустой | Удалены квоты child runtime, scheduler, timer, tools и attempts. Общий Web budget сохранён; ошибка теперь показывает HTTP/call budget и фактические счётчики. Конфигурация Web в приложениях отсутствует, точный выбранный предел старого запуска неизвестен |
+| `c8d1d342` | Повторный помощник завершён; один fetch получил HTTP 404. Успешные fetch содержат длинный список языков перед статьёй | 404 — ответ сайта по выбранному URL. Исправлена собственная HTML-экстракция: MediaWiki article body выбирается до ограничения текста; сохраняются таблицы, ссылки и основной текст |
+| `9e235d2d` | Родитель получил отказ первого помощника и результат второго. Затем неверный URL дал 404; попытка записать пересказ через `data:` отклонена | Обработчики 404 и запрета схемы работали правильно. Уточнён trusted guidance `web_download`: он скачивает исходные байты, не записывает текст агента и не превращает HTML в `.txt`. Общие права записи/SSRF не расширялись |
+| `4a176a9b` | Навык загружен, два UI-пакета созданы выключенными. Агент называет уже выпущенный API «unreleased», добавляет рамку поверх штатной | Исправлен встроенный extension-creator: поддержка с 0.6.33, границы Composer до установки, рекомендация не дублировать рамку/подсказки. Trust, запрет незаметной перезаписи и сохранение нативного редактора работали по контракту |
 
-Complete files of external artifacts `tool-result://…` and provider transport logs are not attached; their contents and reasons for old `failed` cannot be restored from these JSON.
+Полные файлы внешних артефактов `tool-result://…` и transport-логи провайдера не приложены; их содержимое и причины старых `failed` по этим JSON восстановить нельзя.
 
-All 11 conversations successfully pass the current `SessionV3Schema`. `index.json` has exactly 11 matching records, `messageCount` matches. The model history has 22 calls and 22 results; there are no unfinished pairs. A separate UI action LSP is stored outside the provider messages. Child stories are linked to parent talk. `project.json` specifies the application data directory; The marker reports that the old originals have been saved. Damage to the migration is not confirmed by these files.
+Все 11 разговоров успешно проходят актуальную `SessionV3Schema`. В `index.json` ровно 11 соответствующих записей, `messageCount` совпадает. В модельной истории 22 вызова и 22 результата; незавершённых пар нет. Отдельное UI-действие LSP хранится вне provider messages. Дочерние истории связаны с родительским разговором. `project.json` указывает каталог данных приложения; маркер сообщает, что старые оригиналы сохранены. Повреждения миграции этими файлами не подтверждаются.
 
-<a name="исправления-и-решение-по-квотам"></a>
+## Исправления и решение по квотам
 
-## Corrections and quota solution
+Причина неудачного запроса сохраняется в `requestTimings.error`, после прежней редакции секретов. При восстановлении она снова видна в ленте, не отправляется модели и не вызывает повтор запроса. Старый `failed` без причины остаётся старым `failed` без выдуманного объяснения. SchemaVersion остаётся 3.
 
-The reason for the unsuccessful request is stored in `requestTimings.error`, after the previous edition of the secrets. When restored, it is again visible in the feed, is not sent to the model and does not cause the request to be repeated. The old `failed` for no reason remains the old `failed` for no invented explanation. SchemaVersion remains 3.
+По отдельному поручению владельца удалены квоты помощников на ходы, инструменты, обращения к модели, длительность, размер поручения, число сохранённых/активных задач и очередь. Нет замен в виде большого конечного числа. `ChildAccounting` только считает расход; `AgentRuntime` child выполняется до терминального ответа или отмены. Старые конфиги/receipts читаются с удалением полей квот, исторические статусы сохраняются. Settings содержит включение глобально и для проекта. [Принятое архитектурное решение](../../architecture/subagents.md#решение-выполнение-без-квот-помощников).
 
-By separate order of the owner, assistant quotas for moves, tools, calls to the model, duration, size of the order, number of saved/active tasks and queue have been removed. There are no replacements as a large finite number. `ChildAccounting` only counts consumption; `AgentRuntime` child is executed until the terminal response or cancellation. Old configs/receipts are read with quota fields removed, historical statuses are preserved. Settings contains enablement globally and for the project. [Adopted architectural solution](../../architecture/subagents.md#solution-execute-without-helper-quotas).
+Сохранены readonly/coding, policy ceilings, permissions, ручная отмена, владельцы/поколения, атомарные записи и CAS, process cleanup и запрет replay прерванных mutations. Общие Web/модельные/сетевые ограничения не являются отдельными квотами помощника. Границы preview и конечное ожидание cleanup при закрытии не останавливают обычную работу по числу действий.
 
-Readonly/coding, policy ceilings, permissions, manual cancellation, owners/generations, atomic records and CAS, process cleanup and prohibition of replay of interrupted mutations are preserved. General Web/model/network limits are not separate assistant quotas. The preview boundaries and the final cleanup wait when closing do not stop the normal work in terms of the number of actions.
+## Настоящий OpenTUI
 
-<a name="настоящий-opentui"></a>
+Кадры сняты нативным renderer в изолированных fixtures, без обращения к внешней модели. PNG экспортированы из соответствующих `captureSpans` JSON без перерисовки интерфейса.
 
-## Real OpenTUI
+![Настройки без полей квот, Graphite 120×40](../../assets/conversation-diagnostics/graphite-120x40.png)
 
-The frames were shot using a native renderer in isolated fixtures, without accessing an external model. PNG were exported from the corresponding `captureSpans` JSON without redrawing the interface.
+![Настройки без полей квот, Paper 120×40](../../assets/conversation-diagnostics/paper-120x40.png)
 
-![Settings without quota fields, Graphite 120×40](../../assets/conversation-diagnostics/graphite-120x40.png)
+![Узкие настройки, Graphite 40×16](../../assets/conversation-diagnostics/graphite-40x16.png)
 
-![Settings without quota fields, Paper 120×40](../../assets/conversation-diagnostics/paper-120x40.png)
+![Восстановленная причина ошибки](../../assets/conversation-diagnostics/graphite-restored-error.png)
 
-![Narrow settings, Graphite 40×16](../../assets/conversation-diagnostics/graphite-40x16.png)
+Исходные TXT/JSON лежат [рядом с изображениями](../../assets/conversation-diagnostics/). Проверены также 80×24 и 24×8, возврат черновика, клавиатура и мышь. Эти кадры подтверждают работу native renderer в проверочной среде Linux; физические терминалы ими не проверяются.
 
-![Recovered error cause](../../assets/conversation-diagnostics/graphite-restored-error.png)
+## Проверки
 
-The original TXT/JSON are located [next to the images of](../../assets/conversation-diagnostics/). Also tested were 80x24 and 24x8, draft return, keyboard and mouse. These frames confirm the native renderer running in the Linux test environment; They do not check physical terminals.
+- Все 11 приложенных разговоров: актуальная schema, пары вызовов/результатов, индекс и связь помощников.
+- Production child: 27 генераций, 104 настоящих чтения файла через executor и driver, больше 24 model attempts, автоматическое сжатие, полный результат больше 64 КиБ через artifact. Прежние поля квот в конфиге установлены в 1 и не влияют на работу; поручение больше прежних 8 КиБ.
+- Runtime: 102 шага; accounting: 125 tools/attempts; service: 37 принятых задач, запуск без прежних порогов параллельности, отмена до старта и во время работы, сохранение owner/cleanup fences.
+- Production HTTP failure: сохранён код и отредактированная причина, в файлах нет тестового секрета; восстановленная беседа не обращается к модели повторно. LSP workspace guard действует.
+- OpenAI/Anthropic: настоящие HTTP streams, ограниченные повторы отдельного неудачного запроса, split-secret redaction и strict terminal validation. Число этих повторов не является квотой работы помощника.
+- MediaWiki extraction, Web HTTP/tool budgets, permissions/SSRF/cancellation и обратная совместимость истории проверены регрессионными тестами.
 
-<a name="проверки"></a>
+Локально на Linux выполнены `bun run test:fast` (360 pass), группы целевых файлов (48 pass, 34 pass, 11 pass), `bun run typecheck`, `bun run lint`, `bun run build` и `git diff --check`. Последняя группа проверяет весь Settings shell и extension management: сохранение включения вместо удалённых числовых квот, размеры, черновик, реальные файлы и отказ для невалидного `enabled`. Lint завершён с кодом 0, но содержит предупреждения проекта. Проверены 179 локальных ссылок, изображений и anchors в 13 изменённых Markdown. Кадры настроек сняты в Graphite/Paper на четырёх размерах; отдельный кадр содержит восстановленную ошибку.
 
-## Checks
+На `4322843` прошёл [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/39200119333). В первом [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/39200127553) macOS выявил устаревший тест числового поля. После обнаружения этого теста, второй проверки прежней квоты и оставшегося поискового пункта `maxActive` прогон остановлен; native Linux smoke к тому моменту прошёл. Исправлены каталог поиска и проверки включения, с сохранением проверок реального storage, размеров, черновика и валидации. Повтор на прежнем source не выполнялся.
 
-- All 11 attached conversations: current schema, call/result pairs, index and helper connection.
-- Production child: 27 generations, 104 real file reads through executor and driver, more than 24 model attempts, automatic compression, full result more than 64 KiB through artifact. The previous quota fields in the config are set to 1 and do not affect operation; the order is larger than the previous 8 KiB.
-- Runtime: 102 steps; accounting: 125 tools/attempts; service: 37 accepted tasks, start without previous concurrency thresholds, cancel before start and during operation, save owner/cleanup fences.
-- Production HTTP failure: code and edited reason are saved, there is no test secret in the files; the restored conversation does not access the model again. LSP workspace guard is active.
-- OpenAI/Anthropic: real HTTP streams, limited retries of a single failed request, split-secret redaction and strict terminal validation. The number of these repetitions is not the assistant's work quota.
-- MediaWiki extraction, Web HTTP/tool budgets, permissions/SSRF/cancellation and history backward compatibility are verified by regression tests.
+Итоговый code source: `533291f120465520401c5bb1c788c6ca89bb22c5`. [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/39200467745) и все четыре задания [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/39200478321) завершены успешно.
 
-Locally on Linux, `bun run test:fast` (360 pass), groups of target files (48 pass, 34 pass, 11 pass), `bun run typecheck`, `bun run lint`, `bun run build` and `git diff --check` are executed. The last group checks the entire Settings shell and extension management: saving inclusion instead of deleted numeric quotas, sizes, draft, real files and failure for invalid `enabled`. Lint exited with code 0, but contains project warnings. Checked 179 local links, images and anchors in 13 modified Markdown. Settings shots were shot in Graphite/Paper at four sizes; the individual frame contains the recovered error.
-
-`4322843` passed [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/39200119333). In the first [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/39200127553) macOS detected an outdated number field test. After finding this test, a second check of the old quota and the remaining search item `maxActive`, the run is stopped; The native Linux smoke had passed by that time. Fixed directory search and inclusion checks, while maintaining real storage, size, draft and validation checks. The repetition on the previous source was not performed.
-
-Final code source: `533291f120465520401c5bb1c788c6ca89bb22c5`. [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/39200467745) and all four jobs [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/39200478321) completed successfully.
-
-| Check | Actual result |
+| Проверка | Фактический результат |
 | --- | --- |
-| Full source, Linux | 1253 pass, 3 skip, 0 fail; 1256 tests in 164 files, 323.06 tests completed |
-| Affected files, Windows | 312 pass, 1 skip, 0 fail; 313 tests in 40 files |
-| Affected files, macOS | 310 pass, 3 skip, 0 fail; 313 tests in 40 files |
-| Installed/compiled, Linux/Windows/macOS | Installed CLI/SDK, real tools/LSP, helpers, worktrees, background commands and native OpenTUI - successfully |
-| Other required steps | Typecheck, lint, all evals, source UI extensions, compiled UI authoring and Settings MCP/skills - successful |
+| Полный source, Linux | 1253 pass, 3 skip, 0 fail; 1256 тестов в 164 файлах, 323,06 с выполнения тестов |
+| Затронутые файлы, Windows | 312 pass, 1 skip, 0 fail; 313 тестов в 40 файлах |
+| Затронутые файлы, macOS | 310 pass, 3 skip, 0 fail; 313 тестов в 40 файлах |
+| Installed/compiled, Linux/Windows/macOS | Установленный CLI/SDK, реальные tools/LSP, помощники, worktrees, фоновые команды и native OpenTUI — успешно |
+| Остальные обязательные шаги | Typecheck, lint, все evals, source UI расширений, compiled UI authoring и Settings MCP/skills — успешно |
 
-The full source job took 6 minutes 18 seconds, including preparation and artifacts; this is different from the timing of the tests themselves. Smoke does not replace the full source set on every OS. Physical terminals and user connections of the provider were not checked; old reasons not saved in the attached files were not invented. The new version has not been published.
+Полный source job занял 6 мин 18 с вместе с подготовкой и артефактами; это отличается от времени самих тестов. Smoke не заменяет полный source-набор на каждой ОС. Физические терминалы и пользовательские подключения провайдера не проверялись; старые причины, не сохранённые в приложенных файлах, не выдумывались. Новая версия не публиковалась.

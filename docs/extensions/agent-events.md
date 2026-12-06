@@ -1,14 +1,10 @@
-<a name="события-агента-в-расширениях"></a>
+# События агента в расширениях
 
-# Agent events in extensions
+[Разработка расширений](README.md) · [Инструменты и команды](tools-commands.md) · [Интерактивные панели](interactive-ui.md)
 
-[Extension development](README.md) · [Tools and commands](tools-commands.md) · [Interactive panels](interactive-ui.md)
+Дополнение SDK v1 доступно начиная с CLI 0.6.38. Добавьте `"requires":["agent.events"]` в manifest. Это API стандартного пакета: UI-пакет с `kind:"ui"` не регистрирует runtime middleware. При включении доверенного стандартного пакета OpenTUI регистрирует его обработчики для последующих событий рабочей области. Он может одновременно регистрировать UI и держать общее состояние обработчиков и панели внутри activation.
 
-The SDK v1 add-on is available starting from CLI 0.6.38. Add `"requires":["agent.events"]` to manifest. This is API of the standard package: UI package with `kind:"ui"` does not register runtime middleware. Enabling a trusted standard package in OpenTUI registers its hooks for subsequent events in the workspace. It can simultaneously register the UI and hold the overall state of the handlers and panel inside activation.
-
-<a name="цепочка-обработчиков"></a>
-
-## Handler chain
+## Цепочка обработчиков
 
 ```js
 ctx.events.on("tool.call", async (event, next) => {
@@ -28,39 +24,35 @@ ctx.events.on("model.response", async (_event, next) => {
 });
 ```
 
-Handler receives `{type,data,workspaceRoot,sessionId,turnId?,signal}`. `data` is a separate deep-frozen copy. `next()` continues the chain with current data; `next(data)` passes the replacement to the next handler. The procedure is the same as activation and registration. Continuation is allowed once and only while handler is running. It assembles a proven solution; effects are launched by core after the chain is completed. To replace the result, return the response without `next`.
+Handler получает `{type,data,workspaceRoot,sessionId,turnId?,signal}`. `data` — отдельная глубоко замороженная копия. `next()` продолжает цепочку с текущими данными; `next(data)` передаёт замену следующему обработчику. Порядок совпадает с activation и регистрацией. Продолжение допускается один раз и только пока handler выполняется. Оно собирает проверенное решение; эффекты запускает core после завершения цепочки. Для замены результата верните ответ без `next`.
 
-Active hook data is checked as JSON up to 4 MiB in size per input or result. This boundary relates to transfer to extension; runtime does not pass through it without a corresponding hook. Invalid structure and excess return `EXTENSION_HOOK_FAILED` with handler owner.
+Данные активного hook проверяются как JSON размером до 4 MiB на вход или результат. Эта граница относится к передаче в расширение; runtime без соответствующего hook через неё не проходит. Некорректная структура и превышение возвращают `EXTENSION_HOOK_FAILED` с владельцем обработчика.
 
-| Event | `data` | Return solution |
+| Событие | `data` | Возвращаемое решение |
 | --- | --- | --- |
-| `prompt.submit` | `{text}` | `{text}`; the changed text is saved in history. Resuming without a new message does not call this hook. |
-| `model.request` | `{model,system,messages,maxTokens?}` | `{request: data}` or `{response:{message,stopReason,usage?}}`. The choice of model is valid in the current provider and does not change the model of subsequent moves. |
-| `model.response` | `{message,stopReason,usage?}` | Same structure with modified answer. The actual usage cannot be changed. |
-| `tool.call` | `{callId,name,input}` | `{call: data}` or `{result:{output,...}}` without tool execution. `callId` is immutable. |
-| `tool.result` | `{callId,name,result}` | `{result}`. Works after successful execution and saving of the original result, before saving the modified answer; initial errors and failures do not pass through it. |
+| `prompt.submit` | `{text}` | `{text}`; изменённый текст сохраняется в истории. Возобновление без нового сообщения не вызывает этот hook. |
+| `model.request` | `{model,system,messages,maxTokens?}` | `{request: data}` или `{response:{message,stopReason,usage?}}`. Выбор модели действует в текущем провайдере и не меняет модель следующих ходов. |
+| `model.response` | `{message,stopReason,usage?}` | Та же структура с изменённым ответом. Фактический usage менять нельзя. |
+| `tool.call` | `{callId,name,input}` | `{call: data}` или `{result:{output,...}}` без выполнения инструмента. `callId` неизменяем. |
+| `tool.result` | `{callId,name,result}` | `{result}`. Работает после успешного выполнения и сохранения исходного результата, до сохранения изменённого ответа; исходные ошибки и отказы через него не проходят. |
 
-The tool response from hook only accepts `output`, `rawOutput?`, `preview?`, `isError?`, `errorCode?`, `details?`. You cannot create a diff, artifact authority, or approval receipt through middleware. The synthetic result is explicitly marked in the output as an extension response without execution. Real diff, ownership and results are saved by core. For executed `run_shell` core also saves the observed outcome and cleared log: hook does not replace `isError`, `errorCode`, `details.exitCode` and optional `details.shell`. Its summary remains in the result text for the model. Old results without `details.shell` and public SDK do not require migration.
+Ответ инструмента из hook принимает только `output`, `rawOutput?`, `preview?`, `isError?`, `errorCode?`, `details?`. Нельзя создать diff, artifact authority или approval receipt через middleware. Синтетический результат явно помечается в выводе как ответ расширения без выполнения. Реальные diff, ownership и результаты сохраняет core. Для выполненного `run_shell` core также сохраняет наблюдавшийся исход и очищенный лог: hook не заменяет `isError`, `errorCode`, `details.exitCode` и необязательный `details.shell`. Его сводка остаётся в тексте результата для модели. Старые результаты без `details.shell` и публичный SDK не требуют миграции.
 
-To temporarily stop, the handler can expect its own Promise; the local panel button registered via `ctx.ui.on` ends the wait. Consider `event.signal`: Ctrl+C and closing the owner stops waiting. The normal confirmation of the instrument is retained after continuation. Direct access to the approval arbiter is not provided.
+Для временной остановки handler может ожидать собственный Promise; локальная кнопка панели, зарегистрированная через `ctx.ui.on`, завершает ожидание. Учитывайте `event.signal`: Ctrl+C и закрытие владельца прекращают ожидание. Обычное подтверждение инструмента после продолжения сохраняется. Прямой доступ к approval arbiter не предоставляется.
 
-<a name="семантика-runtime"></a>
+## Семантика runtime
 
-## runtime semantics
+Перехват применяется к основному агенту и помощникам; model hooks также работают в model port команд. Контекстные служебные summaries не проходят через этот API. Набор доступных инструментов, профиль и transport policy остаются core-owned; middleware не повышает бюджет вывода запроса. После изменения имени или аргументов инструмента заново выполняются разбор, prepare, Plan, permissions, guards, policy rechecks, coordinator и обычное подтверждение.
 
-Interception applies to the main agent and assistants; model hooks also work in model port commands. Contextual service summaries do not pass through this API. The set of available tools, profile and transport policy remain core-owned; middleware does not increase the query output budget. After changing the name or arguments of the tool, parsing, prepare, Plan, permissions, guards, policy rechecks, coordinator and the usual confirmation are performed again.
+Помощник использует активированные обработчики родителя с собственными `workspaceRoot`, session ID и сигналом отмены. Пакет повторно не импортируется, его tools не добавляются в разрешённый набор помощника. Закрытие помощника снимает только его привязку, а закрытие родительского scope прекращает все его обработчики.
 
-The helper uses the parent's activated handlers with their own `workspaceRoot`, session ID and cancellation signal. The package is not re-imported and its tools are not added to the helper's allowed set. Closing a helper only unbinds it, while closing a parent scope terminates all of its handlers.
+Результат уже завершённого вызова возвращается из durable record без повторного hook и эффекта. Незавершённая запись не превращается в разрешение на replay. Ожидания и поздние результаты остаются у исходного session/call owner; закрытие UI не переносит их в другую беседу.
 
-The result of an already completed call is returned from the durable record without a repeat hook or effect. An incomplete recording does not translate into permission to replay. Waits and late results remain with the original session/call owner; closing the UI does not transfer them to another conversation.
+`model.response` обрабатывает законченный ответ, поэтому при его наличии текст сначала собирается, затем показывается после фильтрации. В историю и в ленту поступает один и тот же итог. Реальный usage и стоимость относятся к фактической модели; локальный синтетический ответ не изображает сетевой расход. Нельзя скрыть настоящий отказ провайдера изменением stop reason.
 
-`model.response` processes a complete response, so if there is one, the text is first collected, then shown after filtering. The same result appears in the story and in the feed. Actual usage and cost refer to the actual model; The local synthetic response does not depict network consumption. You cannot hide a real provider refusal by changing the stop reason.
+Ошибка структуры или callback возвращает `EXTENSION_HOOK_FAILED` с владельцем обработчика; она не выдаётся за ошибку провайдера. Результат effect, который уже успел выполниться, остаётся в записи выполнения. Общая отмена и существующие checkpoint/artifact механизмы сохраняются.
 
-Structure error or callback returns `EXTENSION_HOOK_FAILED` with handler owner; it is not reported as a provider error. The result of effect, which has already been executed, remains in the execution record. General cancellation and existing checkpoint/artifact mechanisms are retained.
-
-<a name="наблюдение"></a>
-
-## Observation
+## Наблюдение
 
 ```js
 ctx.events.observe(event => {
@@ -71,6 +63,6 @@ ctx.events.observe(event => {
 });
 ```
 
-The Observer receives a separate cleared runtime event with `sessionId`, `turnId?`, `invocationId?`, name, status and total available. It does not replace the host event and does not receive a mutable Session. An observer error disables only that observer and shows a short notification; the completed action does not become unsuccessful due to decoration. Handlers and subscriptions are removed when rollback/dispose of an existing workspace lifecycle.
+Observer получает отдельное очищенное событие runtime с `sessionId`, `turnId?`, `invocationId?`, названием, состоянием и доступным итогом. Он не заменяет событие host и не получает mutable Session. Ошибка observer отключает только этот observer и показывает короткое уведомление; выполненное действие не становится неуспешным из-за оформления. Обработчики и подписки снимаются при rollback/dispose существующего workspace lifecycle.
 
-The observer wait is associated with a signal from the current request or background task. Cancellation ends the wait, preserving delivery of terminal events to regular subscribers; arbitrary JS in-process is not forced to stop.
+Ожидание observer связано с сигналом текущего запроса или фоновой задачи. Отмена прекращает ожидание, сохраняя доставку terminal events штатным подписчикам; произвольный JS in-process принудительно не останавливается.

@@ -1,34 +1,26 @@
-<a name="выпуск-chiselcode-cli-0656"></a>
+# Выпуск ChiselCode CLI 0.6.56
 
-# Release ChiselCode CLI 0.6.56
+[Материалы для участников](../README.md) · [Установка CLI](../../installation.md) · [Рабочие копии](../../worktrees.md)
 
-[Materials for participants](../README.md) · [Installation CLI](../../installation.md) · [Working copies](../../worktrees.md)
+[CLI 0.6.56](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.56) опубликован 23.11.2026 в 20:32:59 (UTC+05:00). Тег `v0.6.56` указывает на [коммит `084dcbdf2f64`](https://github.com/TheAsrada/ChiselCode/commit/084dcbdf2f64509f01c397651ade0750927b88fb) из `main`. [История изменений](../../../CHANGELOG.md).
 
-[CLI 0.6.56](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.56) published by 23.11.2026 at 20:32:59 (UTC+05:00). The tag `v0.6.56` points to [, a commit of `084dcbdf2f64`](https://github.com/TheAsrada/ChiselCode/commit/084dcbdf2f64509f01c397651ade0750927b88fb) from `main`. [Change history](../../../CHANGELOG.md).
+## Рабочие копии во время запроса
 
-<a name="рабочие-копии-во-время-запроса"></a>
+Менеджер получает список и diff отдельно от очереди разговора. При удерживаемой блокировке реестра Esc закрывает окно и отменяет ожидание. Интеграционный тест удерживает ответ локального провайдера и подтверждает, что запрос завершается после закрытия меню. Создание, перенос, удаление и открытие используют штатный контур выполнения вкладки. [Устройство менеджера](../../architecture/worktree-manager.md#путь-действия-интерфейса).
 
-## Working copies at time of request
+## Проверки
 
-The manager receives the list and diff separately from the conversation queue. When holding a registry lock, Esc closes the window and cancels the wait. The integration test holds the local provider's response and confirms that the request completes after the menu is closed. Creation, transfer, deletion and opening use the standard tab execution loop. [Manager device](../../architecture/worktree-manager.md#interface-action-path).
+- На Linux прошли 536 быстрых тестов, точечные тесты Git и настоящего OpenTUI, typecheck, lint, проверка документации и сборка CLI и SDK.
+- Проверка в Linux PTY 92×28 подтвердила загрузку списка во время запроса, закрытие через Esc и завершение ответа. Сценарий прошёл на скомпилированном CLI и из установленного npm-архива.
+- Все шесть обязательных jobs прошли на исходном коммите. Полный набор исходных тестов прошёл на Linux (1612 прошли, 3 пропущены, 206 файлов). Платформенные проверки и запуск установленного и скомпилированного CLI выполнены на Linux x64, Windows x64 и macOS arm64. [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/45202617059).
 
-<a name="проверки"></a>
+В первой матрице Windows прошла функциональные шаги, включая менеджер рабочих копий. 15-минутный лимит остановил загрузку артефакта. Повтор перестал обновлять статус на платформенных проверках. Для финального исходного коммита общий лимит Windows увеличен до 20 минут. [Первый прогон](https://github.com/TheAsrada/ChiselCode/actions/runs/45191613919/attempts/1).
 
-## Checks
+## Публикация
 
-- On Linux, we completed 536 quick tests, Git and real OpenTUI spot tests, typecheck, lint, documentation checks, and CLI and SDK builds.
-- Testing on Linux PTY 92x28 confirmed loading the list during the request, closing via Esc and completing the response. The script was run on the compiled CLI and from the installed npm archive.
-- All six required jobs were completed on the original commit. The full set of initial tests were run on Linux (1612 passed, 3 missed, 206 files). Platform checks and launch of the installed and compiled CLI were performed on Linux x64, Windows x64 and macOS arm64. [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/45202617059).
+Опубликованы шесть установщиков, переносимый Linux-архив, npm-архив с SDK, скрипт установки, рецепты Homebrew и AUR и `SHA256SUMS`. У 12 скачанных файлов сверены размеры и SHA-256 с GitHub API. Все 11 записей из `SHA256SUMS` прошли проверку. На опубликованном Linux-бинарнике проверены версия и сценарий закрытия меню во время запроса в PTY. [Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/45205240815).
 
-In the first matrix, Windows went through functional steps, including a working copy manager. The 15-minute limit stopped the loading of the artifact. Replay stopped updating status on platform checks. For the final initial commit, the overall Windows limit has been increased to 20 minutes. [First run](https://github.com/TheAsrada/ChiselCode/actions/runs/45191613919/attempts/1).
-
-<a name="публикация"></a>
-
-## Publication
-
-Six installers, a portable Linux archive, an npm archive with SDK, an installation script, Homebrew recipes and AUR and `SHA256SUMS` have been published. The sizes of 12 downloaded files and SHA-256 were checked with GitHub API. All 11 entries from `SHA256SUMS` were verified. The version and script for closing the menu during a request in PTY were tested on the published Linux binary. [Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/45205240815).
-
-| File | Size, bytes | SHA-256 |
+| Файл | Размер, байт | SHA-256 |
 | --- | --- | --- |
 | `ChiselCode-0.6.56-linux-x64.tar.gz` | 46397231 | `1f0fbcabd91e1831e77de4d0c780068717289ec7c0153d172eefa6887fe7d17f` |
 | `ChiselCode-Setup-0.6.56-linux-amd64.deb` | 39459056 | `82a26df24842aa2e42d0f94576bde506e0b9435e2f1bfe8b42ee27b4d6edfb21` |
@@ -43,8 +35,6 @@ Six installers, a portable Linux archive, an npm archive with SDK, an installati
 | `chiselcode.rb` | 571 | `0cb24340b6eff23e4b4b6b266a9cc8038acef758cd163f452a1d621faf1e350e` |
 | `install.sh` | 2730 | `21f5bbd672566f950b4f620ecd4605ed0a4d97db0f3b9dcd4479d1f6f13e6608` |
 
-<a name="границы-проверки"></a>
+## Границы проверки
 
-## Verification limits
-
-Windows and macOS installers are published without a signature. macOS PKG without notarization. The macOS x64 package is built, running on Intel Mac has not been tested. The Linux distribution is designed for x64 with glibc. The npm archive and recipes for Homebrew and AUR are available as GitHub Release files.
+Установщики Windows и macOS опубликованы без подписи. macOS PKG без нотариального заверения. Пакет macOS x64 собран, запуск на Intel Mac не проверялся. Linux-поставка рассчитана на x64 с glibc. Архив npm и рецепты Homebrew и AUR доступны как файлы GitHub Release.
