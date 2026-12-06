@@ -1,38 +1,40 @@
-# Боковая панель OpenTUI
+<a name="боковая-панель-opentui"></a>
 
-[Оглавление](../README.md) · [Интерактивный режим](../interactive.md#боковая-панель) · [Помощники](../subagents.md)
+# OpenTUI Sidebar
 
-Панель объединяет меню приложения, контекст разговора и дерево помощников. Выбор раздела, фокус и временное открытие принадлежат текущему `TuiController`; поступление новых событий помощника сохраняет явно выбранную вкладку. Скролл контекста и меню хранится отдельно для каждой беседы и сбрасывается при смене сессии или проекта.
+[Contents](../en/README.md) · [Interactive mode](../interactive.md#sidebar) · [Helpers](../subagents.md)
 
-Начиная с 0.6.36 панель автоматически размещается при каждом входе в беседу, без изменения focus. Локальное закрытие не переносится в другие экраны и не пишется в config. Старое `ui.sidebarMode` отбрасывается при чтении/сохранении; тема и остальные настройки сохраняются. На узком терминале автоматический режим оставляет чат видимым: drawer/fullscreen открываются только явно.
+The panel combines the application menu, conversation context and assistant tree. Section selection, focus and temporary opening belong to the current `TuiController`; the arrival of new assistant events keeps the tab explicitly selected. The context and menu scrolling is stored separately for each conversation and is reset when changing a session or project.
 
-Основа дизайна — постоянная полоса вкладок, выделение выбранного раздела, независимая прокрутка и явный фокус. У модели и контекста отдельные блоки; состояния помощников используют цвета темы, а запрос разрешения дополнительно отмечен `!N`. При неизвестном окне процент отсутствует. Панель использует единое графическое оформление OpenTUI.
+Starting with 0.6.36, the panel is automatically placed every time you enter a conversation, without changing focus. Local closing does not carry over to other screens and is not written in config. The old `ui.sidebarMode` is discarded when reading/saving; The theme and other settings are saved. On a narrow terminal, the automatic mode leaves the chat visible: drawer/fullscreen are opened only explicitly.
 
-Изученные первичные источники:
+The design is based on a permanent tab bar, highlighting of the selected section, independent scrolling, and clear focus. The model and context have separate blocks; Helper states use theme colors, and the permission request is additionally marked `!N`. For an unknown window, there is no percentage. The panel uses a single OpenTUI graphic design.
 
-- [OpenTUI TabSelect](https://opentui.com/docs/components/tab-select/) — постоянные варианты, выделение выбора, переключение стрелками или скобками.
-- [OpenTUI interaction](https://opentui.com/docs/core-concepts/interaction/) — один native focus, явная маршрутизация клавиатуры и событий мыши.
-- [OpenTUI ScrollBox](https://opentui.com/docs/components/scrollbox/) — отдельный viewport, клавиатура, колесо и показ выбранной строки.
-- [Пример TabSelect](https://github.com/anomalyco/opentui/blob/main/packages/examples/src/tab-select-demo.ts) — навигация рядом с отдельным содержимым.
-- [Контекстная панель OpenCode](https://github.com/anomalyco/opencode/blob/dev/packages/tui/src/feature-plugins/sidebar/context.tsx) — компактные показатели модели и контекста.
+Primary sources studied:
 
-Реализация проверена с установленным OpenTUI 0.5.12. Полоса собрана из native `box`/`text`: это позволяет распределить три раздела в 40 колонках и согласовать их с владельцем ввода приложения. `ContextSidebar` использует native фокус прокрутки; меню и дерево явно обрабатывают клавиши. Общая полоса сохраняет ширину чата и не подписывает каждый блок на изменение размеров терминала.
+- [OpenTUI TabSelect](https://opentui.com/docs/components/tab-select/) - permanent options, highlighting selection, switching with arrows or brackets.
+- [OpenTUI interaction](https://opentui.com/docs/core-concepts/interaction/) - one native focus, explicit routing of keyboard and mouse events.
+- [OpenTUI ScrollBox](https://opentui.com/docs/components/scrollbox/) - separate viewport, keyboard, wheel and display of the selected line.
+- [Example TabSelect](https://github.com/anomalyco/opentui/blob/main/packages/examples/src/tab-select-demo.ts) - Navigation next to individual content.
+- [OpenCode Context Panel](https://github.com/anomalyco/opencode/blob/dev/packages/tui/src/feature-plugins/sidebar/context.tsx) - Compact model and context metrics.
 
-`SidebarMenu` вызывает существующие обработчики окон и команд; разрешения и исполнение инструментов остаются в runtime. Меню включает native поиск и открывает пункт через Enter/Space, мышь либо существующие команды. Input owner предотвращает отправку черновика или передачу того же Enter новому диалогу. Поиск сохраняет текстовый ввод цифр и скобок. [Контракт локального фокуса и действий](../architecture/menu-navigation.md). Sidebar не запускает помощников при открытии дерева. Закрытие панели сохраняет черновик.
+The implementation has been tested with OpenTUI 0.5.12 installed. The strip is assembled from native `box`/`text`: this allows you to distribute three sections in 40 columns and coordinate them with the owner of the application input. `ContextSidebar` uses native scroll focus; menu and tree handle keys explicitly. The general stripe preserves the width of the chat and does not subscribe each block to resize the terminal.
 
-Интерактивные проверки: вкладки мышью и клавиатурой, открытие настроек из меню, изоляция ввода диалога, сохранение черновика и выделенного помощника при streaming, независимая прокрутка, правое наложение и полный узкий экран, четыре темы. Fixture `tests/fixtures/tui-subagents.ts` дополнительно открывает меню и настройки через `runOpenTuiAgent` с настоящей делегацией, инструментами, Git и сохранёнными сессиями; этот же сценарий включён в проверки установленного пакета и compiled-сборки.
+`SidebarMenu` calls existing window and command handlers; permissions and tool execution remain at runtime. The menu includes native search and opens the item via Enter/Space, mouse or existing commands. Input owner prevents the draft from being sent or the same Enter being passed to a new dialog. Search saves text input of numbers and parentheses. [Local Focus and Action Contract](../architecture/menu-navigation.md). Sidebar does not launch helpers when opening the tree. Closing the panel saves the draft.
 
-Для воспроизводимых кадров:
+Interactive checks: mouse and keyboard tabs, opening settings from menus, dialog input isolation, draft saving and dedicated assistant when streaming, independent scrolling, right overlay and full narrow screen, four themes. Fixture `tests/fixtures/tui-subagents.ts` additionally opens menus and settings via `runOpenTuiAgent` with real delegation, tools, Git and saved sessions; the same script is included in the checks of the installed package and compiled assembly.
+
+For playback frames:
 
 ```sh
 CHISEL_SIDEBAR_CAPTURES=/tmp/chisel-sidebar bun test tests/unit/opentui-sidebar.test.tsx
 CHISEL_CAPTURE_DIR=/tmp/chisel-runtime bun tests/fixtures/tui-subagents.ts
 ```
 
-Файлы `.txt` содержат символы реального кадра, `.json` — native spans с цветами и атрибутами. Обычный запуск CLI не использует эти переменные.
+`.txt` files contain real frame symbols, `.json` - native spans with colors and attributes. A normal run of CLI does not use these variables.
 
-Глобальные кнопки статусов из Prompt StatusLine удалены. `status` contributions сохраняют прежние owner/revision/action и показываются в F9; тот же список доступен через меню. F8 разрешает существующий owned `/tasks` navigation entry и отправляет его действие через прежний `ExtensionUiBinding`, без model/tool execution и очистки черновика. F7 сохраняет выбор дерева; подсказка F7/F8/F9 на главной — обычный текст.
+Global status buttons have been removed from Prompt StatusLine. `status` contributions retain the previous owner/revision/action and are shown in F9; the same list is available through the menu. F8 resolves the existing owned `/tasks` navigation entry and sends its action through the former `ExtensionUiBinding`, without model/tool ​​execution and draft clearing. F7 saves the tree selection; the F7/F8/F9 hint on the main page is plain text.
 
-Архивные [кадры меню до обновления поведения Enter](../assets/sidebar/README.md) сохранены для сравнения. Актуальные [кадры чистой главной, чата и узкого экрана](../assets/clean-navigation/README.md) и [результаты проверки](../contributors/reports/clean-navigation.md) относятся к текущим исходникам после 0.6.35.
+Archived [menu frames before the Enter](../assets/sidebar/README.md) behavior update are saved for comparison. Current [frames of clean home, chat and narrow screen](../assets/clean-navigation/README.md) and [test results](../contributors/reports/clean-navigation.md) refer to current sources after 0.6.35.
 
-Управление описано в [интерактивном режиме](../interactive.md#боковая-панель).
+The control is described in [interactive mode](../interactive.md#sidebar).

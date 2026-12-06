@@ -1,12 +1,14 @@
-# Кадры визуальной системы
+<a name="кадры-визуальной-системы"></a>
 
-[Исследование и реализация](../../contributors/reports/interface-design.md) · [Документация](../../README.md)
+# Visual System Frames
 
-`*-before-home-*` сняты обычным `runOpenTuiAgent` до изменений, source `f6a04c767f9b16991e7d225a23109f38f8d2580a`, CLI 0.6.40. Остальные кадры сняты production fixture `tests/fixtures/tui-ui-design.ts`: приложение, native renderer и настоящий SDK с локальным endpoint. Настройки, Git-папки и ключи тестовые; пользовательские разговоры не используются.
+[Research and implementation](../../contributors/reports/interface-design.md) · [Documentation](../../en/README.md)
 
-Каждому статическому PNG соответствуют исходный TXT и JSON spans. `obsidian-motion-00…15.json` содержат последовательные native кадры и `capturedAtMs`; GIF построен из этих данных. Имя фиктивной модели отличается от исходной конфигурации; снимки не сравнивают производительность.
+`*-before-home-*` removed with the usual `runOpenTuiAgent` before changes, source `f6a04c767f9b16991e7d225a23109f38f8d2580a`, CLI 0.6.40. The rest of the frames were shot by production fixture `tests/fixtures/tui-ui-design.ts`: application, native renderer and real SDK with local endpoint. Settings, Git folders and test keys; custom conversations are not used.
 
-Воспроизведение из корня репозитория:
+Each static PNG corresponds to the original TXT and JSON spans. `obsidian-motion-00…15.json` contain consecutive native frames and `capturedAtMs`; GIF is built from this data. The name of the dummy model is different from the original configuration; snapshots do not compare performance.
+
+Playing from the repository root:
 
 ```sh
 CHISEL_DESIGN_CAPTURES=dist/ui-design-captures bun tests/fixtures/tui-ui-design.ts
@@ -15,6 +17,6 @@ python scripts/render-terminal-captures.py dist/ui-design-captures
 python scripts/render-terminal-animation.py dist/ui-design-captures obsidian-motion- dist/ui-design-captures/obsidian-motion.gif
 ```
 
-Для записи фоновой анимации на главной добавьте `CHISEL_HOME_MOTION_CAPTURES=1` к запуску с `CHISEL_DESIGN_CAPTURES`. Используйте префикс `obsidian-home-motion-` в `render-terminal-animation.py`; для других тем замените `obsidian` значением `CHISEL_DESIGN_THEME`.
+To record a background animation on the main one, add `CHISEL_HOME_MOTION_CAPTURES=1` to the launch with `CHISEL_DESIGN_CAPTURES`. Use the prefix `obsidian-home-motion-` to `render-terminal-animation.py`; for other topics, replace `obsidian` with `CHISEL_DESIGN_THEME`.
 
-Экспорт использует Pillow и системные DejaVu Sans Mono/Noto Sans CJK. Исходные символы и цвета берутся из renderer; Экспорт заполняет блочные символы по геометрии ячейки. Остальные символы зависят от глифов экспортного шрифта.
+Export uses Pillow and system DejaVu Sans Mono/Noto Sans CJK. The source characters and colors are taken from the renderer; Export fills block symbols along cell geometry. The remaining characters depend on the export font glyphs.

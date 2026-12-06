@@ -1,70 +1,82 @@
-# Первая задача за несколько шагов
+<a name="первая-задача-за-несколько-шагов"></a>
 
-[Документация](README.md) · [Главная](../README.md)
+# First task in a few steps
 
-## 1. Установите и запустите
+[Documentation](en/README.md) · [Home](../README.md)
 
-Выберите [установщик для своей платформы](installation.md), затем откройте новый терминал:
+<a name="1-установите-и-запустите"></a>
+
+## 1. Install and run
+
+Choose the [installer for your platform](installation.md) and open a new terminal.
 
 ```bash
 chisel
 ```
 
-На чистом интерактивном запуске дождитесь надписи **Press any key** и нажмите любую клавишу. Если найдены данные Claude Code, Codex CLI или OpenCode, откроется [Центр переноса](migration.md). Можно импортировать данные или сразу перейти в «Подключения». Клавиши во время заставки игнорируются. С настройкой `ui.motion = "reduced"` логотип и подсказка появляются сразу.
+On a clean interactive launch, press a key when the startup prompt appears. If Claude Code, Codex CLI, or OpenCode data is found, the [Transfer Center](migration.md) will open. You can import data or go directly to Connections. Keys during the splash screen are ignored. With the `ui.motion = "reduced"` setting, the logo and tooltip appear immediately.
 
-1. Выберите импортированный профиль или нажмите Enter на «Добавить подключение». Найдите нужный сервис, выберите его стрелками и нажмите Enter.
-2. Подтвердите предложенный ID профиля клавишей Enter. Укажите адрес, если у API нет стандартного, затем введите ключ или войдите в ChatGPT по коду. Кнопка с глазом рядом с полем показывает и скрывает введённый ключ. С клавиатуры выберите её через Tab и нажмите Enter. Shift+Tab вернёт фокус в поле.
-3. Выберите модель из каталога или откройте «Ввести вручную...» и укажите точный ID. Enter подтверждает выбор или ввод.
-4. Когда появится «Подключение готово», нажмите Enter на выделенной кнопке «Использовать подключение». Откроется главная с фокусом в поле задачи. Для отдельной сетевой проверки выберите «Проверить подключение» стрелками в ряду кнопок.
+1. Select the imported profile or press Enter on **Add connection** («Добавить подключение»). Find the service you need, select it with the arrows and press Enter.
+2. Confirm the proposed profile ID with the Enter key. Enter the API address if the service has no default. Then enter your API key or sign in to ChatGPT using the displayed code. The button with an eye next to the field shows and hides the entered key. From the keyboard, select it via Tab and press Enter. Shift+Tab will return focus to the field.
+3. Select a model from the catalog or open **Enter manually...** («Ввести вручную...») and enter the exact ID. Enter confirms the selection or entry.
+4. When **Connection ready** («Подключение готово») appears, press Enter on the highlighted **Use connection** («Использовать подключение») button. The home screen opens with focus in the task field. For a separate network check, select **Test connection** («Проверить подключение») using the arrows in the row of buttons.
 
-Параметры сохраняются автоматически. Ключ скрывается при выходе из поля и хранится локально в зашифрованном файле. Esc возвращает на предыдущий экран или закрывает форму. «Настроить позже» открывает главную. При следующем запуске CLI предложит продолжить с сохранённого шага. Если запись завершилась ошибкой, исправьте причину и повторите сохранение. Продолжить настройку можно также через `chisel setup`. Параметры доступны через `/settings`. [Подключение провайдера](providers.md).
+The settings are saved automatically. The key is hidden when leaving the field and is stored locally in an encrypted file. Esc returns to the previous screen or closes the form. **Set up later** («Настроить позже») opens the main page. The next time you start CLI you will be prompted to continue from the saved step. If saving fails, fix the error shown and try again. You can also continue setting up via `chisel setup`. Parameters are available via `/settings`. [Connecting provider](providers.md).
 
-## 2. Выберите проект
+<a name="2-выберите-проект"></a>
 
-После запуска из ярлыка (`--launcher`) главная открывается без проекта. Напишите задачу и нажмите Enter, чтобы выбрать папку. Также можно открыть выбор через `/cwd`. При запуске `chisel` из обычного терминала используется его текущая папка. Git не обязателен.
+## 2. Select a project
 
-Чтобы сразу указать путь, выполните:
+After launching from the shortcut (`--launcher`), the home screen opens without a project. Write the task and press Enter to select the folder. You can also open the selection via `/cwd`. When running `chisel` from a regular terminal, its current folder is used. Git is optional.
+
+To specify the path directly, run:
 
 ```text
 /cwd "C:\path\to\project"
 ```
 
-На macOS/Linux:
+On macOS/Linux:
 
 ```text
 /cwd /home/user/project
 ```
 
-Путь должен существовать. `/cwd` принимает папку или файл (тогда выбирается его папка); относительный путь отсчитывается от текущего проекта, а без него — от домашней папки пользователя. `/cwd` без аргументов открывает окно выбора. В текущих исходниках список папок обновляется при изменении пути; неполное имя, например `C:\Users\doo`, показывает подходящие папки в родительском каталоге. Недавние проекты в этом окне не выводятся; разговоры доступны через `/resume`.
+The path must exist. `/cwd` accepts a folder or file (then its folder is selected); the relative path is calculated from the current project, and without it - from the user's home folder. `/cwd` without arguments opens a selection window. In current sources, the list of folders is updated when the path changes; an unqualified name, such as `C:\Users\doo`, shows matching folders in the parent directory. Recent projects are not displayed in this window; conversations are available via `/resume`.
 
-Tab переводит фокус из пути в список и к действиям. Enter в поле переводит фокус в список, Enter на папке или щелчок переходит внутрь неё. Выберите действие **Открыть папку**, чтобы использовать показанный каталог для задачи. На малом экране действия выбираются стрелками в строке «Действия: …». Esc или Ctrl+C отменяет выбор. Текст задачи сохраняется и не отправляется: отправьте его следующим Enter. Выполненная команда `/cwd` очищается. Модель выбирается через `/model`, подключение настраивается в `/settings`.
+Tab moves focus from path to list to actions. Enter in a field moves focus to the list, Enter on a folder, or click moves inside it. Select the action **Open folder** to use the shown directory for the task. On the small screen, actions are selected using arrows in the “Actions: …” line. Esc or Ctrl+C cancels the selection. The task text is saved and not sent: send it with the following Enter. The executed command `/cwd` is cleared. The model is selected via `/model`, the connection is configured via `/settings`.
 
-## 3. Начните с изучения
+<a name="3-начните-с-изучения"></a>
 
-```text
-Объясни структуру проекта. Найди точку входа и команды для запуска тестов.
-```
-
-Затем уточните задачу:
+## 3. Start by studying
 
 ```text
-Найди причину ошибки валидации email. Сначала предложи план исправления.
+Explain the project structure. Find the entry point and the commands for running tests.
 ```
 
-Чем точнее ожидаемый результат и способ проверки, тем проще оценить работу помощника.
+Then refine the task:
 
-## 4. Проверьте изменение
+```text
+Find the cause of the email validation error. Propose a fix before editing.
+```
 
-При запросе на запись появится diff; для команды — её текст и рабочая папка. **y** разрешает действие, **n / Esc** отклоняет. Попросите запустить нужный тест и показать итоговый diff.
+The more precise the expected result and the verification method, the easier it is to evaluate the assistant’s work.
 
-Разрешённый shell не изолирован от системы. Перед подтверждением прочитайте команду; детали — в [модели безопасности](security.md).
+<a name="4-проверьте-изменение"></a>
 
-Скриншот ошибки можно добавить в сообщение клавишей **F10** или вставить из системного буфера прямо в редактор. [Фото в сообщениях](interactive.md#фото-в-сообщениях).
+## 4. Check the change
 
-## 5. Вернитесь к разговору
+When prompted to write, diff will appear; for a command - its text and working folder. **y** allows the action, **n / Esc** rejects. Ask to run the required test and show the final diff.
 
-`/resume` открывает разговоры всех проектов, в том числе без выбранной папки. Найдите нужный разговор и нажмите Enter: ChiselCode проверит и откроет исходный проект. `/clear` сохраняет текущий разговор и начинает новый, Ctrl+G возвращает на главную, а `/exit` закрывает приложение.
+An authorized shell is not isolated from the system. Read the command before confirming; details - in [safety model](security.md).
 
-Далее: [команды и клавиши](interactive.md) · [если что-то не работает](troubleshooting.md).
+A screenshot of the error can be added to the message using the **F10** key or pasted from the system buffer directly into the editor. [Photo in messages](interactive.md#photos-in-messages).
 
-Для второго аккаунта используйте «Добавить подключение» в `/settings` → «Подключения» или `chisel setup --provider openai --profile openai-personal`. Параметры сохраняются автоматически; «Использовать подключение» отдельно выбирает профиль для беседы. При запуске выбирайте аккаунт через `--profile`. [Управление подключениями](providers.md#управление-подключениями); собственный manifest автоматически добавляется в поиск провайдеров.
+<a name="5-вернитесь-к-разговору"></a>
+
+## 5. Get back to the conversation
+
+`/resume` opens conversations of all projects, including those without a selected folder. Find the conversation you want and press Enter: ChiselCode will check and open the original project. `/clear` saves the current conversation and starts a new one, Ctrl+G returns to the home screen, and `/exit` closes the application.
+
+Next: [commands and keys](interactive.md) · [if something doesn’t work](troubleshooting.md).
+
+For the second account, use “Add connection” in `/settings` → “Connections” or `chisel setup --provider openai --profile openai-personal`. The settings are saved automatically; “Use connection” separately selects the profile for the conversation. When starting, select an account via `--profile`. [Connection management](providers.md#manage-connections); your own manifest is automatically added to the search for providers.

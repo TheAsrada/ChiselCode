@@ -1,7 +1,7 @@
 # Refined Composer
 
-[SDK композиции](../../../docs/extensions/ui-composition.md) · [Установка и обновление пакета](../../../docs/extensions/package-management.md)
+[SDK compositions](../../../docs/extensions/ui-composition.md) [Installing and updating the package](../../../docs/extensions/package-management.md)
 
-Refined Composer меняет рамку, фон, заголовок и подсказку строки ввода в беседе. Зелёный цвет подсказок и акцент рамки берутся из текущей темы. Курсор, горячие клавиши и отправка работают штатно. Требуется ChiselCode 0.6.38 или новее.
+Refined Composer changes the frame, background, title, and prompt of the conversation input line. The green color of the tooltips and frame accent are taken from the current theme. Cursor, hotkeys and send work normally. Requires ChiselCode 0.6.38 or later.
 
-В **Настройки → Расширения** установите эту папку, проверьте содержимое и выберите **Доверить и включить**. Если уже установлена версия 1.0.0 с ID `personal.refined-composer`, выберите **Обновить из файла** и укажите эту папку в форме проверки. Отключение в том же меню возвращает стандартное оформление.
+In **Settings → Extensions** install this folder, check the contents and select **Trust and enable**. If version 1.0.0 with ID `personal.refined-composer` is already installed, select **Update from file** and specify this folder in the verification form. Disabling it in the same menu returns the standard design.

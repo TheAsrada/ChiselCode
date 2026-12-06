@@ -1,77 +1,87 @@
-# Искра и состояния активного запроса
+<a name="искра-и-состояния-активного-запроса"></a>
 
-[Материалы для участников](../README.md) · [Темы и анимации](../../themes.md) · [Архитектура](../../architecture/interface-motion.md)
+# Spark and active request states
 
-Реализация 25 октября 2026 года заменяет полосу активности фирменными скобками с искрой и включена в [CLI 0.6.41](release-0.6.41.md). Ниже сохранены результаты этапа реализации; опубликованный CLI 0.6.40 сохраняет свой интерфейс.
+[Materials for participants](../README.md) · [Themes and animations](../../themes.md) · [Architecture](../../architecture/interface-motion.md)
 
-## Движение и смысл
+The October 25, 2026 implementation replaces the activity bar with proprietary spark brackets and is included in [CLI 0.6.41](release-0.6.41.md). The results of the implementation phase are saved below; published by CLI 0.6.40 retains its interface.
 
-Пятисимвольный знак сохраняет ширину: искра движется между скобками, а по подписи проходит мягкая цветовая волна. При начале инструмента орбита собирается в центре и появляется его значок. Переход занимает 180 мс, цикл ожидания — 1400 мс, более спокойный ответ — 2200 мс. Это сроки animation clock, а не измерение FPS физического терминала.
+<a name="движение-и-смысл"></a>
 
-| Реальное действие | Подпись |
+## Movement and meaning
+
+The five-character sign retains its width, with a spark moving between the brackets and a soft wave of color running across the signature. When you start the tool, the orbit gathers in the center and its icon appears. The transition takes 180 ms, the wait cycle is 1400 ms, and the quieter response is 2200 ms. This is the timing of the animation clock, not the FPS measurement of the physical terminal.
+
+| Real action | Signature |
 | --- | --- |
-| Запрос модели / поступление ответа | Думаю / Отвечаю |
-| Чтение файла, каталога, результата | Читаю файлы |
-| Поиск файлов, grep, Web Search, навигация LSP | Ищу |
-| Запись, изменение, удаление файла | Редактирую файлы |
-| Диагностика встроенного LSP | Проверяю код |
-| Git status/diff | Проверяю Git |
-| Web Fetch / Download | Читаю страницу / Скачиваю файл |
-| Shell | Выполняю команду |
-| Неизвестный инструмент, MCP, стороннее расширение | Выполняю инструмент |
+| Model request / response received | I think / I answer |
+| Read file, directory, result | Reading files |
+| File search, grep, Web Search, navigation LSP | looking for |
+| Write, change, delete a file | Editing files |
+| Diagnostics of the built-in LSP | Checking the code |
+| Git status/diff | Checking Git |
+| Web Fetch / Download | Reading the page / Downloading a file |
+| Shell | I'm executing the command |
+| Unknown tool, MCP, third party extension | Executing the tool |
 
-Подписи определяются событиями runtime и доверенным `ToolSource`. Shell-команда с тестами не объявляется проверкой кода по догадке. Состояния отдельных вызовов учитываются по ID: несколько чтений сохраняют значок и счётчик, смешанная работа показывает число действий. Завершение одного вызова не прячет продолжающийся.
+Signatures are determined by runtime events and the trusted `ToolSource`. A shell command with tests is not declared as a code test by guessing. The states of individual calls are counted by ID: multiple readings store the icon and counter, mixed readings show the number of actions. Ending one call does not hide the ongoing one.
 
-При подтверждении появляется статический жёлтый знак, при отказе запроса — красный, при отмене — приглушённый статус остановки. Режим «Минимум» оставляет статические значок и подпись. Таймер закреплён справа; в узком окне подписи сокращаются, в самом маленьком статус имеет приоритет над временем. Завершение запроса передаёт место обычной итоговой строке с реальной длительностью.
+When confirmed, a static yellow sign appears, when the request is rejected, a red sign appears, and when canceled, a muted stop status appears. “Minimum” mode leaves a static icon and signature. The timer is fixed on the right; in a narrow window, signatures are reduced; in the smallest window, status takes precedence over time. Completion of the request passes the space to the normal summary line with the actual duration.
 
-Кадры обновляют только native text buffer. Они не меняют snapshot контроллера, историю модели, редактор и transcript. Задача общего clock освобождается при паузе, reduced, ошибке, отмене и unmount; elapsed в статическом состоянии обновляется локально раз в секунду. Настройка движения, темы и управление вводом используют существующие механизмы.
+Frames update only the native text buffer. They do not change the controller snapshot, model history, editor and transcript. The general clock task is released on pause, reduced, error, cancel, and unmount; elapsed in a static state is updated locally once per second. Motion customization, themes, and input control use existing mechanisms.
 
-## Настоящий OpenTUI
+<a name="настоящий-opentui"></a>
 
-GIF собраны из 22 последовательных снимков строки в работающем приложении. Первые 16 кадров показывают движение; затем следуют реальные параллельные вызовы, чтение, поиск, редактирование, команда и потоковый ответ. Сохранены интервалы capture с существующим пределом экспортёра 30–1000 мс. Это выборка кадров сценария, а не запись каждого кадра перехода.
+## Real OpenTUI
+
+GIF are collected from 22 consecutive snapshots of a line in a running application. The first 16 frames show movement; followed by actual parallel calls, read, search, edit, command and stream response. Capture intervals have been retained with the existing exporter limit of 30–1000 ms. This is a sample of script frames, not a recording of every frame of the transition.
 
 Obsidian:
 
-![Искра и реальные действия в Obsidian](../../assets/request-activity/obsidian-spark.gif)
+![Spark and real action in Obsidian](../../assets/request-activity/obsidian-spark.gif)
 
 Paper:
 
-![Искра и реальные действия в Paper](../../assets/request-activity/paper-spark.gif)
+![Spark and real action in Paper](../../assets/request-activity/paper-spark.gif)
 
-Чтение файла в полном окне:
+Reading a file in full window:
 
-![Настоящий интерфейс Obsidian во время чтения](../../assets/request-activity/obsidian-reading.png)
+![Real Obsidian interface while reading](../../assets/request-activity/obsidian-reading.png)
 
-Редактирование в светлой теме:
+Editing in light theme:
 
-![Настоящий интерфейс Paper во время записи](../../assets/request-activity/paper-editing.png)
+![Real Paper interface while recording](../../assets/request-activity/paper-editing.png)
 
-[Исходные captures и воспроизведение](../../assets/request-activity/README.md) содержат JSON цветов, TXT кадров и источник каждой вырезанной строки. Временные пути и текст относятся только к изолированному fixture.
+[Original captures and playback](../../assets/request-activity/README.md) contain JSON colors, TXT frames and the source of each cut line. Temporary paths and text only apply to the isolated fixture.
 
-## Проверки
+<a name="проверки"></a>
 
-Локально на Linux, Bun 1.4.4:
+## Checks
 
-- `typecheck` и `lint` прошли; lint сохраняет 401 существующее предупреждение и 58 информационных замечаний.
-- Быстрый профиль: 446 pass, 0 fail, 47 файлов, 3,09 с. Новая чистая проекция не запускает серверы и renderer.
-- Шесть затронутых файлов тестов: 23 pass, 0 fail, 202 assertions, 6,04 с. Проверены параллельные вызовы, разрешения, смена вкладок, восстановление после ошибки, отмена, native цвета обеих тем, стабильность строки/snapshot, узкие размеры и освобождение clock при unmount.
-- Production fixture прошёл в Obsidian и Paper; JS/SDK build и compiled-вариант того же fixture прошли. Используются настоящий SDK, executor, чтение, grep, подтверждённые запись и shell. Observer расширения удерживает начавшиеся вызовы для capture, не заменяя события или результаты. Локальный endpoint выполняет пять заданных model turns; меню не добавляют запросов.
+Locally on Linux, Bun 1.4.4:
 
-В `tui-agent-navigation.test.ts` исправлена внешняя граница времени: дочерний процесс уже имел жёсткий deadline 15 с, а обёртка Bun завершалась через стандартные 5 с при совместном запуске. Теперь она даёт 17 с на выполнение и передачу результата; deadline дочернего процесса и все проверки параллельности и отмены сохранены. Прямой fixture и весь затронутый набор прошли.
+- `typecheck` and `lint` passed; lint retains 401 existing warnings and 58 information notes.
+- Quick profile: 446 pass, 0 fail, 47 files, 3.09 sec. The new pure projection does not start the servers and renderer.
+- Six test files affected: 23 pass, 0 fail, 202 assertions, 6.04 sec. Concurrent calls, permissions, changing tabs, error recovery, undoing, native colors of both themes, line/snapshot stability, narrow sizes and releasing clock with unmount have been tested.
+- Production fixture took place in Obsidian and Paper; JS/SDK build and compiled version of the same passed fixture. Uses real SDK, executor, read, grep, confirmed write and shell. The extension's Observer holds in progress calls to capture without replacing events or results. The local endpoint performs the five specified model turns; menus do not add queries.
 
-Полный source-набор локально повторно не запускался; его выполнила CI один раз на Linux.
+In `tui-agent-navigation.test.ts`, the external time limit was fixed: the child process already had a hard deadline of 15 s, and the Bun wrapper completed in the standard 5 s when launched together. Now it gives 17 seconds to execute and transmit the result; deadline of the child process and all concurrency and cancellation checks are preserved. The straight fixture and all affected kit have passed.
 
-## Итоговая CI
+The full source set was not re-run locally; it was executed by CI once on Linux.
 
-[Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/40171937940) и [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/40171933918) прошли на source `95b4e36ccf94b9e8411ef179bd8e8826af1ba7a6`, Bun 1.4.2. Все jobs завершились успешно с первой попытки.
+<a name="итоговая-ci"></a>
 
-| Job | Результат | Время job |
+## Final CI
+
+[Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/40171937940) and [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/40171933918) passed on source `95b4e36ccf94b9e8411ef179bd8e8826af1ba7a6`, Bun 1.4.2. All jobs completed successfully on the first try.
+
+| Job | Result | Job time |
 | --- | --- | --- |
-| Full source, Linux | 1373 pass, 3 skip, 0 fail; 1376 тестов в 177 файлах за 351,69 с; typecheck, lint, eval и дополнительные source UI-fixtures прошли | 412 с |
-| Native Linux | Installed SDK/runtime, compiled CLI и UI, включая новый сценарий состояний, прошли | 169 с |
-| Native macOS | Платформенный набор: 361 pass, 3 skip, 0 fail за 135,38 с; installed/compiled smoke и новый UI-сценарий прошли | 334 с |
-| Native Windows | Платформенный набор: 363 pass, 1 skip, 0 fail за 380,00 с; настоящее обновление EXE, installed/compiled smoke и новый UI-сценарий прошли | 830 с |
+| Full source, Linux | 1373 pass, 3 skip, 0 fail; 1376 tests in 177 files in 351.69 s; typecheck, lint, eval and additional source UI-fixtures passed | 412 s |
+| Native Linux | Installed SDK/runtime, compiled CLI and UI, including the new status script, passed | 169 s |
+| Native macOS | Platform set: 361 pass, 3 skip, 0 fail in 135.38 s; installed/compiled smoke and new UI script passed | 334 s |
+| Native Windows | Platform set: 363 pass, 1 skip, 0 fail in 380.00 s; real update EXE, installed/compiled smoke and new UI script have passed | 830 s |
 
-От создания workflow до последнего job прошло 833 с (13 мин 53 с), сумма jobs — 1745 с (29 мин 5 с runner time). Эти длительности относятся к проверкам, а не к скорости интерфейса. Последующая фиксация этого результата меняет только отчёт; продуктовый код остаётся проверенным source.
+From the creation of the workflow to the last job, 833 s (13 min 53 s) passed, the sum of jobs was 1745 s (29 min 5 s runner time). These durations relate to checks, not interface speed. Subsequently committing this result changes only the report; the product code remains verified by source.
 
-Полный source-набор выполнен на Linux. Windows и macOS получили платформенные tests и installed/compiled smoke; production-сценарий анимации в CI использует Obsidian. Paper отдельно прошла локальный production fixture и native unit tests обеих тем на Linux. На Linux пропущены системный clipboard без desktop-сессии и два Windows-only сценария CMD/Python; на macOS — detached orphan и два Windows-only сценария; на Windows — detached orphan. Скорость физического терминала, SSH и аппаратный clipboard новым сценарием не измеряются. На этом этапе релиз и tags ещё не создавались; последующая публикация описана в [отчёте CLI 0.6.41](release-0.6.41.md).
+The full source set is made on Linux. Windows and macOS received platform tests and installed/compiled smoke; The animation production script in CI uses Obsidian. Paper separately went through local production fixture and native unit tests of both themes on Linux. On Linux, the system clipboard without a desktop session and two Windows-only scripts CMD/Python are skipped; on macOS - detached orphan and two Windows-only scripts; on Windows - detached orphan. The speed of the physical terminal, SSH and hardware clipboard is not measured by the new script. At this stage, the release and tags have not yet been created; subsequent publication is described in [report CLI 0.6.41](release-0.6.41.md).

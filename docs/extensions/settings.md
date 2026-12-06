@@ -1,8 +1,10 @@
-# Параметры внешнего расширения
+<a name="параметры-внешнего-расширения"></a>
 
-[Разработка расширений](README.md) · [Формат пакета](package.md) · [Установка и настройки](../extensions.md)
+# External Extension Options
 
-С CLI 0.6.30 manifest может содержать `settings`. Схема читается без import/factory и обслуживает одинаковые формы OpenTUI и Desktop. Укажите `chiselVersion: ">=0.6.30 <0.7.0"`, если используете этот контракт. `schemaVersion` и `apiVersion` остаются 1; старые пакеты совместимы с новым host.
+[Extension development](README.md) · [Package format](package.md) · [Installation and settings](../extensions.md)
+
+With CLI, 0.6.30 manifest may contain `settings`. The schema is readable without import/factory and serves the same OpenTUI and Desktop forms. Specify `chiselVersion: ">=0.6.30 <0.7.0"` if you are using this contract. `schemaVersion` and `apiVersion` remain 1; old packages are compatible with the new host.
 
 ```json
 {
@@ -18,13 +20,13 @@
 }
 ```
 
-Допустимы до 64 полей с уникальными ASCII `name`: буква, затем буквы/цифры/`_`, до 64 символов; служебные object keys запрещены. `label` ограничен 120 символами, `description` — 1000. `required` обозначает обязательное значение. `default` проходит ту же validation. Number поддерживает `min/max/integer`, string — `minLength/maxLength` до 8192, enum — 1–64 уникальных options с подписями. Произвольных validation callbacks, regex, HTML и исполняемых форм нет.
+Up to 64 fields are allowed with unique ASCII `name`: letter, then letters/numbers/`_`, up to 64 characters; service object keys are prohibited. `label` is limited to 120 characters, `description` is limited to 1000. `required` indicates a required value. `default` undergoes the same validation. Number supports `min/max/integer`, string – `minLength/maxLength` up to 8192, enum – 1–64 unique options with signatures. There are no arbitrary validation callbacks, regex, HTML or executable forms.
 
-Секрет — только string без default. Ядро хранит его через существующий `CredentialStore`; DTO возвращает `secretSet`, но не значение или credential reference. Значения secret не передаются в каталог, review и логи ядра. Доверенный in-process JavaScript всё равно обладает правами процесса; декларация не создаёт OS sandbox.
+The secret is only string without default. The kernel stores it through the existing `CredentialStore`; DTO returns `secretSet`, but not the value or credential reference. Secret values ​​are not passed to directory, review, or kernel logs. Trusted in-process JavaScript still has process rights; the declaration does not create an OS sandbox.
 
-Стандартная factory получает snapshot параметров текущего запуска. Начиная с 0.6.33 UI-пакет с `kind: "ui"` получает новую factory/settings revision при live remount; параметры применяются после сохранения без перезапуска core. Для UI-пакетов читайте настройки внутри activation, храните изменяемое состояние там же.
+A standard factory receives a snapshot of the parameters of the current run. Starting from 0.6.33, the UI package with `kind: "ui"` receives a new factory/settings revision during live remount; the parameters are applied after saving without restarting core. For UI packages, read the settings inside activation, store the mutable state there.
 
-Factory получает snapshot через injected SDK:
+Factory receives a snapshot via injected SDK:
 
 ```js
 export default async ({sdk, manifest}) => {
@@ -37,15 +39,17 @@ export default async ({sdk, manifest}) => {
 };
 ```
 
-`read()` возвращает frozen значения только объявленных несекретных полей. `secret(name)` разрешает только секретное поле этого ID. Настройки глобальны, привязаны к ID и сохраняются при update/rollback/disable/remove. Внешний код не получает API записи конфигурации через этот контракт. Уже загруженный snapshot не меняется: обычному пакету нужен перезапуск, UI-пакет с `kind: "ui"` получает новый snapshot при live remount.
+`read()` returns frozen values of only declared non-secret fields. `secret(name)` only allows the secret field of this ID. The settings are global, tied to ID and saved during update/rollback/disable/remove. External code does not receive API configuration records through this contract. An already loaded snapshot does not change: a regular package needs a restart, a UI package with `kind: "ui"` gets a new snapshot with a live remount.
 
-Обновление схемы не удаляет неизвестные значения. UI перечисляет оставшиеся ключи; SDK не отдаёт их как объявленные параметры. Несовместимое сохранённое значение требует исправления в форме. Сброс очищает только известные поля и применяет defaults; обязательное поле без default снова нужно заполнить. Если обязательные значения отсутствуют или сохранённые параметры не подходят схеме, activation не объявляется успешной.
+Updating the schema does not remove unknown values. The UI lists the remaining keys; SDK does not give them as declared parameters. An incompatible stored value requires correction in the form. Reset clears only known fields and applies defaults; the required field without default must be filled in again. If required values ​​are missing or the stored parameters do not match the schema, activation is not declared successful.
 
-## Раздел в основном меню OpenTUI
+<a name="раздел-в-основном-меню-opentui"></a>
 
-> Раздел в общем меню доступен с CLI 0.6.56. В [CLI 0.6.55](https://github.com/TheAsrada/ChiselCode/blob/v0.6.55/docs/extensions/settings.md) поля `settings.fields` открываются из карточки расширения.
+## Section in the main OpenTUI menu
 
-Добавьте `settings.section` и укажите возможность `settings.section` в `requires`. Пример полного manifest для папки с готовым `index.mjs`.
+> The section in the general menu is available from CLI 0.6.56. In [CLI 0.6.55](https://github.com/TheAsrada/ChiselCode/blob/v0.6.55/docs/extensions/settings.md) fields `settings.fields` are opened from the expansion card.
+
+Add `settings.section` and specify the `settings.section` capability in `requires`. An example of a complete manifest for a folder with a ready-made `index.mjs`.
 
 ```json
 {
@@ -69,10 +73,10 @@ export default async ({sdk, manifest}) => {
 }
 ```
 
-`SettingsSection` экспортируется из `chiselcode/extension-sdk`. `title` обязателен и ограничен 120 символами. `description` допускает до 1000 символов, `keywords` до 24 строк по 80 символов. ID страницы выводится из manifest ID. Поиск учитывает метаданные раздела, имена, подписи и описания полей. Введённые значения и секреты в поиск не попадают.
+`SettingsSection` is exported from `chiselcode/extension-sdk`. `title` is required and limited to 120 characters. `description` allows up to 1000 characters, `keywords` up to 24 lines of 80 characters. The page ID is derived from the manifest ID. The search takes into account section metadata, names, labels, and field descriptions. The entered values ​​and secrets are not included in the search.
 
-Раздел появляется в группе **Настройки пакетов** после включения совместимой доверенной версии, если текущий проект её допускает. OpenTUI читает manifest и показывает форму без запуска factory. Выключение убирает раздел из меню и поиска и закрывает открытую страницу. Карточка в **Расширениях** сохраняется. Пакеты без `settings.section` открывают прежнюю форму из карточки. Ключи `settings.fields`, сохранённые значения и защищённое хранилище остаются прежними.
+The section appears in the group **Package Settings** after enabling a compatible trusted version, if the current project allows it. OpenTUI reads the manifest and shows the form without running the factory. Shutting down removes the section from the menu and search and closes the open page. The card in **Extensions** is saved. Packages without `settings.section` open the same form from the card. The `settings.fields` keys, saved values ​​and secure storage remain the same.
 
-Самостоятельный пакет с параметрами, tool и `/demo-settings`: [manifest](../../tests/fixtures/extensions/settings-demo/chisel-extension.json) и [готовый ESM](../../tests/fixtures/extensions/settings-demo/index.mjs). Он использует публичный injected SDK без внутренних импортов ChiselCode.
+Self-contained package with parameters, tool and `/demo-settings`: [manifest](../../tests/fixtures/extensions/settings-demo/chisel-extension.json) and [ready ESM](../../tests/fixtures/extensions/settings-demo/index.mjs). It uses the public injected SDK without internal ChiselCode imports.
 
-В текущих исходниках переключатели и выбор сохраняются сразу, текст — после короткой задержки и валидации. Выход из поля и раздела завершает запись. При ошибке введённые значения остаются в форме; повторите операцию после исправления причины. Установка, доверие, сброс значений и удаление остаются явными действиями.
+In current sources, switches and selections are saved immediately, text is saved after a short delay and validation. Exiting the field and section ends the recording. If there is an error, the entered values ​​remain in the form; repeat the operation after correcting the cause. Install, trust, reset, and delete remain explicit actions.

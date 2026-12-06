@@ -1,97 +1,115 @@
-# Интерфейс ChiselCode: исследование OpenCode и реализация
+<a name="интерфейс-chiselcode-исследование-opencode-и-реализация"></a>
 
-[Материалы участников](../README.md) · [Темы и анимации](../../themes.md) · [Архитектура](../../architecture/interface-motion.md) · [Исходные кадры](../../assets/ui-design/README.md)
+# ChiselCode Interface: OpenCode Research and Implementation
 
-Изменения подготовлены после CLI 0.6.40 и включены в [CLI 0.6.41](release-0.6.41.md). Это доработка ChiselCode CLI; опубликованный 0.6.40 и концепт Desktop сохраняют прежнее состояние. Ниже сохранены изученные решения OpenCode, принятые решения ChiselCode и результаты проверок этапа реализации; допуск релиза описан отдельно.
+[Contributor Content](../README.md) · [Themes and Animations](../../themes.md) · [Architecture](../../architecture/interface-motion.md) · [Source footage](../../assets/ui-design/README.md)
 
-## Что изучено в OpenCode
+Changes were prepared after CLI 0.6.40 and included in [CLI 0.6.41](release-0.6.41.md). This is a modification of ChiselCode CLI; published 0.6.40 and the Desktop concept remain the same. Below are the studied OpenCode solutions, accepted ChiselCode solutions and the results of implementation phase checks; release tolerance is described separately.
 
-Исследование закреплено на [`anomalyco/opencode@17b79f4`](https://github.com/anomalyco/opencode/tree/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src), 24 октября 2026 года. Проверены исходники home, prompt footer, dialog/select, animation, spinner renderable, fade/shimmer, scroll и тема v2. Отдельно просмотрен [официальный скриншот из README](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/web/src/assets/lander/screenshot.png). Скриншот является иллюстрацией проекта; экспериментальные ветви `new-designs` в исходниках не объявляются включёнными у каждого пользователя.
+<a name="что-изучено-в-opencode"></a>
 
-| Наблюдение и первичный источник | Решение для ChiselCode |
+## What's learned in OpenCode
+
+Study pinned to [`anomalyco/opencode@17b79f4`](https://github.com/anomalyco/opencode/tree/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src), October 24, 2026. The sources of home, prompt footer, dialog/select, animation, spinner renderable, fade/shimmer, scroll and theme v2 have been checked. Separately viewed [official screenshot from README](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/web/src/assets/lander/screenshot.png). The screenshot is an illustration of the project; experimental branches `new-designs` in the sources are not declared enabled for each user.
+
+| Observation and primary source | Solution for ChiselCode |
 | --- | --- |
-| [Home](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/routes/home.tsx): центрированный prompt с ограничением ширины, свободное пространство, отдельный footer | Сохранены Coder Mini и центральный ввод; рядом появились понятные переходы в модель, историю и настройки |
-| [Dialog](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/ui/dialog.tsx): общий контейнер, отступы, заголовок, тело и footer | Действующие окна используют общие поверхности и мягкое появление; фокус и кнопки доступны сразу |
-| [Dialog select](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/ui/dialog-select.tsx): поиск, группы, выбор и прокрутка | Меню ChiselCode получило поиск по словам и открытие по Enter; сохраняются существующие команды и владельцы действий |
-| [Theme v2](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/theme/assets/v2/opencode.json): base/raised поверхности, focused/hovered/selected, semantic feedback | Единые hover/selection и явная главная кнопка используют существующую Palette, включая светлые и внешние темы |
-| [Animation](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/ui/animation.ts): spring/tween, общий список tasks, отключение таймера в покое | Один clock на renderer, локальные подписки, конечные cubic-переходы; редактор и Markdown сохраняют identity |
-| [Spinner renderable](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/component/spinner-renderable.ts): ограниченная перерисовка индикатора и cleanup | Небольшие индикаторы вкладок и строки запроса; для ожидания разрешения используется неподвижный маркер |
-| [Fade](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/component/fade-in-text.tsx) и [shimmer](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/component/shimmer-text.tsx): движение маски по тексту | Световая полоса в строке активного запроса; сообщение и ввод остаются полностью читаемыми |
-| [Scroll](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/util/scroll.ts): штатная acceleration и управление скоростью | Ограниченное native ускорение колеса; reduced оставляет линейную прокрутку |
+| [Home](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/routes/home.tsx): centered prompt with limited width, free space, separate footer | Coder Mini and central input retained; clear transitions to the model, history and settings appeared nearby |
+| [Dialog](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/ui/dialog.tsx): general container, padding, header, body and footer | Operating windows use common surfaces and a soft appearance; focus and buttons are immediately available |
+| [Dialog select](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/ui/dialog-select.tsx): search, groups, select and scroll | The ChiselCode menu has been searched by words and opened by Enter; existing commands and action owners are preserved |
+| [Theme v2](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/theme/assets/v2/opencode.json): base/raised surfaces, focused/hovered/selected, semantic feedback | Unified hover/selection and explicit home button use existing Palette, including light and external themes |
+| [Animation](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/ui/animation.ts): spring/tween, general list of tasks, disabling timer at rest | One clock per renderer, local subscriptions, final cubic transitions; editor and Markdown preserve identity |
+| [Spinner renderable](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/component/spinner-renderable.ts): limited indicator redraw and cleanup | Small tab indicators and query strings; a stationary marker is used to wait for permission |
+| [Fade](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/component/fade-in-text.tsx) and [shimmer](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/component/shimmer-text.tsx): mask movement over text | Light bar in the active query line; message and input remain fully readable |
+| [Sroll](https://github.com/anomalyco/opencode/blob/17b79f4e0c16dcff200b0417567ed22aeb2d7166/packages/tui/src/util/scroll.ts): standard acceleration and speed control | Limited native wheel acceleration; reduced leaves linear scrolling |
 
-Применён установленный [навык OpenTUI](https://github.com/msmps/opentui-skill): React, animation, layout, keyboard и testing. API сверены с установленным OpenTUI 0.5.12. Код custom renderables OpenCode, его бренд и настройки не переносятся в ChiselCode.
+The installed [OpenTUI skill](https://github.com/msmps/opentui-skill) was used for React, animation, layout, keyboard and testing. API are checked against the installed OpenTUI 0.5.12. OpenCode's custom renderables code, branding and settings do not carry over to ChiselCode.
 
-## Что мешало работе и что изменено
+<a name="что-мешало-работе-и-что-изменено"></a>
 
-Меню требовало Space, хотя Enter обычно открывает выбранный пункт; поиск отсутствовал. Теперь действие открывается Enter/Space, а `/` быстро находит раздел. Введённые в поиск цифры не переключают вкладки панели. Повторный Enter не попадает в только что открывшееся окно и не отправляет черновик.
+## What hindered the work and what has changed
 
-Тяжёлые одинаковые рамки композера и вкладок конкурировали с содержимым. Композер получил более спокойную верхнюю/левую границу и явную отправку; вкладки — активную нижнюю линию и более удобную область закрытия. У обычного ответа появилась ограниченная длина строки и отступ перед сообщением. Меню использует те же интерактивные строки, что остальные окна.
+The menu required Space, although Enter usually opens the selected item; there was no search. Now the action opens Enter/Space, and `/` quickly finds the partition. Numbers entered into the search do not switch panel tabs. Repeated Enter does not go to the window that just opened and does not send the draft.
 
-Раньше строка запроса меняла только elapsed раз в секунду. Теперь работа видна по полосе активности и индикаторам вкладок. Короткие цветовые переходы связывают выделение и появление окон. На экране настроек есть немедленно сохраняемый выбор плавных или минимальных анимаций. На 24×8 ввод и разрешения помещаются, а Enter и выход из настроек остаются подписаны.
+The heavy, identical frames of the composer and tabs competed with the content. Composer got a quieter top/left border and explicit dispatch; tabs - an active bottom line and a more convenient closing area. The regular reply now has a limited line length and indentation before the message. The menu uses the same interactive lines as other windows.
 
-## Настоящий интерфейс
+Previously, the query string only changed elapsed once per second. Now your work is visible through the activity bar and tab indicators. Short color transitions connect the highlighting and the appearance of windows. The settings screen has an instantly saved choice of smooth or minimal animations. On 24x8, input and permissions are placed, but Enter and exit settings remain signed.
 
-До изменений, CLI 0.6.40:
+<a name="настоящий-интерфейс"></a>
 
-![Главная до изменений](../../assets/ui-design/obsidian-before-home-120x36.png)
+## Real interface
 
-После изменений:
+Before changes, CLI 0.6.40:
 
-![Новая главная Obsidian](../../assets/ui-design/obsidian-home-120x36.png)
+![Home before changes](../../assets/ui-design/obsidian-before-home-120x36.png)
 
-![Новая главная Paper](../../assets/ui-design/paper-home-120x36.png)
+After changes:
 
-![Чат и панель](../../assets/ui-design/obsidian-chat-120x36.png)
+![New main Obsidian](../../assets/ui-design/obsidian-home-120x36.png)
 
-![Поиск меню](../../assets/ui-design/paper-menu-search-120x36.png)
+![New main Paper](../../assets/ui-design/paper-home-120x36.png)
 
-![Настройки оформления](../../assets/ui-design/obsidian-appearance-120x36.png)
+![Chat and panel](../../assets/ui-design/obsidian-chat-120x36.png)
 
-![Настройки на 24×8](../../assets/ui-design/obsidian-appearance-24x8.png)
+![Search menu](../../assets/ui-design/paper-menu-search-120x36.png)
 
-![Реальные кадры активности запроса](../../assets/ui-design/obsidian-motion.gif)
+![Design settings](../../assets/ui-design/obsidian-appearance-120x36.png)
 
-PNG экспортированы из native `captureSpans`. GIF собран из 16 последовательных native кадров с сохранёнными интервалами; рядом лежат исходные JSON. До и после используются разные тестовые конфигурации: в новом сценарии выбран локальный `fixture-design`, в прежнем профиль не настроен. Это визуальное сравнение, а не замер скорости. Шрифт PNG-экспорта может иначе показать emoji, чем физический терминал; native текст и положение Unicode-курсора проверяются отдельно.
+![Settings for 24×8](../../assets/ui-design/obsidian-appearance-24x8.png)
 
-## Проверки реализации
+![Real frames of request activity](../../assets/ui-design/obsidian-motion.gif)
 
-Локально, Linux/Bun 1.4.4: быстрый набор 440 pass, 0 fail; typecheck, lint, build и compile успешны. Lint завершился без ошибок: 401 предупреждение и 58 информационных сообщений. Целевые наборы проверили навигацию (21 pass), настройки и motion (29 pass), меню/сообщения/логику (23 pass); наборы пересекаются и не суммируются. Остальные UI-регрессии входят в полный source CI.
+PNG exported from native `captureSpans`. GIF is assembled from 16 consecutive native frames with saved intervals; The original JSON are nearby. Before and after, different test configurations are used: in the new scenario, local `fixture-design` is selected, in the previous scenario the profile is not configured. This is a visual comparison and not a speed measurement. The PNG-export font may show emoji differently than the physical terminal; native text and Unicode cursor position are checked separately.
 
-Production-сценарий прошёл в Obsidian и Paper: обычный app/runtime, настоящий OpenAI SDK с локальным endpoint, сохранение настройки, Unicode draft/cursor, resize главной и настроек 120×36 / 80×24 / 40×18 / 24×8, настоящие изменения цветов полосы и кадров индикатора, ответ модели и поиск меню. Переключение экранов не создаёт модельных запросов.
+<a name="проверки-реализации"></a>
 
-Отдельно прошли compiled UI fixture, manifest smoke локально упакованного npm-пакета и production-сценарий рабочих копий с настоящим Git, approval, изолированной записью, переносом и безопасным удалением. Публичные разрешения и lifecycle продолжают проверяться существующими сценариями. Итоговый Native CI и границы покрытия приведены ниже.
+## Implementation checks
 
-## Обратная связь первого Native CI
+Local, Linux/Bun 1.4.4: speed dial 440 pass, 0 fail; typecheck, lint, build and compile are successful. Lint completed without errors: 401 warnings and 58 information messages. Target sets tested navigation (21 pass), settings and motion (29 pass), menu/messages/logic (23 pass); the sets intersect and do not add up. The remaining UI regressions are included in the full source CI.
 
-[Первый run](https://github.com/TheAsrada/ChiselCode/actions/runs/40123916227) проверил source `6e80e401b89fe708281cb40176aa50f50f4e706f`: Linux native прошёл, полный Linux source дал 1356 pass, 3 skip, 7 fail; macOS — 360 pass, 3 skip, 1 fail; Windows — 361 pass, 1 skip, 2 fail в платформенном наборе.
+The production scenario took place in Obsidian and Paper: regular app/runtime, real OpenAI SDK with local endpoint, saving settings, Unicode draft/cursor, resize main and settings 120×36 / 80×24 / 40×18 / 24×8, real changes in bar colors and indicator frames, model response and menu search. Switching screens does not create model queries.
 
-Два production fixtures сохраняли прежнее ожидание, что Enter в меню бездействует. Они обновлены на открытие выбранного окна с сохранением черновика, работающего родительского запроса и отсутствия записи от одного просмотра. Пять Linux-проверок обнаружили лишнюю пустую строку в самостоятельном `FormattedMessage`: отступ перенесён в ленту, standalone/streaming assertions сохранены. Отдельный Windows-сбой произошёл при удалении тестовой папки (`EBUSY`) после disposal; для очистки этой папки задано три стандартных повтора с задержкой 50 мс, без изменения runtime deadlines и проверок lifecycle.
+Separately, we went through a compiled UI fixture, manifest smoke of a locally packaged npm package, and a production script of working copies with real Git, approval, isolated write, transfer, and secure deletion. Public permissions and lifecycle continue to be tested by existing scripts. The final Native CI and coverage boundaries are given below.
 
-Все 19 проверок затронутых файлов прошли локально после исправлений. Периодические индикаторы дополнительно переведены на native text buffer: кадр обновляет маленький renderable, сохраняя React-компоненты и редактор.
+<a name="обратная-связь-первого-native-ci"></a>
 
-## Обратная связь второго Native CI
+## First Native CI Feedback
 
-[Второй run](https://github.com/TheAsrada/ChiselCode/actions/runs/40125136720) проверил source `c4d889938501174efe5eeb4de44d6042bc97e0fc`. Полный Linux source прошёл: 1363 pass, 3 skip, 0 fail, 353,29 с. Typecheck, lint и eval также прошли. Native Linux и macOS прошли, включая compiled интерфейс; платформенный набор macOS дал 361 pass, 3 skip, 0 fail за 149,24 с.
+[First run](https://github.com/TheAsrada/ChiselCode/actions/runs/40123916227) checked source `6e80e401b89fe708281cb40176aa50f50f4e706f`: Linux native passed, full Linux source gave 1356 pass, 3 skip, 7 fail; macOS - 360 pass, 3 skip, 1 fail; Windows - 361 pass, 1 skip, 2 fail in the platform set.
 
-Платформенный набор Windows прошёл: 363 pass, 1 skip, 0 fail за 378,50 с. Последующие compiled-проверки прошли до controls/media; workflow concurrency отменил Windows job при старте финального run во время worktree fixture. Design fixture тогда не выполнялся, поэтому этот job не считается успешным native результатом Windows.
+Two production fixtures maintained the same expectation that Enter in the menu is inactive. They are updated to open the selected window with a draft saved, a running parent query, and no entry from one view. Five Linux checks found an extra empty line in the standalone `FormattedMessage`: the indentation was moved to the tape, standalone/streaming assertions were preserved. A separate Windows crash occurred when deleting a test folder (`EBUSY`) after disposal; To clean this folder, three standard retries are set with a delay of 50 ms, without changing runtime deadlines or lifecycle checks.
 
-После полного набора отдельный шаг внешнего SDK обнаружил третье прежнее ожидание бездействующего Enter в `tui-external-extensions.ts`. Сценарий обновлён: Enter открывает выбранное расширение без изменения файла, Esc закрывает окно, Space повторно открывает его. Сохранены проверки approval, реальной записи и undo, недоступного источника, redaction, малого экрана и черновика. Весь fixture и typecheck прошли локально. Эта правка меняет тест и описание меню; продуктовый код остаётся тем же. Финальный Native run проверяет исправленный сценарий вместе с остальными обязательными jobs.
+All 19 scans of the affected files passed locally after the fixes. Periodic indicators are additionally translated to native text buffer: the frame updates the small renderable, preserving React components and the editor.
 
-## Итоговая проверка
+<a name="обратная-связь-второго-native-ci"></a>
 
-[Финальный Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/40126152111) полностью прошёл на source `23db8a211a1a18112b0c169b68e330cfd8f453a4`, Bun 1.4.2. [Quick CI того же source](https://github.com/TheAsrada/ChiselCode/actions/runs/40126148864) также успешен.
+## Second Native CI Feedback
 
-| Job | Результат | Время job |
+[The second run](https://github.com/TheAsrada/ChiselCode/actions/runs/40125136720) checked the source `c4d889938501174efe5eeb4de44d6042bc97e0fc`. Full Linux source passed: 1363 pass, 3 skip, 0 fail, 353.29 sec. Typecheck, lint and eval also passed. Native Linux and macOS passed, including compiled interface; the macOS platform set gave 361 pass, 3 skip, 0 fail in 149.24 s.
+
+The Windows platform set passed: 363 pass, 1 skip, 0 fail in 378.50 seconds. Subsequent compiled checks passed to controls/media; workflow concurrency canceled the Windows job when the final run started during the worktree fixture. Design fixture was not running then, so this job is not considered a successful native result of Windows.
+
+After the complete set, a separate step of the outer SDK detected a third former wait for an idle Enter in `tui-external-extensions.ts`. The script has been updated: Enter opens the selected extension without changing the file, Esc closes the window, Space reopens it. The approval, real post and undo, inaccessible source, redaction, small screen and draft checks are saved. All fixture and typecheck were done locally. This edit changes the test and menu description; the product code remains the same. The final Native run checks the corrected script along with the rest of the required jobs.
+
+<a name="итоговая-проверка"></a>
+
+## Final check
+
+[Final Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/40126152111) completely passed on source `23db8a211a1a18112b0c169b68e330cfd8f453a4`, Bun 1.4.2. [Quick CI of the same source](https://github.com/TheAsrada/ChiselCode/actions/runs/40126148864) is also successful.
+
+| Job | Result | Job time |
 | --- | --- | --- |
-| Full source, Linux | 1363 pass, 3 skip, 0 fail; 1366 тестов в 176 файлах за 261,38 с; typecheck, lint, eval и оба дополнительных source fixtures прошли | 307 с |
-| Native Linux | Installed SDK/runtime, compiled CLI, защищённые UI-действия, Settings, worktrees и design fixture прошли | 150 с |
-| Native macOS | Платформенный набор: 361 pass, 3 skip, 0 fail за 113,81 с; installed/compiled сценарии, включая design fixture, прошли | 266 с |
-| Native Windows | Платформенный набор: 363 pass, 1 skip, 0 fail за 309,93 с; реальное обновление EXE, installed/compiled сценарии, worktrees и design fixture прошли | 674 с |
+| Full source, Linux | 1363 pass, 3 skip, 0 fail; 1366 tests in 176 files in 261.38 s; typecheck, lint, eval and both additional source fixtures passed | 307 s |
+| Native Linux | Installed SDK/runtime, compiled CLI, protected UI actions, Settings, worktrees and design fixture passed | 150 s |
+| Native macOS | Platform set: 361 pass, 3 skip, 0 fail in 113.81 s; installed/compiled scripts, including design fixture, passed | 266 s |
+| Native Windows | Platform set: 363 pass, 1 skip, 0 fail in 309.93 s; real update EXE, installed/compiled scripts, worktrees and design fixture passed | 674 s |
 
-От создания workflow до завершения последнего job прошло 689 с (11 мин 29 с), сумма длительностей jobs — 1397 с (23 мин 17 с runner time). Это длительности конкретного прогона, а не оценка ускорения интерфейса. Последующая правка отчёта и уточнение формулировки CHANGELOG меняют только документацию.
+From the creation of the workflow to the completion of the last job, 689 s (11 minutes 29 s) passed, the sum of the jobs durations was 1397 s (23 minutes 17 s runner time). These are the duration of a specific run, and not an estimate of interface acceleration. Subsequent editing of the report and clarification of the wording of CHANGELOG changes only the documentation.
 
-## Границы результата
+<a name="границы-результата"></a>
 
-Полный source-набор выполнен на Linux; macOS и Windows получили платформенный набор и installed/compiled smoke. В Linux пропущены native OS clipboard без desktop-сессии и два Windows-only сценария CMD/Python. На macOS пропущены detached orphan и два Windows-only сценария; на Windows — detached orphan. Клавиатура, выделение и Unicode-курсор UI проверены отдельно, но эти результаты не заменяют пропущенные проверки системного clipboard.
+## Result limits
 
-Скорость отрисовки физического терминала и 60 FPS не измерялись. Clock задаёт частоту обновления небольших компонентов; реальная плавность зависит от терминала, шрифта, SSH и нагрузки. Тестовый renderer подтверждает кадры, фокус, границы и действия. Основная модель, сетевые задержки и скорость инструментов этим оформлением не ускоряются.
+The full source set is made on Linux; macOS and Windows received a platform set and installed/compiled smoke. In Linux, the native OS clipboard without a desktop session and two Windows-only CMD/Python scripts are skipped. On macOS, detached orphan and two Windows-only scripts are skipped; on Windows - detached orphan. Keyboard, highlight, and Unicode UI cursor are tested separately, but these results do not replace missing system clipboard checks.
+
+The rendering speed of the physical terminal and 60 FPS were not measured. Clock sets the update frequency of small components; actual smoothness depends on the terminal, font, SSH and load. The test renderer confirms frames, focus, borders and actions. The main model, network latency and tool speed are not accelerated by this design.

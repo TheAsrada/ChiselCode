@@ -1,47 +1,55 @@
-# Выпуск CLI 0.6.48
+<a name="выпуск-cli-0648"></a>
 
-[Материалы для участников](../README.md) · [Установка](../../installation.md) · [Меню LSP и кадры](lsp-menu.md)
+# Release CLI 0.6.48
 
-[CLI 0.6.48](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.48) опубликован 03.11.2026 в 11:22:42 UTC+05:00 (Asia/Yekaterinburg). Единое меню анализа кода открывается из панели, F9 и Settings. Общие и индивидуальные переключатели сохраняются сразу, наследование и ручные настройки сохраняются при Off → On, включение остаётся ленивым. Пользовательские LSP-команды удалены; шесть инструментов и штатные разрешения сохранены. [Изменения выпуска](../../../CHANGELOG.md#0648---2026-11-03).
+[Materials for participants](../README.md) · [Installation](../../installation.md) · [Menu LSP and frames](lsp-menu.md)
 
-Release source — `cd4bd74c33cc2d626131d243a36aa504063c6dd0` из `main`. Annotated tag `v0.6.48` указывает на этот SHA; объект тега — `361ebf8b8dd03eacbe0d9b6ecd23c4f68dc78e4e`. Версии `package.json`, обеих записей `package-lock.json` и `src/version.ts` равны 0.6.48. Последующие изменения документации не меняют tag и assets.
+[CLI 0.6.48](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.48) published by 03.11.2026 at 11:22:42 UTC+05:00 (Asia/Yekaterinburg). A single code analysis menu opens from the panel, F9 and Settings. General and individual switches are saved immediately, inheritance and manual settings are saved when Off → On, enabling remains lazy. Custom LSP commands have been removed; six instruments and staff permits retained. [Release changes](../../../CHANGELOG.md#0648---2026-11-03).
 
-## Проверки release source
+Release source - `cd4bd74c33cc2d626131d243a36aa504063c6dd0` from `main`. Annotated tag `v0.6.48` points to this SHA; tag object is `361ebf8b8dd03eacbe0d9b6ecd23c4f68dc78e4e`. The versions of `package.json`, both entries `package-lock.json` and `src/version.ts` are equal to 0.6.48. Subsequent documentation changes do not change tag and assets.
 
-[Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41586627512), [Docs CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41586627515) и [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/41586628314) успешны на точном source. Штатный `scripts/verify-release-ci.ts` подтвердил шесть обязательных jobs перед созданием тега; Release повторил проверку через GitHub API.
+<a name="проверки-release-source"></a>
 
-| Job | Результат | Время job |
+## Release source checks
+
+[Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41586627512), [Docs CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41586627515) and [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/41586628314) are successful on the exact source. The regular `scripts/verify-release-ci.ts` confirmed six required jobs before creating the tag; Release repeated the review via GitHub API.
+
+| Job | Result | Job time |
 | --- | --- | ---: |
-| Full source, Linux | 1476 pass, 3 skip, 0 fail; typecheck, lint, eval и заключительные UI-fixtures прошли | 328 с |
-| Native Linux | Installed npm/SDK, compiled CLI, реальный TS/Python и OpenTUI прошли | 219 с |
-| Native macOS | Платформенный набор, installed/compiled CLI и native OpenTUI прошли | 267 с |
-| Native Windows, повтор | 429 pass, 1 skip, 0 fail; настоящий updater/ярлыки, installed/compiled smoke и OpenTUI прошли | 855 с |
-| LSP lifecycle, macOS | 56 тестов в 8 файлах и installed/compiled меню прошли | 116 с |
-| LSP lifecycle, Windows | 56 тестов в 8 файлах и installed/compiled меню прошли | 199 с |
+| Full source, Linux | 1476 pass, 3 skip, 0 fail; typecheck, lint, eval and final UI fixtures passed | 328 s |
+| Native Linux | Installed npm/SDK, compiled CLI, real TS/Python and OpenTUI passed | 219 s |
+| Native macOS | Platform set, installed/compiled CLI and native OpenTUI passed | 267 s |
+| Native Windows, repeat | 429 pass, 1 skip, 0 fail; real updater/shortcuts, installed/compiled smoke and OpenTUI passed | 855 s |
+| LSP lifecycle, macOS | 56 tests in 8 files and installed/compiled menu passed | 116 s |
+| LSP lifecycle, Windows | 56 tests in 8 files and installed/compiled menu passed | 199 s |
 
-Первый Windows job этого source прошёл все 429 source-проверок, затем Chocolatey получил HTTP 504 при подготовке NSIS. Updater явно завершился ошибкой из-за отсутствующего `makensis`. Выполнен один повтор только Windows job на том же SHA; пять успешных jobs сохранены. На повторе подготовка, реальная замена EXE и остальные проверки прошли. Deadlines и assertions не изменялись.
+The first Windows job of this source passed all 429 source checks, then Chocolatey received HTTP 504 while preparing NSIS. Updater apparently failed due to missing `makensis`. One repetition of only Windows job was completed on the same SHA; five successful jobs saved. On repeat, the preparation, the real replacement of EXE and the rest of the tests passed. Deadlines and assertions have not changed.
 
-От создания Native run до завершения, включая повтор, прошло 1513 с (25 мин 13 с). Сумма длительностей шести итоговых jobs — 1984 с; вместе с первым неуспешным Windows job (577 с) — 2561 с (42 мин 41 с). Это измерения timestamps GitHub API, а не оценка ускорения или округлённое оплачиваемое время. Release завершился за 154 с.
+From creation of Native run to completion, including replay, 1513 s (25 min 13 s) passed. The sum of the durations of the six final jobs is 1984 s; together with the first unsuccessful Windows job (577 s) - 2561 s (42 min 41 s). These are GitHub API timestamps measurements and not a speedup estimate or rounded billable time. Release completed in 154 s.
 
-Предыдущий [Native run на `49fed85`](https://github.com/TheAsrada/ChiselCode/actions/runs/41476297119) выявил устаревшее ожидание текста при Off и два сценария, использовавших локальный поиск LSP для перехода между разделами Settings. Они воспроизведены и исправлены на Windows: переход использует Shift+Tab → Ctrl+F с проверкой владельца ввода; верхнее поле принимает фокус мышью. Его macOS jobs не получили runners из-за capacity constraints. Этот run для допуска выпуска не использовался. Подробности локальных проверок и исправлений сохранены в [отчёте реализации](lsp-menu.md#проверки).
+A previous [Native run on `49fed85`](https://github.com/TheAsrada/ChiselCode/actions/runs/41476297119) revealed a deprecated wait for text when Off and two scripts that used LSP's local search to navigate between Settings sections. They are reproduced and corrected on Windows: the transition uses Shift+Tab → Ctrl+F with checking the owner of the input; the top field receives mouse focus. His macOS jobs didn't get runners due to capacity constraints. This run was not used to allow release. Details of local checks and corrections are stored in the [implementation report](lsp-menu.md#checks).
 
-Отдельный [LSP catalog](https://github.com/TheAsrada/ChiselCode/actions/runs/41476304340) прошёл на `49fed85735da939e6a11b123ba2c5646ff01d8a3`: 17 внешних backend на Linux/Windows/macOS и SourceKit на macOS. Backend после этого source не менялся. Jobs заняли 259/628/373 с соответственно, весь run — 679 с. Каталог проверяет доступные capabilities: для Kotlin подтверждён ответ symbols, диагностика в этом fixture остаётся `unavailable`; `observed` результаты не объявляются `current`.
+A separate [LSP catalog](https://github.com/TheAsrada/ChiselCode/actions/runs/41476304340) passed on `49fed85735da939e6a11b123ba2c5646ff01d8a3`: 17 external backends on Linux/Windows/macOS and SourceKit on macOS. The backend source did not change after this. Jobs took 259/628/373 seconds, respectively, the entire run took 679 seconds. The directory checks the available capabilities: for Kotlin the symbols response is confirmed, the diagnostics in this fixture remains `unavailable`; `observed` results are not announced `current`.
 
-Локально на Windows прошли 492 быстрых теста, затронутые runtime/UI-файлы, typecheck, build, lint без ошибок и документация. Lint сохраняет 417 предупреждений и 58 информационных замечаний. Настоящие TS/Python/Lua, отмена подготовки/initialize/request, cleanup с отказом и повтором, permissions, owner fences, revisions и чужие секции конфигурации проверяются реальными сценариями, без расширения fast сетевыми fixtures.
+Locally on Windows passed 492 quick tests, affected runtime/UI files, typecheck, build, lint without errors and documentation. Lint stores 417 warnings and 58 informational notes. Real TS/Python/Lua, unprovision/initialize/request, cleanup with failure and retry, permissions, owner fences, revisions and foreign configuration sections are checked by real scenarios, without the fast network fixtures extension.
 
-## Настоящий интерфейс
+<a name="настоящий-интерфейс"></a>
 
-После фиксации release source `cd4bd74` повторно выполнен production OpenTUI fixture с сохранением native spans и текста; PNG экспортирован штатным `render-terminal-captures.py`. Проверены три входа, переключатели, прямой `ui_tool`, approval/checkpoints, ручная форма, конфликты, ошибки сервера и cleanup. [Полная галерея разработки](lsp-menu.md#настоящий-opentui) содержит обе темы и размеры до 24×8.
+## Real interface
 
-![Меню анализа кода из release source 0.6.48, настоящий OpenTUI 120×40](../../assets/release-0.6.48-lsp.png)
+After fixing the release source `cd4bd74`, the production OpenTUI fixture was re-executed, preserving the native spans and text; PNG is exported by standard `render-terminal-captures.py`. Tested three inputs, switches, direct `ui_tool`, approval/checkpoints, manual form, conflicts, server errors and cleanup. [Full Design Gallery](lsp-menu.md#real-opentui) contains both themes and sizes up to 24x8.
 
-## Публикация и проверка файлов
+![Code analysis menu from release source 0.6.48, real OpenTUI 120×40](../../assets/release-0.6.48-lsp.png)
 
-[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/41589228411) завершил все шесть jobs успешно. API подтвердил `v0.6.48` без draft/prerelease и ровно пять assets `uploaded`. npm-пакет CLI с SDK опубликован в GitHub Release как `chiselcode-0.6.48.tgz`.
+<a name="публикация-и-проверка-файлов"></a>
 
-Все пять файлов скачаны; локальные размеры и SHA-256 совпали с Release API.
+## Publishing and checking files
 
-| Asset | Размер, байт | SHA-256 |
+[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/41589228411) completed all six jobs successfully. API confirmed `v0.6.48` without draft/prerelease and exactly five assets `uploaded`. The npm package CLI with SDK is published in GitHub Release as `chiselcode-0.6.48.tgz`.
+
+All five files have been downloaded; local sizes and SHA-256 coincided with Release API.
+
+| Asset | Size, bytes | SHA-256 |
 | --- | ---: | --- |
 | `chiselcode-0.6.48.tgz` | 5929841 | `3295da35954fb5ec0f8aa987527ba66b6d1e1ae9b8196a936bda3ff844844e1c` |
 | `ChiselCode-Setup-0.6.48-linux-amd64.deb` | 37047944 | `a23a1b7423a0acb6e0cd6721c5f859efad002ac1e3d0dc0679c234d162d411ac` |
@@ -49,14 +57,16 @@ Release source — `cd4bd74c33cc2d626131d243a36aa504063c6dd0` из `main`. Annot
 | `ChiselCode-Setup-0.6.48-macos-x64.pkg` | 36010902 | `a622aa1e7fd88f7cabb89525bf1be64920f97c450160908b6534f41e3334a939` |
 | `ChiselCode-Setup-0.6.48.exe` | 38774377 | `15876cc09625ec7748f46a051f7ebbff85e8dc151b3cadd7b14543f68db2494d` |
 
-Windows NSIS извлечён через 7-Zip в отдельную папку без установки. Его `chisel-update.new.exe` вернул `0.6.48` и прошёл `manifest-cli.ts`: настоящий API → инструмент → API → сохранённая сессия. npm-архив установлен отдельно с `--offline --ignore-scripts`: CLI вернул ту же версию, extension SDK declarations присутствуют, тот же runtime smoke прошёл.
+Windows NSIS extracted via 7-Zip to a separate folder without installation. His `chisel-update.new.exe` returned `0.6.48` and passed `manifest-cli.ts`: real API → tool → API → saved session. The npm archive was installed separately with `--offline --ignore-scripts`: CLI returned the same version, extension SDK declarations are present, the same runtime smoke has passed.
 
-После публикации обновлены установка, оглавление, отчёт реализации и инструкция допуска к выпуску. `bun run docs:check` подтвердил 133 страницы, 1503 локальные ссылки и 0 ошибок; новый отчёт и кадр достижимы из оглавления.
+After publication, the installation, table of contents, implementation report and release instructions were updated. `bun run docs:check` verified 133 pages, 1503 local links and 0 errors; the new report and frame are accessible from the table of contents.
 
-## Ограничения проверки
+<a name="ограничения-проверки"></a>
 
-Полный source-набор выполнен на Linux. Windows/macOS получили платформенные проверки, полные затронутые LSP-файлы и installed/compiled smoke. Три Linux skips относятся к двум Windows-only сценариям и opt-in системному clipboard; Windows subset также не включает opt-in clipboard. Физические терминалы, native OS clipboard и GUI-установка опубликованных установщиков вручную не проверялись.
+## Verification Limitations
 
-Опубликованные macOS PKG и Linux DEB после скачивания сверены по размеру и SHA-256, но не запускались на этом Windows-компьютере. Запуск macOS x64 binary на Intel Mac не подтверждён: Release собирает его на arm64 runner. Windows ARM64, Linux ARM64 и другие дистрибутивы отдельного покрытия здесь не получили.
+The full source set is made on Linux. Windows/macOS received platform checks, full affected LSP files and installed/compiled smoke. The three Linux skips relate to the two Windows-only scripts and the opt-in system clipboard; Windows subset also does not include opt-in clipboard. Physical terminals, native OS clipboard and GUI installation of published installers have not been manually tested.
 
-Windows установщик не подписан (`Get-AuthenticodeSignature`: `NotSigned`); macOS workflow создаёт PKG без подписи и notarization. npm сообщил `EBADENGINE` для Node 24.19.0 при требовании OpenTUI Node ≥26.4.0; npm-поставка проверена через Bun 1.4.2, исполнение через Node не подтверждено. React и закреплённые зависимости сохранены; отдельный концепт ChiselCodeDesktop не менялся и не выпускался.
+Published macOS PKG and Linux DEB after downloading were compared by size and SHA-256, but did not run on this Windows computer. Running macOS x64 binary on Intel Mac is not confirmed: Release builds it on arm64 runner. Windows ARM64, Linux ARM64 and other distributions do not receive separate coverage here.
+
+Windows installer is not signed (`Get-AuthenticodeSignature`: `NotSigned`); macOS workflow creates PKG without signature or notarization. npm reported `EBADENGINE` for Node 24.19.0 when requiring OpenTUI Node ≥26.4.0; npm delivery has been verified via Bun 1.4.2, execution via Node has not been verified. React and pinned dependencies are preserved; the separate ChiselCodeDesktop concept was not changed or released.

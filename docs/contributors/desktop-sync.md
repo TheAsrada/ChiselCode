@@ -1,30 +1,38 @@
-# Совместная разработка и выпуск CLI и Desktop
+<a name="совместная-разработка-и-выпуск-cli-и-desktop"></a>
 
-Правила агента находятся в [AGENTS.md](../../AGENTS.md). Desktop пока является экспериментальным концептом. Изменения и релизы ChiselCode не требуют обновления или выпуска Desktop. Этот порядок применяется только при отдельном явном поручении работать над Desktop или выпустить оба проекта.
+# Joint development and release of CLI and Desktop
 
-## Перед изменением
+The agent rules are located in [AGENTS.md](../../AGENTS.md). Desktop is still an experimental concept. ChiselCode changes and releases do not require a Desktop update or release. This procedure only applies if there is a separate explicit assignment to work on Desktop or to release both projects.
 
-1. Проверьте `main`, `git status` и актуальность обоих checkout. Сохраните чужие правки и изучите инструкции обоих репозиториев. Для отсутствующего репозитория используйте соседнюю папку, а не development branch/worktree.
-2. Прочитайте [архитектуру общего ядра](../architecture/desktop.md), Desktop `engine.lock.json`, `docs/engine-updates.md`, `docs/protocol.md`, `docs/features.md` и `docs/releases.md`.
-3. Сравните текущие CLI version/source и закреплённый Desktop engine. Неперенесённые изменения общего поведения включите в текущую синхронизацию; не заменяйте их старой проверкой Desktop.
-4. Определите, что меняется в runtime, desktop-адаптере, публичном SDK, GUI, общей конфигурации и сессиях. Это часть выполнения задания, а не отдельное согласование с владельцем.
+<a name="перед-изменением"></a>
 
-## Что переносить
+## Before change
 
-| Изменение в ChiselCode | Действие для Desktop |
+1. Check `main`, `git status` and the relevance of both checkouts. Save other people's edits and study the instructions from both repositories. For the missing repository, use the adjacent folder rather than development branch/worktree.
+2. Read [Common Core Architecture,](../architecture/desktop.md), Desktop `engine.lock.json`, `docs/engine-updates.md`, `docs/protocol.md`, `docs/features.md` and `docs/releases.md`.
+3. Compare the current CLI version/source and the assigned Desktop engine. Include untransferred general behavior changes into the current synchronization; do not replace them with the old Desktop check.
+4. Determine what changes in runtime, desktop adapter, public SDK, GUI, general configuration and sessions. This is part of the assignment and not a separate agreement with the owner.
+
+<a name="что-переносить"></a>
+
+## What to carry
+
+| Change in ChiselCode | Action for Desktop |
 | --- | --- |
-| Исправление runtime, provider или обычного tool при сохранении контракта | Проверить адаптер и реальный сценарий; включить исправление в следующий закреплённый engine без копирования реализации |
-| Новая общая capability, настройка или команда | Предоставить данные/управление через публичный API; проверить generic UI либо добавить нужный клиентский сценарий |
-| DTO, wire event, enum, error code, approval или lifecycle | Согласовать protocol/SDK и клиент, проверить старые поддерживаемые сценарии; несовместимость версионировать явно |
-| Профили, credentials, sessions, миграция или блокировки | Проверить оба процесса на одном ChiselCode Home/проекте, чтение старых данных и определённую совместимость writers |
-| Только компоновка, горячие клавиши или оформление OpenTUI | Проверить отсутствие влияния на общую семантику; указать, почему Desktop не требует правок |
-| Документация, workflow или упаковка | Обновить затронутые инструкции, ссылки, manifests и проверки; не приписывать установщикам невыпущенное поведение |
+| Fix runtime, provider or regular tool when saving a contract | Check the adapter and the real scenario; include the fix in the next pinned engine without copying the implementation |
+| New general capability, setting or command | Provide data/control via public API; check generic UI or add the required client script |
+| DTO, wire event, enum, error code, approval or lifecycle | Agree on protocol/SDK and client, check old supported scripts; incompatibility version explicitly |
+| Profiles, credentials, sessions, migration or blocking | Test both processes on the same ChiselCode Home/project, reading old data and certain writers compatibility |
+| Layout, hotkeys or OpenTUI skin only | Check for absence of influence on general semantics; indicate why Desktop does not require changes |
+| Documentation, workflow or packaging | Update affected instructions, links, manifests and checks; Don't attribute unreleased behavior to installers |
 
-В рамках явного поручения по Desktop согласуйте состав переносимых возможностей с задачей. Если графическое действие уже поддерживается динамическим каталогом или generic tool card, подтвердите это проверкой. Работа только над CLI не требует переноса новых возможностей в концепт Desktop.
+As part of an explicit Desktop mandate, align the composition of the capabilities being migrated with the task. If the graphical action is already supported by a dynamic catalog or generic tool card, confirm this by checking. Working only on CLI does not require transferring new features to the Desktop concept.
 
-## Проверка до релиза
+<a name="проверка-до-релиза"></a>
 
-Для изменения общего runtime используйте настоящий source и compiled engine из текущего ChiselCode:
+## Check before release
+
+To change the general runtime, use the real source and compiled engine from the current ChiselCode:
 
 ```sh
 bun run desktop:smoke
@@ -32,13 +40,13 @@ bun run desktop:engine
 bun tests/fixtures/desktop-server.ts ./dist/chisel-engine
 ```
 
-Выполните также подходящие unit/integration checks и штатные проверки качества. Для поведения UI нужны реальные кадры OpenTUI/Electron и сценарии ошибок, подтверждения, отказа и отмены.
+Also perform appropriate unit/integration checks and routine quality checks. The UI behavior requires real OpenTUI/Electron frames and error, acknowledgment, failure and abort scripts.
 
-Если меняется клиент Desktop, проверяйте его с engine и SDK этих же исходников. До изменения релизной версии можно собрать SDK командой `bun scripts/build-desktop-sdk.ts` и временно использовать generated engine/SDK/skills в игнорируемом Desktop `vendor`. Не меняйте сохранённый release lock и не отключайте production handshake/hash-проверки ради такого прогона. В отчёте укажите source commit и локальные незакоммиченные правки кандидата: одинаковая строка версии не делает candidate опубликованным engine.
+If the Desktop client changes, check it with engine and SDK of the same sources. Before changing the release version, you can build SDK with the `bun scripts/build-desktop-sdk.ts` command and temporarily use the generated engine/SDK/skills in the ignored Desktop `vendor`. Do not change the saved release lock and do not disable production handshake/hash checks for the sake of such a run. In the report, indicate the source commit and local uncommitted edits of the candidate: the same version line does not make the candidate a published engine.
 
-После локального candidate-прогона отключите test/dev selector и убедитесь, что временные файлы и изменения lock не попали в commit. `sync:engine` требует отдельного доступного набора Desktop assets; обычный CLI release его больше не содержит. Если версия кандидата отличается от закреплённой и штатный handshake его отклоняет, используйте отдельный явно обозначенный test/dev-сценарий; не выдавайте старое ядро за новое. Release GUI acceptance выполняется на окончательных артефактах отдельно подготовленной поставки Desktop.
+After the local candidate run, disable test/dev selector and make sure that temporary files and lock changes are not committed. `sync:engine` requires a separate set of Desktop assets available; the regular CLI release no longer contains it. If the candidate's version is different from the committed version and the regular handshake rejects it, use a separate, explicitly designated test/dev script; do not pass off the old kernel as a new one. Release GUI acceptance is performed on the final artifacts of a separately prepared Desktop delivery.
 
-Основные desktop-команды:
+Basic desktop commands:
 
 ```sh
 npm run verify
@@ -47,28 +55,34 @@ npm run package
 node scripts/verify-installers.mjs
 ```
 
-На Linux GUI требует display/Xvfb. Windows/macOS проверяются на соответствующих native runners. Проверка файла или cross-compiled binary не заменяет запуск установленного приложения.
+On Linux, GUI requires display/Xvfb. Windows/macOS are checked on the corresponding native runners. Checking a file or cross-compiled binary does not replace running the installed application.
 
-## До просьбы о релизе
+<a name="до-просьбы-о-релизе"></a>
 
-Доведите core/adapter/SDK/client изменения и подходящие проверки до согласованного состояния, закоммитьте относящиеся к заданию правки в обоих `main`, обновите документацию и `Unreleased`. Записи Desktop должны различать уже доступное поведение закреплённого engine и изменения, ожидающие следующего core release; при отсутствии влияния достаточно обоснования в итоговом отчёте.
+## Before asking for release
 
-Не публикуйте промежуточный CLI выпуск только ради Desktop lock. `engine.lock.json` описывает отдельный проверенный набор Desktop assets; наличие файла не подтверждает доступность этих assets. В ответе прямо укажите, если изменения исходников готовы, но поставка engine или новая desktop-сборка ещё не подготовлены.
+Bring core/adapter/SDK/client changes and relevant checks to a consistent state, commit task-related changes to both `main`, update documentation and `Unreleased`. Desktop entries must distinguish between the behavior of a pinned engine that is already available and the changes awaiting the next core release; in the absence of influence, justification in the final report is sufficient.
 
-## Совместный релиз
+Don't publish the interim CLI release just for the sake of Desktop lock. `engine.lock.json` describes a separate verified set of Desktop assets; The presence of the file does not confirm the availability of these assets. In your response, directly indicate if the source changes are ready, but the delivery of the engine or the new desktop assembly has not yet been prepared.
 
-Этот раздел применяется только при прямом поручении выпустить оба проекта. Обычная просьба «сделать релиз» относится к ChiselCode CLI.
+<a name="совместный-релиз"></a>
 
-Версии CLI, Desktop, protocol, SDK и session schema решают разные задачи. [CLI Release](../../.github/workflows/release.yml) публикует только четыре установщика и npm-пакет CLI с SDK расширений. Отдельные engine binaries, Desktop SDK, skills и manifest в него не входят; прежний `update:engine -- v<версия-CLI>` к такому выпуску неприменим.
+## Joint release
 
-При отдельном поручении выпустить Desktop сначала определите и реализуйте его собственную поставку engine/SDK/skills из выбранного проверенного core source. Не возвращайте служебные файлы в обычный CLI release автоматически. После появления доступного набора проверьте его source, protocol, hashes и совместимость клиента, затем закрепите настоящий lock.
+This section only applies to direct orders to release both projects. The usual "make a release" request refers to ChiselCode CLI.
 
-Desktop tag создаётся только после успешной native CI-матрицы на точном release source: Windows x64, Linux x64, macOS arm64/x64, настоящий GUI и установленные payload. После публикации проверяются установщики, blockmaps, updater metadata, manifest/checksums и встроенный engine/source. Candidate-прогон подтверждает разработку, но не заменяет release acceptance.
+Versions CLI, Desktop, protocol, SDK and session schema solve different problems. [CLI Release](../../.github/workflows/release.yml) publishes only four installers and an npm package CLI with SDK extensions. Separate engine binaries, Desktop SDK, skills and manifest are not included in it; the previous `update:engine -- v<версия-CLI>` is not applicable to this release.
 
-При остановке Desktop владельцем сохраните текущие изменения и сообщите фактический статус. Самостоятельный выпуск CLI не зависит от готовности концепта Desktop; его tags и установщики не меняются ради неготового второго проекта.
+When separately commissioned to release Desktop, first define and implement its own engine/SDK/skills delivery from a selected verified core source. Do not automatically return service files to the regular CLI release. Once an available set appears, check its source, protocol, hashes, and client compatibility, then attach a real lock.
 
-## Отчёт о выполнении
+Desktop tag is created only after a successful native CI matrix on the exact release source: Windows x64, Linux x64, macOS arm64/x64, real GUI and installed payload. After publication, installers, blockmaps, updater metadata, manifest/checksums and built-in engine/source are checked. Candidate run confirms development, but does not replace release acceptance.
 
-Укажите изменения CLI и Desktop либо конкретную причину отсутствия клиентской правки; версии/source commit, использованные в проверках; фактические результаты и оставшиеся ограничения. При релизе добавьте ссылки на оба выпуска, пару CLI/Desktop versions, встроенный engine, platforms/installers и состояние подписей. Статус «синхронизировано» требует этих фактов, а не одинаковых номеров пакетов.
+When the owner stops Desktop, save the current changes and report the actual status. The independent release of CLI does not depend on the readiness of the Desktop concept; its tags and installers are not changed for the sake of an unfinished second project.
 
-Эти инструкции задают порядок работы агента. Они не являются GitHub-ботом и не запускают выпуск сами при каждом commit или обновлении глобально установленного CLI.
+<a name="отчёт-о-выполнении"></a>
+
+## Execution report
+
+Please indicate changes to CLI and Desktop or a specific reason for the lack of client edits; versions/source commits used in reviews; actual results and remaining limitations. When releasing, add links to both releases, a pair of CLI/Desktop versions, built-in engine, platforms/installers and signature status. The "synchronized" status requires these facts, not identical batch numbers.
+
+These instructions specify how the agent will operate. They are not a GitHub bot and do not trigger a release themselves with every commit or update to the globally installed CLI.

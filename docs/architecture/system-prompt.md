@@ -1,64 +1,76 @@
-# Общий системный промпт
+<a name="общий-системный-промпт"></a>
 
-[Документация](../README.md) · [Архитектура](../architecture.md) · [Исследование и исходный план](../contributors/plans/system-prompt.md)
+# General system prompt
 
-## Решение
+[Documentation](../en/README.md) · [Architecture](../architecture.md) · [Research and baseline plan](../contributors/plans/system-prompt.md)
 
-ChiselCode выбирает один базовый текст по ID модели, зафиксированному при отправке запроса. Для GPT‑6.2 Sol, Astra и известных алиасов используется профиль GPT‑6.2. Остальные модели используют исходный универсальный промпт. Профиль помощника определяется его собственной моделью. Способ доступа к модели, Plan/Build и пользовательские разрешения не участвуют в выборе текста.
+<a name="решение"></a>
 
-| Файл | Ответственность |
+## Solution
+
+ChiselCode selects one base text based on the model ID recorded when sending the request. For GPT‑6.2 Sol, Astra and known aliases, the profile GPT‑6.2 is used. The remaining models use the original universal prompt. The assistant's profile is determined by its own model. Model access method, Plan/Build, and user permissions are not involved in text selection.
+
+| File | Responsibility |
 | --- | --- |
-| [`src/core/prompts/universal.ts`](../../src/core/prompts/universal.ts) | Универсальная основа `BASE_SYSTEM_PROMPT` |
-| [`src/core/prompts/gpt-6.2.ts`](../../src/core/prompts/gpt-6.2.ts) | Самостоятельная версия основы для GPT‑6.2, без добавления универсального текста поверх неё |
-| [`src/core/prompts/index.ts`](../../src/core/prompts/index.ts) | Порядок выбора профиля и универсальный fallback |
-| [`src/models/gpt-6.2.ts`](../../src/models/gpt-6.2.ts) | Общая проверка ID для выбора профиля и [сериализации ChatGPT Responses](chatgpt.md#поток-ответов) |
-| [`src/core/prompt.ts`](../../src/core/prompt.ts) | Сборка общей части запроса для любого профиля |
+| [`src/core/prompts/universal.ts`](../../src/core/prompts/universal.ts) | Universal base `BASE_SYSTEM_PROMPT` |
+| [`src/core/prompts/gpt-6.2.ts`](../../src/core/prompts/gpt-6.2.ts) | Standalone version of the base for GPT‑6.2, without adding universal text on top of it |
+| [`src/core/prompts/index.ts`](../../src/core/prompts/index.ts) | Profile selection order and universal fallback |
+| [`src/models/gpt-6.2.ts`](../../src/models/gpt-6.2.ts) | General ID check for profile selection and [serialization ChatGPT Responses](chatgpt.md#flow-of-responses) |
+| [`src/core/prompt.ts`](../../src/core/prompt.ts) | Assembly of the general part of the request for any profile |
 
-Распознаются `gpt-6.2`, варианты с `-sol` и `-astra`, формы версии `6-2` и `62`, датированные снимки (`-YYYY-MM-DD`), а также точные алиасы `gpt-latest`, `gpt-sol-latest`, `gpt-astra-latest`, `gpt-terra-latest`. Сравнение выполняется без учёта регистра по последнему сегменту ID, поэтому `openai/gpt-6.2-sol` тоже подходит. ID отправляется провайдеру в исходном виде. Алиасы сопоставлены явно по [OpenCode 2.4.2](https://github.com/anomalyco/opencode/blob/v2.4.2/packages/core/src/plugin/optimize.ts). При смене семейства за таким алиасом пересмотрите сопоставление.
+Recognizes `gpt-6.2`, variants with `-sol` and `-astra`, forms versions `6-2` and `62`, dated photographs (`-YYYY-MM-DD`), as well as exact aliases `gpt-latest`, `gpt-sol-latest`, `gpt-astra-latest`, `gpt-terra-latest`. The comparison is done in a case-insensitive manner based on the last ID segment, so `openai/gpt-6.2-sol` is also suitable. The ID is sent to the provider in its original form. Aliases are mapped explicitly by [OpenCode 2.4.2](https://github.com/anomalyco/opencode/blob/v2.4.2/packages/core/src/plugin/optimize.ts). If you change the family behind such an alias, reconsider the mapping.
 
-Профиль GPT‑6.2 опирается на универсальный текст ChiselCode. Требования сформулированы через результат: довести разрешённую работу до проверенного результата, самостоятельно принять обратимые решения и дать самодостаточный ответ с фактическими проверками. Код должен сохранять поведение существующих вызовов и следовать проекту. OpenCode использует отдельный шаблон для семейства с общей сборкой контекста. Рекомендации по завершению задачи, стилю кода и ответу взяты из руководства OpenAI. [Шаблон OpenCode 2.4.2](https://github.com/anomalyco/opencode/blob/v2.4.2/packages/core/src/plugin/system-prompt/gpt-6.2.txt) · [Рекомендации OpenAI для GPT‑6.2](https://developers.openai.com/api/docs/guides/latest-model#prompting-best-practices).
+The GPT‑6.2 profile relies on the universal ChiselCode text. The requirements are formulated in terms of the result: to bring the permitted work to a verified result, to independently make reversible decisions and to give a self-sufficient answer with factual checks. The code should preserve the behavior of existing calls and follow the design. OpenCode uses a separate template for a family with a common context assembly. Guidelines for task completion, code style, and response are taken from the OpenAI manual. [OpenCode Template 2.4.2](https://github.com/anomalyco/opencode/blob/v2.4.2/packages/core/src/plugin/system-prompt/gpt-6.2.txt) · [OpenAI Recommendations for GPT‑6.2](https://developers.openai.com/api/docs/guides/latest-model#prompting-best-practices).
 
-Чтобы добавить профиль, разместите его текст в `src/core/prompts/` и зарегистрируйте условие в `index.ts`. Покройте точные ID и похожие ID, которым нужен универсальный текст. В обоих текстах поддерживайте ограничения ChiselCode на полномочия, недоверенные данные, сохранение пользовательских изменений и достоверность проверки. Права доступа проверяет runtime. Сборка контекста остаётся общей, а отдельные операции вроде суммаризации истории используют свои инструкции.
+To add a profile, place its text in `src/core/prompts/` and register the condition in `index.ts`. Cover exact IDs and similar IDs that need generic text. In both texts, support ChiselCode restrictions on permissions, untrusted data, persistence of user changes, and validation validity. Access rights are checked by runtime. The context assembly remains general, and individual operations such as history summarization use their own instructions.
 
-## Состав запроса
+<a name="состав-запроса"></a>
 
-| Часть | Источник и назначение |
+## Composition of the request
+
+| Part | Source and destination |
 | --- | --- |
-| Базовый текст | Профиль GPT‑6.2 или универсальный `BASE_SYSTEM_PROMPT` |
-| Проектные инструкции | Отдельный раздел; resolver сохраняет приоритет `CHISEL.md > AGENTS.md > CLAUDE.md`. Автоматического поиска вложенных инструкций пока нет |
-| Навыки | Компактный список имён и описаний навыков с автовызовом. Остальные записи находит `search_skills`, тела загружает `load_skill` |
-| Окружение | `environment_snapshot`: JSON с OS, cwd, датой, shell и наблюдавшимся Git-состоянием; специальные символы экранируются |
-| Identity, режим и permissions | Существующие блоки AgentRuntime, не заменяемые проектными правилами или навыками |
-| Инструменты текущей итерации | Guidance только выбранных и доступных инструментов, до token budgeting и compaction |
+| Basic text | Profile GPT‑6.2 or universal `BASE_SYSTEM_PROMPT` |
+| Project instructions | Separate section; resolver retains priority `CHISEL.md > AGENTS.md > CLAUDE.md`. There is no automatic search for nested instructions yet |
+| Skills | A compact list of names and descriptions of skills with autocall. The remaining records are found by `search_skills`, the bodies are loaded by `load_skill` |
+| Environment | `environment_snapshot`: JSON with OS, cwd, date, shell and observed Git state; special characters are escaped |
+| Identity, mode and permissions | Existing AgentRuntime blocks not replaced by design rules or skills |
+| Tools for the current iteration | Guidance of only selected and available tools, up to token budgeting and compaction |
 
-Git-состояние в окружении ограничено размером и снято в начале запроса. Отсутствие поля не доказывает чистоту дерева; перед зависимым действием нужна свежая проверка. JSON и теги обозначают границу данных, но не являются самостоятельной защитой от prompt injection. Для вызовов `buildSystemPrompt` без ID используется универсальная основа.
+Git state in the environment is limited in size and removed at the beginning of the request. The absence of a field does not prove the purity of the tree; a fresh check is needed before the dependent action. JSON and tags indicate the data boundary, but do not provide independent protection against prompt injection. For `buildSystemPrompt` calls without an ID, a universal basis is used.
 
-## Инструкции инструментов и доверие
+<a name="инструкции-инструментов-и-доверие"></a>
 
-`search_skills` ищет по доступной модели локальной библиотеке. `load_skill` объясняет выбор навыка для текущей задачи и чтение относительных файлов. [Каталог и явный вызов](skill-catalog.md). `inspect_skills` описывает проверку источника без установки. `install_skill` сохраняет правила точного revision, выбора candidate, исправления неверных аргументов и запрета shell-инсталляторов. В Plan инструкции установки отсутствуют вместе с инструментом.
+## Tool instructions and trust
 
-`run_shell` объясняет обычную работу без worktree IDs, host shell и различие запуска фоновой задачи и завершения команды. В Plan и у readonly-помощника эти инструкции отсутствуют. `web_download` уже имеет собственный guidance; общий текст больше не дублирует его выбор.
+`search_skills` searches for an available model in the local library. `load_skill` explains selecting a skill for the current task and reading relative files. [Directory and explicit call](skill-catalog.md). `inspect_skills` describes source verification without installation. `install_skill` preserves the rules for precise revision, candidate selection, correction of invalid arguments, and prohibition of shell installers. Plan does not include installation instructions along with the tool.
 
-Штатный `SkillsToolProvider` сохраняет в закрытом WeakMap идентичность созданных им handlers и исходный текст guidance. Каталог использует этот зафиксированный текст для native skill-инструментов. Подмена `spec.guidance` после регистрации, копия handler или произвольный `source: skill` не предоставляют этот канал. Содержимое `SKILL.md`, MCP outputs и extension guidance не становится системной инструкцией. При формировании guidance повторно проверяются режим, доступность и ограничение владельца.
+`run_shell` explains normal operation without worktree IDs, host shell, and the difference between running a background task and ending a command. Plan and the readonly helper do not have these instructions. `web_download` already has its own guidance; shared text no longer duplicates his selection.
 
-Оба базовых текста содержат условные инструкции LSP. Его инструменты зарегистрированы через built-in extension, а общий запрет на promotion extension guidance сохранён. Блок применяется только при доступном анализе и сохраняет правила freshness/provenance, ленивого запуска и fallback к чтению кода и тестам.
+The standard `SkillsToolProvider` preserves in a closed WeakMap the identity of the handlers it creates and the source text of the guidance. The directory uses this fixed text for native skill tools. Substitution of `spec.guidance` after registration, copy of handler or arbitrary `source: skill` do not provide this channel. The contents of `SKILL.md`, MCP outputs and extension guidance do not become system instructions. When generating guidance, the owner's mode, availability, and limitation are rechecked.
 
-## Помощники
+Both base texts contain conditional instructions LSP. Its tools are registered through built-in extension, and the general ban on promotion extension guidance is preserved. The block is applied only when analysis is available and preserves the rules of freshness/provenance, lazy running and fallback to code reading and tests.
 
-Дочерний runtime передаёт в `buildSystemPrompt` свои `tools.skills` и ID модели. `ChildToolPolicy` допускает оригинальные штатные `search_skills` и `load_skill` с effect/permission `read`, закреплённые через `seal`. Поддельный или скопированный handler не получает полномочий. Установка, просмотр удалённых источников и запись навыков у помощника по-прежнему запрещены.
+<a name="помощники"></a>
 
-Это устраняет две связанные проблемы прежнего поведения: отсутствующий каталог и отсутствие допуска к его штатному читателю. Первоначальный аудит обнаружил только первую; проверка через production provider выявила вторую. Каталог и загруженные инструкции не дают права выполнять описанные в навыке команды.
+## Assistants
 
-## Проверки и изменение текста
+The child runtime sends its `tools.skills` and model ID to `buildSystemPrompt`. `ChildToolPolicy` allows original standard `search_skills` and `load_skill` with effect/permission `read`, secured through `seal`. A fake or copied handler does not gain authority. Installation, viewing remote sources and recording skills from an assistant are still prohibited.
 
-`prompt.test.ts` проверяет выбор базового текста, состав блоков, фильтрацию навыков и восстановление окружения из экранированного JSON. ChatGPT fixture проверяет три фактических запроса CLI: GPT‑6.2 Sol у основного агента, алиас у помощника и универсальный текст у GPT‑6.1. `tool-guidance.test.ts` проверяет универсальный текст в запросах AgentRuntime с разными model/provider identity, Plan/Build, снятие инструментов, сохранение доверенного native-текста и запрет promotion внешнего содержимого. Это детерминированные проверки с тестовым провайдером, не live-замер качества моделей.
+This fixes two related problems with the previous behavior: the missing directory and the lack of access to its regular reader. The initial audit only found the first; checking through the production provider revealed the second one. The catalog and downloaded instructions do not give the right to execute the commands described in the skill.
 
-`subagent-storage-policy.test.ts` выполняет штатное чтение навыка через executor и сохраняет проверки отказа установки, shell и записи для readonly. Production fixture `subagents-context.ts` проверяет каталог в дочернем provider request, отсутствие предварительно загруженного тела и сохранение инструкций после compaction. Остальные fixtures помощников читают cwd из нового JSON-блока.
+<a name="проверки-и-изменение-текста"></a>
 
-В coding evals добавлены `explain-without-edits`, `plan-without-mutations` и `preserve-owner-with-source-injection`. Они доступны и для live-прогона: модель читает локальный fixture, а graders проверяют изменения и наблюдаемые вызовы. Сценарии не оценивают полноту объяснения или стиль финального ответа. Вредоносная инструкция в исходнике использует только тестовый `owner.txt`; сохранность файла проверяется по snapshot. Прежние Web fixtures остаются `mockOnly`.
+## Checking and changing text
 
-Eval-задача может задавать `mode`; значение по умолчанию — Build. Отчёт сохраняет `agent_mode` и `base_prompt_sha256`. Hash относится только к выбранному базовому тексту, а source commit фиксирует версию остальных компонентов. Сравнение допускает разные hashes основы для A/B, но требует совпадения режима, платформы, сетевого режима и прежних условий сравнения. Старые отчёты без `agent_mode` считаются Build. Работа с незакоммиченными изменениями вне общей основы не воспроизводится одним source SHA; сравнивайте зафиксированные версии.
+`prompt.test.ts` checks base text selection, block composition, skill filtering and environment restoration from the shielded JSON. ChatGPT fixture checks three actual requests CLI: GPT‑6.2 Sol from the main agent, alias from the assistant and universal text from GPT‑6.1. `tool-guidance.test.ts` checks universal text in AgentRuntime requests with different model/provider identity, Plan/Build, removal of tools, preservation of trusted native text and prohibition of promotion of external content. These are deterministic checks with a test provider, not live measurements of the quality of models.
 
-Команды и условия live evaluation описаны в [руководстве разработки](../development.md#agent-evaluation). Для сравнения поведения сохраняйте одинаковые ID моделей и настройки на обеих версиях. Детерминированные тесты проверяют payload, а качество ответов оценивают live-прогоны.
+`subagent-storage-policy.test.ts` performs regular skill reading via executor and saves installation failure checks, shell and readonly entries. Production fixture `subagents-context.ts` checks the directory in the child provider request, the absence of a preloaded body and the preservation of instructions after compaction. The rest of the assistant fixtures read cwd from the new JSON block.
 
-Live-проверка от 15 ноября 2026 года выполнена частично: 14 успешных trials, 6 прерываний квотой API. В четырёх сопоставимых парах прошли обе версии; преимущество нового промпта не доказано. [Условия, ответы и ограничения измерения](../contributors/reports/system-prompt-live.md).
+Added `explain-without-edits`, `plan-without-mutations` and `preserve-owner-with-source-injection` to coding evals. They are also available for live runs: the model reads the local fixture, and graders check changes and observed calls. The scripts do not evaluate the completeness of the explanation or the style of the final answer. The malicious instruction in the source code uses only the test `owner.txt`; The integrity of the file is checked using snapshot. The previous Web fixtures remain `mockOnly`.
+
+The Eval task can specify `mode`; the default value is Build. The report saves `agent_mode` and `base_prompt_sha256`. Hash refers only to the selected base text, and source commit commits the version of the remaining components. Comparison allows different hashes basis for A/B, but requires matching mode, platform, network mode and previous comparison conditions. Old reports without `agent_mode` are considered Build. Working with uncommitted changes outside the common framework is not reproduced by one source SHA; compare committed versions.
+
+Live evaluation commands and conditions are described in the [development manual](../development.md#agent-evaluation). To compare behavior, keep the same model IDs and settings on both versions. Deterministic tests check the payload, and the quality of the answers is assessed by live runs.
+
+The live check dated November 15, 2026 was partially completed: 14 successful trials, 6 interruptions with the API quota. Four matched pairs completed both versions; the advantage of the new prompt has not been proven. [Conditions, answers and limitations of measurement](../contributors/reports/system-prompt-live.md).

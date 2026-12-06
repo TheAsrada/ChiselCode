@@ -1,48 +1,58 @@
-# Внешний loader: реализация и проверки
+<a name="внешний-loader-реализация-и-проверки"></a>
 
-[Материалы для участников](../README.md) · [Архитектура](../../architecture/external-extensions.md) · [SDK](../../extensions/README.md) · [Подключение](../../extensions.md)
+# External loader: implementation and checks
 
-База: `171905c1d16aa170cbc5a59f90b9d027a5334021`, package 0.6.24, OpenTUI 0.5.12, Zod 4.6.1. Работа прямо в main, без development branch/worktree/PR. Memory, installer/update/remove и Settings → Extensions не входят в этап. Реализовано и выпущено в [v0.6.25](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.25) 13.10.2026, 11:03 UTC. Tag/runtime source: `558a2b7061b9c5407b734d747509f62deaaa9019`. Последующие workflow/docs commits в main не меняют runtime тега; весь P3 не закрыт.
+[Materials for participants](../README.md) · [Architecture](../../architecture/external-extensions.md) · [SDK](../../extensions/README.md) · [Connectivity](../../extensions.md)
 
-## Поставляемый контракт
+Base: `171905c1d16aa170cbc5a59f90b9d027a5334021`, package 0.6.24, OpenTUI 0.5.12, Zod 4.6.1. Work directly in main, without development branch/worktree/PR. Memory, installer/update/remove and Settings → Extensions are not included in the stage. Implemented and released in [v0.6.25](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.25) 13.10.2026, 11:03 UTC. Tag/runtime source: `558a2b7061b9c5407b734d747509f62deaaa9019`. Subsequent workflow/docs commits in main do not change the runtime tag; the entire P3 is not closed.
 
-Публичный entrypoint `chiselcode/extension-sdk`: standalone declarations, tooling `API_VERSION`, типы `ExtensionFactory/HostSdk/ActivationContext/ToolDefinition/EffectPlan/ToolResult/Command/ModelPort/UiContribution/UiDetailsView/ServiceToken`. Runtime factory получает frozen `{sdk, manifest}`, возвращает `id/version/apiVersion/entry/activate`. Helpers `sdk.defineTool` и `sdk.createServiceToken` приходят от host. Внутренний barrel не стал публичным SDK.
+<a name="поставляемый-контракт"></a>
 
-Manifest `chisel-extension.json`, schema/API 1, один self-contained `.mjs`. Production bootstrap: `extensions path`, `inspect`, `status` (alias `list`), `approve --id --digest --enable|--disabled`; noninteractive trust требует `--ack-process-access`. Recovery `--no-external-extensions` доступен до import. Inspection/trust/status/help/version не выполняют пакет.
+## Delivery contract
 
-Exact receipt включает canonical location и SHA-256 всех regular paths/bytes, manifest и assets. Verified private snapshot импортируется по canonical URL без query bust. Обычный CLI/TUI использует async application composition. Optional external activation транзакционна; ошибки снимают собственные contributions, обязательные linked/builtin failures остаются strict. Закрытая queued загрузка без live demand не начинает import; закрытый workspace не остаётся active в metadata.
+Public entrypoint `chiselcode/extension-sdk`: standalone declarations, tooling `API_VERSION`, types `ExtensionFactory/HostSdk/ActivationContext/ToolDefinition/EffectPlan/ToolResult/Command/ModelPort/UiContribution/UiDetailsView/ServiceToken`. Runtime factory receives frozen `{sdk, manifest}`, returns `id/version/apiVersion/entry/activate`. Helpers `sdk.defineTool` and `sdk.createServiceToken` come from the host. The internal barrel did not become public SDK.
 
-## Реальные сценарии
+Manifest `chisel-extension.json`, schema/API 1, one self-contained `.mjs`. Production bootstrap: `extensions path`, `inspect`, `status` (alias `list`), `approve --id --digest --enable|--disabled`; noninteractive trust requires `--ack-process-access`. Recovery `--no-external-extensions` is available before import. Inspection/trust/status/help/version does not execute the package.
 
-| Сценарий | Доказательство |
+Exact receipt includes canonical location and SHA-256 of all regular paths/bytes, manifest and assets. Verified private snapshot is imported using canonical URL without query bust. The regular CLI/TUI uses async application composition. Optional external activation is transactional; errors remove their own contributions, mandatory linked/builtin failures remain strict. Closed queued loading without live demand does not start import; a closed workspace does not remain active in the metadata.
+
+<a name="реальные-сценарии"></a>
+
+## Real Scenarios
+
+| Scenario | Proof |
 | --- | --- |
-| Независимый автор | TypeScript вне checkout typechecks с declarations packed npm package, затем собирается в `.mjs`; нет src imports/runtime bare SDK dependency |
-| Ordinary import | Подготовленные файлы размещены после build/compile, реальный Home registry/trust, top-level sentinel отсутствует до trust |
-| File tools | Реальные read/write, malformed schema/forged plan/Plan/stale approval refusal, undo/checkpoint; execute context не содержит Session/sandbox/private grants |
-| Model/commands | Side-query через controlled HTTP adapter, separate accounting; autocomplete/view не вызывает модель; modified package не вызывает fallback paid request |
-| Native capabilities | Собственный SDK process tool исполняет approved command один раз и отклоняется в Plan; SDK command port вызывает production worktree create/remove, background batch/read/status и coding child с настоящим файлом в owned копии; foreign task owner rejected |
-| Lifetime/failure | Один module import при canonical root aliases, отдельный activate двух roots; partial rollback/cleanup failure, 10-second late activation, четыре admission slots и cancelled fifth import |
-| Integrity | Altered asset, reserved/project-disabled identity, path/junction escape и snapshot mismatch не исполняют top-level код; Home ancestor alias не разрешает package links |
-| TUI | Ordinary runOpenTuiAgent без injected definition: три slots, pages/details, Enter/Space, Ctrl+C isolation, ordinary approval/write, возврат draft и no model request |
-| Distribution | Installed npm и compiled CLI выполняют внешний package; separate-process raw `process.exit(23)` после trust и recovery flag проверены без выполнения кода в test runner; packaging harness проверяет native external TUI и прежние /btw/LSP/worktree/subagent/background сценарии |
+| Freelance author | TypeScript outside checkout typechecks with declarations packed npm package, then built into `.mjs`; no src imports/runtime bare SDK dependency |
+| Ordinary import | Prepared files are placed after build/compile, real Home registry/trust, top-level sentinel is missing before trust |
+| File tools | Real read/write, malformed schema/forged plan/Plan/stale approval refusal, undo/checkpoint; execute context does not contain Session/sandbox/private grants |
+| Model/commands | Side-query via controlled HTTP adapter, separate accounting; autocomplete/view doesn't call the model; modified package does not call fallback paid request |
+| Native capabilities | Own SDK process tool executes the approved command once and rejects it to Plan; SDK command port calls production worktree create/remove, background batch/read/status and coding child with the real file in the owned copy; foreign task owner rejected |
+| Lifetime/failure | One module import with canonical root aliases, separate activate two roots; partial rollback/cleanup failure, 10-second late activation, four admission slots and canceled fifth import |
+| Integrity | Altered asset, reserved/project-disabled identity, path/junction escape and snapshot mismatch do not execute top-level code; Home ancestor alias does not allow package links |
+| TUI | Ordinary runOpenTuiAgent without injected definition: three slots, pages/details, Enter/Space, Ctrl+C isolation, ordinary approval/write, return draft and no model request |
+| Distribution | Installed npm and compiled CLI execute external package; separate-process raw `process.exit(23)` after trust and recovery flag checked without executing code in test runner; packaging harness checks native external TUI and previous /btw/LSP/worktree/subagent/background scripts |
 
-Fixture/example не входят в defaultExtensions, npm files или установщики. Release workflow поставляет SDK declarations в `chiselcode-0.6.25.tgz` рядом с четырьмя installers; npm registry upload не выполняется.
+Fixture/example are not included in defaultExtensions, npm files or installers. The Release workflow delivers SDK declarations to `chiselcode-0.6.25.tgz` next to four installers; npm registry upload fails.
 
-## Локальные проверки Linux
+<a name="локальные-проверки-linux"></a>
 
-Финальный полный прогон: **1165 pass, 3 skips, 0 failures**, 1168 tests / 139 files, 10899 assertions, 194.41 s. Пропущены native OS clipboard и две Windows-only CMD/Python проверки; они не объявляются локально проверенными. Typecheck прошёл. Lint: **215 warnings, 25 infos, 0 errors**. Eval: **14/14**. Build, SDK declaration generation, installed и compiled standalone author/import/capability checks прошли; command packaging harness прошёл, включая installed/compiled native TUI старых и нового сценариев.
+## Local Linux checks
 
-Полный npm tarball также установлен в отдельный temporary TypeScript project вне checkout, typecheck/build прошли без src imports. Это отдельный Linux proof; межплатформенная fixture использует public exports/declarations настоящего installed package.
+Final full run: **1165 pass, 3 skips, 0 failures**, 1168 tests / 139 files, 10899 assertions, 194.41 s. Missed native OS clipboard and two Windows-only CMD/Python checks; they are not declared locally verified. Typecheck passed. Lint: **215 warnings, 25 infos, 0 errors**. Eval: **14/14**. Build, SDK declaration generation, installed and compiled standalone author/import/capability checks passed; command packaging harness passed, including installed/compiled native TUI old and new scripts.
 
-Native captures: [docs/assets/external-extensions](../../assets/external-extensions/README.md), **88 TXT + 88 JSON + 88 PNG**, четыре темы × Unicode/ASCII, details 160×50/120×40/80×24/40×12/24×8, status/error/context/menu/approval/unavailable source/return draft. PNG экспортированы из настоящих captureSpans, вручную проверены все пять размеров, четыре темы, оба режима, error и approval. На малом экране при готовом списке второстепенные summary/attribution уступают место строкам; empty/unavailable сохраняет объяснение и readonly retry; «Назад» остаётся доступно.
+The full npm tarball is also installed in a separate temporary TypeScript project outside of checkout, typecheck/build went through without src imports. This is a separate Linux proof; cross-platform fixture uses public exports/declarations of the present installed package.
 
-## CI и Windows regression базы
+Native captures: [docs/assets/external-extensions](../../assets/external-extensions/README.md), **88 TXT + 88 JSON + 88 PNG**, four themes × Unicode/ASCII, details 160×50/120×40/80×24/40×12/24×8, status/error/context/menu/approval/unavailable source/return draft. PNG exported from real captureSpans, manually checked all five sizes, four themes, both modes, error and approval. On a small screen, when the list is ready, secondary summary/attribution give way to lines; empty/unavailable saves explanation and readonly retry; “Back” remains available.
 
-Финальный release source `558a2b7061b9c5407b734d747509f62deaaa9019`: [CI 38378693802](https://github.com/TheAsrada/ChiselCode/actions/runs/38378693802), attempt 2 — **success, все шесть Quality / Real Auto LSP jobs Windows/macOS/Linux**. Повторился только macOS Real Auto LSP после retryable `WEB_TIMEOUT` при загрузке Lua backend; повтор прошёл весь catalog и Swift на том же SHA. Windows full suite: 1166 pass, 2 skips, 0 failures; `/btw` OpenAI 12.16 s и Anthropic 11.35 s, каждый с прежним deadline 30 s. Installed/compiled external import, SDK authoring, настоящее UI action/write, child/background/worktree и прежние regressions прошли на всех трёх ОС.
+<a name="ci-и-windows-regression-базы"></a>
 
-[Release 38385429803](https://github.com/TheAsrada/ChiselCode/actions/runs/38385429803) подтвердил source tests и собрал четыре установщика. Его новый SDK step отказал на `tar | grep -q` при `pipefail`: declarations присутствовали, но раннее закрытие pipe дало tar write error. Проверка в main исправлена на полный список в файл и exact lookup. [Recovery 38387484219](https://github.com/TheAsrada/ChiselCode/actions/runs/38387484219) — **success**: SDK построен из неизменного тега, установщики взяты из успешных jobs того же source, все пять assets проверены перед публикацией. Первое recovery creation с explicit target SHA получило HTTP 403; `--verify-tag` опубликовал существующий тег без изменения refs. Ordinary Release теперь тоже собирает указанный tag и проверяет его перед публикацией. Одноразовый recovery workflow удалён после успеха.
+## CI and Windows regression databases
 
-Публичный release `411580377`, draft=false, prerelease=false, опубликован 13.10.2026 в 11:03:10 UTC. Проверены uploaded state, ненулевые размеры и GitHub SHA-256:
+Final release source `558a2b7061b9c5407b734d747509f62deaaa9019`: [CI 38378693802](https://github.com/TheAsrada/ChiselCode/actions/runs/38378693802), attempt 2 - **success, all six Quality / Real Auto LSP jobs Windows/macOS/Linux**. Only macOS Real Auto LSP repeated after retryable `WEB_TIMEOUT` when loading Lua backend; the repeat went through the entire catalog and Swift on the same SHA. Windows full suite: 1166 passes, 2 skips, 0 failures; `/btw` OpenAI 12.16 s and Anthropic 11.35 s, each with the same deadline of 30 s. Installed/compiled external import, SDK authoring, real UI action/write, child/background/worktree and previous regressions took place on all three OSes.
+
+[Release 38385429803](https://github.com/TheAsrada/ChiselCode/actions/runs/38385429803) confirmed source tests and assembled four installers. His new SDK step failed on `tar | grep -q` with `pipefail`: declarations were present, but closing the pipe early gave a tar write error. The check in main has been fixed to include a full list in the file and an exact lookup. [Recovery 38387484219](https://github.com/TheAsrada/ChiselCode/actions/runs/38387484219) - **success**: SDK is built from an unchanged tag, installers are taken from successful jobs of the same source, all five assets are verified before publication. The first recovery creation with explicit target SHA received HTTP 403; `--verify-tag` posted the existing tag without changing the refs. Ordinary Release now also collects the specified tag and checks it before publishing. One-time recovery workflow removed after success.
+
+Public release `411580377`, draft=false, prerelease=false, published by 13.10.2026 at 11:03:10 UTC. Uploaded state, non-zero sizes and GitHub SHA-256 were checked:
 
 | Asset | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -52,25 +62,27 @@ Native captures: [docs/assets/external-extensions](../../assets/external-extensi
 | `ChiselCode-Setup-0.6.25-macos-x64.pkg` | 35821122 | `aa48274b1d6db29a2cb3358442e6198961c34d5713c40b337408fe4e72c098e9` |
 | `ChiselCode-Setup-0.6.25-linux-amd64.deb` | 36907280 | `441e1d308d0ec97dfe53b09e114a375713b846ae89ae0dbdb7819e29afefdcc6` |
 
-Эти шесть green jobs относятся к source релиза, не автоматически к последующим документационным commits. Промежуточный [CI 38373757540](https://github.com/TheAsrada/ChiselCode/actions/runs/38373757540) имел пять успешных jobs; Windows завис на shell step и завершился cancelled без доступного лога. Причина того runner отказа не установлена; тот же runtime прошёл shell/child/background paths в новой матрице.
+These six green jobs apply to the source release, not automatically to subsequent documentation commits. Intermediate [CI 38373757540](https://github.com/TheAsrada/ChiselCode/actions/runs/38373757540) had five successful jobs; Windows got stuck on a shell step and ended cancelled, with no log available. The reason for the runner failure has not been determined; the same runtime went through shell/child/background paths in the new matrix.
 
-Прежний regression [docs HEAD CI 38302493372](https://github.com/TheAsrada/ChiselCode/actions/runs/38302493372), Windows job `114988541926`: installed child cancellation остановился на checkpoint. Релизный source 0.6.24 остаётся green. Точная причина прежнего прогона ретроспективно не установлена; acceptance assertions cancellation/cleanup сохранены.
+Previous regression [docs HEAD CI 38302493372](https://github.com/TheAsrada/ChiselCode/actions/runs/38302493372), Windows job `114988541926`: installed child cancellation stopped at checkpoint. Release source 0.6.24 remains green. The exact reason for the former run has not been retrospectively determined; acceptance assertions cancellation/cleanup saved.
 
-На исходном HEAD воспроизведена contention race Session index: 20 readers при промежутке между atomic Session/index writes ставили 20 full repairs под один index lock (**expected 1, received 20**). Теперь одно in-flight repair разделяется между читателями, каждый получает отдельный clone. Checkpoints не пропускаются; пассивные storage lock diagnostics показывают queue/file lock/action/heartbeat/release. Этот barrier доказывает конкретную устранённую гонку, не автоматически причину старого Windows failure.
+On the original HEAD, the contention race Session index was reproduced: 20 readers during the interval between atomic Session/index writes put 20 full repairs under one index lock (**expected 1, received 20**). Now one in-flight repair is divided between readers, each receiving a separate clone. Checkpoints are not skipped; passive storage lock diagnostics show queue/file lock/action/heartbeat/release. This barrier proves a specific race has been eliminated, not automatically the cause of the old Windows failure.
 
-Новая матрица показала дополнительные реальные проблемы:
+The new matrix showed additional real problems:
 
-| Evidence | Исправление и сохранённая проверка |
+| Evidence | Correction and saved check |
 | --- | --- |
-| macOS `/var` → `/private/var`, Windows case-insensitive inherited Home env | Canonical ancestor identity inspector; package links всё ещё запрещены. Fixture использует canonical paths, удаляет env aliases и отключает Execa `extendEnv` merge |
-| [Windows job 115168128949](https://github.com/TheAsrada/ChiselCode/actions/runs/38358891153/job/115168128949): `EPERM` atomic `index.json` rename при checkpoint второго child | Тот же rename повторяется только при Windows sharing errors, до 2 s, с lock ownership перед каждой попыткой. Destination не удаляется; real readers/checkpoints и fault barriers lease loss/permanent failure проверяют результат |
-| [macOS job 115192934915](https://github.com/TheAsrada/ChiselCode/actions/runs/38366549450/job/115192934915): TERM-ignoring descendant ещё выходил после SIGKILL в момент single ps snapshot | Backend ждёт фактический group exit в прежнем total cleanup deadline 10 s, grace 2 s. Реальный group barrier не завершается при живой группе; missing/escaped proof остаётся false |
-| [Windows retry 115207766399](https://github.com/TheAsrada/ChiselCode/actions/runs/38368615655/job/115207766399): short child batch с полным выводом и exit 0 попала в `cancelled` при child drain | После post-exit/EOF owned-tree proof Windows supervisor завершает fixed transport по его exit/pipe events. Повторный дорогой CIM scan этого handshake убран; pre-exit census не является доказательством cleanup. Drain/stop deadlines и terminal outcome assertions сохранены |
+| macOS `/var` → `/private/var`, Windows case-insensitive inherited Home env | Canonical ancestor identity inspector; package links are still prohibited. Fixture uses canonical paths, removes env aliases and disables Execa `extendEnv` merge |
+| [Windows job 115168128949](https://github.com/TheAsrada/ChiselCode/actions/runs/38358891153/job/115168128949): `EPERM` atomic `index.json` rename at checkpoint of the second child | The same rename is repeated only with Windows sharing errors, up to 2 s, with lock ownership before each attempt. Destination is not deleted; real readers/checkpoints and fault barriers lease loss/permanent failure check the result |
+| [macOS job 115192934915](https://github.com/TheAsrada/ChiselCode/actions/runs/38366549450/job/115192934915): TERM-ignoring descendant was still released after SIGKILL at the time of single ps snapshot | Backend waits for the actual group exit at the same total cleanup deadline 10 s, grace 2 s. A real group barrier does not terminate when the group is alive; missing/escaped proof remains false |
+| [Windows retry 115207766399](https://github.com/TheAsrada/ChiselCode/actions/runs/38368615655/job/115207766399): short child batch with full output and exit 0 hit `cancelled` with child drain | After post-exit/EOF owned-tree proof, Windows supervisor terminates the fixed transport based on its exit/pipe events. Repeated expensive CIM scan of this handshake is removed; pre-exit census is not proof of cleanup. Drain/stop deadlines and terminal outcome assertions saved |
 
-[CI 38375969128](https://github.com/TheAsrada/ChiselCode/actions/runs/38375969128), docs source `088b885ff2aa`, подтвердил Linux/macOS Quality, три Real Auto LSP и early Windows shell/child/background paths. Windows full suite имел один timeout: прежний `/btw` smoke объединял 14 последовательных source CLI startups и реальные retries в один 30-second case. В успешном Windows source `a6cb425` тот же case занимал 21.84 s; здесь suite занял 616.61 s и aggregate case вышел за 30 s. Проверка разделена по двум протоколам, deadline каждого остаётся 30 s, CLI timeout 20 s сохранён. Все семь outcome cases на protocol остаются; exact HTTP count усилен до 9 на protocol вместо aggregate lower bound. Live fixture progress показывает mode/start/end/HTTP count; production `/btw` и runtime limits не изменены. Installed/compiled fixture по умолчанию продолжает проверять оба протокола. Оба отдельных protocol cases прошли в финальном CI; installed/compiled fixture сохранила полную двухпротокольную матрицу.
+[CI 38375969128](https://github.com/TheAsrada/ChiselCode/actions/runs/38375969128), docs source `088b885ff2aa`, confirmed Linux/macOS Quality, three Real Auto LSP and early Windows shell/child/background paths. Windows full suite had one timeout: the previous `/btw` smoke combined 14 consecutive source CLI startups and real retries into one 30-second case. In the successful Windows source `a6cb425` the same case occupied 21.84 s; here the suite took 616.61 s and the aggregate case took 30 s. The check is divided into two protocols, the deadline for each remains 30 s, CLI timeout 20 s is saved. All seven outcome cases remain on protocol; exact HTTP count increased to 9 per protocol instead of aggregate lower bound. Live fixture progress shows mode/start/end/HTTP count; production `/btw` and runtime limits are not changed. Installed/compiled fixture continues to check both protocols by default. Both individual protocol cases passed the final CI; installed/compiled fixture retained the full dual-protocol matrix.
 
-[Промежуточный CI 38363373798](https://github.com/TheAsrada/ChiselCode/actions/runs/38363373798) source `a6cb42557e1a` прошёл все шесть jobs, но не подменяет результат финального source. Промежуточные failures/retries не объявляются green.
+[Intermediate CI 38363373798](https://github.com/TheAsrada/ChiselCode/actions/runs/38363373798) source `a6cb42557e1a` passed all six jobs, but does not replace the result of the final source. Intermediate failures/retries are not declared green.
 
-## Ограничения
+<a name="ограничения"></a>
 
-Runtime — trusted in-process JS; cooperative signals не прерывают sync hang/process.exit и не дают OS/CPU isolation. Exact digest не подтверждает publisher. Snapshot rechecks не исключают все атаки пользователя с теми же filesystem правами. Непроверенные платформы не объявляются успешными по Linux. Hot reload/reconnect/module unload, arbitrary native modules, npm registry publication и весь P3 не заявляются выполненными.
+## Limitations
+
+Runtime - trusted in-process JS; cooperative signals do not interrupt sync hang/process.exit and do not provide OS/CPU isolation. Exact digest does not confirm the publisher. Snapshot rechecks do not exclude all attacks by a user with the same filesystem rights. Untested platforms are not declared successful under Linux. Hot reload/reconnect/module unload, arbitrary native modules, npm registry publication and the entire P3 are not declared completed.

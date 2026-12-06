@@ -1,20 +1,24 @@
-# Графика установщика
+<a name="графика-установщика"></a>
 
-Страницы приветствия и завершения используют сгенерированную студийную фотографию. Промежуточные страницы сохраняют стандартные заголовки установщика.
+# Installer Graphics
 
-| Файл | Назначение |
+The welcome and exit pages use a generated studio photo. Intermediate pages retain the standard installer headers.
+
+| File | Purpose |
 | --- | --- |
-| `welcome-source.png` | Исходное изображение, созданное ImageGen |
-| `welcome.bmp` | Версия 656 × 1256 в формате 24-битного RGB BMP для NSIS; четырёхкратный размер сохраняет чёткость при масштабировании |
-| `logo-source.png`, `logo.png`, `icon.ico` | Логотип и значок приложения |
-| `make-logo.ps1` | Подготовка существующего логотипа и значка; не создаёт оформление установщика и не запускается при сборке релиза |
+| `welcome-source.png` | Original image created by ImageGen |
+| `welcome.bmp` | 656×1256 version in 24-bit format RGB BMP for NSIS; 4x size maintains clarity when scaled |
+| `logo-source.png`, `logo.png`, `icon.ico` | Application logo and icon |
+| `make-logo.ps1` | Preparation of an existing logo and icon; does not create an installer skin and does not run when building a release |
 
-Материалы хранятся в репозитории. При упаковке изображения не генерируются. Старые `generate-assets.ps1` и `header.bmp` с ромбами удалены.
+Materials are stored in a repository. No images are generated when packaging. The old `generate-assets.ps1` and `header.bmp` with diamonds have been removed.
 
-## Замысел изображения
+<a name="замысел-изображения"></a>
 
-Изображение создано ImageGen 23 сентября 2026 года. Содержание исходного задания: фотографическое оформление бренда для Windows-установщика ChiselCode, без макета интерфейса. Вертикальная композиция примерно 164:314; полированная стальная стамеска с направленной вниз режущей кромкой стоит по диагонали у тёмного графитового монолита. Тёмно-синий фон, сдержанный синий контровой свет и голубой отблеск на металле, различимые следы обработки и фактура камня. Верхняя четверть свободна под возможный брендинг. Силуэт должен читаться в размере 164 × 314. Без текста, букв, интерфейса, водяных знаков, ромбов, неоновых сеток, схем и людей.
+## Image Intent
 
-Для BMP использовались только масштабирование и преобразование формата. Текст, фигуры и украшения программно не добавлялись.
+Image created by ImageGen on September 23, 2026. Contents of the initial assignment: photographic branding for the ChiselCode Windows installer, without interface mockup. Vertical composition approximately 164:314; a polished steel chisel with a downward cutting edge stands diagonally against a dark graphite monolith. Dark blue background, restrained blue backlight and blue reflection on the metal, visible traces of processing and texture of the stone. The upper quarter is free for possible branding. The silhouette should be readable at 164×314. No text, letters, interface, watermarks, diamonds, neon grids, diagrams or people.
 
-[Документация проекта](../../docs/README.md) · [Разработка](../../docs/development.md)
+For BMP only scaling and format conversion were used. Text, shapes, and decorations were not added programmatically.
+
+[Project documentation](../../docs/en/README.md) · [Development](../../docs/development.md)

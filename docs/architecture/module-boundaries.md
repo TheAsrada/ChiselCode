@@ -1,53 +1,63 @@
-# Границы модулей терминала и сервисов
+<a name="границы-модулей-терминала-и-сервисов"></a>
 
-[Архитектура](../architecture.md) · [Порядок проверок](../contributors/testing.md)
+# Boundaries of terminal modules and services
 
-Статус: принято 10 ноября 2026 года, текущие исходники. Рефакторинг сохраняет публичные импорты, DTO, файловые схемы и пользовательские сценарии. Ниже описаны внутренние владельцы и направление зависимостей.
+[Architecture](../architecture.md) [Check procedure](../contributors/testing.md)
 
-## Терминальное приложение
+Status: accepted November 10, 2026, current source. Refactoring preserves public imports, DTO, file schemas and user scripts. The internal owners and dependency direction are described below.
 
-`opentui-agent.tsx` собирает application lifetime: workspace, renderer, extension host, отмену, очередь операций и общий shutdown. `TuiWorkspace` и `TuiTabExecution` по-прежнему владеют разговорами, поколениями, approvals и выполняемыми операциями. Application не создаёт второй executor для меню.
+<a name="терминальное-приложение"></a>
 
-| Модуль | Ответственность и состояние |
+## Terminal Application
+
+`opentui-agent.tsx` collects application lifetime: workspace, renderer, extension host, cancellation, operation queue and general shutdown. `TuiWorkspace` and `TuiTabExecution` still own conversations, generations, approvals and performed operations. Application does not create a second executor for the menu.
+
+| Module | Responsibility and condition |
 | --- | --- |
-| `workspace-navigation.ts` | Открытие проекта, каталог истории, resume/rename/delete. Каждый action захватывает controller и generation; `ProjectOpenService` остаётся владельцем допуска, отмены и deadline, окно — владельцем `DirectoryBrowser`. |
-| `model-catalog-controller.ts` | Application cache моделей, номера запросов и generation invalidation; прогрев capabilities проверяет поколение адресованного controller. |
-| `model-selection-actions.ts` | Загрузка и явный выбор модели исходного разговора, запись preferences через общую очередь. |
-| `application-settings-actions.ts` | Адаптеры Settings к provider/config stores и проектным сервисам. `ApplicationPreferences` и очередь сохранений принадлежат приложению; адаптеры используют один объект состояния. |
-| `use-conversation-bindings.ts` | Подписка на conversation view, binding UI contributions, восстановление native курсора и прокрутки. Cleanup снимает подписки и освобождает только созданный им binding. |
-| `opentui-composer.tsx` | Отображение подсказок, режимов и native editor через данные и callbacks. Решения об отправке, фокусе и изменении черновика принимает экран. |
-| `use-connection-settings.ts` | Черновик подключения, подтверждённый baseline, авторизация и её `AbortController`, номера асинхронных операций, connection autosave. |
-| `use-connection-settings-model.ts` | Производные строки, поиск, выбор и признаки dirty; не записывает настройки и не запускает операции. |
-| `opentui-settings.tsx` | Маршруты, фокус оболочки, размеры, предпросмотр темы и состав вложенных панелей. Перед переходом завершает их `flush`. |
+| `workspace-navigation.ts` | Opening a project, history directory, resume/rename/delete. Each action captures controller and generation; `ProjectOpenService` remains the owner of admission, cancellation and deadline, the window remains the owner of `DirectoryBrowser`. |
+| `model-catalog-controller.ts` | Application cache models, request numbers and generation invalidation; Warming up capabilities checks the generation of the addressed controller. |
+| `model-selection-actions.ts` | Loading and explicit selection of the initial conversation model, recording preferences through a common queue. |
+| `application-settings-actions.ts` | Settings adapters to provider/config stores and project services. `ApplicationPreferences` and the save queue belong to the application; adapters use a single state object. |
+| `use-conversation-bindings.ts` | Subscription to conversation view, binding UI contributions, restoration of native cursor and scrolling. Cleanup removes subscriptions and releases only the binding it created. |
+| `opentui-composer.tsx` | Displaying hints, modes and native editor through data and callbacks. The screen makes decisions about sending, focusing, and editing a draft. |
+| `use-connection-settings.ts` | Draft connection, confirmed by baseline, authorization and its `AbortController`, numbers of asynchronous operations, connection autosave. |
+| `use-connection-settings-model.ts` | Derived strings, search, selection and signs dirty; does not record settings or trigger operations. |
+| `opentui-settings.tsx` | Routes, shell focus, dimensions, theme preview and subpanel composition. Before the transition, `flush` completes them. |
 
-Направление: application → actions/stores и экран → hooks/компоненты. Контракты Settings находятся в `settings-contracts.ts`; прежний импорт `OpenTuiSettingsActions` из `opentui-settings.tsx` сохранён как type re-export. Leaf-модули не импортируют application или экран. Авторизация не переживает смену actions/unmount; поздний ответ не подтверждает новую операцию. Предпросмотр темы очищает сама оболочка.
+Direction: application → actions/stores and screen → hooks/components. Settings contracts are located in `settings-contracts.ts`; the previous import `OpenTuiSettingsActions` from `opentui-settings.tsx` is saved as type re-export. Leaf modules do not import application or screen. Authorization does not survive the actions/unmount change; a late response does not confirm the new operation. The theme preview is cleared by the shell itself.
 
-## Рабочие копии
+<a name="рабочие-копии"></a>
 
-`WorktreeService` сохраняет владение repository admission, immutable plans, ownership marker, реестром, mutation, reconciliation и use leases. Он проверяет managed identity **до** чтения snapshot. `result-snapshot.ts` получает проверенную Git identity и запись, строит bounded before/after, diff и fingerprints; не выдаёт разрешение и не применяет результат. `observations.ts` содержит общие проверки путей, UTF-8/размера, безопасное чтение и Git status/index observations. Handle файла закрывается там же, где открыт.
+## Working copies
 
-Направление: service → snapshot → observations/driver/policy; `contracts.ts` содержит лимиты и публичные типы. Сервис повторно проверяет source/target перед mutation; capability, approval, writer lease, staged writes и rollback остаются на прежнем пути. Публичные exports из `service.ts`, включая `parseWorktreePorcelain`, сохранены.
+`WorktreeService` retains ownership of repository admission, immutable plans, ownership marker, registry, mutation, reconciliation and use leases. It checks the managed identity **to** of the snapshot read. `result-snapshot.ts` gets a verified Git identity and record, builds bounded before/after, diff and fingerprints; does not issue permission or apply the result. `observations.ts` contains general path checks, UTF-8/size checks, safe reads, and Git status/index observations. The handle of the file is closed in the same place where it is opened.
 
-## Фоновые задачи
+Direction: service → snapshot → observations/driver/policy; `contracts.ts` contains limits and public types. The service rechecks source/target before mutation; capability, approval, writer lease, staged writes and rollback remain on the same path. Public exports from `service.ts`, including `parseWorktreePorcelain`, have been saved.
 
-`BackgroundTaskService` владеет owners, сериализацией bind/admission, fair queue, tickets, активными процессами, timers, promotion, recovery и передачей lifetime leases. `owner-binding.ts` определяет входной контракт владельца без зависимости от сервиса.
+<a name="фоновые-задачи"></a>
 
-`shell-policy.ts` разрешает shell target/cwd, вычисляет conservative access plan, очищает command preview и повторно проверяет актуальную политику и лимиты. Он не получает registry активных задач и не освобождает ресурсы процесса. Сервис применяет результат в прежних точках перед spawn/promotion и при policy refresh.
+## Background tasks
 
-`BackgroundTaskJournal` владеет подписками на изменения и публикацией ревизии: render DTO → immutable schema snapshot → task store → conversation receipt → observer. Изменившийся во время записи вывод не попадает в событие предыдущего snapshot. Foreground не создаёт conversation receipt; закрытый owner не получает UI event. Подписка возвращает detach, dispose очищает подписчиков. Journal не останавливает процесс и не снимает lease; ошибки записи по-прежнему обрабатывает process lifecycle сервиса.
+`BackgroundTaskService` owns owners, serialization bind/admission, fair queue, tickets, active processes, timers, promotion, recovery and transfer of lifetime leases. `owner-binding.ts` defines the owner's entry contract without service dependency.
 
-Направление: service → policy/journal → существующие policy/storage/config. Journal использует узкие порты записи и владельца; observers не владеют process resources.
+`shell-policy.ts` enables shell target/cwd, calculates conservative access plan, clears command preview and rechecks current policy and limits. It does not receive the registry of active tasks and does not release process resources. The service applies the result at the same points before spawn/promotion and during policy refresh.
+
+`BackgroundTaskJournal` owns subscriptions to changes and publication of revisions: render DTO → immutable schema snapshot → task store → conversation receipt → observer. Output that changes during recording is not included in the event of the previous snapshot. Foreground does not create a conversation receipt; private owner does not receive UI event. Subscription returns detach, dispose clears subscribers. Journal does not stop the process and does not remove the lease; write errors are still handled by the service's process lifecycle.
+
+Direction: service → policy/journal → existing policy/storage/config. Journal uses narrow write and owner ports; observers do not own process resources.
 
 ## LSP
 
-`LspService` владеет workspace lifetime, конфигурацией, server entries, transport, pending start/restart/stop и поколениями. В нём остаются допуск запроса и финальные fences конфигурации, policy, generation, workspace revision и фактических bytes.
+`LspService` owns workspace lifetime, configuration, server entries, transport, pending start/restart/stop and generations. It contains the request tolerance and the final configuration fences, policy, generation, workspace revision and actual bytes.
 
-`LspDocumentCache` обслуживает принадлежащие server entries документы: блокировки по файлу, didOpen/didChange/didClose, LRU, diagnostics serial/version evidence, invalidate и ожидание диагностики. Cache использует узкий host-port для текущей конфигурации, составного signal, признака закрытия и уведомления об изменении; он не может запустить или перезапустить сервер. Очистка lifetime сначала отменяет generation и закрывает transport, затем очищает документы и locks. `safe-text.ts` содержит очистку сообщений; `server-state.ts` — внутренние типы entries, `contracts.ts` — публичные DTO.
+`LspDocumentCache` serves documents belonging to server entries: file locks, didOpen/didChange/didClose, LRU, diagnostics serial/version evidence, invalidate and waiting for diagnostics. Cache uses a narrow host-port for the current configuration, compound signal, closure flag, and change notification; it cannot start or restart the server. Cleaning lifetime first cancels generation and closes transport, then clears documents and locks. `safe-text.ts` contains message clearing; `server-state.ts` - internal entry types, `contracts.ts` - public DTO.
 
-Направление: service → cache → documents/transport types/policy. Leaf-модули не импортируют `service.ts`; публичные типы по прежнему пути доступны через re-export. Backends, каталог и provisioning не изменены.
+Direction: service → cache → documents/transport types/policy. Leaf modules do not import `service.ts`; public types are still available via re-export. Backends, directory and provisioning are not changed.
 
-## Проверка границ
+<a name="проверка-границ"></a>
 
-Поведенческие сценарии сохраняются в существующих runtime/OpenTUI tests: Worktrees, Background, LSP, project startup/resume, model picker, Settings autosave, composition и tab approvals. `background-journal.test.ts` дополнительно проверяет delayed write с изменением live output, приватность DTO, освобождение подписки и отдельный foreground lane. Он входит в быстрый профиль без процессов и renderer.
+## Bounds checking
 
-Настоящие кадры и воспроизведение: [OpenTUI после рефакторинга](../assets/module-refactoring/README.md). Проверки поставки используют существующий `command-packaging.ts`, полный Linux source и native jobs по [правилам проекта](../contributors/testing.md). Headless кадры не подтверждают отображение в физических терминалах; локальная Linux-проверка не заменяет Windows/macOS jobs.
+Behavioral scenarios are saved in existing runtime/OpenTUI tests: Worktrees, Background, LSP, project startup/resume, model picker, Settings autosave, composition and tab approvals. `background-journal.test.ts` additionally checks delayed write with live output change, DTO privacy, subscription release and separate foreground lane. It comes in a quick profile without processes and renderer.
+
+Real footage and playback: [OpenTUI after refactoring](../assets/module-refactoring/README.md). Delivery checks use the existing `command-packaging.ts`, full Linux source and native jobs according to [project rules](../contributors/testing.md). Headless frames do not confirm display in physical terminals; local Linux scan does not replace Windows/macOS jobs.

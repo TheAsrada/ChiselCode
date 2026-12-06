@@ -1,33 +1,43 @@
-# Общее ядро для терминала и desktop
+<a name="общее-ядро-для-терминала-и-desktop"></a>
 
-ChiselCode Desktop находится в [отдельном репозитории](https://github.com/TheAsrada/ChiselCodeDesktop). Terminal UI и desktop используют один AgentRuntime, tools, EditingService, PermissionPolicy, провайдеры и хранилища.
+# Common kernel for terminal and desktop
 
-## Граница приложения
+ChiselCode Desktop is located in [separate repository](https://github.com/TheAsrada/ChiselCodeDesktop). Terminal UI and desktop use the same AgentRuntime, tools, EditingService, PermissionPolicy, providers and storage.
 
-`src/desktop/server.ts` — адаптер управления проектами и разговорами. `src/desktop/entry.ts` компилируется в автономный `chisel-engine`; тот же интерфейс доступен через `chisel app-server`. Транспорт — JSON-RPC 2.0, JSONL через stdin/stdout; сетевой listener не открывается. Stdout предназначен только для протокола, stderr не является историей разговора.
+<a name="граница-приложения"></a>
 
-`src/desktop/protocol.ts` не импортирует runtime, Bun, OpenTUI или Electron. Из него и `client.ts` собирается браузерный `@chiselcode/desktop-sdk`. Вызовы `initialize` согласуют major протокола и сообщают capabilities, engineVersion и формат сессий. Неизвестный метод и несовместимый major отклоняются. Desktop не импортирует внутренние классы или mutable Session.
+## Application boundary
 
-## Выполнение и владельцы
+`src/desktop/server.ts` - project and conversation management adapter. `src/desktop/entry.ts` compiles into standalone `chisel-engine`; the same interface is available via `chisel app-server`. Transport - JSON-RPC 2.0, JSONL via stdin/stdout; network listener does not open. Stdout is for the log only, stderr is not conversation history.
 
-Application adapter держит один extension host, отдельные MCP managers по canonical root и владельца каждого открытого разговора. Один foreground turn на разговор; разные разговоры одного процесса сохраняют существующий WorkspaceCoordinator. Подтверждение адресовано requestId/sessionId/turnId и проходит core ApprovalResolver. Отмена очищает ожидание разрешения. Перезапуск процесса не повторяет запросы и инструменты.
+`src/desktop/protocol.ts` does not import runtime, Bun, OpenTUI or Electron. From it and `client.ts` the browser `@chiselcode/desktop-sdk` is assembled. Calls to `initialize` negotiate major protocol and report capabilities, engineVersion, and session format. Unknown method and incompatible major are rejected. Desktop does not import internal classes or mutable Session.
 
-Cross-process execution lease привязана к canonical Git common directory или корню обычного проекта. Пока один процесс выполняет задачу, другой получает WORKSPACE_BUSY. В одном процессе используются прежние блокировки инструментов; linked worktrees между отдельными процессами консервативно делят допуск. Копия/отдельный clone имеет свою границу. Lease сохраняется до завершения активных помощников и фоновых процессов. Метаданные lock содержат PID, hostname и одноразовый token; reclaim разрешён только для установленно мёртвого владельца. Живой или неизвестный владелец не считается stale по таймеру.
+<a name="выполнение-и-владельцы"></a>
 
-Настройки и credentials используют общий межпроцессный storage lock при patch. Сессии по-прежнему принадлежат core ProjectSessionStore, schemaVersion=3; в desktop нет второй реализации миграций. Поддерживаемые версии CLI и desktop должны использовать этот допуск. Старые CLI до 0.6.28 не соблюдают новый execution lease: одновременные изменения одной папки с ними не поддерживаются.
+## Execution and owners
 
-## Обновление
+Application adapter holds one extension host, separate MCP managers for canonical root and the owner of each open conversation. One foreground turn per conversation; different conversations of the same process retain the existing WorkspaceCoordinator. The confirmation is addressed to requestId/sessionId/turnId and goes through the core ApprovalResolver. Cancel clears the pending permission. Restarting the process does not retry queries and tools.
 
-Desktop пока является экспериментальным концептом: обновление и выпуск CLI не требуют его синхронизации. Работа над Desktop и его выпуск выполняются только по отдельному явному поручению владельца согласно [AGENTS.md](../../AGENTS.md). Для такого поручения сохранён [порядок совместной разработки и выпуска](../contributors/desktop-sync.md).
+Cross-process execution lease is tied to the canonical Git common directory or the root of a regular project. While one process is performing the task, another receives WORKSPACE_BUSY. One process uses legacy tool locks; linked worktrees conservatively divide tolerance between individual processes. A copy/separate clone has its own border. Lease persists until active helpers and background processes terminate. The lock metadata contains PID, hostname and one-time token; reclaim is only allowed for an owner who is known to be dead. A living or unknown owner is not considered stale by the timer.
 
-Обычный CLI release публикует четыре установщика и npm-пакет; отдельные engine binaries, Desktop SDK, skills и manifest в него не входят. Для работы над концептом engine и SDK собираются из соответствующих исходников. Отдельная поставка Desktop требует собственного согласованного набора артефактов и проверок; существующий `engine.lock.json` описывает такой набор, но не означает, что он доступен в текущем CLI release.
+Settings and credentials use a shared inter-process storage lock when patching. The sessions still belong to the core ProjectSessionStore, schemaVersion=3; desktop does not have a second implementation of migrations. Supported versions of CLI and desktop must use this tolerance. Old CLI to 0.6.28 do not respect the new execution lease: simultaneous changes to the same folder with them are not supported.
 
-Desktop запускает собственное встроенное ядро, поэтому установленный глобально `chisel` не может незаметно заменить его версию. Совместимость engine, SDK и клиента проверяется через handshake.
+<a name="обновление"></a>
 
-Добавление runtime capability проходит сначала через core tests, затем через протокол/SDK и desktop acceptance. Изменения движка при совместимом контракте требуют нового lock, без копирования реализации. Изменение UI или нового типизированного метода требует также клиентского изменения. Major протокола меняется только при разрыве wire compatibility.
+## Update
 
-## Проверка
+Desktop is still an experimental concept: updating and releasing CLI does not require it to be synchronized. Work on Desktop and its release are carried out only on a separate express order of the owner in accordance with [AGENTS.md](../../AGENTS.md). For such an order, the [order of joint development and release of](../contributors/desktop-sync.md) has been maintained.
 
-`bun tests/fixtures/desktop-server.ts` проверяет настоящий процесс, SDK, провайдера, запись файла, diff, подтверждение, отказ, отмену, межпроцессный допуск и чтение истории после перезапуска. Передавайте путь compiled binary первым аргументом для проверки установочного engine. Fixtures используют локальную scripted модель, но production runtime/tools/storage.
+A regular CLI release publishes four installers and an npm package; separate engine binaries, Desktop SDK, skills and manifest are not included in it. To work on the concept, the engine and SDK are assembled from the corresponding sources. A standalone Desktop delivery requires its own consistent set of artifacts and checks; the existing `engine.lock.json` describes such a set, but does not mean that it is available in the current CLI release.
 
-Расширения выполняются в ядре с прежней моделью доверия; renderer получает данные. Это не изоляция произвольного JS расширения и не новая системная sandbox. Побочный /btw и произвольные UI contributions требуют отдельной графической реализации. Каталог пакетов и реальные формы LSP/subagents/background доступны через [extension management](extension-settings.md); runtime не копируется в renderer.
+Desktop runs its own embedded kernel, so the globally installed `chisel` cannot silently replace its version. Compatibility of engine, SDK and client is checked via handshake.
+
+Adding runtime capability goes first through core tests, then through protocol/SDK and desktop acceptance. Engine changes with a compatible contract require a new lock, without copying the implementation. Changing the UI or a new typed method also requires a client change. The protocol major changes only when wire compatibility breaks.
+
+<a name="проверка"></a>
+
+## Check
+
+`bun tests/fixtures/desktop-server.ts` checks the real process, SDK, provider, file write, diff, acknowledge, reject, cancel, inter-process tolerance and read history after restart. Pass the compiled binary path as the first argument to check the installation engine. Fixtures use a local scripted model, but production runtime/tools/storage.
+
+Extensions run in the kernel with the same trust model; renderer receives data. This is not an arbitrary JS extension isolation or a new system sandbox. Side /btw and arbitrary UI contributions require a separate graphical implementation. The package directory and actual forms LSP/subagents/background are available through [extension management](extension-settings.md); runtime is not copied to renderer.

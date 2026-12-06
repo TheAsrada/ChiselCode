@@ -1,25 +1,35 @@
-# Архитектурное решение — встроенный браузер
+<a name="архитектурное-решение--встроенный-браузер"></a>
 
-[Архитектура](../architecture.md) · [Руководство](../browser.md) · [Проверки](../contributors/testing.md)
+# Architectural solution - built-in browser
 
-## Активация и владение
+[Architecture](../architecture.md) · [Manual](../browser.md) · [Checks](../contributors/testing.md)
 
-`builtin.browser` регистрируется через Extension Host. Расширение содержит схемы инструментов, команду `/browser`, сервис и `pane/sidebar`. OpenTUI переключает видимость панели через сервис активированного расширения и сигнал владельца беседы. Для открытия панели достаточно состояния интерфейса. Установка, навигация и другие действия с живым Chromium по-прежнему идут через `ToolExecutor` с guards, preview и live recheck. Их результаты, включая ошибки до запуска инструмента, OpenTUI показывает в панели. `status` и `diagnostics` читают кэш наблюдений. Навигация, viewport, интеракции и работа с живым документом требуют Build и соответствующего подтверждения.
+<a name="активация-и-владение"></a>
 
-Scope канонического workspace хранит сервис. Состояние страницы привязано к ID и сигналу живого владельца разговора. Это позволяет сохранять вкладки между запросами и очищать их при закрытии вкладки ChiselCode. Headless передаёт сигнал с временем жизни вызова. В результате `resume` поднимает новую генерацию только при активном вызове. Закрытие вкладки Chromium и отключение расширения убирают её ссылки на элементы. Неподтверждённая очистка блокирует конфликтующий запуск и отмечается в каталоге для активации workspace. Вкладки создаются в эфемерном контексте Chromium с ограничениями на число владельцев, вкладок и ожидающих действий.
+## Activation and Ownership
 
-## Поставка
+`builtin.browser` is registered via Extension Host. The extension contains tool diagrams, command `/browser`, service and `pane/sidebar`. OpenTUI switches the visibility of the panel through the activated extension service and the conversation owner signal. To open the panel, the interface state is enough. Installation, navigation and other actions with live Chromium still go through `ToolExecutor` with guards, preview and live recheck. OpenTUI shows their results, including errors before running the tool, in the panel. `status` and `diagnostics` read the observation cache. Navigation, viewport, interactions and working with a living document require Build and appropriate confirmation.
 
-Базовый CLI содержит код сервиса и schema. По явному действию скачиваются два закреплённых архива Playwright 1.65.1 и Chrome Headless Shell 159.0.815.4.6. Установщик проверяет их SHA-512 и SHA-256, распаковывает во временный каталог и переименовывает его под блокировкой хранилища. В исходниках, npm и compiled runtime использует один и тот же приватный кэш. Playwright загружается по абсолютному пути из кэша через Bun. Chromium устанавливается для Linux x64, а в запуске используются системные Bubblewrap и Python 3. Для распаковки нужен `unzip`.
+The Scope of the canonical workspace stores the service. The page state is tied to the ID and signal of the live owner of the conversation. This allows tabs to be saved between queries and cleared when the ChiselCode tab is closed. Headless transmits a signal with a call lifetime. As a result, `resume` raises a new generation only when there is an active call. Closing a Chromium tab and disabling the extension removes its element references. An unconfirmed cleanup blocks the conflicting launch and is marked in the workspace activation directory. Tabs are created in an ephemeral Chromium context with restrictions on the number of owners, tabs, and pending actions.
 
-## Исходящие соединения
+<a name="поставка"></a>
 
-Bubblewrap запускает Chromium и локальный relay в отдельных Linux user, PID и network namespaces. У Chromium включён собственный sandbox. Профиль эфемерен, окружение собрано из разрешённых переменных, пользовательские каталоги и токены ChiselCode не монтируются. Relay слушает loopback внутри namespace и передаёт байты в приватный Unix-сокет. Хостовый HTTP proxy открывает соединение только к закреплённому числовому loopback и порту, проверяет фактического peer и конфигурацию перед каждым запросом. DNS для локальных назначений не используется. Для CONNECT допускается строго ограниченный WebSocket upgrade на этот же адрес. При отзыве доступа закрываются и ранее открытые потоки. Service workers, QUIC, внешние протоколы, скачивания, передачи файлов, выдача device permissions и произвольные JS/CDP-инструменты исключены из доступного сценария.
+## Delivery
 
-Публичный просмотр закрыт до отдельной проверки политики DNS и закрепления публичных IP на всех маршрутах. Headed требует отдельной проверки безопасного доступа к графическому сеансу. Доступная проверка использует локальные серверы с измерением фактических попаданий.
+The basic CLI contains the service code and schema. By explicit action, two attached archives Playwright 1.65.1 and Chrome Headless Shell 159.0.815.4.6 are downloaded. The installer checks them SHA-512 and SHA-256, unpacks them into a temporary directory and renames it under the storage lock. In source, npm and compiled runtime use the same private cache. Playwright is loaded using an absolute path from the cache via Bun. Chromium is installed for Linux x64, and runs using system Bubblewrap and Python 3. To unpack, you need `unzip`.
 
-## Снимки
+<a name="исходящие-соединения"></a>
 
-Playwright маскирует поля, элементы `[data-private]` и дополнительные области по запросу. PNG записывается с правами владельца, хранится до 15 минут и удаляется при обычном завершении владельца. Текстовый результат содержит file URI, размер и состояние передачи. Превью имеет собственные лимиты cache/renderer SDK.
+## Outgoing connections
 
-Для подключений подписки с явным пользовательским opt-in и заявленной моделью поддержкой image есть отдельный in-memory порт. Он передаёт один PNG размером до 256 KiB отдельно от JSON содержимого tool result. Модель получает PNG только с ближайшим соответствующим результатом. Перед отправкой повторно проверяются профиль, рабочий origin и активность расширения. ChatGPT subscription adapter кодирует байты на границе транспорта. История, checkpoints, логи результатов и SDK hooks модели получают текст. Сериализация подписки проверяется отдельно. Публичный OpenAI Responses API и реальная inference-проверка vision требуют отдельных проверок.
+Bubblewrap runs Chromium and local relay in separate Linux user, PID and network namespaces. Chromium has its own sandbox enabled. The profile is ephemeral, the environment is assembled from resolved variables, user directories and ChiselCode tokens are not mounted. Relay listens to the loopback inside the namespace and transfers bytes to a private Unix socket. The host HTTP proxy opens a connection only to the assigned numeric loopback and port, checks the actual peer and configuration before each request. DNS is not used for local assignments. For CONNECT, a strictly limited WebSocket upgrade to the same address is allowed. When access is revoked, previously opened threads are also closed. Service workers, QUIC, external protocols, downloads, file transfers, issuing device permissions and arbitrary JS/CDP tools are excluded from the available script.
+
+Public viewing is closed until a separate check of the DNS policy and the assignment of public IPs to all routes. Headed requires a separate check for secure access to the graphical session. Available verification uses local servers with actual hit measurements.
+
+<a name="снимки"></a>
+
+## Pictures
+
+Playwright masks fields, `[data-private]` elements and additional areas upon request. PNG is written with owner rights, retained for up to 15 minutes, and deleted upon normal owner exit. The text result contains file URI, size and transfer status. The preview has its own cache/renderer limits SDK.
+
+For subscription connections with an explicit user opt-in and declared image support model, there is a separate in-memory port. It transfers one PNG of up to 256 KiB in size separately from the JSON contents of the tool result. The model receives PNG only with the closest matching result. Before sending, the profile, working origin and extension activity are checked again. ChatGPT subscription adapter encodes bytes at the transport edge. History, checkpoints, result logs and SDK hooks of the model receive text. Subscription serialization is checked separately. Public OpenAI Responses API and real vision inference check require separate checks.

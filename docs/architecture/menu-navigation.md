@@ -1,25 +1,33 @@
-# Фокус и действия встроенных меню
+<a name="фокус-и-действия-встроенных-меню"></a>
 
-[Архитектура](../architecture.md) · [Горячие клавиши](../keybindings.md) · [Проверки и кадры](../contributors/reports/menu-keybindings.md)
+# Built-in menu focus and actions
 
-Статус: принято для CLI 0.6.49.
+[Architecture](../architecture.md) · [Hot keys](../keybindings.md) · [Checks and personnel](../contributors/reports/menu-keybindings.md)
 
-## Причина и решение
+Status: accepted for CLI 0.6.49.
 
-Локальные сочетания различались между окнами. Кнопки могли оставаться доступны только мышью или исчезать на малой высоте. Встроенные меню используют обычный обход областей и именованные действия; глобальные переходы главной и чата сохраняются.
+<a name="причина-и-решение"></a>
 
-`MenuAction` связывает стабильный ID, подпись, доступность и callback. `useMenuNavigation` хранит область и ID выбранного действия, пропускает disabled, обрабатывает Tab/Shift+Tab, стрелки и Enter/Space. `MenuActions` показывает те же операции: ряд кнопок, если хватает ширины, либо одну перебираемую строку «Действия: …». Переход фокуса, выделение и resize не вызывают callback. Повтор Enter/Space с `repeated` не выполняет действие заново.
+## Reason and solution
 
-## Области и вложенные панели
+Local combinations varied between windows. Buttons could remain accessible only by the mouse or disappear at low heights. Built-in menus use normal area traversal and named actions; Global home and chat transitions are saved.
 
-Порядок — подразделы, поиск, список или содержимое, действия. ←/→ на полосе меняют подраздел; в действиях выбирают операцию. Native input сохраняет собственное редактирование и вставку; Space в поле остаётся пробелом. Home/End и PgUp/PgDn работают в списках и просмотрах. Esc закрывает вложенный просмотр или возвращает назад по действующему маршруту. В Settings выход из редактирования завершает автосохранение валидных параметров; отмена ожидания входа и незавершённого добавления остаётся отдельным сценарием.
+`MenuAction` connects stable ID, signature, availability and callback. `useMenuNavigation` stores the scope and ID of the selected action, skips disabled, handles Tab/Shift+Tab, arrows and Enter/Space. `MenuActions` shows the same operations: a row of buttons, if there is enough width, or one iterable line “Actions: …”. Focus transition, selection and resize do not trigger a callback. Repeating Enter/Space with `repeated` does not perform the action again.
 
-Settings владеет поиском разделов и закрытием; перед переходом завершает записи через `SettingsPanelControl.flush`. Ctrl+S остаётся совместимым способом завершить запись текущей формы, но для автосохранения не требуется. Навыки и MCP предоставляют `SettingsPanelControl.tab(reverse)`: внутри панели он перемещает фокус, на границе возвращает `false` оболочке. Остальные панели сохраняют свои контроллеры формы. В полосе боковой панели отдельный фокус; дерево помощников продолжает использовать ←/→ для ветвей.
+<a name="области-и-вложенные-панели"></a>
 
-## Владелец и операции
+## Panes and subpanels
 
-`useUiKeyboard` сохраняет порядок обработчиков и снимок подписчиков до dispatch; новый диалог не получает открывший его Enter. `useOverlayInputOwner` захватывает владельца до обработки. `DialogAction` сохраняет проверку mouse press/release, владельца и размеров. Новая модель действий не выполняет runtime-операции самостоятельно.
+Order - subsections, search, list or content, actions. ←/→ change the subsection on the strip; in actions, select an operation. Native input retains native editing and pasting; Space in the field remains a space. Home/End and PgUp/PgDn work in lists and views. Esc closes the subview or returns back to the current route. In Settings, exiting editing ends the autosaving of valid parameters; Canceling login waits and pending additions remains a separate scenario.
 
-`terminal-keys.ts:isCtrlC` распознаёт Ctrl+C по `KeyEvent.name` и базовому коду Kitty для одного нелатинского символа. ASCII-раскладки сохраняют введённую клавишу: например, Dvorak Ctrl+J не превращается в Ctrl+C. Helper проверяет клавишу и Ctrl; дополнительные модификаторы и действие остаются у владельца ввода. Чат исключает Shift, clipboard отдельно обрабатывает копирование, модальные окна сохраняют свой маршрут. Исходный `KeyEvent` не изменяется и `SIGINT` не синтезируется: событие проходит обычный захват владельца, отмену и cleanup.
+Settings controls section search and closing; before the transition completes entries via `SettingsPanelControl.flush`. Ctrl+S remains a compatible way to end the current form entry, but is not required for autosave. Skills and MCP provide `SettingsPanelControl.tab(reverse)`: inside the panel it moves focus, on the border it returns `false` to the shell. The remaining panels retain their form controllers. The sidebar strip has a separate focus; The helper tree continues to use ←/→ for branches.
 
-Проверка MCP, разрешения, root, ревизии, атомарная запись, отмена и cleanup используют прежние контроллеры. «Остановить все…» захватывает ID задач до подтверждения; новая задача не добавляется в этот набор. Удаление истории требует отдельного подтверждения и не повторяет shell. Поля, slash-команды, SDK расширений, пользовательские сочетания и зависимости не меняются.
+<a name="владелец-и-операции"></a>
+
+## Owner and Operations
+
+`useUiKeyboard` saves the order of handlers and a snapshot of subscribers before dispatch; The new dialog does not receive Enter when it opens. `useOverlayInputOwner` captures the owner before processing. `DialogAction` keeps checking mouse press/release, owner and sizes. The new action model does not perform runtime operations on its own.
+
+`terminal-keys.ts:isCtrlC` recognizes Ctrl+C from `KeyEvent.name` and Kitty's base code for one non-Latin character. ASCII layouts retain the entered key: for example, Dvorak Ctrl+J does not turn into Ctrl+C. Helper checks the key and Ctrl; additional modifiers and action remain with the owner of the input. Chat eliminates Shift, clipboard handles copying separately, modal windows save their route. The original `KeyEvent` is not modified and `SIGINT` is not synthesized: the event goes through the usual owner capture, cancellation and cleanup.
+
+MCP check, permissions, root, revisions, atomic write, undo and cleanup use the old controllers. "Stop all..." captures task IDs before confirmation; the new task is not added to this set. Deleting history requires a separate confirmation and does not repeat the shell. Fields, slash commands, SDK extensions, custom combinations and dependencies do not change.

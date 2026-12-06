@@ -1,29 +1,37 @@
-# Структурированная лента действий
+<a name="структурированная-лента-действий"></a>
 
-[Архитектура](../architecture.md) · [Справка](../agent-actions.md)
+# Structured activity feed
 
-## Решение
+[Architecture](../architecture.md) [Help](../agent-actions.md)
 
-OpenTUI хранит одну `TranscriptEntry.toolAction` на invocation ID. Core callbacks передают тот же `invocationId`, что `RuntimeEvent` и `session.runtime.invocations`; queued/approval/progress дополняют состояние, start/result обновляют запись. Строки прежнего renderer не разбираются. Сообщения, контекстные записи и отдельные карточки остаются границами.
+<a name="решение"></a>
 
-`groupToolActions` — общая проекция последовательных записей в группы действий или навыков. Порядок определяется началом вызова; поздний результат обновляет эту запись, включая параллельное выполнение через границу сообщения. При разделении раскрытой группы самостоятельной карточкой раскрытие переносится на оставшиеся действия по invocation ID. Неизвестные инструменты используют общее представление с именем и результатом.
+## Solution
 
-`actionIsSeparate` оставляет вне групп изменения файлов, содержательные presentations, subagent/background results и скачанные файлы. На месте вызова сохраняется невидимая граница `toolBoundary`: поздний самостоятельный результат не склеивает чтения по обе стороны параллельного вызова. Вызов, ожидающий подтверждения, показывает самостоятельную строку. Обычная команда `run_shell` остаётся в группе по `foregroundTaskId`; background events прикрепляют кнопки процесса. Перевод в фон переносит управление в прежнюю самостоятельную карточку без повторного запуска.
+OpenTUI stores one `TranscriptEntry.toolAction` per invocation ID. Core callbacks pass the same `invocationId` as `RuntimeEvent` and `session.runtime.invocations`; queued/approval/progress completes the state, start/result updates the record. Lines from the previous renderer are not parsed. Messages, contextual entries, and individual cards remain boundaries.
 
-## Восстановление и данные
+`groupToolActions` - general projection of sequential entries into groups of actions or skills. The order is determined by the start of the call; the later result updates this entry to include parallel execution across the message boundary. When dividing an expanded group with an independent card, the expansion is transferred to the remaining actions by invocation ID. Unknown tools use a common representation with a name and a result.
 
-Replay читает `tool_use`, `tool_result`, invocation results, diff и presentations. Он вызывает тот же upsert и строит ту же проекцию, включая source, errorCode и artifact. Для старого результата остаются имя и сохранённый текст; сведения навыка не угадываются из инструкций или текущей библиотеки.
+`actionIsSeparate` leaves file changes, meaningful presentations, subagent/background results and downloaded files out of groups. An invisible boundary `toolBoundary` is maintained at the call site: a late independent result does not merge reads on both sides of a parallel call. A call waiting to be acknowledged shows its own line. The regular command `run_shell` remains in the group under `foregroundTaskId`; background events attach process buttons. Transferring to background transfers control to the previous independent card without restarting.
 
-`load_skill` сохраняет в `details.skill` имя, описание и источник прочитанного snapshot. Provider-facing output содержит прежние инструкции. Строка навыков показывает метаданные и результат чтения, не заявляет применение и не меняет разрешения.
+<a name="восстановление-и-данные"></a>
 
-Перед offload большого неуспешного вывода normalizer сохраняет ограниченный `details.failureReason` из санитизированного результата. Artifact остаётся полным. UI читает страницы через `ToolResultStore`, проверяя принадлежность invocation/URI открытой беседе и generation/signal. Модель и executor при раскрытии не вызываются.
+## Recovery and data
 
-## Состояние и пределы
+Replay reads `tool_use`, `tool_result`, invocation results, diff and presentations. It calls the same upsert and builds the same projection, including source, errorCode and artifact. For the old result, the name and saved text remain; The skill information is not guessed from the instructions or the current library.
 
-Раскрытие, страницы и предел видимых действий находятся в `TuiController.presentation.actions`. Ключ группы включает kind и ID первого вызова; ключ вывода — invocation ID. Обновления результата не заменяют ключи. Вкладки сохраняют состояние, смена/закрытие владельца отменяет позднее чтение; начальная история свёрнута.
+`load_skill` stores the name, description and source of the read snapshot in `details.skill`. Provider-facing output contains the same instructions. The skill line shows metadata and the result of the read, does not state the application or change the permissions.
 
-Сначала выполняется группировка, затем окно из 240 строк ленты. Раскрытая группа монтирует 40 операций с явным продолжением. Вывод делится на части по 6000 символов; artifact читается по 100 строк. Большая строка доступна последовательными частями той же страницы. Исходные results и artifacts не удаляются.
+Before offloading a large unsuccessful output, the normalizer stores a limited `details.failureReason` from the sanitized result. Artifact remains complete. The UI reads pages through `ToolResultStore`, checking whether invocation/URI belongs to an open conversation and generation/signal. The model and executor are not called when expanded.
 
-Подробности живого действия берутся из структурированного вызова и показываются в закреплённой строке этапа. Закрытая группа сохраняет сводку и отдельную строку причины ошибки.
+<a name="состояние-и-пределы"></a>
 
-Мышь использует `DialogAction` с защитой от drag/selection. Клавиатурные targets имеют стабильные строковые ID; прокрутка к target меняется по явному переходу пользователя. При раскрытии sticky follow отключён. Split-footer коммитит завершённые группы компактно, оставляя интерактивную ленту в footer при фокусе Tab.
+## Condition and limits
+
+The disclosure, pages and limit of visible actions are in `TuiController.presentation.actions`. The group key includes the kind and ID of the first call; the output key is invocation ID. Result updates do not replace keys. Tabs retain state, changing/closing owner cancels later reading; The initial story has been collapsed.
+
+The grouping is done first, then the 240-line ribbon window. The uncovered group assembles 40 operations with an obvious continuation. The output is divided into parts of 6000 characters; artifact reads 100 lines each. A large row is accessible in successive parts of the same page. The original results and artifacts are not deleted.
+
+Live action details are taken from the structured call and shown on the stage's sticky line. The closed group maintains a summary and a separate line for the reason for the error.
+
+The mouse uses `DialogAction` with anti-drag/selection protection. Keyboard targets have stable string IDs; scrolling to target changes based on explicit user navigation. When revealed, sticky follow is disabled. Split-footer commits completed groups compactly, leaving the interactive feed in the footer when Tab has focus.

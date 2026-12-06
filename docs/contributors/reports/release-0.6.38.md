@@ -1,43 +1,51 @@
-# Выпуск CLI 0.6.38
+<a name="выпуск-cli-0638"></a>
 
-[Материалы участников](../README.md) · [Установка](../../installation.md) · [Интерактивные расширения](../../extensions/interactive-ui.md) · [События агента](../../extensions/agent-events.md)
+# Release CLI 0.6.38
 
-[CLI 0.6.38](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.38) опубликован 21 октября 2026 года. SDK v1 дополнен формами, локальными обработчиками, самостоятельными панелями, media, оформлением и цепочками событий агента. Обновлены встроенный `extension-creator` и пример «Студия заметок». [Реализация и настоящие кадры OpenTUI](extension-widgets.md) относятся к предшествующей задаче; в подготовке выпуска UI приложения не менялся.
+[Member Content](../README.md) · [Installation](../../installation.md) · [Interactive Extensions](../../extensions/interactive-ui.md) · [Agent Events](../../extensions/agent-events.md)
 
-## Допуск к выпуску
+[CLI 0.6.38](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.38) published October 21, 2026. SDK v1 is supplemented with forms, local handlers, independent panels, media, design and agent event chains. Updated built-in `extension-creator` and Notes Studio example. [The implementation and actual frames of OpenTUI](extension-widgets.md) belong to the predecessor task; In preparation for the release, the application UI did not change.
 
-Release source — `55054ebb5bf76a243371d6d20bf2c478936cc0d0`. Подготовка и коммиты выполнены прямо в `main`. [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/39629586017) и все четыре обязательных jobs [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/39629588832) успешны на этом SHA. Использовался Bun 1.4.2.
+<a name="допуск-к-выпуску"></a>
 
-| Проверка | Фактический результат | Длительность job |
+## Clearance for release
+
+Release source - `55054ebb5bf76a243371d6d20bf2c478936cc0d0`. The preparation and commits are done directly in `main`. [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/39629586017) and all four required jobs [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/39629588832) are successful on this SHA. Bun 1.4.2 used.
+
+| Check | Actual result | Job duration |
 | --- | --- | ---: |
-| Full source, Ubuntu | 1331 pass, 3 skip, 0 fail; 11902 assertions, 169 файлов, тесты 331,17 с; typecheck/lint, 14 eval и source UI успешны | 387 с |
-| Native Ubuntu | Installed/compiled CLI, внешний SDK, LSP, помощники, Settings/MCP/skills и новые widgets | 108 с |
-| Native macOS | 314 pass, 3 skip, 0 fail; 2447 assertions, 41 файл, тесты 109,99 с; installed/compiled smoke | 337 с |
-| Native Windows | 316 pass, 1 skip, 0 fail; 2457 assertions, 41 файл, тесты 196,41 с; настоящий NSIS updater, installed/compiled smoke | 624 с |
+| Full source, Ubuntu | 1331 pass, 3 skip, 0 fail; 11902 assertions, 169 files, tests 331.17 s; typecheck/lint, 14 eval and source UI are successful | 387 s |
+| Native Ubuntu | Installed/compiled CLI, external SDK, LSP, assistants, Settings/MCP/skills and new widgets | 108 s |
+| Native macOS | 314 pass, 3 skip, 0 fail; 2447 assertions, 41 files, tests 109.99 s; installed/compiled smoke | 337 s |
+| Native Windows | 316 pass, 1 skip, 0 fail; 2457 assertions, 41 files, tests 196.41 s; real NSIS updater, installed/compiled smoke | 624 s |
 
-В выбранном CI не было rerun. От создания workflow до последнего завершённого job прошло 643 с, включая очередь macOS; это время ожидания, не сумма runner minutes. На Windows большой context-сценарий завершился за 28,67 с, делегирование с фоновыми командами — за 35,22 с.
+The selected CI did not have rerun. From the creation of the workflow to the last completed job, 643 s passed, including the macOS queue; This is the waiting time, not the amount of runner minutes. On Windows, a large context script completed in 28.67 s, delegation with background commands in 35.22 s.
 
-Локально на Linux/Bun 1.4.3 прошли быстрый профиль (428 pass, 0 fail, 3199 assertions, 43 файла, 2,11 с), typecheck, lint и CLI/SDK build; CLI показал `0.6.38`. Lint завершился без ошибок, с предупреждениями. После изменения fixture целиком проверен `subagents-runtime.test.ts`: 4 pass, 0 fail, 10 assertions, 21,59 с; повторно прошли typecheck, точечный lint и diff check.
+Locally on Linux/Bun 1.4.3 passed the fast profile (428 pass, 0 fail, 3199 assertions, 43 files, 2.11 sec), typecheck, lint and CLI/SDK build; CLI showed `0.6.38`. Lint completed without errors, with warnings. After the change, the entire fixture was checked by `subagents-runtime.test.ts`: 4 pass, 0 fail, 10 assertions, 21.59 s; went through typecheck, dot lint and diff check again.
 
-### Первый прогон и исправление fixture
+<a name="первый-прогон-и-исправление-fixture"></a>
 
-[Первый Native CI](https://github.com/TheAsrada/ChiselCode/actions/runs/39628466247) на коммите подготовки версии `9df459466a94679d8981e2650a4ed790f6d930ea` завершился с ошибкой Windows. Full source Linux: 1331 pass, 3 skip, 0 fail, 11897 assertions, 169 файлов, 317,53 с. Native Linux/macOS успешны. Windows: 314 pass, 1 skip, 2 fail, 2453 assertions, 41 файл, 202,07 с.
+### First run and fixing fixture
 
-`subagents-context.ts` передал `control.wait` 40000 мс, но production API ограничивает один опрос 30000 мс. После 30001 мс вернулся `running`, 21 генерация и 80 чтений. В `55054eb` fixture продолжает опрос до terminal state или прежнего общего бюджета 40 с внутри внешнего test deadline 45 с. Сохранены 104 настоящих чтения, 27 генераций, model compaction, usage и полный artifact. Production API, deadlines и assertions не менялись.
+[The first Native CI](https://github.com/TheAsrada/ChiselCode/actions/runs/39628466247) on the version preparation commit `9df459466a94679d8981e2650a4ed790f6d930ea` failed with a Windows error. Full source Linux: 1331 pass, 3 skip, 0 fail, 11897 assertions, 169 files, 317.53 pp. Native Linux/macOS is successful. Windows: 314 pass, 1 skip, 2 fail, 2453 assertions, 41 files, 202.07 sec.
 
-Второй отказ относился к `subagents-runtime.ts`: одна фоновая команда получила `cancelled`, код 0 и подтверждённый cleanup, хотя вывод содержал обе ожидаемые строки. Причина такого завершения не установлена; добавлена диагностика terminal state, exit code, cleanup и хвоста вывода. Первый неуспешный job не перезапускался. Новый `platform=all` CI выполнен на изменённом source; повторения отказа фоновой команды в нём не было.
+`subagents-context.ts` passed 40000ms to `control.wait`, but production API limits one poll to 30000ms. After 30001 ms `running` returned, 21 generations and 80 reads. In the `55054eb` fixture continues polling until the terminal state or the previous total budget of 40 s inside the external test deadline of 45 s. 104 real readings, 27 generations, model compaction, usage and full artifact are saved. Production API, deadlines and assertions have not changed.
 
-Production `verify-release-ci.ts` подтвердил четыре успешных обязательных jobs точного source до создания annotated tag `v0.6.38`. Тег отправлен на этот SHA; опубликованные теги и assets не заменяются.
+The second failure was for `subagents-runtime.ts`: one background command received `cancelled`, code 0, and a confirmed cleanup, although the output contained both expected lines. The reason for this termination has not been established; added diagnostics of terminal state, exit code, cleanup and output tail. The first unsuccessful job was not restarted. The new `platform=all` CI is made on a modified source; there was no repetition of the background command failure.
 
-## Публикация и проверка файлов
+Production `verify-release-ci.ts` confirmed four successful mandatory jobs of the exact source before creating the annotated tag `v0.6.38`. Tag sent to this SHA; published tags and assets are not replaced.
 
-[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/39631336487) завершил все шесть jobs успешно. Он повторно подтвердил Native CI точного source, собрал и опубликовал четыре установщика и npm-архив CLI/SDK. GitHub API подтвердил latest `v0.6.38`, не draft/prerelease, и annotated tag с source `55054ebb5bf76a243371d6d20bf2c478936cc0d0`.
+<a name="публикация-и-проверка-файлов"></a>
 
-От создания Release workflow до завершения последнего job прошло 678 с, включая очередь macOS; сама сборка macOS заняла 33 с.
+## Publishing and checking files
 
-Все пять опубликованных файлов скачаны. Размеры и SHA-256 совпали с GitHub API; сигнатуры EXE/PKG/DEB/tgz проверены.
+[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/39631336487) completed all six jobs successfully. He re-verified Native CI of the exact source, compiled and published four installers and an npm archive CLI/SDK. GitHub API confirmed latest `v0.6.38`, not draft/prerelease, and annotated tag with source `55054ebb5bf76a243371d6d20bf2c478936cc0d0`.
 
-| Asset | Размер, байт | SHA-256 |
+From the creation of the Release workflow to the completion of the last job, 678 s passed, including the macOS queue; The macOS build itself took 33 seconds.
+
+All five published files have been downloaded. Dimensions and SHA-256 matched GitHub API; signatures EXE/PKG/DEB/tgz have been verified.
+
+| Asset | Size, bytes | SHA-256 |
 | --- | ---: | --- |
 | `ChiselCode-Setup-0.6.38-linux-amd64.deb` | 37012104 | `37258a93673eb656756f50bdc3f299fcb78bb906450868e33d7d0b6613fda747` |
 | `ChiselCode-Setup-0.6.38-macos-arm64.pkg` | 33373523 | `f19a91c9f51153c14dcfb0bd5326717197bfd5b943b2f0c7f34b19951e106fc5` |
@@ -45,12 +53,12 @@ Production `verify-release-ci.ts` подтвердил четыре успешн
 | `ChiselCode-Setup-0.6.38.exe` | 38742641 | `02ca634db3be6c09b356aa4843e0055d814d31d06105d06c774b51bc72948294` |
 | `chiselcode-0.6.38.tgz` | 5881518 | `5b48e0201aff07d5dde63bbe7e8685326a230b13a1415baa06deebdfdf9b8e77` |
 
-Извлечённый опубликованный DEB и CLI, установленный из опубликованного npm-архива в изолированный prefix, показали `0.6.38`. DEB прошёл настоящий сценарий локального HTTP-provider: gateway SSE → tool → model → persisted checkpoint. Полный source-набор повторно для каждого публичного формата не запускался.
+Extracted published DEB and CLI installed from published npm archive into isolated prefix showed `0.6.38`. DEB went through the real scenario of the local HTTP-provider: gateway SSE → tool → model → persisted checkpoint. The full source set was not re-run for each public format.
 
-Опубликованный npm-пакет прошёл external SDK smoke: отдельный TypeScript consumer публичных declarations, точное доверие пакету, чтение/запись/Plan, model/tool hooks и coding-помощник, отказ изменённым bytes, raw exit и восстановление. Публичный SDK импортируется отдельно: `API_VERSION=1`, все шесть `SDK_CAPABILITIES`, declarations UI/events/capabilities присутствуют. Три встроенных навыка в DEB/npm побайтово совпали с release tag source.
+The published npm package passed external SDK smoke: separate TypeScript consumer public declarations, exact package trust, read/write/Plan, model/tool hooks and coding assistant, rejection of modified bytes, raw exit and recovery. Public SDK is imported separately: `API_VERSION=1`, all six `SDK_CAPABILITIES`, declarations UI/events/capabilities are present. The three built-in skills in DEB/npm matched the release tag source byte byte.
 
-`update --json` опубликованного Linux-бинарника получил latest `0.6.38`, `updateAvailable: false` и все пять файлов с SHA-256. npm-архив опубликован в GitHub Release. Установка под Node 24.19.0 завершилась с предупреждением engine зависимости OpenTUI о Node ≥26.4; CLI и smoke выполнялись под Bun 1.4.3.
+`update --json` of the published Linux binary received the latest `0.6.38`, `updateAvailable: false` and all five files from SHA-256. npm archive published in GitHub Release. Installation under Node 24.19.0 completed with a warning from the OpenTUI dependency engine about Node ≥26.4; CLI and smoke were executed under Bun 1.4.3.
 
-Release проверил запуск Windows x64, Linux x64 и macOS ARM64. macOS x64 собран; запуск на Intel не проверялся. Установщики Windows/macOS не подписаны. GUI полного мастера установки и физические терминалы вручную не проверялись; Windows updater проверялся настоящим NSIS и консольными процессами в CI. Desktop в этот выпуск не входит.
+Release tested the launch of Windows x64, Linux x64 and macOS ARM64. macOS x64 built; launch on Intel has not been tested. Windows/macOS installers are not signed. GUI full installation wizard and physical terminals were not manually checked; Windows updater was checked by real NSIS and console processes in CI. Desktop is not included in this release.
 
-Установка, справка SDK/UI, горячие клавиши и навигация обновлены после публикации. Исторический отчёт реализации сохранён с уточнением последующего выпуска и ошибки ожидания. В 15 изменённых Markdown проверены 264 локальные ссылки, anchors и пути изображений, ошибок нет; новый отчёт доступен из оглавлений. Результаты публикации фиксируются отдельным коммитом документации в `main`; release source, tag и assets не меняются.
+Installation, SDK/UI help, hotkeys and navigation have been updated since publication. A historical implementation report is saved with clarification of subsequent release and expectation errors. In 15 modified Markdowns, 264 local links, anchors and image paths were checked, there were no errors; the new report is available from the table of contents. The publication results are recorded by a separate documentation commit in `main`; release source, tag and assets do not change.

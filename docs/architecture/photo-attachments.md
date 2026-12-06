@@ -1,25 +1,35 @@
-# Фото в терминальном чате
+<a name="фото-в-терминальном-чате"></a>
 
-[Архитектура](../architecture.md) · [Фото в сообщениях](../interactive.md#фото-в-сообщениях) · [Проверка терминалов](../opentui-terminal-matrix.md#фото-в-чате)
+# Photo in terminal chat
 
-## Решение
+[Architecture](../architecture.md) · [Photo in messages](../interactive.md#photos-in-messages) · [Testing terminals](../opentui-terminal-matrix.md#photos-in-chat)
 
-Композер хранит упорядоченные вложения в контроллере вкладки рядом с текстом черновика. При вставке проверяются владелец редактора, поколение контроллера и сигнал отмены. Перед постановкой сообщения в очередь приложение проверяет возможности зафиксированной модели и доступность копии. Текст и список ID переходят в очередь одной операцией. Смена редактора, режима или вкладки не перенаправляет принятый запрос.
+<a name="решение"></a>
 
-Фото хранится в сессии как блок `image` с UUID, именем, MIME и размерами. Приватная копия публикуется атомарно до записи ссылки. Опубликованные файлы могут принадлежать нескольким снимкам черновика и истории. В индекс попадает только краткая подпись, а превью читает файл по UUID. Остальные сохранённые типы сообщений читаются в прежнем формате.
+## Solution
 
-## Запрос к модели
+Composer stores organized attachments in the tab controller next to the draft text. When inserting, the editor owner, controller generation, and cancel signal are checked. Before queuing a message, the application checks the capabilities of the committed model and the availability of a copy. The text and the list of IDs are queued in one operation. Changing editor, mode, or tab does not redirect an accepted request.
 
-`imageInput` описывает возможности модели для пользовательских фото. `toolImages` обслуживает временные картинки инструментов. OpenAI Chat сериализует `image_url`, Anthropic Messages — `image` с base64-источником, ChatGPT Responses — `input_image`. Кодирование происходит на границе драйвера. При исчерпании байтового бюджета сначала сохраняются изображения свежих сообщений. Для недоступного файла или старого фото за пределами бюджета передаётся подпись. Текстовые снимки для побочного запроса и сводка контекста также используют подписи. Несжатый последний пользовательский запрос может содержать только фото.
+The photo is stored in the session as a block `image` with UUID, name, MIME and dimensions. The private copy is published atomically before the link is written. Published files can belong to multiple draft and history snapshots. Only a short signature gets into the index, and the preview reads the file by UUID. Other saved message types are read in the same format.
 
-## Отрисовка
+<a name="запрос-к-модели"></a>
 
-В alternate screen размещение и обрезку выполняет OpenTUI. Миниатюры в ленте готовятся в пределах видимой области и освобождаются при уходе из неё. В split-footer загруженное превью публикуется через `ScrollbackSurface` перед более поздними сообщениями. При смене беседы ожидающая публикация старого кадра отменяется. Если графика недоступна, запасной путь выводит имена и размеры в той же карточке.
+## Model query
 
-## Кадры
+`imageInput` describes the model's capabilities for custom photos. `toolImages` serves temporary tool pictures. OpenAI Chat serializes `image_url`, Anthropic Messages - `image` with base64 source, ChatGPT Responses - `input_image`. Encoding occurs at the driver boundary. When the byte budget is exhausted, images of recent messages are saved first. For an inaccessible file or an old photo outside the budget, a signature is sent. Side query text snapshots and context summary also use captions. The uncompressed last user request can only contain photos.
 
-Кадры сняты из рабочей формы и чата OpenTUI через `captureSpans()` в терминале без пиксельного протокола.
+<a name="отрисовка"></a>
 
-- [Obsidian, черновик с двумя вложениями](../assets/photo-attachments/obsidian-draft.png)
-- [Obsidian, карточки в истории](../assets/photo-attachments/obsidian-chat.png)
-- [Paper, узкое окно](../assets/photo-attachments/paper-compact-chat.png)
+## Rendering
+
+In alternate screen, placement and cropping is done by OpenTUI. Thumbnails in the feed are prepared within the visible area and released when leaving it. In split-footer, the loaded preview is published via `ScrollbackSurface` before later messages. When you change a conversation, the pending publication of the old frame is canceled. If graphics are not available, the fallback displays the names and sizes in the same card.
+
+<a name="кадры"></a>
+
+## Personnel
+
+The footage was taken from the working form and OpenTUI chat via `captureSpans()` in a terminal without a pixel protocol.
+
+- [Obsidian, draft with two attachments](../assets/photo-attachments/obsidian-draft.png)
+- [Obsidian, cards in history](../assets/photo-attachments/obsidian-chat.png)
+- [Paper, narrow window](../assets/photo-attachments/paper-compact-chat.png)

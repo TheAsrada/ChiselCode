@@ -1,70 +1,82 @@
-# Побочные вопросы: отчёт о реализации
+<a name="побочные-вопросы-отчёт-о-реализации"></a>
 
-[Материалы для участников](../README.md) · [Пользовательская справка](../../side-questions.md) · [Внутренний API](../../architecture.md#запросы-модели-и-побочные-вопросы)
+# Side issues: implementation report
 
-Этап P1.4. Ниже сохранены сведения и результаты проверок реализации выпуска 0.6.19.
+[Participant Materials](../README.md) · [User Help](../../side-questions.md) · [Internal API](../../architecture.md#model-queries-and-side-questions)
 
-База реализации: main `55feb46b29370b2f01c6c863c50b5f2ee23b5b62`, версия 0.6.18. Работа продолжила опубликованные LSP и автоматическую настройку серверов. Изменения выполнены непосредственно в main; новые ветки, worktrees для разработки и PR не создавались. Выпуск v0.6.19 добавлен по отдельному поручению владельца.
+Stage P1.4. The information and results of implementation checks for release 0.6.19 are stored below.
 
-## Поведение
+Implementation base: main `55feb46b29370b2f01c6c863c50b5f2ee23b5b62`, version 0.6.18. The work continued with the published LSP and the automatic configuration of servers. Changes are made directly in main; new branches, worktrees for development and PR were not created. Release v0.6.19 added by separate order of the owner.
 
-`builtin.btw` регистрирует `/btw <вопрос>` через существующий API команд расширений. Основные операции остаются в своей очереди, `side_query` получает отдельную операцию и ограниченный контекст с портом модели без `tools`. Обычная команда расширения также может использовать ленивый порт модели; команды без обращения к модели по-прежнему не требуют API-ключа.
+<a name="поведение"></a>
 
-Контекст, профиль, модель и адрес API фиксируются при отправке. Core читает живую Session через узкий мост, включая уже принятый запрос до первого ответа модели; незавершённые блоки протокола не передаются. Позднее создание сессии закрытого разговора не заменяет нового владельца. Во время сетевого запроса не удерживается блокировка проекта, не создаются привязка MCP или второй AgentRuntime.
+## Behavior
 
-Плавающее окно принадлежит исходному разговору: Esc/«Скрыть» скрывают представление, F6/«Открыть» возвращают его; без F-клавиши доступны Tab → запись → Enter. «Остановить ответ» отменяет только побочный запрос. Ctrl+C сохраняет отмену основной задачи и её очереди. Черновик, положение курсора, выделение и прокрутка принадлежат представлению побочного ответа. Подтверждение основной операции временно получает единственное право на ввод, пока побочный запрос продолжает работу. Ответ не добавляется в основные сообщения, сжатие истории или заполнение контекста.
+`builtin.btw` registers `/btw <вопрос>` through the existing API extension commands. The main operations remain in their queue, `side_query` receives a separate operation and bounded context with a port of the model without `tools`. A regular extension command can also use a lazy port of the model; commands without reference to the model still do not require the API key.
 
-## Ограничения и сохранение
+The context, profile, model and address of API are recorded upon submission. Core reads a live Session through a narrow bridge, including an already accepted request before the model's first response; incomplete protocol blocks are not transmitted. Late creation of a private conversation session does not replace the new owner. During a network request, the project lock is not held and the MCP binding or second AgentRuntime is not created.
 
-Лимиты: вопрос — 8 КиБ UTF-8, снимок истории — 64 КиБ, весь ввод — 16 000 оценочных токенов, ответ — 2048 токенов и 64 КиБ, общий срок — 120 секунд. Допускается один активный запрос на разговор и четыре на приложение. Известные пределы модели дополнительно уменьшают бюджет. Неизвестные пределы, цены и расход остаются неизвестными.
+The floating window belongs to the original conversation: Esc/"Hide" hides the view, F6/"Open" brings it back; Without the F-key, Tab → entry → Enter are available. "Stop Reply" only cancels the side request. Ctrl+C saves the cancellation of the main task and its queue. Draft, cursor position, highlighting, and scrolling belong to the side response view. The main operation's confirmation temporarily receives sole input while the side request continues to operate. The response is not added to main messages, history compression, or context population.
 
-Повторы SDK и резервный вызов для совместимости отключены. Core выполняет не более трёх HTTP-попыток ответа, только после явного 429/5xx до текста; после текстового фрагмента или неизвестного исхода автоматического повтора нет. Native `count_tokens` использует существующий ограниченный транспорт без повторов SDK. Истечение времени, ручная отмена, отказ модели, пустой ответ, отсутствующее или повторное финальное сообщение, предложенный инструмент и обрезка имеют отдельные статусы. Секреты, разделённые между фрагментами потока, проходят санитайзер с ограниченной задержкой вывода до наблюдателей, UI и сохранения.
+<a name="ограничения-и-сохранение"></a>
 
-Session сохраняет `schemaVersion: 3`: необязательные типизированные `sideQueries/mainSpend/sideQuerySpend` проходят существующие миграцию и валидацию. Основное сохранение под блокировкой индекса объединяет свежие побочные поля; побочная запись меняет только свою операцию и учёт расходов. Старый полный снимок основной задачи не стирает ответ или расход. Учёт присваивается по `operationId` и пересчитывается из основного итога и реестра побочных расходов, а не прибавляется повторно. Возобновление помечает незавершённые побочные записи как `interrupted` без открытия окна или повторного запроса.
+## Limitations and preservation
 
-Сохраняются последние 50 завершённых текстовых записей и все активные записи. Компактные сведения о расходах старых операций остаются для общего итога и однократного учёта позднего usage. Полный снимок разговора не дублируется в побочной записи. Ошибка сохранения явно сообщает, что ответ пока доступен только в текущем окне.
+Limits: question - 8 KiB UTF-8, history snapshot - 64 KiB, entire input - 16,000 evaluation tokens, answer - 2048 tokens and 64 KiB, total period - 120 seconds. One active request per conversation and four per application are allowed. Known model limits further reduce the budget. Unknown limits, prices and consumption remain unknown.
 
-Доверенный программно подключённый JavaScript работает в процессе приложения; это не песочница. Callback, игнорирующий отмену, нельзя принудительно остановить через readonly API; core блокирует поздний текст и освобождает владельца по истечении срока, а SDK получает abort. Поздний наблюдаемый расход обновляет только исходную операцию. Подагенты, фоновые задания, UI-слоты и внешний SDK этим этапом не реализованы.
+SDK replays and backup call are disabled for compatibility. Core makes no more than three HTTP response attempts, only after an explicit 429/5xx before the text; There is no automatic repetition after a text fragment or an unknown outcome. Native `count_tokens` uses the existing limited repeat-free transport SDK. Timeout, manual cancellation, model failure, empty response, missing or duplicate final message, suggested tool, and trimming have separate statuses. Secrets shared between stream fragments are sanitized with limited output delay to observers, UI, and storage.
 
-## Проверки
+Session saves `schemaVersion: 3`: optional typed `sideQueries/mainSpend/sideQuerySpend` passes existing migration and validation. The main save under the index lock merges the fresh side fields; a side entry only changes its operation and expense accounting. The old full snapshot of the main task does not erase the answer or expense. Accounting is assigned according to `operationId` and is recalculated from the main total and the register of incidental expenses, and is not added again. Resume marks pending side entries as `interrupted` without opening the window or asking again.
 
-Linux, Bun 1.4.2, Node 24.19.0; пакет и compiled CLI 0.6.18, затем финальные сборки 0.6.19:
+The last 50 completed text entries and all active entries are saved. Compact information about the costs of old operations remains for the grand total and a one-time accounting of recent usage. The full snapshot of the conversation is not duplicated in the side post. The save error clearly states that the answer is currently only available in the current window.
 
-| Команда | Результат |
+Trusted software-enabled JavaScript runs within the application process; this is not a sandbox. A callback that ignores cancellation cannot be forced to stop via readonly API; core locks the late text and releases the owner upon expiration, and SDK receives abort. The later observed flow only updates the original operation. Subagents, background jobs, UI slots and external SDK are not implemented at this stage.
+
+<a name="проверки"></a>
+
+## Checks
+
+Linux, Bun 1.4.2, Node 24.19.0; package and compiled CLI 0.6.18, then final assemblies 0.6.19:
+
+| Team | Result |
 | --- | --- |
-| `bun run typecheck` | успешно |
-| `bun test` | 1056 успешных, 1 существующий пропуск native OS clipboard, 0 ошибок; 117 файлов |
-| `bun run lint` | успешно |
-| `bun run eval --category all` | все 14 воспроизводимых сценариев успешны |
-| `bun run build` | успешно; встроенная команда включена в сборку |
-| `bun run compile` и `dist/chisel --version` | успешно, 0.6.19 |
-| `bun run opentui:compile` / `dist/opentui-spike --smoke` | native OpenTUI и история терминала из 10 000 записей проверены |
-| `bun tests/fixtures/command-packaging.ts` | установленный пакет и compiled TUI: команды, /btw и настройки LSP проверены |
-| Обычные `npm pack` / `npm install` (0.6.19) | --version/doctor, манифест и LSP в запросе модели, /btw через установленный cli.js проверены |
-| `side-query-cli.ts` с обычным compiled CLI | оба драйвера, собственные провайдеры без ключа, три реальные HTTP-попытки, ошибки авторизации/протокола, частичный ответ, инструменты и превышение лимита проверены |
-| `manifest-cli.ts` / `lsp-cli.ts` с compiled CLI | успешно; настоящие серверы TypeScript и Python |
+| `bun run typecheck` | successfully |
+| `bun test` | 1056 successful, 1 existing native OS clipboard pass, 0 errors; 117 files |
+| `bun run lint` | successfully |
+| `bun run eval --category all` | all 14 reproducible scenarios are successful |
+| `bun run build` | successfully; builtin command included in build |
+| `bun run compile` and `dist/chisel --version` | successful, 0.6.19 |
+| `bun run opentui:compile` / `dist/opentui-spike --smoke` | native OpenTUI and terminal history of 10,000 entries verified |
+| `bun tests/fixtures/command-packaging.ts` | installed package and compiled TUI: commands, /btw and LSP settings checked |
+| Regular `npm pack` / `npm install` (0.6.19) | --version/doctor, manifest and LSP in the model request, /btw via installed cli.js checked |
+| `side-query-cli.ts` with the usual compiled CLI | both drivers, native providers without a key, three real HTTP attempts, authorization/protocol errors, partial response, tools and limit exceeded verified |
+| `manifest-cli.ts` / `lsp-cli.ts` with compiled CLI | successfully; real TypeScript and Python servers |
 
-Регрессии LSP используют внешний typescript-language-server 6.0.1 / TypeScript 6.0.3 и Pyright 1.1.414, Node 24.19.0. TypeScript из зависимостей разработки ChiselCode не подставляется вместо сервера. Установленный пакет не включает автозагрузку тестовых расширений или скрытые флаги.
+Regressions LSP use external typescript-language-server 6.0.1 / TypeScript 6.0.3 and Pyright 1.1.414, Node 24.19.0. TypeScript from ChiselCode development dependencies is not substituted for the server. The installed package does not include autoloading of test extensions or hidden flags.
 
-Интеграция настоящего TUI удерживает основной HTTP-запрос на управляемом барьере. Побочный запрос выдаёт текст до освобождения основной операции, продолжает работу и сохраняется во время подтверждения write_file. Подтверждение получает приоритет над окном, отказ возвращает побочное представление, основной агент продолжает инструменты. Проверены единственное создание Session, два независимых потока, пустой набор инструментов побочного запроса, общий расход без удвоения, скрытие/открытие без сети, отдельный черновик, изменение размера и возобновление. CLI использует оба настоящих SDK-драйвера и локальный endpoint; платная модель не требуется.
+Integration of the present TUI holds the main HTTP request at the managed barrier. The side request produces text before the main operation is released, continues to run, and is saved during the write_file commit. Acknowledgment takes precedence over the window, failure returns the side view, and the main agent continues with the tools. Tested single Session creation, two independent threads, empty side request toolbox, total flow without doubling, hide/unhide without network, separate draft, resize and resume. CLI uses both real SDK drivers and local endpoint; no paid model required.
 
-## Реальные кадры
+<a name="реальные-кадры"></a>
 
-Кадры получены `captureCharFrame()` и `captureSpans()` установленного OpenTUI 0.5.12; PNG растеризует те же терминальные ячейки и RGBA. Исходные TXT/JSON сохранены рядом; макеты в браузере и генерация изображений не использовались. Тесты проверяют 120×40, 100×30, 80×24, 60×20, 40×12 и 24×8; Obsidian/Paper, ASCII/Unicode; получение и завершение ответа, частичную ошибку, фокус действия, черновик, скрытое окно, прокрутку выше нового текста и подтверждение.
+## Real footage
 
-![Параллельный побочный ответ, 120×40](../../assets/btw/parallel-dark.png)
+Frames received by `captureCharFrame()` and `captureSpans()` installed OpenTUI 0.5.12; PNG will rasterize the same terminal cells as RGBA. The original TXT/JSON are kept nearby; No in-browser layouts or image generation were used. The tests check 120x40, 100x30, 80x24, 60x20, 40x12 and 24x8; Obsidian/Paper, ASCII/Unicode; receiving and completing a response, partial error, action focus, draft, hidden window, scroll above new text, and confirmation.
 
-[Светлая тема, ASCII](../../assets/btw/completed-paper.png) · [24×8](../../assets/btw/tiny-24x8.png) · [Подтверждение](../../assets/btw/approval.png) · [Новый вопрос](../../assets/btw/draft.png) · [Фокус записи с клавиатуры](../../assets/btw/keyboard-record.png)
+![Parallel side response, 120×40](../../assets/btw/parallel-dark.png)
 
-Переиспользованы Palette/Dialog/Markdown/Scrollbox и буфер обмена: размер до 76×20, почти полноэкранная раскладка на маленьком терминале, действия вне прокрутки, маркер фокуса и статусы словами. Ориентиры — [OpenTUI Interaction](https://opentui.com/docs/core-concepts/interaction/), [Layout](https://opentui.com/docs/core-concepts/layout/) и API установленной версии; библиотека и темы не обновлялись. Кадры просмотрены вручную: текст и действия не перекрываются, чтение и клавиатурные действия доступны на маленьком экране, Paper сохраняет читаемость. `/help` не возвращён; горячие клавиши на главной сохранены.
+[Light theme, ASCII](../../assets/btw/completed-paper.png) · [24×8](../../assets/btw/tiny-24x8.png) · [Confirmation](../../assets/btw/approval.png) · [New question](../../assets/btw/draft.png) · [Focus entry with keyboard](../../assets/btw/keyboard-record.png)
 
-## Воспроизведение кадров и UI-проверок
+Reused Palette/Dialog/Markdown/Scrollbox and clipboard: size up to 76x20, almost full-screen layout on a small terminal, non-scrolling actions, focus marker and statuses in words. Landmarks - [OpenTUI Interaction](https://opentui.com/docs/core-concepts/interaction/), [Layout](https://opentui.com/docs/core-concepts/layout/) and API installed version; library and themes were not updated. Frames are manually reviewed: text and actions do not overlap, reading and keyboard actions are accessible on a small screen, Paper maintains readability. `/help` not returned; hotkeys on the main page are saved.
+
+<a name="воспроизведение-кадров-и-ui-проверок"></a>
+
+## Playing frames and UI checks
 
 ```sh
 CHISEL_CAPTURE_DIR=/absolute/captures bun tests/fixtures/tui-side-query.ts
 CHISEL_CAPTURE_DIR=/absolute/captures bun test tests/unit/opentui-side-query.test.tsx
 ```
 
-Эти переменные используются только тестами. Проверка упаковки запускает встроенное окно /btw из установленного пакета и compiled-сборки. Обычные проверки CLI используют тот же диспетчер команд, без тестового загрузчика в приложении. Матрица CI сохраняет Windows/macOS/Linux и регрессии настоящих закреплённых серверов LSP.
+These variables are used only by tests. Packaging check launches the built-in window /btw from the installed package and compiled assembly. Regular CLI tests use the same command manager, without the test loader in the application. The CI matrix preserves Windows/macOS/Linux and regressions of real pinned servers LSP.
 
-Переиспользованы OpenTuiDialog/DialogAction/Palette, native textarea, FormattedMessage и TerminalScrollbox. Явный перехват владельца клавиатуры до глобальных обработчиков дополнен параметрами фокуса. API OpenTUI 0.5.12 `KeyHandler.emitWithPriority`, `preventDefault/stopPropagation` и `prependListener` проверены напрямую; отладочные цвета и отдельная дизайн-система не переносились. Проверки без внешней модели охватывают реальные HTTP-попытки с отключёнными повторами SDK, собственных провайдеров без ключа, ошибки протокола/авторизации и частичные ответы, пределы, поздний расход, разделённые секреты, одновременное объединение сохранений и хранение прерванных ответов.
+Reused OpenTuiDialog/DialogAction/Palette, native textarea, FormattedMessage and TerminalScrollbox. Explicit interception of the keyboard owner before global handlers is supplemented with focus parameters. API OpenTUI 0.5.12 `KeyHandler.emitWithPriority`, `preventDefault/stopPropagation` and `prependListener` are directly tested; debug colors and a separate design system were not transferred. Checks without an external model cover real HTTP attempts with SDK replays disabled, native keyless providers, protocol/authorization errors and partial responses, limits, late flow, shared secrets, simultaneous save merging, and storage of aborted responses.

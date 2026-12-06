@@ -1,52 +1,66 @@
-# Управление пакетами расширений
+<a name="управление-пакетами-расширений"></a>
 
-[Архитектура](../architecture.md) · [Loader/SDK](external-extensions.md) · [Контракт автора](../extensions/package-management.md) · [Отчёт](../contributors/reports/extension-packages.md)
+# Manage Extension Packs
 
-PackageManagementService — общий core service для CLI и OpenTUI. Loader сохраняет Home-only inspectPackage; новый source reader захватывает явно выбранную external directory/ZIP в private staging. Manifest и digest вычисляет прежний inspector, без второго алгоритма и import.
+[Architecture](../architecture.md) · [Loader/SDK](external-extensions.md) · [Author's contract](../extensions/package-management.md) · [Report](../contributors/reports/extension-packages.md)
 
-## Контракты
+PackageManagementService - common core service for CLI and OpenTUI. Loader saves Home-only inspectPackage; the new source reader captures the explicitly selected external directory/ZIP in private staging. Manifest and digest are calculated by the same inspector, without the second algorithm and import.
 
-prepareInstall(source, options) / prepareUpdate(id, source, options) возвращают frozen PreparedPackage.preview. Commit authority — private WeakMap identity этого service instance, не operationId/JSON preview. commitCandidate(handle, {digest, acknowledgeProcessAccess, enabled, signal}) принимает captured bytes, exact trust acknowledgement и expected prior. abortCandidate освобождает только собственный staging до publication.
+<a name="контракты"></a>
 
-list/status, setEnabled(id, enabled, {digest, revision}), rollback(id, versionKey, expected, options), remove(id, expected) и recover используют immutable display/outcome DTO. inspectSource создаёт bounded capture без commit authority. Caller не выбирает destination/PID/kill/Session. Effects tools остаются в SDK/executor; installer не получает модель или approved EffectPlan.
+## Contracts
 
-## Транзакции и storage
+prepareInstall(source, options) / prepareUpdate(id, source, options) return frozen PreparedPackage.preview. Commit authority — private WeakMap identity of this service instance, not operationId/JSON preview. commitCandidate(handle, {digest, acknowledgeProcessAccess, enabled, signal}) accepts captured bytes, exact trust acknowledgement and expected prior. abortCandidate releases only its own staging before publication.
 
-Prepare создаёт durable preparing journal и атомарную reservation до capture. Ready фиксирует exact candidate, prior per-id revision/selected/enabled и expiration 30 минут. Copy/extract/confirmation идут без registry lock. Budget capture/verify — 60 секунд.
+list/status, setEnabled(id, enabled, {digest, revision}), rollback(id, versionKey, expected, options), remove(id, expected) and recover use immutable display/outcome DTO. inspectSource creates a bounded capture without commit authority. Caller does not select destination/PID/kill/Session. Effects tools remain in SDK/executor; installer does not receive the model or approved EffectPlan.
 
-Commit под свежим registry lock перепроверяет capability, expiry, CAS и staging digest. Publishing journal записывается до same-filesystem rename. Полный ownership marker вне hashed tree связывает id/digest/operation/bytes/files. Existing destination не перезаписывается; он должен совпасть и иметь проверяемую ownership.
+<a name="транзакции-и-storage"></a>
 
-Registry schema 2 atomically сохраняет selected version, exact trust/enabled, per-id/global revision и bounded commit receipt. Receipt доказывает commit после crash даже если следующий update уже заменил selection. Затем journal становится committed, staging удаляется и reservation освобождается. Post-commit cancellation/error не превращает установку в отказ: outcome committed + deferred/warning.
+## Transactions and storage
 
-Recovery различает committed receipts, abandoned pre-commit candidates и unknown outcomes. Оно убирает только owned staging и подтверждённо unreferenced owned publication. Tombstone remove блокирует новый import до physical GC; crash cleanup восстанавливается из сохранённых versions/markers. Legacy/future/unknown data не удаляются для quota.
+Prepare creates a durable preparing journal and atomic reservation before capture. Ready fixes exact candidate, prior per-id revision/selected/enabled and expiration 30 minutes. Copy/extract/confirmation works without registry lock. Budget capture/verify - 60 seconds.
 
-Единый порядок locks: **registry lock → operation/version/runtime/use metadata**, без обратного захвата. Mutation и lease admission используют тот же withExtensionRegistry. Ownership recheck перед atomic replace/rename/delete — существующий assertOwned; Windows atomic metadata replace сохраняет destination и использует finite retry. Долгие copy/extract/user confirmation/import/activation не удерживают lock.
+Commit under a fresh registry lock rechecks capability, expiry, CAS and staging digest. Publishing journal is written to same-filesystem rename. The full ownership marker outside the hashed tree links id/digest/operation/bytes/files. Existing destination is not overwritten; it must match and have verifiable ownership.
 
-## Leases и restart
+Registry schema 2 atomically saves selected version, exact trust/enabled, per-id/global revision and bounded commit receipt. Receipt proves commit after crash even if the next update has already replaced selection. Then journal becomes committed, staging is removed and reservation is released. Post-commit cancellation/error does not turn the installation into a refusal: outcome committed + deferred/warning.
 
-До snapshot/import loader atomically сравнивает frozen boot tuple с текущей committed desired identity и создаёт version use lease. Lease принадлежит application instance, а не view/workspace. Private composition provenance привязывает loader disposal к ExtensionHost; внешний DTO не может добавить application resource.
+Recovery distinguishes between committed receipts, abandoned pre-commit candidates and unknown outcomes. It only removes owned staging and verified unreferenced owned publications. Tombstone remove blocks new import before physical GC; crash cleanup is restored from saved versions/markers. Legacy/future/unknown data is not removed for quota.
 
-Lease удерживает installed/runtime bytes, в том числе после закрытия последнего root. Подтверждённый host shutdown отмечает shutdown_pending_exit; import/cleanup failure сохраняет recovery use. Imported module cache/raw effects не изображаются выгруженными пока OS process жив. Native birth identity (Linux boot/start ticks, Windows creation time, macOS process start) отличает PID reuse. Фактическая смерть без graceful shutdown остаётся unknown; PID/liveness alone не снимают recovery fence.
+Single locks order: **registry lock → operation/version/runtime/use metadata**, without reverse capture. Mutation and lease admission use the same withExtensionRegistry. Ownership recheck before atomic replace/rename/delete - existing assertOwned; Windows atomic metadata replace preserves the destination and uses finite retry. Long copy/extract/user confirmation/import/activation do not hold the lock.
 
-Manager GC под тем же lock исключает live/unknown use и selected/recovery versions, проверяет full digest и core sidecar ownership. Runtime marker появляется только для snapshot, созданного новым loader; unowned P3.1 caches автоматически не стираются. No arbitrary PID kill/reconnect, no query cache-busting/hot unload.
+<a name="leases-и-restart"></a>
 
-## Limits, races и темы
+## Leases and restart
 
-Budget managed packages/runtime/staging — 1 GiB. Capture резервирует до 128 MiB (ZIP + expanded bytes), snapshot — transient copy reservation; actual unknown bytes учитываются. Пакет 64 MiB/1024 files, archive ≤64 MiB/2048 entries. Metadata bounded: registry ≤2 MiB, journals ≤1024 по ≤32 KiB, use records ≤1024 по ≤8 KiB. Protected versions не вытесняются; невозможная admission возвращает quota error, сохраняя prior.
+Before snapshot/import, the loader atomically compares the frozen boot tuple with the current committed desired identity and creates a version use lease. Lease belongs to the application instance, not the view/workspace. Private composition provenance binds loader disposal to ExtensionHost; external DTO cannot add application resource.
 
-Different-id writers сохраняют чужие records; same-id stale candidate conflict-ит. Remove не удаляет чужие paths, conversations/artifacts/worktrees/results или config. Каталог тем снимает вклады при выключении владельца. Новая активация публикует темы после успешной проверки. Desired ui.theme и ui.accent installer не меняет.
+Lease holds installed/runtime bytes, including after the last root has been closed. Confirmed host shutdown flags shutdown_pending_exit; import/cleanup failure saves recovery use. Imported module cache/raw effects are not shown as unloaded while the OS process is alive. Native birth identity (Linux boot/start ticks, Windows creation time, macOS process start) distinguishes PID reuse. Actual death without a graceful shutdown remains unknown; PID/liveness alone does not remove the recovery fence.
 
-Trusted JS остаётся in-process: private snapshots/checks/guardrails уменьшают ошибки и races, но не являются защитой от намеренной concurrent modification того же user filesystem или arbitrary raw effects.
+Manager GC under the same lock excludes live/unknown use and selected/recovery versions, checks full digest and core sidecar ownership. Runtime marker appears only for snapshot created by new loader; unowned P3.1 caches are not automatically erased. No arbitrary PID kill/reconnect, no query cache-busting/hot unload.
+
+<a name="limits-races-и-темы"></a>
+
+## Limits, races and themes
+
+Budget managed packages/runtime/staging - 1 GiB. Capture reserves up to 128 MiB (ZIP + expanded bytes), snapshot — transient copy reservation; actual unknown bytes are taken into account. Package 64 MiB/1024 files, archive ≤64 MiB/2048 entries. Metadata bounded: registry ≤2 MiB, journals ≤1024 by ≤32 KiB, use records ≤1024 by ≤8 KiB. Protected versions are not preempted; impossible admission returns quota error, preserving prior.
+
+Different-id writers save other people's records; same-id stale candidate conflict. Remove does not remove other people's paths, conversations/artifacts/worktrees/results or config. The theme directory removes contributions when the owner switches off. New activation publishes topics after successful verification. Desired ui.theme and ui.accent installer does not change.
+
+Trusted JS remains in-process: private snapshots/checks/guardrails reduce errors and races, but are not protection against intentional concurrent modification of the same user filesystem or arbitrary raw effects.
 
 
-## Подтверждение версии активацией
+<a name="подтверждение-версии-активацией"></a>
 
-Registry разделяет запрошенный `selected` и подтверждённый `lastWorking`. Активная версия относится к конкретному workspace и процессу. Установка, CLI status и подготовка review остаются пассивными. Standard подтверждается после загрузки на штатном запуске. Live UI готовит отдельный host для каждого открытого workspace, затем переключает регистрации. Подтверждение и автоматический возврат проверяют per-ID revision, выбранную версию и exact trust через существующий registry lock. Leases продолжают защищать рабочие и загруженные bytes. Если конкурирующая операция опередила активацию, её решение о выборе или включённости сохраняется.
+## Version confirmation by activation
 
-При неудаче ядро снимает регистрации candidate и проверяет последнюю рабочую версию. Рабочий digest должен быть доступен, совместим и иметь действующий trust receipt. Гарантия возврата охватывает выбранную версию и ресурсы ядра. Изменения файлов и внешние эффекты произвольного JS находятся за этой границей.
+Registry separates the requested `selected` and the confirmed `lastWorking`. The active version is specific to a specific workspace and process. Installation, CLI status and review preparation remain passive. Standard is confirmed after loading on a normal startup. Live UI prepares a separate host for each open workspace, then switches registrations. Confirmation and automatic return check per-ID revision, selected version and exact trust through the existing registry lock. Leases continue to protect working and loaded bytes. If a competing operation precedes activation, its selection or inclusion decision is preserved.
 
-## Владение запусками
+If unsuccessful, the kernel unregisters the candidate and checks for the latest working version. The working digest must be available, compatible and have a valid trust receipt. The return guarantee covers the selected version and kernel resources. File changes and arbitrary JS external effects are outside this boundary.
 
-Host создаёт владельца по ID расширения, каноническому корню и UUID активации. Отзыв lifetime блокирует старые вызовы и approvals, снимает регистрации из активных каталогов и передаёт остановку фоновых процессов BackgroundTaskService. При неизвестной очистке сохраняется recovery-защита. Встроенный код входит в CLI и использует его версию.
+<a name="владение-запусками"></a>
 
-Автоматизация хранит расписание и историю по корню, ID расширения и ID задачи. Запись текущего слота и следующего срока выполняется атомарно под межпроцессным lock до вызова ToolExecutor. Для внешнего пакета принятие дополнительно проверяет текущий выбор и receipt под registry lock. Остановка использует системную идентичность процесса и обычный cleanup фоновых задач. [SDK автоматизаций](../extensions/automations.md).
+## Ownership of launches
+
+Host creates an owner by extension ID, canonical root and UUID activation. The lifetime revocation blocks old calls and approvals, removes registrations from active directories, and passes the termination of background processes to BackgroundTaskService. During unknown cleaning, recovery protection is preserved. The embedded code is included in CLI and uses a version of it.
+
+Automation stores schedule and history by root, extension ID and task ID. Writing the current slot and the next deadline is done atomically under an interprocess lock before calling ToolExecutor. For an external package, acceptance additionally checks the current selection and receipt under the registry lock. Stopping uses the system process identity and the normal cleanup of background tasks. [SDK automation](../extensions/automations.md).

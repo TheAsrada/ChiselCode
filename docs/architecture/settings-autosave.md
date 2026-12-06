@@ -1,33 +1,45 @@
-# Автосохранение настроек и подключения
+<a name="автосохранение-настроек-и-подключения"></a>
 
-[Документация](../README.md) · [Архитектура](../architecture.md) · [Пользовательский сценарий](../interactive.md)
+# Autosave settings and connections
 
-Статус: принято, реализовано в [CLI 0.6.51](../../CHANGELOG.md#0651---2026-11-09).
+[Documentation](../en/README.md) · [Architecture](../architecture.md) · [User script](../interactive.md)
 
-## Решение
+Status: accepted, implemented in [CLI 0.6.51](../../CHANGELOG.md#0651---2026-11-09).
 
-`SettingsAutosave` сериализует записи каждой формы, объединяет ожидающий ввод и предоставляет общий `flush`. Переключатели записываются сразу; текст ожидает 350 мс и проходит штатную валидацию. `SettingsPanelControl.flush` возвращает результат записи: Settings завершает все панели до перехода или закрытия. Ошибка блокирует переход, сохраняет ввод и позволяет повторить запись. Подтверждение старого snapshot обновляет baseline/revision, но не получает право заменять более новый ввод. Возврат к исходному значению во время записи также проходит через очередь.
+<a name="решение"></a>
 
-Загрузка, поиск и фокус не создают операцию записи. Панели остаются смонтированы; переход области global/project сначала завершает запись и затем загружает значения новой области. Сервисы сохраняют прежние atomic updates, проверки revisions и защищённое хранение секретов. Профиль записывает только изменённые поля относительно подтверждённого snapshot; конфликт того же поля сохраняет внешнее значение и сообщает причину. Чужие поля конфигурации остаются на месте.
+## Solution
 
-## Подключения
+`SettingsAutosave` serializes each form's entries, concatenates pending input, and provides a common `flush`. Switches are recorded immediately; The text waits 350 ms and undergoes standard validation. `SettingsPanelControl.flush` returns the result of the entry: Settings completes all panels before navigating or closing. The error blocks the transition, saves the input, and allows the entry to be repeated. Confirming an old snapshot updates the baseline/revision, but does not gain the right to override the newer input. Returning to the original value during a write also goes through a queue.
 
-`settingsDraft()` больше не генерирует ID профиля из определения провайдера. Пустой config и миграция пустого v1 дают пустой словарь профилей. Создание начинается явным добавлением и вводом ID. Просмотр загружает значения и обновляет baseline без выбора модели беседы. Параметры записываются с `activate: false`; отдельное действие выбора обновляет default, последнее выбранное подключение и runtime исходного владельца. Редактирование уже выбранного профиля обновляет его runtime; изменение другого профиля не выбирает его.
+Load, search, and focus do not create a write operation. The panels remain mounted; The global/project scope transition first completes the write and then loads the values ​​of the new scope. Services retain the same atomic updates, revisions checks, and secure storage of secrets. The profile records only changed fields relative to the confirmed snapshot; a conflict of the same field retains the external meaning and communicates the cause. Foreign configuration fields remain in place.
 
-Ответ `setup_required` означает успешную запись с незавершённой авторизацией. UI подтверждает snapshot и показывает этот статус отдельно от ошибки записи. Готовность credentials не заменяет явную сетевую проверку. Секреты передаются существующему CredentialStore, открытый ключ в config не появляется.
+<a name="подключения"></a>
 
-## Первый запуск
+## Connections
 
-После подтверждения ID форма сохраняет новый профиль через ту же очередь. Модель и обязательный адрес могут быть пустыми в ходе настройки. До выбора подключения по умолчанию `ui.pendingSetupProfileId` указывает на черновик в той же атомарной записи. Мастер первого запуска и добавление профиля в Settings проходят обязательный адрес, авторизацию и явный выбор модели. Вход по коду сохраняет учётные данные через существующий сервис; Esc отменяет ожидание и оставляет профиль доступным для повторного входа.
+`settingsDraft()` no longer generates a profile ID from the provider definition. An empty config and an empty v1 migration gives an empty profile dictionary. Creation begins by explicitly adding and entering an ID. The view loads the values ​​and updates the baseline without selecting the conversation model. Parameters are written from `activate: false`; a separate select action updates the default, last selected connection, and runtime of the original owner. Editing an already selected profile updates its runtime; changing another profile doesn't select it.
 
-Форма переводит фокус на «Использовать подключение», когда новый профиль готов. Действие завершает очередь сохранения, проверяет готовность сохранённого профиля и атомарно устанавливает default и последний выбор. Запись снимает ссылку на этот черновик. Интерфейс записывает `ui.startupIntroSeen` отдельно от профиля, после первого нажатия в ответ на «Press any key». Ошибка записи отметки выводится в форме, а сохранение нового профиля записывает её повторно.
+The response `setup_required` means a successful write with incomplete authorization. The UI acknowledges the snapshot and shows this status separately from the write error. Readiness credentials does not replace explicit network verification. Secrets are transferred to the existing CredentialStore, the public key does not appear in config.
 
-## Явные операции
+<a name="первый-запуск"></a>
 
-Автосохранение не вызывает вход, проверку сети или путей, установку, доверие, запуск и удаление. В частности, добавление проверенного MCP сервера выдаёт доверие и подключает его, поэтому имеет отдельное именованное действие; незавершённая установочная форма остаётся в памяти. Параметры существующих расширений и категории MCP сохраняются автоматически.
+## First launch
 
-## Проверки
+After confirming the ID, the form saves the new profile through the same queue. The model and required address may be left blank during setup. Before selecting the default connection, `ui.pendingSetupProfileId` points to a draft in the same atomic entry. The first launch wizard and adding a profile to Settings go through a mandatory address, authorization and explicit model selection. Login by code saves credentials through an existing service; Esc cancels the wait and leaves the profile available for re-entry.
 
-`settings-autosave.test.ts` проверяет порядок записей, объединение ввода, возврат к baseline во время записи, ошибку и повтор. `provider-settings.test.ts` проверяет пустую установку, сохранение без ключа, удаление последнего профиля и сохранение внешних полей/конфликты. `settings-autosave-runtime.test.tsx` использует настоящий OpenTUI и файловое хранилище: клавиатуру, мышь, resize, ошибку записи, повтор, задержанные ответы и закрытие. [Кадры OpenTUI](../assets/settings-autosave/README.md).
+The form switches focus to "Use connection" when the new profile is ready. The action ends the save queue, checks that the saved profile is ready, and atomically sets the default and last selection. The entry removes the link to this draft. The interface records `ui.startupIntroSeen` separately from the profile, after the first press in response to “Press any key”. An error in recording a mark is displayed in the form, and saving a new profile records it again.
 
-Владельцы внутренних модулей и направление импортов: [границы ответственности](module-boundaries.md#терминальное-приложение).
+<a name="явные-операции"></a>
+
+## Explicit Operations
+
+Autosave does not trigger login, network or path checking, installation, trust, launch, or uninstallation. In particular, adding a verified MCP server issues trust and connects it, so it has a separate named action; the incomplete installation form remains in memory. The settings of existing extensions and the MCP category are saved automatically.
+
+<a name="проверки"></a>
+
+## Checks
+
+`settings-autosave.test.ts` checks record order, input concatenation, return to baseline during write, error and retry. `provider-settings.test.ts` checks for empty install, save without key, delete last profile and save external fields/conflicts. `settings-autosave-runtime.test.tsx` uses real OpenTUI and file storage: keyboard, mouse, resize, write error, retry, delayed responses and close. [Frames OpenTUI](../assets/settings-autosave/README.md).
+
+Owners of internal modules and direction of imports: [limits of responsibility](module-boundaries.md#terminal-application).

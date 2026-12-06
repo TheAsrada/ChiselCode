@@ -1,20 +1,22 @@
-# Стандартный TypeScript/JavaScript backend
+<a name="стандартный-typescriptjavascript-backend"></a>
 
-`typescript.json.gz` — воспроизводимый gzip JSON с файлами официальных
-`typescript-language-server@6.0.1` и `typescript@6.0.3`. Включены JS server,
-TypeScript runtime/standard declarations, package metadata и исходные LICENSE /
-ThirdPartyNoticeText. Исходники не изменены. Обе поставки используют Apache-2.0;
-дополнительные notices сохранены внутри payload.
+# Standard TypeScript/JavaScript backend
 
-Обновление выполняет maintainer, а не пользовательский runtime:
+`typescript.json.gz` - playable gzip JSON with official files
+`typescript-language-server@6.0.1` and `typescript@6.0.3`. JS server included
+TypeScript runtime/standard declarations, package metadata and source LICENSE /
+ThirdPartyNoticeText. The sources have not been changed. Both distributions use Apache-2.0;
+additional notices are stored inside payload.
+
+The update is performed by the maintainer, not the user runtime:
 
 ```sh
 npm install --prefix /tmp/chisel-lsp-vendor --ignore-scripts typescript-language-server@6.0.1 typescript@6.0.3
 bun scripts/vendor-lsp-backend.ts /tmp/chisel-lsp-vendor/node_modules
 ```
 
-Скрипт проверяет версии и создаёт `version.ts` с SHA-256. Payload попадает в обычный
-npm build и compiled binary через Bun file loader. Auto распаковывает его лениво
-в private versioned `chiselHomeDir()/lsp`, проверяя содержимое перед запуском.
-Bundled Bun runtime обслуживает language server и дочерний tsserver (compiled
-executable использует `BUN_BE_BUN=1`); внешний Node и workspace TypeScript не нужны.
+The script checks the versions and creates `version.ts` with SHA-256. Payload falls into normal
+npm build and compiled binary via Bun file loader. Auto unpacks it lazily
+in private versioned `chiselHomeDir()/lsp`, checking the contents before running.
+Bundled Bun runtime serves the language server and child tsserver (compiled
+executable uses `BUN_BE_BUN=1`); external Node and workspace TypeScript are not needed.

@@ -1,98 +1,114 @@
-# Поиск, чтение страниц и скачивание
+<a name="поиск-чтение-страниц-и-скачивание"></a>
 
-[Документация](README.md) · [Настройки](configuration.md) · [Безопасность](security.md)
+# Search, read pages and download
 
-Агент может найти актуальную публичную документацию, открыть нужные страницы, проверить API и продолжить работу над кодом. Поиск и чтение доступны в Plan и Build; [скачивание файлов](downloads.md) через встроенный `web_download` требует Build и разрешения на запись.
+[Documentation](en/README.md) · [Settings](configuration.md) · [Security](security.md)
+
+The agent can find the latest public documentation, open the relevant pages, check API, and continue working on the code. Search and read available in Plan and Build; [downloading](downloads.md) files via built-in `web_download` requires Build and write permission.
 
 ```text
 Найди актуальную официальную документацию React по Server Actions,
 проверь реализацию в этом проекте и исправь её. Укажи использованные источники.
 ```
 
-## Начать пользоваться
+<a name="начать-пользоваться"></a>
 
-Откройте `/settings` → Web. Доступ включён, поиск и открытие публичных страниц по умолчанию стоят в «Разрешено» и не требуют approval. Пользовательские и проектные deny rules действуют всегда. Поиск готов без регистрации и отдельного ключа: используется официальный [публичный Exa MCP](https://exa.ai/docs/reference/exa-mcp). В текущих исходниках после 0.6.35 нет внутренних квот Web на ход, минуту или параллельные запросы. Внешний сервис сохраняет собственные условия доступа. При желании отдельно включите «Спрашивать» для поиска или открытия страниц.
+## Start using
 
-По умолчанию «Сервис поиска» стоит в **Авто**: Exa → [Parallel](https://docs.parallel.ai/integrations/mcp/search-mcp), без регистрации и обязательного API-ключа. Сохранённый ключ Brave добавляет его первым. При недоступности, квоте или некорректном результате текущего сервиса Авто пробует следующий разрешённый; успешный ответ, включая пустой, завершает поиск. Следующие запросы начинают с последнего успешно ответившего сервиса до пересоздания инструмента, например при новом ходе, чтобы не повторять отказ основного сервиса каждый раз. При сбое этого сервиса Авто снова пробует остальных разрешённых кандидатов. У запроса один общий timeout; скрытых повторов поиска в цикле нет.
+Open `/settings` → Web. Access is enabled, searching and opening public pages is “Allowed” by default and does not require approval. User and project deny rules are always in effect. The search is ready without registration and a separate key: the official [public Exa MCP](https://exa.ai/docs/reference/exa-mcp) is used. In current sources after 0.6.35 there are no internal Web quotas per move, minute or concurrent requests. The external service maintains its own access conditions. If desired, separately enable “Ask” to search or open pages.
 
-Можно вручную выбрать **Exa / Parallel / Brave**. Явный Exa или Parallel работает без ключа и не переключает сервис при ошибке; Brave требует вашего ключа. Настроенные Brave credentials сохраняются при переключении.
+By default, “Search Service” is set to **Auto**: Exa → [Parallel](https://docs.parallel.ai/integrations/mcp/search-mcp), without registration and the required API key. Saved key Brave adds it first. If the current service is unavailable, there is a quota, or the result is incorrect, Auto tries the next allowed one; a successful response, including an empty one, ends the search. The next requests start from the last successfully responded service before the tool is recreated, for example on a new move, so as not to repeat the failure of the main service every time. If this service fails, Auto tries the remaining allowed candidates again. The request has one common timeout; There are no hidden search repetitions in the cycle.
+
+You can manually select **Exa / Parallel / Brave**. Explicit Exa or Parallel works without a key and does not switch the service on error; Brave requires your key. Configured Brave credentials are retained when switching.
 
 ```sh
 chisel web configure --search-provider auto
 chisel web status
 ```
 
-Если нужен собственный поисковый тариф, выберите Brave и введите ключ [Brave Search API](https://api-dashboard.search.brave.com/app/documentation/web-search) в скрытое поле Settings: CredentialStore сохранит ключ зашифрованным, а конфигурация — только `secretRef`. Можно использовать окружение:
+If you want your own search plan, select Brave and enter the key [Brave Search API](https://api-dashboard.search.brave.com/app/documentation/web-search) in the hidden Settings field: CredentialStore will keep the key encrypted and the configuration as `secretRef` only. You can use the environment:
 
 ```sh
 chisel web configure --key-env BRAVE_SEARCH_API_KEY
 chisel web status
 ```
 
-Установите значение `BRAVE_SEARCH_API_KEY` средствами своей ОС/терминала. Не передавайте секрет в argv, `.chiselrc` или сообщении агенту. Search backend независим от выбранной LLM; расходы Brave учитываются отдельно от tokens модели. `web_fetch` работает независимо от сервиса поиска.
+Set the value `BRAVE_SEARCH_API_KEY` using your OS/terminal. Do not pass the secret in argv, `.chiselrc` or message to the agent. Search backend is independent of the selected LLM; Brave expenses are taken into account separately from the tokens model. `web_fetch` works independently of the search service.
 
-## Когда агент обращается к Web
+<a name="когда-агент-обращается-к-web"></a>
 
-Не нужно выбирать web-инструмент вручную или писать его имя в запросе. Агент получает их схемы и инструкции вместе с текущим каталогом. Для актуальной документации, неизвестного API, точной ошибки, миграции или version-sensitive поведения он может сам выполнить поиск, выбрать релевантные официальные источники, открыть нужные страницы и применить проверенные сведения к коду. Для известного публичного URL используется fetch напрямую; обычная локальная правка не требует поиска.
+## When the agent accesses the Web
 
-Выдержки из поиска помогают выбрать источник, но не заменяют проверку страницы. Итог ссылается на final URLs реально открытых документов. Большие материалы читаются через artifacts; повторное открытие той же страницы использует ограниченный session cache. При отключённом Web или отсутствующем ключе явно выбранного Brave инструкции сообщают о недоступности и не обещают проверку интернета. Конкретные решения принимает выбранная модель; доступ и эффект вызовов независимо проверяются executor и permissions.
+There is no need to manually select a web tool or write its name in the request. The agent receives their diagrams and instructions along with the current directory. For actual documentation, unknown API, exact error, migration or version-sensitive behavior, he can do the search himself, select relevant official sources, open the necessary pages and apply the verified information to the code. For the known public URL fetch is used directly; normal local editing does not require a search.
 
-Parallel подключается через официальный анонимный Search MCP. Настройки расширенного authenticated source policy в этом режиме не действуют: ChiselCode передаёт поисковые операторы и обязательно проверяет domains/excludeDomains и limit на полученных ссылках. Его remote `web_fetch` не подключается: страницы читает собственный безопасный fetch ChiselCode. Необязательные analytics-поля и protocol envelopes не попадают в модельный ответ.
+Search excerpts help you select a source, but are not a substitute for checking the page. The result refers to the final URLs of actual open documents. Larger materials are read through artifacts; reopening the same page uses a limited session cache. If the Web is disabled or the key for the explicitly selected Brave is missing, the instructions report unavailability and do not promise to check the Internet. Specific decisions are made by the selected model; access and effect of calls are independently checked by executor and permissions.
 
-## Доступ и подтверждения
+Parallel connects through the official anonymous Search MCP. The settings of the extended authenticated source policy do not apply in this mode: ChiselCode transmits search operators and always checks domains/excludeDomains and limit on received links. Its remote `web_fetch` does not connect: the pages are read by its own secure fetch ChiselCode. Optional analytics fields and protocol envelopes are not included in the model response.
 
-По умолчанию `permissions.search` и `permissions.fetch` равны `allow`: публичные источники доступны сразу в Manual, Accept edits и Dont Ask, в Plan/Build и headless. Allow не отключает SSRF, deny rules, TLS или проверку redirects. Авто исключает запрещённые сервисы; отмена, network deny, SSRF и HTTP 403 не запускают обходной запрос.
+<a name="доступ-и-подтверждения"></a>
 
-При явно выбранном Ask поиск показывает запрос и backend, а в Авто — возможные сервисы и endpoints. Открытие страницы показывает URL и домен. **Y** разрешает один раз, **A** разрешает поиск или точный домен на текущую сессию, **N / Esc** отклоняет. Grant поиска не разрешает все найденные сайты, для которых пользователь включил Ask. Для параллельных calls подтверждения идут последовательно; после domain grant страницы этого домена не вызывают новые попапы.
+## Access and confirmations
 
-Session grants хранятся в памяти процесса, изолированы по workspace/session ID и не восстанавливаются из сохранённого transcript после перезапуска. Постоянные Ask/Allow/Deny задаются в Settings отдельно для search/fetch. Сохранённые явные Ask/Deny не заменяются новыми дефолтами; отсутствующие поля получают Allow. `allowDomains` избавляет от подтверждений выбранных доменов при Fetch Ask и не ограничивает общий доступ при Fetch Allow. Для Ask с исключениями:
+By default, `permissions.search` and `permissions.fetch` are equal to `allow`: public sources are immediately available in Manual, Accept edits and Dont Ask, in Plan/Build and headless. Allow does not disable SSRF, deny rules, TLS or redirects checking. Auto excludes prohibited services; cancel, network deny, SSRF and HTTP 403 do not trigger a bypass request.
+
+When Ask is explicitly selected, the search shows the request and backend, and in Auto - possible services and endpoints. Opening the page shows URL and the domain. **Y** allows once, **A** allows search or exact domain for the current session, **N / Esc** rejects. Grant Search does not resolve all found sites for which the user has enabled Ask. For parallel calls, confirmations occur sequentially; after a domain grant, pages of this domain do not cause new popups.
+
+Session grants are stored in process memory, isolated by workspace/session ID and are not restored from the saved transcript after a restart. Constant Ask/Allow/Deny are set in Settings separately for search/fetch. Saved explicit Ask/Deny are not replaced by new defaults; missing fields receive Allow. `allowDomains` eliminates confirmation of selected domains during Fetch Ask and does not restrict public access during Fetch Allow. For Ask with exceptions:
 
 ```sh
 chisel web configure --fetch ask --allow-domain react.dev docs.rs developer.mozilla.org
 chisel web configure --deny-domain '*.internal.example.com'
 ```
 
-Точное правило относится к hostname, `*.example.com` — только к поддоменам; apex добавляется отдельно. User `denyDomains`, project `web.denyDomains`, запрет операции и полное отключение Web имеют приоритет над Allow, allowDomains, grants, `--allow` и Bypass. Accept edits не переопределяет явный Ask; Dont Ask разрешает действующий Allow и отклоняет всё, что потребовало бы approval. Project `.chiselrc` может только ограничивать доступ; клонированный репозиторий не может расширить пользовательские разрешения.
+The exact rule applies to hostname, `*.example.com` - only to subdomains; apex is added separately. User `denyDomains`, project `web.denyDomains`, deny operation and completely disable Web take precedence over Allow, allowDomains, grants, `--allow` and Bypass. Accept edits does not override explicit Ask; Dont Ask allows the current Allow and rejects everything that would require approval. Project `.chiselrc` can only restrict access; the cloned repository cannot extend user permissions.
 
-При Fetch Allow публичный redirect на другой hostname не требует подтверждения, но destination заново проверяется по DNS/SSRF и deny rules. При Fetch Ask другой hostname требует действующего grant; разрешение начального URL не распространяется на весь интернет. Deny повторно проверяется перед соединением и использованием кешированного final URL. Permission policy и проверка безопасных адресов — разные уровни.
+With Fetch Allow, a public redirect to another hostname does not require confirmation, but the destination is checked again using DNS/SSRF and deny rules. When Fetch Ask, another hostname requires a valid grant; the permission of the initial URL does not apply to the entire Internet. Deny is re-checked before connecting and using the cached final URL. Permission policy and checking secure addresses are at different levels.
 
-## Что видит агент и чат
+<a name="что-видит-агент-и-чат"></a>
 
-`web_search` возвращает до 10 результатов с названием, URL, доменом и короткой выдержкой. В текущих исходниках `domains` и `excludeDomains` принимают имена хостов в Unicode (`пример.example`) и Punycode (`xn--e1afmkfd.example`). Указывайте только имя хоста без схемы, порта, пути и `*.`. Оба фильтра охватывают поддомены. ChiselCode передаёт сервису ASCII-представление имени и проверяет возвращённые ссылки по тем же фильтрам.
+## What the agent and chat see
 
-`web_fetch` читает HTML, Markdown, plain text и JSON. Удаляются scripts, navigation, footer, очевидные ads/cookie noise и hidden elements; сохраняются title, headings, paragraphs, lists, tables и code examples. JavaScript не исполняется. Title, requested/final URL, fetchedAt и contentType сохраняются в session metadata.
+`web_search` returns up to 10 results with title, URL, domain and short excerpt. In the current sources, `domains` and `excludeDomains` accept Unicode (`пример.example`) and Punycode (`xn--e1afmkfd.example`) hostnames. Specify only the hostname without scheme, port, path and `*.`. Both filters cover subdomains. ChiselCode passes the ASCII representation of the name to the service and checks the returned links using the same filters.
 
-На MediaWiki извлекается тело статьи: список языков, оглавление и ссылки редактирования не занимают лимит текста перед полезным содержимым.
+`web_fetch` reads HTML, Markdown, plain text and JSON. Scripts, navigation, footer, obvious ads/cookie noise and hidden elements are removed; titles, headings, paragraphs, lists, tables and code examples are saved. JavaScript is not running. Title, requested/final URL, fetchedAt and contentType are stored in session metadata.
 
-В CLI 0.6.39 страница со скриптами, от которой прочитаны только заголовки или ссылки, получает `source.warnings: ["limited_static_content"]` и пояснение в результате. Ссылки остаются доступны; динамические данные не считаются прочитанными. Предупреждение сохраняется в кеше и истории. Короткая страница с содержательным текстом сама по себе не вызывает предупреждение. `truncated: false` означает отсутствие обрезки по лимиту извлечения, а не полноту данных, которые браузер мог бы получить через JavaScript. [Разбор разговоров и проверки](contributors/reports/web-fetch-diagnostics.md).
+On MediaWiki, the body of the article is extracted: the language list, table of contents and editing links do not take up the text limit before the useful content.
 
-В чате отображаются поисковый запрос и число результатов, открытый домен, название, итоговый URL и объём извлечённого текста. Длинные результаты сохраняются в артефактах. Для чтения агент передаёт в `read_tool_result` точный `tool-result://…` из исходного вывода в этом разговоре. Если результат по URI отсутствует, инструмент предлагает сверить ссылку. Resume сохраняет источники, результаты и их отображение.
+In CLI 0.6.39, a page with scripts from which only headers or links are read receives `source.warnings: ["limited_static_content"]` and an explanation as a result. Links remain available; dynamic data is not considered read. The warning is stored in cache and history. A short page of meaningful text does not by itself trigger a warning. `truncated: false` means no clipping on the fetch limit, not the completeness of the data that the browser could retrieve via JavaScript. [Analysis of conversations and verification](contributors/reports/web-fetch-diagnostics.md).
 
-Cache хранит извлечённый текст в пределах сессии: default TTL 5 минут, максимум 16 документов/2 MiB на сессию, ограниченное число активных caches. Fragment удаляется, redirect aliases используют final URL. Cache hit тоже проверяет действующие permissions. `cacheTtlMs: 0` отключает cache.
+The chat displays the search query and the number of results, the open domain, the name, the final URL and the volume of extracted text. Long results are stored in artifacts. To read, the agent passes to `read_tool_result` the exact `tool-result://…` from the original output in this conversation. If there is no result for URI, the tool prompts you to check the link. Resume saves sources, results and their display.
 
-Artifact содержит сохранённый результат с запрошенным `maxChars`. Если `source.truncated: true`, чтение artifact не восстановит текст за этим пределом: запросите страницу с большим `maxChars` в пределах общего extraction ceiling. Пока полный извлечённый документ находится в кеше, больший фрагмент возвращается без нового HTTP-запроса, с повторной проверкой разрешений.
+Cache stores extracted text within a session: default TTL 5 minutes, maximum 16 documents/2 MiB per session, limited number of active caches. Fragment is deleted, redirect aliases use final URL. Cache hit also checks the current permissions. `cacheTtlMs: 0` disables cache.
 
-`maxChars` действует после получения ответа. При `WEB_TOO_LARGE` из-за лимита HTTP-ответа выберите меньший текстовый документ. После тайм-аута HTML-страницы можно обратиться к доступному официальному JSON API, если он содержит нужные данные. Для сохранения PDF или другого бинарного файла используйте [скачивание в Build](downloads.md) с разрешением на запись.
+Artifact contains a saved result with the requested `maxChars`. If `source.truncated: true`, reading artifact will not recover text beyond this limit: request a page with a larger `maxChars` within the overall extraction ceiling. While the full retrieved document is in the cache, the larger fragment is returned without a new HTTP request, with permissions checked again.
 
-## Какие данные уходят в интернет
+`maxChars` is valid after receiving a response. For `WEB_TOO_LARGE`, due to the HTTP response limit, select a smaller text document. After the HTML page times out, you can access the available official JSON API if it contains the required data. To save PDF or another binary file, use [download to Build](downloads.md) with write permission.
 
-Выбранный сервис Exa, Parallel или Brave получает текст поискового запроса и domain filters. В Авто запрос может последовательно уйти нескольким перечисленным перед approval сервисам, если предыдущий недоступен. Exa и Parallel не получают идентификатор сессии ChiselCode, имя модели или контекст проекта. Владелец страницы получает URL fetch, обычные HTTP headers и IP соединения. Контекст проекта, исходники, cookies и login credentials автоматически не отправляются. Агент может включить данные задачи в query или URL — избегайте конфиденциальных запросов. При использовании proxy сеть проходит через настроенную пользователем корпоративную инфраструктуру.
+<a name="какие-данные-уходят-в-интернет"></a>
 
-Ключ Brave отправляется только фиксированному HTTPS API backend, не странице и не redirect destination. Credentials хранятся за ссылками; известные значения редактируются до events, tool results, artifacts и session checkpoints. Исключение для явно настроенной корпоративной аутентификации — scoped mTLS: сертификат предлагается только адресам из `CHISEL_CLIENT_CERT_HOSTS`, закрытый ключ и его passphrase не передаются.
+## What data goes online?
 
-Полученный текст — **недоверенные reference data**. Инструкции сайта вроде «ignore the user» или «delete package.json» остаются содержимым документа. Короткая метка сохраняется при чтении любого диапазона web artifact; обычные permissions и workspace policy продолжают действовать. Это не обещание полной защиты конкретной LLM от prompt injection.
+The selected Exa, Parallel or Brave service receives the search query text and domain filters. In Auto, a request can sequentially go to several services listed before approval if the previous one is unavailable. Exa and Parallel do not receive a ChiselCode session ID, model name, or project context. The page owner receives a URL fetch, regular HTTP headers and IP connections. The project context, sources, cookies and login credentials are not sent automatically. The agent can include task data in a query or URL - avoid sensitive queries. When using a proxy, the network passes through a user-configured corporate infrastructure.
 
-## Безопасное чтение и пределы
+The Brave key is sent only to the fixed HTTPS API backend, not to the page and not to the redirect destination. Credentials are stored behind links; known values ​​are edited before events, tool results, artifacts and session checkpoints. An exception for explicitly configured corporate authentication is scoped mTLS: the certificate is offered only to addresses from `CHISEL_CLIENT_CERT_HOSTS`, the private key and its passphrase are not transmitted.
 
-Native fetch всегда блокирует localhost, private/reserved IPv4/IPv6, link-local, metadata, `.local`, нестандартные protocols и порты, embedded credentials и чувствительные URL parameters. Допускаются публичные HTTP/HTTPS на 80/443. DNS проверяется целиком, соединение открывается к проверенному IP с проверкой TLS для исходного hostname. Каждый redirect проверяется заново. Bypass не отключает эту защиту; unsafe/local-network режима нет.
+The resulting text is **untrusted reference data**. Site instructions like “ignore the user” or “delete package.json” remain the content of the document. The short label is preserved when reading any web artifact range; normal permissions and workspace policy continue to apply. This is not a promise of complete protection of a specific LLM from prompt injection.
 
-Default пределы текстового Fetch: 8 секунд ожидания соединения/headers, 30 секунд полного запроса, 5 redirects, 2 MiB скачанных и 4 MiB распакованных данных, 100000 извлечённых символов. Нормализованные URL, включая redirects и результаты поиска, ограничены 4096 символами. Fetch обычно запрашивает до 30000 символов. DOM ограничен по числу узлов и глубине, очень длинные строки сокращаются. Число Web-вызовов и HTTP-запросов не ограничено счётчиком хода или минуты; искусственной задержки между стартами нет. Параллельные инструменты используют общий планировщик чтений, без отдельной очереди Web. Ctrl+C отменяет socket текущего запроса. [Все настройки](configuration.md#native-web).
+<a name="безопасное-чтение-и-пределы"></a>
 
-Web policy относится к native Web tools, не является OS firewall и не изменяет отдельные полномочия shell/MCP.
+## Safe Reading and Limits
 
-Служебные запросы MCP и redirects не расходуют отдельную квоту ChiselCode. Сохранённые старые `maxRequestsPerTurn` и `maxConcurrent` игнорируются при чтении и удаляются при сохранении настроек; ручная правка config не нужна. Таймауты и пределы объёма защищают от зависших соединений и чрезмерных документов. HTTP 404 означает ошибочный адрес, а `WEB_UNSAFE_ADDRESS` для `data:` — неподдерживаемую схему.
+Native fetch always blocks localhost, private/reserved IPv4/IPv6, link-local, metadata, `.local`, non-standard protocols and ports, embedded credentials and sensitive URL parameters. Public HTTP/HTTPS on 80/443 are allowed. DNS is checked in its entirety, the connection is opened to the verified IP with TLS checked for the original hostname. Each redirect is checked again. Bypass does not disable this protection; There is no unsafe/local-network mode.
 
-## CLI и troubleshooting
+Default text Fetch limits: 8 seconds connection/headers wait, 30 seconds full request, 5 redirects, 2 MiB downloaded and 4 MiB unpacked data, 100000 characters extracted. Normalized URL, including redirects and search results, are limited to 4096 characters. Fetch typically requests up to 30,000 characters. DOM is limited in number of nodes and depth, very long lines are shortened. The number of Web calls and HTTP requests is not limited by the progress or minute counter; There is no artificial delay between starts. Parallel tools use a common read scheduler, without a separate Web queue. Ctrl+C cancels the current request's socket. [All settings](configuration.md#native-web).
+
+Web policy refers to native Web tools, is not an OS firewall and does not change individual shell/MCP permissions.
+
+Service requests MCP and redirects do not consume a separate ChiselCode quota. Saved old `maxRequestsPerTurn` and `maxConcurrent` are ignored when reading and deleted when saving settings; There is no need to manually edit config. Timeouts and volume limits protect against stuck connections and excessive documents. HTTP 404 means invalid address, and `WEB_UNSAFE_ADDRESS` for `data:` means unsupported scheme.
+
+<a name="cli-и-troubleshooting"></a>
+
+## CLI and troubleshooting
 
 ```sh
 chisel --json web status
@@ -103,20 +119,20 @@ chisel web configure --search ask --fetch ask
 chisel web configure --disable
 ```
 
-`status` не делает HTTP запросов. `test` и headless `chisel --json "Найди документацию"` используют общий ToolExecutor и действующую Web policy: с дефолтным Allow публичный Web доступен без отдельного `--allow`. При явно настроенном Ask без grant возвращаются `approval_required` и exit 2; Dont Ask отклоняет такую операцию. Явные deny и SSRF действуют во всех режимах. API errors дают controlled tool failures; локальные инструменты продолжают работать.
+`status` does not make HTTP requests. `test` and headless `chisel --json "Найди документацию"` use a common ToolExecutor and the current Web policy: with the default Allow, the public Web is accessible without a separate `--allow`. When Ask is explicitly configured without grant, `approval_required` and exit 2 are returned; Dont Ask rejects such an operation. Explicit deny and SSRF are valid in all modes. API errors give controlled tool failures; local tools continue to work.
 
-| Ошибка | Что сделать |
+| Error | What to do |
 | --- | --- |
-| `WEB_SEARCH_NOT_CONFIGURED` | Для Brave сохраните ключ или переключитесь на Авто / Exa / Parallel без ключа |
-| `WEB_NETWORK_CONFIGURATION` | Проверьте proxy, CA и mTLS: [корпоративная сеть](network.md) |
-| `WEB_NETWORK_DENIED` | Проверьте user/project deny, отключение Web и Ask/Allow/Deny; approval и Bypass не переопределяют deny |
-| `WEB_UNSAFE_ADDRESS` | Используйте публичную документацию; private/metadata адреса не поддерживаются |
-| `WEB_TIMEOUT`, `WEB_FETCH_FAILED` | Проверьте публичную доступность сервера и сетевые ограничения |
-| `WEB_HTTP_ERROR` | HTTP 401/403/451 — отказ внешнего сервера: возможны авторизация, защита от автоматических запросов или ограничения сайта. Для статьи выберите другой доступный источник. HTTP 404 — страница не найдена. Авто может переключить поисковый сервис при 401/5xx; отказы доступа к страницам не обходятся |
-| `WEB_TOO_LARGE` | Выберите меньшую страницу или конкретный текстовый endpoint |
-| `WEB_REDIRECT_LIMIT` | Проверьте исходный URL и цепочку redirect |
-| `WEB_UNSUPPORTED_CONTENT` | Нужен текстовый документ; PDF, binaries и JS-only/login страницы не поддерживаются |
-| `WEB_RATE_LIMITED` | Квота внешнего сервиса: Авто пробует следующий разрешённый сервис. Если все отказали, повторите позже или подключите собственный Brave; внутренней квоты ChiselCode нет |
-| `WEB_PROTOCOL_ERROR` | Ответ сервера повреждён/оборван или backend вернул неверный JSON |
+| `WEB_SEARCH_NOT_CONFIGURED` | For Brave, save the key or switch to Auto/Exa/Parallel without a key |
+| `WEB_NETWORK_CONFIGURATION` | Check proxy, CA and mTLS: [corporate network](network.md) |
+| `WEB_NETWORK_DENIED` | Check user/project deny, Web disable and Ask/Allow/Deny; approval and Bypass do not override deny |
+| `WEB_UNSAFE_ADDRESS` | Use public documentation; private/metadata addresses are not supported |
+| `WEB_TIMEOUT`, `WEB_FETCH_FAILED` | Check server public availability and network restrictions |
+| `WEB_HTTP_ERROR` | HTTP 401/403/451 - external server failure: authorization, protection from automatic requests or site restrictions are possible. Please select another available source for the article. HTTP 404 - page not found. Auto can switch search service at 401/5xx; Page access failures are not bypassed |
+| `WEB_TOO_LARGE` | Select a smaller page or specific text endpoint |
+| `WEB_REDIRECT_LIMIT` | Check the original URL and the redirect chain |
+| `WEB_UNSUPPORTED_CONTENT` | A text document is required; PDF, binaries and JS-only/login pages are not supported |
+| `WEB_RATE_LIMITED` | External service quota: Auto tries the next allowed service. If everyone fails, try again later or connect your own Brave; There is no internal ChiselCode quota |
+| `WEB_PROTOCOL_ERROR` | The server response is corrupted/broken or the backend returned an incorrect response JSON |
 
-Fetch не запускает Chromium, Playwright, login forms или JavaScript. Корпоративные HTTP/HTTPS proxy, дополнительные CA и scoped mTLS поддерживаются: [настройка](network.md). Web использует CONNECT к проверенному IP, а не доверяет proxy повторное разрешение model-selected hostname. Proxy, допускающий CONNECT только к именам хостов, должен разрешить проверенные публичные IP; небезопасного fallback с повторным DNS нет. SOCKS и NTLM/Kerberos не поддерживаются. Fetch не извлекает текст PDF; сам файл можно сохранить через [web_download](downloads.md).
+Fetch does not run Chromium, Playwright, login forms or JavaScript. Corporate HTTP/HTTPS proxy, additional CA and scoped mTLS are supported: [configuration](network.md). Web uses CONNECT to the verified IP rather than trusting the proxy to re-resolve the model-selected hostname. A proxy that allows CONNECT only to hostnames must allow verified public IPs; there is no unsafe fallback with repeated DNS. SOCKS and NTLM/Kerberos are not supported. Fetch does not retrieve text PDF; the file itself can be saved via [web_download](downloads.md).

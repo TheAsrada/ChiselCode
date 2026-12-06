@@ -1,35 +1,45 @@
-# Единое меню и разрешения LSP
+<a name="единое-меню-и-разрешения-lsp"></a>
 
-[Карта архитектуры](../architecture.md) · [Архитектура LSP](lsp.md) · [Настройка анализа](../lsp.md) · [Кадры и проверки](../contributors/reports/lsp-menu.md)
+# Single menu and permissions LSP
 
-Статус: принято в исходниках для CLI 0.6.48. [Исходный план](../contributors/plans/lsp-menu.md) сохраняет требования и исследование базы 0.6.47.
+[Architecture map](../architecture.md) [Architecture LSP](lsp.md) [Analysis setup](../lsp.md) [HR and inspections](../contributors/reports/lsp-menu.md)
 
-## Навигация и владелец
+Status: accepted in source code for CLI 0.6.48. [Original Plan](../contributors/plans/lsp-menu.md) retains the requirements and research base of 0.6.47.
 
-Панель, F9 и Settings открывают один `OpenTuiLspSettings` в маршруте `tools.lsp`. Встроенное расширение получает только opaque `lspUiTarget`, проверяемый через WeakMap; доступ к контроллеру и контейнеру ему не передаётся. Generic view `analysis` удалён. Остальные представления расширений сохраняют общий механизм.
+<a name="навигация-и-владелец"></a>
 
-Оболочка сохраняет фокус и выбор панели; composer draft принадлежит прежнему владельцу. Меню начинает с текущего проекта, без папки — с общих настроек. Список и карточка открываются последовательно, чтобы один маршрут работал от 120×40 до 24×8. Native inputs сохраняют объект и курсор при resize. React и OpenTUI Core/React 0.5.12 сохранены. Руководства навыков адаптированы к установленным типам, включая различие `preventDefault` и `stopPropagation`; существующий input owner исключает передачу открывающего Enter новому экрану без искусственного ожидания.
+## Navigation and owner
 
-## Разрешение и стратегия
+Panel, F9 and Settings open one `OpenTuiLspSettings` in route `tools.lsp`. The built-in extension only receives opaque `lspUiTarget`, checked through WeakMap; access to the controller and container is not transferred to it. Generic view `analysis` has been removed. The remaining extension views retain the same mechanism.
 
-Общий `enabled` отделён от `mode:auto/custom`. Legacy `mode:off` остаётся абсолютным запретом; включение нормализует его атомарно. Непустой старый `servers` без `mode` по-прежнему означает custom. На чистом запуске действует Off. Сохранённые Auto и Custom продолжают действовать без `enabled`. Меню сохраняет состояние включения при смене стратегии. Добавление ручного сервера сохраняет текущую стратегию и состояние включения.
+The shell retains the focus and selection of the panel; composer draft belongs to the previous owner. The menu starts with the current project, without a folder - with general settings. The list and card are opened sequentially so that one route runs from 120x40 to 24x8. Native inputs preserve the object and cursor upon resize. React and OpenTUI Core/React 0.5.12 saved. Skill guides are adapted to the established types, including the difference between `preventDefault` and `stopPropagation`; the existing input owner prevents the opening Enter from being passed to the new screen without artificially waiting.
 
-Порядок индивидуального значения: project override → global override → `servers[id].enabled` или builtin `true`. Общие global/project Off ограничивают результат; затем применяются стратегия, язык, наличие записи и точное доверие. Индивидуальное разрешение не выдаёт trust и не включает Auto backend в custom. Неизвестный ID виден как недоступный. Strict `serverOverrides` принимает только проверенные ID и `{enabled:boolean}`, до 128 записей. `auto` и `auto-*` не становятся ручными executable-конфигурациями.
+<a name="разрешение-и-стратегия"></a>
 
-Сброс включения проекта удаляет только `enabled` и legacy `mode:off`; сброс сервера — только его override. Удаление ручного сервера очищает global override, проектные ссылки остаются видимыми. Стратегия, argv, initialization/settings и trust не теряются при обычном Off → On и перезапуске приложения.
+## Resolution and Strategy
 
-## Данные и запись
+The common `enabled` is separated from `mode:auto/custom`. Legacy `mode:off` remains an absolute no-no; enabling it normalizes it atomically. Non-empty old `servers` without `mode` still means custom. On a clean start, Off is in effect. Saved Auto and Custom continue to operate without `enabled`. The menu retains its enabled state when changing strategy. Adding a manual server preserves the current strategy and enable state.
 
-`LspSettingsStore.load()` строит отдельный readonly management snapshot из каталога, effective конфигурации и `managementEntries()`. Для каждой записи передаются происхождение, языки, разрешение/источник, применимость, lifecycle/reason и все экземпляры по корням. Документы сохраняют current/observed/pending/stale/unavailable. Признак enabled не объявляется работающим процессом; пустой observed результат не становится подтверждением отсутствия ошибок. Публичные поля tools и strict `UiSnapshot` не переименованы.
+The order of the individual value is: project override → global override → `servers[id].enabled` or builtin `true`. General global/project Off limits the result; strategy, language, presence of record, and precise trust are then applied. Individual permission does not issue trust and does not include Auto backend in custom. An unknown ID is shown as unavailable. Strict `serverOverrides` only accepts verified IDs and `{enabled:boolean}`, up to 128 entries. `auto` and `auto-*` do not become manual executable configurations.
 
-`setEnabled`, `setServerEnabled` и `setStrategy` захватывают scope, root, configPath и revisions. Global patch обновляет свои поля через сериализованное хранилище. Project writes сериализуются по canonical root, сохраняют неизвестные секции и повторно сверяют файл перед atomic rename, включая Windows retry того же временного файла. Валидная ручная форма сохраняется автоматически; установка, проверка путей и доверие остаются явными действиями. Подписка на runtime обновляет evidence отдельно от baseline/draft; polling не добавляется. Quick patch обновляет revisions формы, сохраняя её несохранённые поля. Внешний конфликт отклоняет запись и оставляет draft; явное обновление данных позволяет проверить его перед повторным сохранением.
+Resetting project enablement removes only `enabled` and legacy `mode:off`; resetting the server - just override it. Removing the manual server clears the global override, project links remain visible. The strategy, argv, initialization/settings and trust are not lost during the usual Off → On and application restart.
 
-Ошибка записи не меняет сохранённое состояние. Ошибка применения после записи возвращает сохранённую конфигурацию с отдельным `applicationError`; меню сообщает, что завершение процесса не подтверждено, и предлагает повторить. Новые запросы остаются запрещены сохранённым Off. Cleanup сохраняет ссылку на transport до подтверждённого завершения; отказ dispose можно повторить.
+<a name="данные-и-запись"></a>
 
-## Выполнение и отмена
+## Data and recording
 
-Общий app helper готовит `prepareUiToolInvocation(scope, "builtin.lsp", "restart", args, assertOwner)` и ставит `ui_tool` в существующую очередь. Сохраняются configPath, origin root/generation, owner signal, режим и разрешения, fingerprint recheck и checkpoints ToolExecutor. На главной используется project-operation owner. Модель и ключ не требуются; Plan/deny/Dont Ask и смена владельца сохраняют ограничения. В карточке Plan явно объясняет недоступность запуска. Шесть инструментов и диагностический context provider сохранены; пользовательские LSP-команды отсутствуют.
+`LspSettingsStore.load()` builds a separate readonly management snapshot from the directory, effective configuration and `managementEntries()`. For each entry, origin, languages, resolution/source, applicability, lifecycle/reason and all instances by root are reported. Documents store current/observed/pending/stale/unavailable. The enabled attribute is not declared by a running process; an empty observed result does not confirm the absence of errors. The public fields tools and strict `UiSnapshot` have not been renamed.
 
-При выключении service сначала запрещает и инвалидирует все затронутые entries, затем ожидает cleanup. Поздние preparation/initialize/request callbacks не публикуют ready и диагностику. Подготовка встроенного TS учитывает потребителей общей распаковки: отмена одного workspace сохраняет соседа, последний отменяет работу и очищает staging. Включение не запускает процесс; следующий запрос создаёт новую generation. Один отменённый caller не останавливает общий сервер соседнего запроса.
+`setEnabled`, `setServerEnabled` and `setStrategy` capture scope, root, configPath and revisions. Global patch updates its fields via serialized storage. Project writes are serialized to canonical root, save unknown sections and re-verify the file before atomic rename, including Windows retry of the same temporary file. A valid manual form is saved automatically; installation, path testing, and trust remain explicit actions. Subscription to runtime updates evidence separately from baseline/draft; polling is not added. Quick patch updates revisions of a form, preserving its unsaved fields. External conflict rejects the entry and leaves draft; explicitly updating the data allows you to check it before saving it again.
 
-Публичный engine/SDK protocol сохранён. Изменения CLI не требуют обновления отдельного концепта ChiselCodeDesktop.
+A write error does not change the saved state. Application error after writing returns the saved configuration with a separate `applicationError`; the menu reports that the completion of the process has not been confirmed and prompts you to repeat. New requests remain prohibited by the saved Off. Cleanup maintains a reference to the transport until confirmed completion; the dispose failure can be repeated.
+
+<a name="выполнение-и-отмена"></a>
+
+## Execute and Cancel
+
+The general helper app prepares `prepareUiToolInvocation(scope, "builtin.lsp", "restart", args, assertOwner)` and puts `ui_tool` into the existing queue. configPath, origin root/generation, owner signal, mode and permissions, fingerprint recheck and ToolExecutor checkpoints are saved. The main one uses project-operation owner. No model or key required; Plan/deny/Dont Ask and change of ownership retain restrictions. The Plan card explicitly explains the unavailability of the launch. Six tools and diagnostic context provider are retained; There are no custom LSP commands.
+
+When shutting down, the service first disables and invalidates all affected entries, then waits for cleanup. Late preparation/initialize/request callbacks do not publish ready and diagnostics. The preparation of the built-in TS takes into account the consumers of the general unpacking: canceling one workspace saves its neighbor, the latter cancels the work and clears staging. Enabling does not start the process; the next request creates a new generation. One canceled caller does not stop the shared server of the neighboring request.
+
+Public engine/SDK protocol has been saved. The changes to CLI do not require updating the separate ChiselCodeDesktop concept.

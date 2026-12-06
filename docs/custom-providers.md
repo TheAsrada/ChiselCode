@@ -1,30 +1,36 @@
 <a id="что-такое-custom-provider"></a>
 <a id="поддерживаемые-типы-providers"></a>
 
-# Пользовательские провайдеры
+<a name="пользовательские-провайдеры"></a>
 
-[Документация](README.md) · [Подключение сервиса](providers.md) · [Контракт manifest](architecture/providers.md)
+# Custom Providers
 
-Пользовательский провайдер подключает свой сервис к одному из установленных протоколов: OpenAI Chat Completions или Anthropic Messages. Настройки описываются в `provider.json`; изменение исходников и сборка приложения не нужны.
+[Documentation](en/README.md) · [Service connection](providers.md) · [Contract manifest](architecture/providers.md)
+
+The user provider connects its service to one of the established protocols: OpenAI Chat Completions or Anthropic Messages. The settings are described in `provider.json`; There is no need to change sources or build the application.
 
 <a id="где-находится-каталог-providers"></a>
 <a id="chisel-providers-path"></a>
 <a id="структура-provider-package"></a>
 
-## Найти каталог
+<a name="найти-каталог"></a>
+
+## Find catalog
 
 ```bash
 chisel providers path
 ```
 
-Команда создаёт пользовательскую структуру данных и показывает абсолютный путь `Home/providers`. Внутри создайте отдельную папку, например `example-gateway`, с файлом `provider.json`. Читаются только непосредственные подпапки. Имя папки и ID сервиса независимы: `/` в ID не означает вложенную папку.
+The command creates a custom data structure and shows the absolute path `Home/providers`. Inside, create a separate folder, for example `example-gateway`, with the file `provider.json`. Only immediate subfolders are read. The folder name and service ID are independent: `/` in ID does not mean a subfolder.
 
 <a id="быстрый-старт"></a>
 <a id="openai-compatible-provider"></a>
 
-## Подключить OpenAI-совместимый API
+<a name="подключить-openai-совместимый-api"></a>
 
-Создайте `example-gateway/provider.json`:
+## Connect OpenAI-compatible API
+
+Create `example-gateway/provider.json`:
 
 ```json
 {
@@ -39,11 +45,13 @@ chisel providers path
 }
 ```
 
-Замените адрес и модель на реальные параметры сервиса. `EXAMPLE_API_KEY` — имя переменной окружения, а не сам ключ. Ключ также можно сохранить в мастере подключения.
+Replace the address and model with real service parameters. `EXAMPLE_API_KEY` is the name of the environment variable, not the key itself. The key can also be saved in the connection wizard.
 
-## Локальный сервер без ключа
+<a name="локальный-сервер-без-ключа"></a>
 
-Для сервера с OpenAI-совместимым API на порту 11434 создайте `local-ollama/provider.json`:
+## Local server without a key
+
+For a server with OpenAI-compatible API on port 11434, create `local-ollama/provider.json`:
 
 ```json
 {
@@ -58,11 +66,13 @@ chisel providers path
 }
 ```
 
-Запустите сервер и загрузите модель. Вместо `your-local-model` укажите её точный ID. Ключ при `auth.required: false` необязателен. Если сервер не поддерживает список моделей, задайте `modelListing: false` и выбирайте ID вручную. Возможности вызова инструментов должны поддерживаться и сервером, и самой моделью.
+Start the server and load the model. Instead of `your-local-model`, indicate its exact ID. The key for `auth.required: false` is optional. If the server does not support the list of models, set `modelListing: false` and select the ID manually. The ability to call tools must be supported by both the server and the model itself.
 
 <a id="проверка-через-chisel-providers-validate"></a>
 
-## Проверить и сохранить профиль
+<a name="проверить-и-сохранить-профиль"></a>
+
+## Check and save profile
 
 ```bash
 chisel providers validate
@@ -71,15 +81,17 @@ chisel setup --provider example/gateway --profile example-work
 chisel --profile example-work "Объясни проект"
 ```
 
-Для локального примера замените ID на `local/ollama`, а профиль — на `local-work`. В мастере сохраните ключ, если он требуется, и выберите модель. После изменения manifest перезапустите ChiselCode.
+For a local example, replace the ID with `local/ollama` and the profile with `local-work`. In the wizard, save the key if required and select the model. After changing manifest, restart ChiselCode.
 
-`validate` работает без сети и не проверяет ключ или доступность API. Код завершения 0 означает отсутствие ошибок, 1 — ошибки. Предупреждение об удалённом HTTP не делает проверку неуспешной. После сохранения выполните короткий запрос через обычный runtime.
+`validate` operates offline and does not check the key or availability of API. Completion code 0 means no errors, 1 means errors. A warning about HTTP being deleted does not cause the test to fail. After saving, run a short request via normal runtime.
 
 <a id="anthropic-compatible-provider"></a>
 
-## Подключить Anthropic-совместимый API
+<a name="подключить-anthropic-совместимый-api"></a>
 
-Используйте `driver: "anthropic-messages"`, базовый адрес корня сервера и `normalization: "anthropic-root"`. Пример с Bearer-токеном:
+## Connect Anthropic-compatible API
+
+Use `driver: "anthropic-messages"`, the base address of the server root, and `normalization: "anthropic-root"`. Example with Bearer token:
 
 ```json
 {
@@ -95,7 +107,7 @@ chisel --profile example-work "Объясни проект"
 }
 ```
 
-Для `x-api-key` задайте `authMode: "api-key"`. Драйвер сам добавляет `/v1/messages`; конечный `/v1` у корня удаляется. Не объявляйте поддержку рассуждений или подсчёта токенов, если сервер их не предоставляет.
+For `x-api-key`, set `authMode: "api-key"`. The driver itself adds `/v1/messages`; the final `/v1` at the root is removed. Don't announce support for reasoning or token counting if the server doesn't provide it.
 
 <a id="providerjson"></a>
 <a id="manifest-schema"></a>
@@ -106,48 +118,54 @@ chisel --profile example-work "Объясни проект"
 <a id="capabilities"></a>
 <a id="manifest-versioning"></a>
 
-## Поля provider.json
+<a name="поля-providerjson"></a>
 
-Это обычный UTF-8 JSON размером до 256 КиБ. Поддерживается `schemaVersion: 1`; неизвестные поля отклоняются.
+## provider.json fields
 
-| Поле | Значение |
+This is a regular UTF-8 JSON up to 256 KiB in size. Supported by `schemaVersion: 1`; unknown fields are rejected.
+
+| Field | Meaning |
 | --- | --- |
-| `id` | Имя вида `acme/gateway`: две части из строчных букв, цифр, `.`, `_`, `-`, разделённые `/`; части начинаются с буквы или цифры |
-| `label` | Название до 100 символов |
-| `driver` | `openai-chat` или `anthropic-messages` |
-| `auth` | `required` и до 10 имён `envVars`; только имена переменных, без значений секретов |
-| `endpoint` | `required`, необязательный HTTP(S) `defaultBaseUrl` и правило `normalization` |
-| `defaults` | Объект с необязательным ID `model` |
-| `capabilities` | Поддержка списка, подсчёта токенов, статистики, инструментов и рассуждений |
-| `driverOptions` | Необязательные настройки выбранного драйвера из раздела ниже |
-| `description` | Необязательное описание до 500 символов |
-| `author`, `homepage`, `license` | Необязательные сведения об авторе, URL и лицензии; сами по себе не вызывают сетевого запроса |
+| `id` | Type name `acme/gateway`: two parts of lowercase letters, numbers, `.`, `_`, `-`, separated by `/`; parts begin with a letter or number |
+| `label` | Title up to 100 characters |
+| `driver` | `openai-chat` or `anthropic-messages` |
+| `auth` | `required` and up to 10 names `envVars`; only variable names, no secret values |
+| `endpoint` | `required`, optional HTTP(S) `defaultBaseUrl` and rule `normalization` |
+| `defaults` | Object with optional ID `model` |
+| `capabilities` | Supports list, token counting, statistics, tools and reasoning |
+| `driverOptions` | Optional settings for the selected driver from the section below |
+| `description` | Optional description up to 500 characters |
+| `author`, `homepage`, `license` | Optional author, URL and license information; do not themselves cause a network request |
 
-`tokenCounting` принимает `native` или `unsupported`, `usageReporting` — `stream`, `final` или `unknown`. `modelListing`, `toolCalling` и `thinking` — логические значения. Окно модели не угадывается по имени. Неизвестная стоимость не считается нулевой.
+`tokenCounting` accepts `native` or `unsupported`, `usageReporting` - `stream`, `final` or `unknown`. `modelListing`, `toolCalling` and `thinking` are boolean values. The model window is not recognized by its name. An unknown cost is not considered zero.
 
-Адрес профиля и `--base-url` имеют приоритет над `defaultBaseUrl`. Допустимы только HTTP(S) без логина, пароля, query и fragment. Правила `none`, `openai-v1` и `anthropic-root` описаны в [настройке адреса](providers.md#адрес-api).
+The profile address and `--base-url` take precedence over `defaultBaseUrl`. Only HTTP(S) without login, password, query and fragment are allowed. Rules `none`, `openai-v1` and `anthropic-root` are described in [address setting](providers.md#address-api).
 
 <a id="driver"></a>
 <a id="driveroptions"></a>
 
-## Настройки драйвера
+<a name="настройки-драйвера"></a>
 
-Для `openai-chat`:
+## Driver settings
 
-- `includeUsage` — отправлять `stream_options.include_usage`, по умолчанию включено. Повтор без поля возможен только при HTTP 400, явно указывающем на его неподдерживаемость.
-- `tokenLimitFallback` — разрешить один повтор с `max_tokens` после соответствующего отказа для `max_completion_tokens`. По умолчанию включён у декларативного драйвера; официальное определение OpenAI выключает его.
+For `openai-chat`:
 
-Для `anthropic-messages`:
+- `includeUsage` — send `stream_options.include_usage`, enabled by default. Repeat without a field is only possible with HTTP 400, which clearly indicates that it is not supported.
+- `tokenLimitFallback` - allow one retry from `max_tokens` after a corresponding failure for `max_completion_tokens`. Enabled by default for the declarative driver; OpenAI's official definition turns it off.
 
-- `authMode` — `api-key` по умолчанию либо `bearer`.
-- `adaptiveThinking` — расширенные рассуждения, по умолчанию выключены; включайте только для совместимого сервера.
-- `nativeTokenCounting` — использовать API подсчёта токенов; по умолчанию определяется `tokenCounting`.
+For `anthropic-messages`:
 
-Другие настройки, включая `fetch`, произвольные `headers` и пути JavaScript, не принимаются. OpenAI Responses API не поддерживается. [Технический контракт драйверов](architecture/providers.md).
+- `authMode` - `api-key` by default or `bearer`.
+- `adaptiveThinking` - advanced reasoning, disabled by default; enable only for a compatible server.
+- `nativeTokenCounting` — use API token counting; the default is `tokenCounting`.
 
-### Фото на совместимом шлюзе
+Other settings, including `fetch`, custom `headers`, and JavaScript paths, are not accepted. OpenAI Responses API is not supported. [Technical contract for drivers](architecture/providers.md).
 
-Для OpenAI Chat и Anthropic Messages ChiselCode проверяет метаданные выбранной модели. Если ваш шлюз принимает изображения, но его каталог не сообщает эту возможность, перечислите точные ID моделей с поддержкой фото в `driverOptions.imageInputModels`. Сохраните остальные параметры драйвера.
+<a name="фото-на-совместимом-шлюзе"></a>
+
+### Photo on a compatible gateway
+
+For OpenAI Chat and Anthropic Messages, ChiselCode checks the metadata of the selected model. If your gateway accepts images but its catalog does not report this capability, list the exact photo-enabled model IDs in `driverOptions.imageInputModels`. Save the remaining driver settings.
 
 ```json
 {
@@ -157,11 +175,13 @@ chisel --profile example-work "Объясни проект"
 }
 ```
 
-[Фото в терминальном чате](interactive.md#фото-в-сообщениях).
+[Photo in terminal chat](interactive.md#photos-in-messages).
 
-### Глубина рассуждений на шлюзе
+<a name="глубина-рассуждений-на-шлюзе"></a>
 
-Оба драйвера принимают `driverOptions.reasoningEffort`. В этом объекте каждому точному ID модели соответствует список `levels` и, если он известен, `defaultLevel`. Добавьте фрагмент ниже в `provider.json` для шлюза из примера и замените уровни на те, которые он принимает:
+### Depth of reasoning at the gateway
+
+Both drivers accept `driverOptions.reasoningEffort`. In this object, each exact model ID corresponds to the list `levels` and, if known, `defaultLevel`. Add the snippet below to `provider.json` for the example gateway and replace the levels with those it accepts:
 
 ```json
 {
@@ -173,9 +193,9 @@ chisel --profile example-work "Объясни проект"
 }
 ```
 
-В `openai-chat` допустимы `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. Драйвер отправляет выбранное значение в `reasoning_effort`. В `anthropic-messages` допустимы `low`, `medium`, `high`, `xhigh`, `max`, а поле называется `output_config.effort`. Для совместимого Anthropic-сервера добавьте `"adaptiveThinking": true` в тот же `driverOptions` только если он поддерживает `thinking.type: "adaptive"` для объявленной модели. Сохраните остальные параметры драйвера, например `authMode`.
+In `openai-chat`, `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` are valid. The driver sends the selected value to `reasoning_effort`. In `anthropic-messages`, the valid values ​​are `low`, `medium`, `high`, `xhigh`, `max`, and the field name is `output_config.effort`. For a compatible Anthropic server, add `"adaptiveThinking": true` to the same `driverOptions` only if it supports `thinking.type: "adaptive"` for the declared model. Save the remaining driver settings, for example `authMode`.
 
-Список уровней должен быть непустым и без повторов. `defaultLevel` должен входить в список. Это подсказка для окна: **Auto** оставляет параметр глубины вне тела запроса. Для модели без объявления окно покажет причину, а запрос уйдёт без effort. После изменения файла проверьте манифест командой `chisel providers validate` и откройте [`/effort`](model-picker.md#глубина-рассуждений) в нужном профиле.
+The list of levels must be non-empty and without repetitions. `defaultLevel` must be included in the list. This is the window hint: **Auto** leaves the depth parameter outside the request body. For a model without an advertisement, the window will show the reason, and the request will go away without effort. After changing the file, check the manifest with the `chisel providers validate` command and open [`/effort`](model-picker.md#depth-of-reasoning) in the desired profile.
 
 <a id="diagnostics"></a>
 <a id="duplicate-ids"></a>
@@ -183,26 +203,30 @@ chisel --profile example-work "Объясни проект"
 <a id="ограничения-v1"></a>
 <a id="почему-произвольный-javascript-не-запускается"></a>
 
-## Ошибки и безопасность
+<a name="ошибки-и-безопасность"></a>
 
-Проверка сообщает код, путь файла и ID провайдера. Типовые причины: `manifest_invalid`, `manifest_too_large`, `reserved_id`, `duplicate_id`, `unknown_driver`, `unsupported_schema`, `unsafe_symlink`, `invalid_driver_options`. Сырые ключи и содержимое JSON в диагностику не выводятся.
+## Bugs and security
 
-Два пользовательских пакета с одинаковым ID отключаются оба. Встроенные ID нельзя переопределить. Некорректный пакет не отключает встроенные сервисы.
+The check reports the code, file path and provider ID. Typical reasons: `manifest_invalid`, `manifest_too_large`, `reserved_id`, `duplicate_id`, `unknown_driver`, `unsupported_schema`, `unsafe_symlink`, `invalid_driver_options`. Raw keys and the contents of JSON are not displayed in diagnostics.
 
-Manifest и его папка не могут быть симлинками или junctions. Поля ключей, токенов, паролей и авторизации запрещены рекурсивно. Секреты сохраняются через профиль и хранилище ключей. Проверяйте адрес до ввода ключа: будущие запросы будут отправляться именно ему. Удалённый HTTP передаёт данные без TLS.
+Two user packages with the same ID are both disabled. Built-in IDs cannot be overridden. An incorrect package does not disable built-in services.
 
-Чтение каталога не запускает JavaScript, shell, сетевые запросы или установку npm. Пользовательские исполняемые драйверы, удалённые manifests и автоматическое слежение за файлами не реализованы. Протокол провайдера не является системной песочницей.
+Manifest and its folder cannot be symlinks or junctions. Keys, tokens, passwords, and authorization fields are not allowed recursively. Secrets are stored through the profile and keystore. Check the address before entering the key: future requests will be sent to it. The remote HTTP transmits data without TLS.
+
+Reading the directory does not trigger JavaScript, shell, network requests, or npm installation. Custom executable drivers, remote manifests, and automatic file tracking are not implemented. The provider protocol is not a system sandbox.
 
 <a id="profiles"></a>
 <a id="models"></a>
 <a id="compatibility"></a>
 
-## Профили и совместимость
+<a name="профили-и-совместимость"></a>
 
-Профили одного сервиса независимы. Создавайте их через `setup --profile` или «Добавить подключение» в `/settings` → «Подключения»; выбирайте через «Использовать подключение», `--profile` или окно выбора модели. [Автосохранение и выбор профиля](providers.md#управление-подключениями). Ссылка `apiKeyRef` не обязана совпадать с ID профиля.
+## Profiles and Compatibility
 
-После удаления manifest профиль и история остаются читаемыми, но новые запросы к этому сервису недоступны до его восстановления или смены подключения. [Перенос старых настроек](provider-migration.md).
+Profiles of one service are independent. Create them via `setup --profile` or “Add connection” in `/settings` → “Connections”; select through “Use connection”, `--profile` or the model selection window. [A Autosave and profile selection](providers.md#manage-connections). The link `apiKeyRef` does not have to match the profile ID.
+
+After deleting manifest, the profile and history remain readable, but new requests to this service are unavailable until it is restored or the connection is changed. [Transfer of old settings](provider-migration.md).
 
 <a id="как-добавить-новый-protocol-driver"></a>
 
-Добавление нового протокола в исходники описано в [архитектуре провайдеров](architecture/providers.md#добавить-протокольный-драйвер).
+Adding a new protocol to the source code is described in the [provider architecture](architecture/providers.md#add-protocol-driver).

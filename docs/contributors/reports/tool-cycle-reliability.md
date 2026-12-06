@@ -1,108 +1,124 @@
-# Устойчивость цикла инструментов
+<a name="устойчивость-цикла-инструментов"></a>
 
-[Материалы для участников](../README.md) · [Архитектура runtime](../../architecture/runtime.md) · [Решение проблем](../../troubleshooting.md)
+# Tool cycle stability
 
-Диагностика 2026-11-03, исходная версия `b189290` в main. Изменения menu keybindings и версия 0.6.49 сохранены; выпуск в рамках задания не публикуется. В пользовательском описании указаны повторяющиеся отказы GitHub, worktree и shell на разных ОС, но не предоставлены журнал, модель и первый текст ошибки. Проверки ниже устанавливают конкретные клиентские дефекты, не объявляя их причиной каждого наблюдавшегося отказа.
+[Materials for participants](../README.md) · [Runtime architecture](../../architecture/runtime.md) · [Problem solving](../../troubleshooting.md)
 
-## Подтверждённые дефекты
+Diagnostics 2026-11-03, initial version `b189290` in main. Changes to menu keybindings and version 0.6.49 saved; the issue within the assignment is not published. The user description indicates repeated failures of GitHub, worktree and shell on different OSes, but does not provide the log, model and first text of the error. The tests below identify specific client defects without declaring them to be the cause of every failure observed.
 
-Новые проверки `provider-tool-recovery.test.ts` до исправления: 6 pass, 5 fail. Первый случай передаёт обычный вызов `run_shell` через настоящий OpenAI SDK, остальные проверяют цикл `AgentRuntime` с настоящим ToolExecutor.
+<a name="подтверждённые-дефекты"></a>
 
-| Сценарий | До исправления | Текущее поведение |
+## Confirmed defects
+
+New checks `provider-tool-recovery.test.ts` before fix: 6 pass, 5 fail. The first case passes the normal call `run_shell` through the real OpenAI SDK, the others test the loop `AgentRuntime` with the real ToolExecutor.
+
+| Scenario | Before correction | Current behavior |
 | --- | --- | --- |
-| Необязательные поля shell равны null, timeout — строка, background — `"false"` | `INVALID_TOOL_INPUT`, процесс не запускался | Представление приводится по схеме, процесс выполняется один раз; исходный вызов и сведения об исправленных полях сохраняются |
-| `run_shell` без command | Неверные аргументы обходили защиту в prepare; 100 запросов | После трёх отказов — предупреждение; повтор уже заблокированных вызовов останавливает цикл |
-| Несуществующий `search_files` | Ошибка поиска handler обходила ту же защиту; 100 запросов | Действует тот же предел, без перенаправления на другой инструмент |
-| Нулевой targetWorktreeId | Ошибка Zod повторялась до 100 запросов | UUID по-прежнему отвергается; повтор ограничен, текущий проект не выбирается молча |
-| Комментарий и write_file, затем пустой ответ | Задача ошибочно считалась завершённой по старому комментарию | Один запрос текстового итога; запись не повторяется |
+| Optional fields shell are null, timeout is a string, background is `"false"` | `INVALID_TOOL_INPUT`, the process did not start | The representation is given according to the diagram, the process is performed once; the original call and information about the corrected fields are preserved |
+| `run_shell` without command | Invalid arguments bypassed protection in prepare; 100 requests | After three failures - a warning; repeating already blocked calls stops the loop |
+| Defunct `search_files` | The handler lookup error bypassed the same protection; 100 requests | Same limit applies, without redirection to another tool |
+| Null targetWorktreeId | Zod error repeated up to 100 requests | UUID is still rejected; replay is limited, the current project is not selected silently |
+| Comment and write_file, then empty response | The task was incorrectly considered completed according to an old comment | One text summary request; the recording is not repeated |
 
-В `shellGuidance` также обнаружены имена отсутствующих инструментов `search_files/list_directory`; заменены на реально объявляемые `grep/glob/list_dir`. Основные инструкции теперь объясняют порядок локальной работы и отсутствие обязательного GitHub/worktree на старте. Это инструкции модели, а не запрет нужной пользователю работы с удалёнными источниками.
+`shellGuidance` also found missing tool names `search_files/list_directory`; replaced by the actually advertised `grep/glob/list_dir`. Basic instructions now explain how to work locally and the absence of a mandatory GitHub/worktree at the start. These are model instructions, and not a ban on working with remote sources that the user needs.
 
-## Решение в существующей архитектуре
+<a name="решение-в-существующей-архитектуре"></a>
 
-Нормализация находится в общем ToolExecutor, перед прежними parser/prepare/permissions; UI и provider drivers не исполняют исправленные вызовы самостоятельно. Изменяются только однозначные представления известных полей. Не поддерживаются исправление UUID/имён, подстановка обязательных значений, переписывание shell, удаление неизвестных параметров или исполнение незавершённого provider stream. Составные и ссылочные схемы остаются за исходным валидатором. Политики Plan, permissions, путь и ownership, revisions и отмена сохраняются.
+## Solution in existing architecture
 
-Проверка повторов теперь работает до lookup/parser; `AgentRuntime` оставляет модели возможность исправить вызов после предупреждения. Два подряд целиком заблокированных batches завершают запрос после checkpoint. Другой результат сбрасывает счётчик; отсутствие общего лимита шагов помощника не означает бесконечный повтор уже заблокированных вызовов. Исходный fingerprint и кэш по call ID сохраняют запрет повторного эффекта.
+Normalization is in the common ToolExecutor, before the previous parser/prepare/permissions; UI and provider drivers do not execute the corrected calls themselves. Only the unambiguous representations of known fields are changed. Correcting UUID/names, substituting required values, rewriting the shell, removing unknown parameters, or executing an incomplete provider stream are not supported. Composite and reference schemas remain with the original validator. Policies Plan, permissions, path and ownership, revisions and cancellation are preserved.
 
-Завершение проверяется по текущему assistant message. Streaming-текст остаётся временной проекцией; успешный полный ответ определяет итог, в том числе при middleware и адаптере без text deltas.
+Duplicate checking now works before lookup/parser; `AgentRuntime` leaves the model the opportunity to correct the call after a warning. Two completely blocked batches in a row complete the request after the checkpoint. Another result resets the counter; The absence of a general limit for assistant steps does not mean endless repetition of already blocked calls. The original fingerprint and the call ID cache preserve the prohibition of the repeated effect.
 
-## Сравнение с OpenCode
+Completion is checked against the current assistant message. Streaming text remains a temporal projection; a successful full response determines the outcome, including with middleware and an adapter without text deltas.
 
-Отдельный предел `TOOL_FAILURE_LIMIT` останавливает восемь последовательных batches только с ошибками. Он не зависит от совпадения fingerprint: смена несуществующего GitHub-инструмента на worktree/shell не создаёт бесконечный цикл. Проверки обычного и дочернего запроса сохраняют файл, созданный до отказов; дополнительный сценарий подтверждает сброс счётчика после успешного чтения. Ошибка проекта остаётся ошибкой, уже выполненное действие не повторяется.
+<a name="сравнение-с-opencode"></a>
 
-Изучен snapshot OpenCode `3ba597f7769e19cc3b5f67e3d6667e7b6318f6a3`:
+## Comparison with OpenCode
 
-- [ToolInputRepairPlugin](https://github.com/anomalyco/opencode/blob/3ba597f7769e19cc3b5f67e3d6667e7b6318f6a3/packages/core/src/plugin/tool-input-repair.ts) приводит представление по схеме перед validation. В ChiselCode выбран более узкий набор без алиасов имён, удаления неизвестных полей, распаковки строковых объектов и scalar → array.
-- [ToolRuntime](https://github.com/anomalyco/opencode/blob/3ba597f7769e19cc3b5f67e3d6667e7b6318f6a3/packages/ai/src/tool-runtime.ts) возвращает неуспешный вызов модели как tool result. ChiselCode сохраняет свою durable invocation, scheduler и разрешения.
-- [SessionRunnerLLM](https://github.com/anomalyco/opencode/blob/3ba597f7769e19cc3b5f67e3d6667e7b6318f6a3/packages/core/src/session/runner/llm.ts) разделяет шаг и попытки, ограничивает восстановление и отдельно обрабатывает незавершённые вызовы. Его Effect/БД/потоковое исполнение не переносятся в ChiselCode; сохраняется проверка полного terminal response до исполнения инструментов.
+A separate limit `TOOL_FAILURE_LIMIT` stops eight consecutive batches with only errors. It does not depend on a fingerprint match: changing a non-existent GitHub tool to worktree/shell does not create an infinite loop. Regular and child request checks save the file created before failures; An additional script confirms that the counter is reset after a successful read. A project error remains an error; an action that has already been performed is not repeated.
 
-## Проверки и ограничения
+Snapshot OpenCode `3ba597f7769e19cc3b5f67e3d6667e7b6318f6a3` studied:
 
-Проверки выполняются на Linux x64, Bun 1.4.2, Node.js 24.19.0. Точечный набор реальных shell/worktree/runtime прошёл: 72 pass, 2 Windows-only skip, 0 fail в восьми файлах. Отдельно прошли middleware и background runtime: 30 pass, 0 fail в четырёх файлах. Наборы пересекаются и не суммируются.
+- [ToolInputRepairPlugin](https://github.com/anomalyco/opencode/blob/3ba597f7769e19cc3b5f67e3d6667e7b6318f6a3/packages/core/src/plugin/tool-input-repair.ts) brings the representation according to the schema before validation. In ChiselCode, a narrower set is chosen without name aliases, removal of unknown fields, unpacking of string objects and scalar → array.
+- [ToolRuntime](https://github.com/anomalyco/opencode/blob/3ba597f7769e19cc3b5f67e3d6667e7b6318f6a3/packages/ai/src/tool-runtime.ts) returns an unsuccessful model call as tool result. ChiselCode retains its durable invocation, scheduler and resolutions.
+- [SessionRunnerLLM](https://github.com/anomalyco/opencode/blob/3ba597f7769e19cc3b5f67e3d6667e7b6318f6a3/packages/core/src/session/runner/llm.ts) separates step and retries, limits recovery, and handles incomplete calls separately. Its Effect/DB/threading execution does not carry over to ChiselCode; The full terminal response is checked before the tools are executed.
 
-После дополнения предела разных ошибок выполнены:
+<a name="проверки-и-ограничения"></a>
 
-| Проверка | Результат |
+## Checks and restrictions
+
+Checks are performed on Linux x64, Bun 1.4.2, Node.js 24.19.0. A spot set of real shell/worktree/runtime passed: 72 pass, 2 Windows-only skip, 0 fail in eight files. Middleware and background runtime were tested separately: 30 pass, 0 fail in four files. The sets intersect and do not add up.
+
+After padding the limit of various errors executed:
+
+| Check | Result |
 | --- | --- |
-| `bun test tests/unit/provider-tool-recovery.test.ts` | 15 pass, 0 fail; SDK/shell, одно исполнение, исправление после предупреждения, разные отказы foreground/child и сброс после успеха |
-| `bun tests/fixtures/background-runtime.ts` | Успешно; первый настоящий background-вызов использует строковый boolean и optional nulls; сохранены реальный exit 7, resource fence, dedup, descendants и promotion |
-| `bun run test:fast` | 495 pass, 0 fail, 51 файл |
-| `bun run typecheck` | Успешно |
-| `bun run lint` | Exit 0; 418 warnings и 58 infos, проверки не отключались |
-| `bun run build`, `bun run compile` | Успешно; CLI/SDK и Linux executable |
-| `manifest-cli` с JS CLI и установленным локальным npm tarball | Оба успешны: настоящий локальный HTTP provider → tool → model → persisted checkpoint |
-| `manifest-cli --malformed-stream` с compiled CLI | Типизированный отказ, без исполнения инструментов/повтора; причина сохранена |
-| Версия JS CLI и compiled CLI | 0.6.49; новой публикации нет |
-| `bun run docs:check` | 137 страниц, 1544 локальных ссылки, 0 ошибок |
+| `bun test tests/unit/provider-tool-recovery.test.ts` | 15 pass, 0 fail; SDK/shell, one execution, fix after warning, different foreground/child failures and reset after success |
+| `bun tests/fixtures/background-runtime.ts` | Successful; the first real background call uses a string boolean and optional nulls; real exit 7, resource fence, dedup, descendants and promotion are preserved |
+| `bun run test:fast` | 495 pass, 0 fail, 51 files |
+| `bun run typecheck` | Successfully |
+| `bun run lint` | Exit 0; 418 warnings and 58 infos, checks were not disabled |
+| `bun run build`, `bun run compile` | Successful; CLI/SDK and Linux executable |
+| `manifest-cli` with JS CLI and local npm tarball installed | Both are successful: real local HTTP provider → tool → model → persisted checkpoint |
+| `manifest-cli --malformed-stream` with compiled CLI | Typed failure, no instrument execution/repetition; reason saved |
+| JS version CLI and compiled CLI | 0.6.49; no new publication |
+| `bun run docs:check` | 137 pages, 1544 local links, 0 errors |
 
-В `worktrees-runtime` добавлена проверка создания настоящей копии с optional null ref; обязательный null ID и выдуманный ID не дают права удалить копию. Проверяются исходные байты файлов. Исходный набор сохраняет ownership, dirty/ignored, stale fingerprints, approval, отмену и crash recovery. `provider-tool-recovery` дополнительно проверяет исправление вызова после предупреждения и единственный запуск shell при повторе того же ID.
+In `worktrees-runtime`, a check for creating a real copy with an optional null ref has been added; mandatory null ID and fictitious ID do not give the right to delete a copy. The original bytes of the files are checked. The initial set saves ownership, dirty/ignored, stale fingerprints, approval, cancellation and crash recovery. `provider-tool-recovery` additionally checks for call correction after a warning and a single shell launch when the same ID is repeated.
 
-Windows/macOS и live API пользовательского провайдера локально не запускались. Platform subset дополнен затронутыми тестами, но наличие теста в workflow само по себе не подтверждает его успешный прогон. Исправление не устраняет реальные ошибки команд проекта, неисправный API или недоступный внешний сервис; их нужно отличать от исправленных ошибок orchestration.
+Windows/macOS and live API custom provider did not start locally. The Platform subset is supplemented with the affected tests, but the presence of a test in the workflow does not in itself confirm its successful execution. The fix does not fix actual project command errors, faulty API, or unavailable external service; they must be distinguished from corrected orchestration errors.
 
-## Native validation и сохранение menu keybindings
+<a name="native-validation-и-сохранение-menu-keybindings"></a>
 
-На source `24fd853` прошли [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41618903858), Docs, Linux native smoke и LSP lifecycle на Windows/macOS. [Первый полный Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/41618903809) не зелёный: Linux — 1503 pass, 3 skip, 3 fail; macOS — 462 pass, 3 skip, 1 fail; Windows — 462 pass, 1 skip, 3 fail. Новые проверки аргументов, предела ошибок, восстановления и реального worktree прошли на всех трёх ОС.
+## Native validation and saving menu keybindings
 
-Три UI-проверки воспроизвели старые ожидания из уже неуспешного [исходного main `b189290`](https://github.com/TheAsrada/ChiselCode/actions/runs/41595216148): маркер вкладки ожидался до перехода на полосу Tab, поиск меню — без повторного входа после Esc в чат, обе кнопки темы — одновременно в компактной строке действий. Исправлены только тесты/fixture: добавлены штатные переходы фокуса и выбор именованных действий. Production UI и menu keybindings не менялись; все прежние проверки выбора/сохранения/отмены темы, размера, черновика и отсутствия inference сохранены. Полные три затронутых файла локально: 19 pass, 0 fail; typecheck успешен.
+Source `24fd853` hosted [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41618903858), Docs, Linux native smoke and LSP lifecycle on Windows/macOS. [First full Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/41618903809) not green: Linux - 1503 pass, 3 skip, 3 fail; macOS - 462 pass, 3 skip, 1 fail; Windows - 462 pass, 1 skip, 3 fail. New checks for arguments, error limits, recovery, and real worktree were carried out on all three OSes.
 
-В первом Windows run также не завершились два сценария помощников в предусмотренный deadline: большой контекст оставался running после 40 с, parent fixture — после 28,5 с. Ошибки не скрываются увеличением таймаутов или skip; следующая проверка должна подтвердить, был ли отказ временным. Результат не объявляется успешным до фактического прогона.
+Three UI checks reproduced the old expectations from the already unsuccessful [ original main `b189290`](https://github.com/TheAsrada/ChiselCode/actions/runs/41595216148): a tab marker was expected before moving to the Tab bar, a menu search was expected without re-entering after Esc in the chat, both topic buttons were expected at the same time in a compact action bar. Only tests/fixtures have been fixed: standard focus transitions and named action selection have been added. Production UI and menu keybindings did not change; all previous checks for selecting/saving/deselecting theme, size, draft and lack of inference are retained. Full three affected files locally: 19 pass, 0 fail; typecheck is successful.
 
-## Реальный OneKey API
+In the first Windows run, two helper scripts also did not complete within the prescribed deadline: the large context remained running after 40 s, the parent fixture remained running after 28.5 s. Errors are not hidden by increasing timeouts or skip; the next test should confirm whether the failure was temporary. The result is not declared successful until the actual run.
 
-По отдельному поручению владельца проверен `https://api.onekey-ai.lol/v1`, модель `deepseek-flash`. `/models` вернул 9 моделей без цен. Выбран Flash; стоимость не рассчитывается по названию модели. Ограничения harness: не более 8 HTTP-попыток, 400000 байт суммарных тел запросов и 1536 output tokens на запрос в каждом запуске процесса. Фактически выполнено 19 запросов генерации в трёх ограниченных процессах; ключ использовался только в памяти, не передавался модели, shell-командам, исходникам или отчёту.
+<a name="реальный-onekey-api"></a>
 
-Проверялся настоящий OpenAI SDK → enterprise transport → AgentRuntime → обычный app ToolExecutor и default extensions: исходный каталог 44 инструмента, после фильтрации non-Git — 34. Файлы, Git и процессы настоящие, в изолированных temporary projects. Разрешены только правка тестового `sum.cjs`, создание тестовой копии и заранее известные команды; лишние shell-команды harness отклоняет. Это реальный API и core, но не испытание произвольного пользовательского проекта или всех моделей сервиса.
+## Real OneKey API
 
-| Запуск | Результат |
+On a separate request from the owner, `https://api.onekey-ai.lol/v1`, model `deepseek-flash`, was tested. `/models` returned 9 models without prices. Flash selected; the cost is not calculated based on the model name. Harness restrictions: no more than 8 HTTP attempts, 400000 bytes of total request bodies and 1536 output tokens per request in each process launch. Actually, 19 generation requests were executed in three bounded processes; the key was used only in memory, not passed to the model, shell commands, sources or report.
+
+The real OpenAI SDK → enterprise transport → AgentRuntime → regular app ToolExecutor and default extensions was checked: the source directory is 44 tools, after non-Git filtering - 34. Files, Git and processes are real, in isolated temporary projects. Only editing the test `sum.cjs`, creating a test copy and previously known commands are allowed; The harness rejects unnecessary shell commands. This is the real API and core, but not a test of an arbitrary user project or all service models.
+
+| Launch | Result |
 | --- | --- |
-| Локальная правка, retries=0 для наблюдения первого ответа | 2 HTTP 200: чтение и успешная правка. Следующий запрос — HTTP 503 `DeepseekException: Service is too busy`; инструменты уже завершились, файл сохранился, независимый тест прошёл |
-| Worktree, retries=0 | Настоящая копия создана; shell с её ID и cwd исходного проекта отвергнут по границе путей. Модель убрала cwd, команда завершилась с кодом 0 и `WORKTREE_CHECK_OK`; origin и dirty menu-файл сохранились. Лишняя проверочная команда отклонена узким resolver harness. До итогового ответа сработал общий лимит 8 HTTP-попыток процесса — это ограничение теста, а не доказанная сетевая ошибка шлюза |
-| Повтор локальной задачи со штатными SDK retries=2 | 6 HTTP 200; read → edit → `run_shell bun check.cjs`, exit 0, `SUM_CHECK_OK` → итог `completed`. Контрольные файлы не изменились; успех повторно подтверждён отдельным процессом |
-| Локальная задача после скрытия недоступных Git-возможностей | 5 HTTP 200; модель получила 34 инструмента вместо прежних 44. Успешные read/list → edit → shell → `completed`, без вызовов Git/worktree, без tool errors; контрольные файлы сохранены и отдельная проверка дала exit 0 |
+| Local edit, retries=0 to observe the first answer | 2 HTTP 200: reading and editing successfully. The next request is HTTP 503 `DeepseekException: Service is too busy`; the tools have already completed, the file has been saved, the independent test has passed |
+| Worktree, retries=0 | This copy has been created; shell with its ID and cwd of the original project is rejected along path boundaries. The model removed cwd, the command ended with code 0 and `WORKTREE_CHECK_OK`; origin and dirty menu file are preserved. The extra test command is rejected by the narrow resolver harness. Before the final response, the total limit of 8 HTTP process attempts was triggered - this is a test limitation, and not a proven network gateway error |
+| Repeat a local task with standard ones SDK retries=2 | 6 HTTP 200; read → edit → `run_shell bun check.cjs`, exit 0, `SUM_CHECK_OK` → total `completed`. The control files have not changed; success re-confirmed by separate process |
+| Local task after hiding unavailable Git features | 5 HTTP 200; the model received 34 tools instead of the previous 44. Successful read/list → edit → shell → `completed`, no Git/worktree calls, no tool errors; control files were saved and a separate check gave exit 0 |
 
-В последнем запуске модель дополнительно запросила `git_diff(scope=all)` в папке без Git и получила `WORKTREE_GIT_ERROR`. Это подтвердило ещё один клиентский дефект диагностики. Теперь обычное отсутствие репозитория — отдельный результат чтения с `details.git.available=false`; настоящий commit без репозитория остаётся ошибкой. Реальный Git-тест отдельно проверяет повреждённый `.git`: его отказ не скрывается и не объявляется отсутствием репозитория. `cwd` в JSON Schema shell теперь объясняет базу пути для targetWorktreeId; ошибочный абсолютный origin path не заменяется молча.
+In the last run, the model additionally requested `git_diff(scope=all)` in the non-Git folder and received `WORKTREE_GIT_ERROR`. This confirmed another client diagnostic defect. Now the usual lack of repository is a separate result of reading from `details.git.available=false`; a real commit without a repository remains an error. The real Git test separately checks the damaged `.git`: its failure is not hidden and is not declared as the absence of a repository. `cwd` in JSON Schema shell now explains the path base for targetWorktreeId; an erroneous absolute origin path is not silently replaced.
 
-Успешный повтор не отменяет зафиксированный HTTP 503. Наблюдение не доказывает исправность сервиса во времени и не подтверждает нулевую стоимость запросов. Live usage успешных ответов: суммарно 195185 input и 2209 output tokens, включая пересекающийся cached input; данные отказавшего запроса могли не содержать usage. Эти значения не используются как счёт к оплате.
+A successful retry does not undo a committed HTTP 503. Observation does not prove service health over time and does not confirm zero cost of requests. Live usage of successful responses: a total of 195185 input and 2209 output tokens, including overlapping cached input; The failed request data might not contain usage. These values ​​are not used as an invoice.
 
-После исправления состояния Git локально прошли полные `tools`, `agent-mode`, `worktrees-runtime`: 40 pass, 0 fail. Быстрый профиль повторён по новому изменению: 495 pass, 0 fail. Typecheck, lint (418 warnings / 58 infos, exit 0), CLI/SDK build, compile и настоящий compiled model → tool → model smoke успешны. Проверка corrupted `.git` и отказа commit остаётся отдельным assertion, а не только проверкой текста сообщения.
+After fixing the Git state, the full `tools`, `agent-mode`, `worktrees-runtime` passed locally: 40 pass, 0 fail. The quick profile is repeated with a new change: 495 pass, 0 fail. Typecheck, lint (418 warnings / 58 infos, exit 0), CLI/SDK build, compile and the real compiled model → tool → model smoke are successful. Checking corrupted `.git` and commit failure remains a separate assertion, and not just checking the message text.
 
-После отдельного уточнения владельца добавлена фильтрация Git-возможностей, а не только диагностика вызова. Unit-проверки охватывают non-Git/родительский marker/worktree file и динамический init/remove, не отключая внешнее расширение GitHub. Настоящий `background-runtime` подтверждает блокировку скрытого вызова, сохранение shell и возвращение Git после `git init` в том же runtime. Точечные capability/recovery/extensions/CLI: 42 pass, 0 fail; быстрый профиль — 497 pass, 0 fail в 52 файлах. Source, installed npm и compiled `manifest-cli` подтвердили отсутствие Git-схем в non-Git запросе и полный model → tool → model цикл.
+After a separate clarification from the owner, filtering of Git capabilities was added, and not just call diagnostics. Unit checks cover non-Git/parent marker/worktree file and dynamic init/remove without disabling the external GitHub extension. The real `background-runtime` confirms blocking the hidden call, saving the shell and returning Git after `git init` in the same runtime. Point capability/recovery/extensions/CLI: 42 pass, 0 fail; fast profile - 497 pass, 0 fail in 52 files. Source, installed npm and compiled `manifest-cli` confirmed the absence of Git schemas in the non-Git request and the complete model → tool → model cycle.
 
-Дополнительный локальный запуск app/LSP/subagents сначала дал 14 pass / 5 fail из-за неподготовленных внешних LSP-зависимостей. После `bun scripts/prepare-lsp-tests.ts` весь затронутый `lsp-runtime.test.ts` прошёл: 13 pass, 0 fail; проверки не пропускались. На source `2bbfa62` [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/41621398986) завершился с успешными full source и native smoke всех трёх ОС, но один Windows LSP status-fixture истёк по своему default deadline 5 с. Этот run не объявляется полностью зелёным; production deadlines и assertions не менялись.
+An additional local run of app/LSP/subagents initially gave 14 pass / 5 fail due to unprepared external LSP dependencies. After `bun scripts/prepare-lsp-tests.ts`, all affected `lsp-runtime.test.ts` passed: 13 pass, 0 fail; checks were not missed. On source `2bbfa62` [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/41621398986) completed with successful full source and native smoke of all three OSes, but one Windows LSP status-fixture expired by its default deadline of 5 s. This run is not declared completely green; production deadlines and assertions have not changed.
 
-## Итоговая проверка
+<a name="итоговая-проверка"></a>
 
-Проверенный code source — `8e460a4dcc921f4f135230aaf5861222a72639d0`. [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41623834408), [Docs](https://github.com/TheAsrada/ChiselCode/actions/runs/41623834338) и все шесть jobs [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/41623834711) завершились успешно. Последующее изменение этого отчёта содержит только фактические результаты, без изменения кода.
+## Final check
 
-| Проверка финального source | Результат |
+Verified code source - `8e460a4dcc921f4f135230aaf5861222a72639d0`. [Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41623834408), [Docs](https://github.com/TheAsrada/ChiselCode/actions/runs/41623834338) and all six jobs [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/41623834711) completed successfully. The subsequent modification of this report contains only the actual results, without changing the code.
+
+| Checking the final source | Result |
 | --- | --- |
-| Быстрый профиль | 497 pass, 0 fail, 52 файла |
-| Полный Linux source | 1509 pass, 3 платформенных skip, 0 fail; 191 файл, 331,74 с |
-| Windows platform subset | 468 pass, 1 платформенный skip, 0 fail; 58 файлов, 335,88 с |
-| macOS platform subset | 466 pass, 3 платформенных skip, 0 fail; 58 файлов, 172,06 с |
-| Installed/compiled native smoke | Linux, Windows и macOS — успешны, включая реальное исполнение инструментов, пакеты и UI |
-| LSP lifecycle и installed/compiled меню | Windows и macOS — успешны |
-| Typecheck, CLI/SDK build, lint | Успешны; lint — 416 warnings / 58 infos, проверки не отключались |
-| Offline runtime eval и дополнительные source UI-fixtures | Успешны в полном source job |
+| Quick profile | 497 pass, 0 fail, 52 files |
+| Full Linux source | 1509 pass, 3 platform skips, 0 fail; 191 files, 331.74 s |
+| Windows platform subset | 468 pass, 1 platform skip, 0 fail; 58 files, 335.88 s |
+| macOS platform subset | 466 pass, 3 platform skip, 0 fail; 58 files, 172.06 s |
+| Installed/compiled native smoke | Linux, Windows and macOS - successful, including actual execution of tools, packages and UI |
+| LSP lifecycle and installed/compiled menu | Windows and macOS are successful |
+| Typecheck, CLI/SDK build, lint | Successful; lint - 416 warnings / 58 infos, checks were not disabled |
+| Offline runtime eval and additional source UI-fixtures | Successful in full source job |
 
-Числа пересекающихся наборов не суммируются. Длительность source/platform subset — время тестов из логов, а не общее ожидание workflow и не runner minutes. Предыдущие отказы выше сохранены; таймауты и assertions ради финального результата не менялись. Проверки отражают CI runners, не все возможные пользовательские ОС и конфигурации. Релиз и новая версия в рамках задания не публиковались.
+The numbers of intersecting sets are not summed. The duration of the source/platform subset is the time of tests from the logs, and not the general wait for workflow and not runner minutes. The previous failures above are retained; timeouts and assertions did not change for the sake of the final result. The checks reflect CI runners, not all possible user OSes and configurations. The release and new version were not published as part of the assignment.

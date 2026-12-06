@@ -1,39 +1,51 @@
-# Представления, guards и lifecycle
+<a name="представления-guards-и-lifecycle"></a>
 
-[Разработка расширений](README.md) · [Tools и commands](tools-commands.md) · [Проверки](testing.md)
+# Views, guards and lifecycle
 
-Default factory получает frozen `{sdk,manifest}`. Она возвращает `id/version/apiVersion/entry/activate`. Runtime helpers injected тем же host, поэтому compiled приложению не нужна bare-module resolution из папки расширения. Не сохраняйте Session/workspace в singleton factory.
+[Extension development](README.md) [Tools and commands](tools-commands.md) [Checks](testing.md)
 
-Activation context содержит workspaceRoot, lifetime signal, registration ports и `add(disposable)`. В нём нет execute/file/process/model capabilities. Metadata/callbacks захватываются при регистрации. Late/duplicate/aborted/disposed registrations отклоняются; успешный seal публикует весь frame. Optional failure снимает только свои registrations/resources; required linked/builtin failure сохраняет строгий rollback scope.
+Default factory receives frozen `{sdk,manifest}`. She returns `id/version/apiVersion/entry/activate`. Runtime helpers are injected by the same host, so the compiled application does not need bare-module resolution from the extension folder. Don't store Session/workspace in a singleton factory.
 
-## Chat и UI
+Activation context contains workspaceRoot, lifetime signal, registration ports and `add(disposable)`. It does not have execute/file/process/model capabilities. Metadata/callbacks are captured during registration. Late/duplicate/aborted/disposed registrations are rejected; a successful seal publishes the entire frame. Optional failure removes only its registrations/resources; required linked/builtin failure maintains strict rollback scope.
 
-`ctx.chat.register({id,render})` регистрирует formatter и возвращает `void`. Safe summary/cards возвращает callback `render`, а не вызов регистрации. Tool/command `chat: {title, view}` выбирает formatter. Formatter получает frozen data, не изменяет выполненный результат; ошибка даёт существующий fallback. `extension_view` ведёт к owned named view. Не сериализуйте callback, token или path как authority в Session.
+<a name="chat-и-ui"></a>
 
-`ctx.ui.register` поддерживает `status`, `context_section`, `menu_entry`, `render` и `pane` для [композиции интерфейса](ui-composition.md); `registerView` — summary/key/value/paginated list. Slot scope — workspace или conversation. Core контролирует Palette, размеры, фокус и keyboard/mouse. External actions — открыть own view, вызвать own registered tool или зарегистрированный локальный UI handler. Формы, панели, оформление и media описаны в [интерактивном UI](interactive-ui.md). Private core navigation constructors, JSX/renderables и raw input handlers отсутствуют.
+## Chat and UI
 
-Точные DTO/scoping/limits совпадают с [контрактом UI](../architecture/ui-contributions.md): 12 contributions и 8 views на extension, 64 KiB snapshot, 8 preview rows, page до 100 и mount до 64 rows, cache до 256 KiB, readonly provider timeout 2 секунды, coalescing до 10 publications/second. Для данных до Session используйте empty/unknown; UI не создаёт Session или model request.
+`ctx.chat.register({id,render})` registers the formatter and returns `void`. Safe summary/cards returns callback `render`, not a registration call. Tool/command `chat: {title, view}` selects formatter. Formatter receives frozen data, does not change the executed result; the error gives an existing fallback. `extension_view` leads to owned named view. Do not serialize callback, token or path as authority in Session.
 
-`binding.read.ownerSummary().modelSelection` содержит optional `{provider, profileId, model}` текущей беседы. Запросите capability `ui.modelSelection`; для workspace scope проекция отсутствует. Это metadata без ключей и права менять выбранное подключение.
+`ctx.ui.register` supports `status`, `context_section`, `menu_entry`, `render` and `pane` for [interface composition](ui-composition.md); `registerView` - summary/key/value/paginated list. Slot scope - workspace or conversation. Core controls Palette, dimensions, focus and keyboard/mouse. External actions — open own view, call own registered tool or registered local UI handler. Forms, panels, design and media are described in [interactive UI](interactive-ui.md). Private core navigation constructors, JSX/renderables and raw input handlers are missing.
 
-`UiSnapshot.visible: false` скрывает contribution из UI, сохраняя subscription для будущих обновлений. Capability — `ui.visibility`; без поля действует прежняя видимость. Snapshot и page читают готовый кеш; сетевую работу выполняет доменная служба с отменой и cleanup.
+The exact DTO/scoping/limits coincide with the [contract UI](../architecture/ui-contributions.md): 12 contributions and 8 views per extension, 64 KiB snapshot, 8 preview rows, page up to 100 and mount up to 64 rows, cache up to 256 KiB, readonly provider timeout 2 seconds, coalescing up to 10 publications/second. For pre-Session data use empty/unknown; The UI does not create a Session or model request.
 
-## Context и guards
+`binding.read.ownerSummary().modelSelection` contains optional `{provider, profileId, model}` of the current conversation. Request capability `ui.modelSelection`; There is no projection for workspace scope. This is metadata without keys and the right to change the selected connection.
 
-`contextProviders.register({id,collect})` получает readonly invocation snapshot и возвращает `{text}`. Context входит через обычный budget как данные, не system authority. Collect не получает tools/model. Error и sanitation используют существующий pipeline.
+`UiSnapshot.visible: false` hides contribution from the UI, saving the subscription for future updates. Capability - `ui.visibility`; Without the field, the previous visibility remains in effect. Snapshot and page read the ready cache; network work is performed by the domain service with cancellation and cleanup.
 
-`guards.afterPrepare/beforeExecute` получают readonly bounded snapshot. Решение — `continue` или `deny` с причиной; guard не выдаёт approval/Bypass или новые права.
+<a name="context-и-guards"></a>
 
-## События агента
+## Context and guards
 
-Стандартный пакет регистрирует `ctx.events.on` для сообщения, запроса/ответа модели и вызова/результата инструмента, а также `ctx.events.observe` для очищенных событий runtime. Цепочка изменяет данные до обычных проверок core; permissions и ownership остаются обязательными. [Схемы решений, отмена и сохранение](agent-events.md). UI-пакет не регистрирует эти runtime hooks.
+`contextProviders.register({id,collect})` receives a readonly invocation snapshot and returns `{text}`. Context enters through regular budget as data, not system authority. Collect doesn't get tools/model. Error and sanitation use an existing pipeline.
 
-## Собственное состояние
+`guards.afterPrepare/beforeExecute` receive readonly bounded snapshot. Solution - `continue` or `deny` with reason; guard does not issue approval/Bypass or new rights.
 
-Создайте token через injected `sdk.createServiceToken<T>(diagnosticId)` и используйте `ctx.services.provide/get/lookup`. Token принадлежит SDK данного package: совпадающая строка или JSON не дают доступа. Workspace registries независимы. Cross-extension services и lookup builtins не входят в API v1.
+<a name="события-агента"></a>
 
-Ресурс явно передайте `ctx.add`. Закрытие последнего owner освобождает workspace frame; соседняя беседа того же root сохраняет shared service. Dispose не выгружает module-level JavaScript и не доказывает остановку arbitrary raw effects. Recovery fences штатных worktree/process capabilities сохраняются при неподтверждённом cleanup.
+## Agent Events
 
-## Темы
+The standard package registers `ctx.events.on` for message, model request/response, and tool call/result, and `ctx.events.observe` for cleared runtime events. The chain modifies the data before normal core checks; permissions and ownership remain required. [Decision diagrams, cancellation and saving](agent-events.md). The UI package does not register these runtime hooks.
 
-Optional `ExtensionDefinition.themes` объявляет application palettes вне workspace activation. Core выбирает rendering и проверяет полную палитру/contrast; callbacks и layout не передаются. [Типы, пример и lifecycle](themes.md).
+<a name="собственное-состояние"></a>
+
+## Net worth
+
+Create a token via injected `sdk.createServiceToken<T>(diagnosticId)` and use `ctx.services.provide/get/lookup`. Token belongs to SDK of this package: matching string or JSON does not give access. Workspace registries are independent. Cross-extension services and lookup builtins are not included in API v1.
+
+Explicitly pass the resource to `ctx.add`. Closing the last owner frees the workspace frame; a neighboring conversation of the same root saves a shared service. Dispose does not unload module-level JavaScript and does not prove to stop arbitrary raw effects. Recovery fences of standard worktree/process capabilities are preserved during an unconfirmed cleanup.
+
+<a name="темы"></a>
+
+## Topics
+
+Optional `ExtensionDefinition.themes` declares application palettes outside workspace activation. Core selects rendering and checks full palette/contrast; callbacks and layout are not transmitted. [Types, example and lifecycle](themes.md).

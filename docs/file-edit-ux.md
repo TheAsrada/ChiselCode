@@ -1,47 +1,59 @@
-# Отображение изменений файлов
+<a name="отображение-изменений-файлов"></a>
 
-[Документация](README.md) · [Главная](../README.md)
+# Showing file changes
 
-## От инструмента к diff
+[Documentation](en/README.md) · [Home](../README.md)
 
-`edit_file`, `write_file` и `delete_file` формируют структуру `FileDiff`: относительный путь, вид изменения (`create`, `edit`, `delete`), полный unified patch, число добавлений и удалений. [`src/tools/file-diff.ts`](../src/tools/file-diff.ts) использует `diffLines` и `createPatch`.
+<a name="от-инструмента-к-diff"></a>
 
-Счётчики отражают изменённые строки исходника, включая изменение завершающего переноса строки, а не заголовки патча. Отсутствующий и пустой файл различаются.
+## From tool to diff
 
-Реестр инструментов строит предлагаемый diff **до разрешения**, а возвращает его как результат только после успешной записи. Содержимое записывается напрямую, без форматтера или постобработки. Сохраняются проверки чтения перед записью, единственного совпадения, путей, исключений и разрешений, а также записи для отмены. Обновление идентичным содержимым не записывает файл и не добавляет запись отмены. Текст замены вроде `$&` трактуется буквально.
+`edit_file`, `write_file` and `delete_file` form the structure of `FileDiff`: relative path, type of change (`create`, `edit`, `delete`), full unified patch, number of additions and deletions. [`src/tools/file-diff.ts`](../src/tools/file-diff.ts) uses `diffLines` and `createPatch`.
 
-## Передача в интерфейс
+The counters reflect changed source lines, including trailing line break changes, rather than patch headers. Missing and empty file are different.
 
-`ApprovalRequest.fileDiff` и `ToolExecutionResult.fileDiff` содержат одну структурированную модель. `TuiTranscriptLine.fileDiff` — отдельное поле UI, а не ANSI-строка или JSON для последующего разбора. Короткое текстовое описание остаётся доступным для поиска по транскрипту.
+The tool registry builds the proposed diff **to resolution**, and returns it as a result only after a successful write. Content is written directly, without formatter or post-processing. Read-before-write, single-match, path, exception and permission checks, and write-to-undo checks are maintained. Updating with identical content does not write the file or add an undo record. Replacement text like `$&` is interpreted literally.
 
-В чате каждое изменение отображается отдельной карточкой файла с путём, типом изменения и счётчиками `+N -M`. [`src/ui/file-diff-preview.ts`](../src/ui/file-diff-preview.ts) разбирает unified patch, выбирает до шести изменённых строк и сохраняет номера старых и новых строк и соседний контекст. При большой замене в просмотр попадают обе стороны. Пропущенные фрагменты обозначаются `...`, количество скрытых изменений указано внизу.
+<a name="передача-в-интерфейс"></a>
 
-Щелчок по шапке или нижней строке раскрывает выбранный файл. **Ctrl+D** раскрывает или сворачивает последний дифф; эта клавиша никогда не закрывает приложение. **Esc** сворачивает раскрытые карточки. Выбор хранится отдельно для каждой вкладки. Во время чтения полного диффа автоматическая прокрутка к новым сообщениям приостановлена.
+## Transfer to interface
 
-Полный просмотр использует нативный diff OpenTUI с подсветкой синтаксиса и переносом длинных строк. При ширине области кода от 100 колонок доступны две колонки «Было» и «Стало»; в более узкой области изменения идут последовательно. Цвета кода, номеров строк и фона следуют текущей теме, включая светлую Paper. Карточки используют скруглённые рамки OpenTUI. Управляющие последовательности очищаются только при отображении; исходные пути и полный patch не меняются.
+`ApprovalRequest.fileDiff` and `ToolExecutionResult.fileDiff` contain one structured model. `TuiTranscriptLine.fileDiff` is a separate UI field, not a ANSI string or JSON for later parsing. The short text description remains searchable throughout the transcript.
 
-В классическом режиме короткие карточки уходят в нативную историю терминала, а Ctrl+D открывает последний полный дифф над вводом.
+In the chat, each change is displayed as a separate file card with the path, type of change and counters `+N -M`. [`src/ui/file-diff-preview.ts`](../src/ui/file-diff-preview.ts) parses a unified patch, selects up to six changed lines and saves old and new line numbers and adjacent context. With a large substitution, both sides are included in the review. The missing fragments are designated `...`, the number of hidden changes is indicated below.
 
-В просторном терминале подтверждение правки основного агента появляется над полем ввода. Diff виден до решения. Область предпросмотра прокручивается, а кнопки решения остаются закреплёнными. Доступны стрелки, колесо, Page Up/Down и Home/End. Временная строка выполнения после операции заменяется одной записью результата, включая классический режим терминала. Ошибки отображаются отдельными записями.
+Clicking on the header or bottom line expands the selected file. **Ctrl+D** expands or collapses the last diff; this key never closes the application. **Esc** folds open cards. The selection is stored separately for each tab. While reading the full diff, automatic scrolling to new messages is paused.
 
-## Сохранение и восстановление
+Full view uses native OpenTUI diff with syntax highlighting and long line wrapping. When the width of the code area is 100 columns or more, two columns “Was” and “Now” are available; in a narrower area, changes occur sequentially. The code, line numbers and background colors follow the current theme, including light Paper. Cards use OpenTUI rounded frames. Escape sequences are cleared only when displayed; the original paths and the full patch do not change.
 
-`Session.fileDiffs` — необязательная карта по ID вызова инструмента. Агентный цикл сохраняет здесь только применённые изменения. JSON сессии содержит полный patch. `replaySessionIntoTranscript` восстанавливает результат на месте соответствующего ответа инструмента и убирает дублирующую запись его запуска.
+In classic mode, short cards go into the native history of the terminal, and Ctrl+D opens the last full diff above the input.
 
-Эти метаданные находятся вне `ChatMessage`, поэтому не меняют payload провайдера. Старые сессии без diff продолжают воспроизводить обычный текст.
+In a spacious terminal, confirmation of the main agent's edits appears above the input field. Diff is visible before the solution. The preview area scrolls, but the solution buttons remain docked. Arrows, Wheel, Page Up/Down and Home/End are available. The temporary execution line after the operation is replaced with a single record of the result, including classic terminal mode. Errors are displayed as separate entries.
 
-## Текущие ограничения
+<a name="сохранение-и-восстановление"></a>
 
-| Ограничение | Поведение |
+## Saving and Restoring
+
+`Session.fileDiffs` - optional card by tool call ID. The agent loop only saves applied changes here. JSON session contains the full patch. `replaySessionIntoTranscript` restores the result in place of the corresponding tool response and removes the duplicate entry of its launch.
+
+This metadata is located outside of `ChatMessage`, so it does not change the provider's payload. Old sessions without diff continue to play plain text.
+
+<a name="текущие-ограничения"></a>
+
+## Current restrictions
+
+| Limitation | Behavior |
 | --- | --- |
-| Короткий просмотр | До шести изменённых строк плюс контекст; очень длинные строки сокращаются по ширине области |
-| Полный просмотр | Все строки доступного patch; длинные строки переносятся, область прокручивается вместе с чатом |
-| Две колонки | Включаются автоматически при достаточной ширине области кода |
-| Старые сессии | Восстанавливаются сохранённые structured diffs; отсутствующие метаданные восстановить нельзя |
+| Short view | Up to six modified lines plus context; very long lines are truncated to fit the width of the area |
+| Full view | All lines of available patch; long lines are wrapped, the area scrolls along with the chat |
+| Two columns | Enabled automatically when the code area is wide enough |
+| Old sessions | Restores saved structured diffs; missing metadata cannot be restored |
 
-## Проверки
+<a name="проверки"></a>
 
-Тесты покрывают счётчики строк, переносы, несколько блоков, нумерацию, большие diff, буквальные замены, пустые файлы, запись/перезапись/редактирование, отказ в разрешении, данные отмены, прокрутку, узкий терминал, `NO_COLOR`, сохранение и восстановление сессий, отсутствие UI-метаданных в запросах провайдера.
+## Checks
+
+Tests cover line counters, wraps, multiple blocks, numbering, large diffs, literal replacements, empty files, write/overwrite/edit, permission denied, cancel data, scrolling, narrow terminal, `NO_COLOR`, saving and restoring sessions, missing UI metadata in provider requests.
 
 ```bash
 bun run typecheck
@@ -49,4 +61,4 @@ bun test
 bun run lint
 ```
 
-См. также: [архитектура](architecture.md), [разработка](development.md).
+See also: [architecture](architecture.md), [development](development.md).

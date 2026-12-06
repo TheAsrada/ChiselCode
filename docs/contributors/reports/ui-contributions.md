@@ -1,59 +1,67 @@
-# UI contributions: реализация и проверки
+<a name="ui-contributions-реализация-и-проверки"></a>
 
-[Материалы для участников](../README.md) · [Contract](../../architecture/ui-contributions.md) · [Справка](../../interface-contributions.md)
+# UI contributions: implementation and checks
 
-База реализации: main `9e4e62cb896cb508e553e23524ef1e21e714865b`, package 0.6.23, OpenTUI 0.5.12. Все изменения и коммиты выполнены прямо в main, без development branches/worktrees и PR. Memory отложена, loader/install/trust и внешний SDK относятся к следующему этапу. [Релиз 0.6.24 опубликован](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.24) **12.10.2026 в 20:08:04 UTC**.
+[Materials for participants](../README.md) · [Contract](../../architecture/ui-contributions.md) · [Help](../../interface-contributions.md)
 
-## Изменения
+Implementation base: main `9e4e62cb896cb508e553e23524ef1e21e714865b`, package 0.6.23, OpenTUI 0.5.12. All changes and commits are made directly in main, without development branches/worktrees and PR. Memory is deferred, loader/install/trust and external SDK belong to the next stage. [Release 0.6.24 published](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.24) **12.10.2026 at 20:08:04 UTC**.
 
-- Registry и typed schemas входят в существующий host lifecycle: staged/sealed activation, capture, limits, rollback, disposal.
-- Owner bindings отделяют workspace LSP cache от conversation tasks/children; late results и revisions fenced.
-- Production LSP, Background Tasks и subagent status/navigation используют registered slots. Generic details и own-tool actions работают через обычный native renderer и policy/checkpoint path.
-- Menu сохраняет Enter consumption, добавляет Space activation и selection по stable key. Details используют bounded rows/pages/search, отдельный input owner и восстановление focus.
-- UI DTO sanitation предшествует cache/events. Сохранённые cards остаются readable; unavailable extension view не replay-ит инструмент.
+<a name="изменения"></a>
 
-Изменения сосредоточены в `src/extensions/ui*.ts`, lifecycle/contracts/index и builtin consumers, LSP cached projection, `src/ui/extension-ui.ts`, native details/status/sidebar consumers и application tool queue. Process backend фоновых задач сохранён.
+## Changes
 
-## Реальные проверки
+- Registry and typed schemas are included in the existing host lifecycle: staged/sealed activation, capture, limits, rollback, disposal.
+- Owner bindings separate workspace LSP cache from conversation tasks/children; late results and revisions fenced.
+- Production LSP, Background Tasks and subagent status/navigation use registered slots. Generic details and own-tool actions work through the usual native renderer and policy/checkpoint path.
+- Menu saves Enter consumption, adds Space activation and selection by stable key. Details uses bounded rows/pages/search, a separate input owner and focus recovery.
+- UI DTO sanitation precedes cache/events. Saved cards remain readable; unavailable extension view is not a replay tool.
 
-Независимый linked fixture запускается через ordinary `runOpenTuiAgent`: три slots, Space, details, pagination, маленький экран, normal approval, реальная запись файла, Session checkpoint и disposal. Его code не входит default extensions и не создаёт production slash command.
+The changes are concentrated in `src/extensions/ui*.ts`, lifecycle/contracts/index and builtin consumers, LSP cached projection, `src/ui/extension-ui.ts`, native details/status/sidebar consumers and application tool queue. Process backend of background tasks is saved.
 
-Core tests проверяют namespaces, seal/late/duplicate/rollback, owner caches, late results, monotonic revisions, sanitized limits и 20 bind/dispose cycles. UI tool runtime проверяет Plan, deny, guards, schema и background resource fence. Passive LSP scenario получает настоящую TypeScript diagnostic, затем отмечает cached данные stale после workspace revision; page не запускает повторный анализ.
+<a name="реальные-проверки"></a>
 
-Релизный source commit: **`342444486b28ad8694c42363b9a57f134e3aa519`**, прямо в main. [CI 38298393448](https://github.com/TheAsrada/ChiselCode/actions/runs/38298393448) завершён успешно во всех шести Quality / Real Auto LSP jobs.
+## Real checks
 
-Tag `v0.6.24` указывает на этот source. [Release 38301457001](https://github.com/TheAsrada/ChiselCode/actions/runs/38301457001) завершён успешно: source verification, Linux/macOS/Windows installers и публикация. Release имеет `draft=false`, `prerelease=false`; все четыре assets имеют состояние `uploaded`:
+An independent linked fixture is launched through the ordinary `runOpenTuiAgent`: three slots, Space, details, pagination, small screen, normal approval, real file entry, Session checkpoint and disposal. Its code is not included in default extensions and does not create a production slash command.
 
-| Установщик | Файл | Размер, bytes |
+Core tests check namespaces, seal/late/duplicate/rollback, owner caches, late results, monotonic revisions, sanitized limits and 20 bind/dispose cycles. UI tool runtime checks Plan, deny, guards, schema and background resource fence. Passive LSP scenario gets real TypeScript diagnostic, then marks cached data stale after workspace revision; page does not trigger reparse.
+
+Release source commit: **`342444486b28ad8694c42363b9a57f134e3aa519`**, directly in main. [CI 38298393448](https://github.com/TheAsrada/ChiselCode/actions/runs/38298393448) completed successfully in all six Quality / Real Auto LSP jobs.
+
+Tag `v0.6.24` points to this source. [Release 38301457001](https://github.com/TheAsrada/ChiselCode/actions/runs/38301457001) completed successfully: source verification, Linux/macOS/Windows installers and publication. Release has `draft=false`, `prerelease=false`; all four assets have the status `uploaded`:
+
+| Installer | File | Size, bytes |
 | --- | --- | --- |
 | Windows x64 | ChiselCode-Setup-0.6.24.exe | 38 637 006 |
 | macOS arm64 | ChiselCode-Setup-0.6.24-macos-arm64.pkg | 33 216 811 |
 | macOS x64 | ChiselCode-Setup-0.6.24-macos-x64.pkg | 35 811 065 |
 | Linux amd64 | ChiselCode-Setup-0.6.24-linux-amd64.deb | 36 895 988 |
 
-| Платформа CI | Полный набор | Real Auto LSP | Distribution |
+| CI Platform | Complete set | Real Auto LSP | Distribution |
 | --- | --- | --- | --- |
-| Linux | 1148 pass, 3 skips, 0 failures | success | installed/compiled CLI и native TUI: success |
-| macOS | 1148 pass, 3 skips, 0 failures | success, включая SourceKit | installed/compiled CLI и native TUI: success |
-| Windows | 1150 pass, 1 skip, 0 failures | success | early compiled cancellation, installed/compiled CLI/TUI и updater installer: success |
+| Linux | 1148 pass, 3 skips, 0 failures | success | installed/compiled CLI and native TUI: success |
+| macOS | 1148 pass, 3 skips, 0 failures | success, including SourceKit | installed/compiled CLI and native TUI: success |
+| Windows | 1150 pass, 1 skip, 0 failures | success | early compiled cancellation, installed/compiled CLI/TUI and updater installer: success |
 
-На каждой платформе полный набор содержит **1151 tests / 136 files**. Локальный Linux полный прогон: **1148 pass, 3 platform skips, 0 failures**. Typecheck прошёл; lint: 185 warnings, 15 infos, 0 errors; eval: 14/14 в каждом Quality job. Отдельно прошли focused UI/LSP/policy/clipboard, реальные Session FIFO/cross-process locks и installed/compiled harness. Windows/macOS подтверждены CI, а не локальным Linux прогоном.
+On each platform, the complete set contains **1151 tests / 136 files**. Local Linux full run: **1148 pass, 3 platform skips, 0 failures**. Typecheck passed; lint: 185 warnings, 15 infos, 0 errors; eval: 14/14 in each Quality job. Focused UI/LSP/policy/clipboard, real Session FIFO/cross-process locks and installed/compiled harness were tested separately. Windows/macOS verified by CI rather than local Linux run.
 
-Предыдущий docs HEAD 0.6.23 CI `38256388828` завершился с failure Windows Quality из-за 5-секундного timeout legacy Session migration fixture; он не объявляется успешным. Fixture budget увеличен до 15 секунд при сохранении реальной миграции и проверок оригиналов. CI релизного source 0.6.23 `38252417038` и Release `38255473690` остаются подтверждёнными успешными runs.
+Previous docs HEAD 0.6.23 CI `38256388828` failed with Windows Quality failure due to a 5 second timeout legacy Session migration fixture; it is not declared successful. Fixture budget increased to 15 seconds while maintaining real migration and checks of originals. CI release source 0.6.23 `38252417038` and Release `38255473690` remain confirmed successful runs.
 
-Промежуточные CI `38284054866` и `38285918369` выявили преждевременное чтение Session checkpoint в compiled fixture и слишком короткие filesystem budgets Windows fixtures. Проверки теперь ждут настоящий terminal tool result; очистка 64 ignored LSP documents проверяется на последовательных штатных bounded context boundaries. Production budget 250 мс не увеличен, eager UI scan не добавлен. Fixture создания и чтения 500 provider manifests получил 20 секунд вместо общих пяти; проверки полноты и поиска сохранены.
+Intermediate CIs `38284054866` and `38285918369` detected premature reading of the Session checkpoint in the compiled fixture and too short filesystem budgets Windows fixtures. The checks now wait for the real terminal tool result; cleaning 64 ignored LSP documents is checked against consecutive standard bounded context boundaries. Production budget 250 ms has not been increased, eager UI scan has not been added. Fixture for creating and reading 500 provider manifests received 20 seconds instead of the general five; Completeness and search checks are retained.
 
-Промежуточные Windows Quality `38288302079`, `38291014306` и `38294718993` не прошли поздний installed/compiled child cancellation scenario; они не объявляются успешными. Диагностика локализовала ожидание checkpoint после отмены. Runtime публикует terminal outcome после освобождения ресурсов, показывает этап завершения, сохраняет recovery fence при ошибке освобождения копии и не заменяет failed cleanup обычной отменой. Ранний и поздний compiled cancellation paths прошли в финальном Windows CI. Ожидания CI ограничены: Quality — 35 минут, shell и ранний compiled child smoke — по 3 минуты.
+Intermediate Windows Quality `38288302079`, `38291014306` and `38294718993` did not pass the late installed/compiled child cancellation scenario; they are not declared successful. Diagnostics localized waiting for checkpoint after cancellation. Runtime publishes a terminal outcome after the resources are freed, shows the completion stage, maintains a recovery fence in case of a copy freeing error, and does not replace failed cleanup with a normal cancellation. Early and late compiled cancellation paths passed in the final Windows CI. CI expectations are limited: Quality - 35 minutes, shell and early compiled child smoke - 3 minutes each.
 
-Поздний compiled Windows сценарий дополнительно локализовал ожидание checkpoint после отмены. Checkpoint одной Session сериализован; same-process storage writers используют FIFO перед прежним cross-process file lock. Release wait ограничен, проверка owner token и recoverable guard сохранены. Реальные файловые проверки подтверждают FIFO, отсутствие потерянных записей и ожидание lock отдельным Bun процессом.
+A later compiled Windows script additionally localized waiting for a checkpoint after cancellation. Checkpoint of one Session is serialized; same-process storage writers use FIFO before the old cross-process file lock. Release wait is limited, owner token and recoverable guard checks are preserved. Real file checks confirm FIFO, the absence of lost records and waiting for lock by a separate Bun process.
 
-Этот финальный отчёт и release availability обновлены отдельным commit в main после публикации; tag не передвигался. Новый docs HEAD не объявляется прошедшим CI до результата его собственного workflow. Подтверждённые checks выше относятся к релизному source.
+This final report and release availability are updated with a separate commit in main after publication; tag didn't move. The new docs HEAD is not declared to have passed CI until the result of its own workflow. The confirmed checks above refer to the release source.
 
-## Кадры и воспроизведение
+<a name="кадры-и-воспроизведение"></a>
 
-Сохранены **91 native capture triplets** в `docs/assets/ui-contributions`: 80 кадров пяти размеров 160×50 / 120×40 / 80×24 / 40×12 / 24×8 в четырёх темах и Unicode/ASCII, два кадра смены owner и девять кадров настоящего background процесса. Дополнительные кадры показывают context/menu, approval, unavailable и status overflow. Генерация — actual `captureCharFrame` / `captureSpans`, PNG renderer `scripts/render-terminal-captures.py`; browser/imagegen макеты не используются.
+## Stills and playback
 
-Вручную просмотрены PNG каждого размера:
+Saved **91 native capture triplets** in `docs/assets/ui-contributions`: 80 frames of five sizes 160×50 / 120×40 / 80×24 / 40×12 / 24×8 in four themes and Unicode/ASCII, two frames of the owner change and nine frames of the real background process. Additional frames show context/menu, approval, unavailable and status overflow. Generation - actual `captureCharFrame` / `captureSpans`, PNG renderer `scripts/render-terminal-captures.py`; browser/imagegen layouts are not used.
+
+Manually reviewed PNG each size:
 
 - [160×50, Obsidian ASCII](../../assets/ui-contributions/obsidian-ascii/production-details-160x50.png).
 - [120×40, Paper Unicode](../../assets/ui-contributions/paper-unicode/production-details-120x40.png).
@@ -61,9 +69,9 @@ Tag `v0.6.24` указывает на этот source. [Release 38301457001](htt
 - [40×12, Ember Unicode](../../assets/ui-contributions/ember-unicode/production-details-40x12.png).
 - [24×8, Obsidian Unicode](../../assets/ui-contributions/obsidian-unicode/production-details-24x8.png).
 
-На всех размерах title/list и «Назад» доступны; маленькая поверхность сокращает второстепенные сведения. Native owner-switch test выполняет 20 open/close/switch cycles двух бесед одного root и другого root, проверяет late page cancellation, сохранение drafts и отсутствие роста keyboard/resize/service subscribers.
+On all sizes title/list and "Back" are available; the small surface reduces unimportant information. Native owner-switch test performs 20 open/close/switch cycles of two conversations of one root and the other root, checks late page cancellation, saving of drafts and absence of growth of keyboard/resize/service subscribers.
 
-Также вручную просмотрены [другой root с сохранённым черновиком](../../assets/ui-contributions/owner-switch/other-owner-120x40.png), [native окно настоящего процесса](../../assets/ui-contributions/background-production/graphite-unicode-ordinary-tui-120x40-background-popup.png) и [его компактный вариант 24×8](../../assets/ui-contributions/background-production/graphite-unicode-ordinary-tui-24x8-background-popup.png). Process fixture проверяет живой вывод, paused follow, selected stop и возврат к работающему основному чату.
+We also manually reviewed [another root with a saved draft](../../assets/ui-contributions/owner-switch/other-owner-120x40.png), [native window of the present process](../../assets/ui-contributions/background-production/graphite-unicode-ordinary-tui-120x40-background-popup.png) and [its compact version 24×8](../../assets/ui-contributions/background-production/graphite-unicode-ordinary-tui-24x8-background-popup.png). Process fixture checks for live output, paused follow, selected stop, and return to running main chat.
 
 ```sh
 bun test tests/unit/extension-ui.test.ts tests/integration/ui-tools-runtime.test.ts
@@ -75,8 +83,8 @@ CHISEL_UI_OWNER_CAPTURES=docs/assets/ui-contributions/owner-switch bun test test
 CHISEL_CAPTURE_DIR=docs/assets/ui-contributions/background-production CHISEL_CAPTURE_THEME=graphite CHISEL_CAPTURE_UNICODE=1 bun tests/fixtures/tui-background.ts
 ```
 
-Package harness успешно выполнил ту же linked fixture с ordinary modules в установленном npm bundle и compiled executable на всех трёх ОС. Сохранены installed/compiled smokes /btw, worktrees, LSP, subagents и настоящих Background Tasks процессов. Headless CLI не подписывается на UI providers. Эти проверки не являются публикацией package в npm registry.
+Package harness successfully executed the same linked fixture with ordinary modules in the installed npm bundle and compiled executable on all three OSes. Installed/compiled smokes /btw, worktrees, LSP, subagents and real Background Tasks processes are saved. Headless CLI does not subscribe to UI providers. These checks are not publishing the package to the npm registry.
 
-Ограничения: trusted in-process callback не имеет CPU/OS isolation; snapshot timeout cooperative. Generic view хранит ограниченные plain pages; streaming task logs остаются существующим viewer. Никакой установки произвольного package или Memory в этом релизе нет.
+Limitations: trusted in-process callback does not have CPU/OS isolation; snapshot timeout cooperative. Generic view stores limited plain pages; streaming task logs remain the existing viewer. There is no installation of any arbitrary package or Memory in this release.
 
-[Вернуться к материалам для участников](../README.md)
+[Return to materials for participants](../README.md)

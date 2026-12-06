@@ -1,37 +1,43 @@
-# Выпуск CLI 0.6.46
+<a name="выпуск-cli-0646"></a>
 
-[Материалы для участников](../README.md) · [Установка](../../installation.md) · [Интерактивный режим](../../interactive.md) · [Диагностика контекста](../../troubleshooting.md#неизвестное-окно-контекста)
+# Release CLI 0.6.46
 
-[CLI 0.6.46](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.46) опубликован 02.11.2026 в 13:40:14 UTC+05:00 (Asia/Yekaterinburg). Исправлен `/compact` после обычного сообщения, дополнен каталог точных ID моделей, кнопка `/cwd` перенесена в нижнюю строку главной. Полный список — в [CHANGELOG](../../../CHANGELOG.md#0646---2026-11-02).
+[Materials for participants](../README.md) · [Installation](../../installation.md) · [Interactive mode](../../interactive.md) · [Context diagnostics](../../troubleshooting.md#unknown-context-window)
 
-Release source — `e8fa9a76ffdf8eb03c2d84d4d880d5192a38377d` из `main`. Annotated tag `v0.6.46` указывает на этот SHA; объект тега — `749e5646eebae9d357dfdb739e53930e709f3929`. Версии `package.json`, обеих записей `package-lock.json` и `src/version.ts` равны 0.6.46.
+[CLI 0.6.46](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.46) published by 02.11.2026 at 13:40:14 UTC+05:00 (Asia/Yekaterinburg). Corrected `/compact` after the usual message, added the catalog of exact model IDs, moved the `/cwd` button to the bottom line of the main page. The complete list is in [CHANGELOG](../../../CHANGELOG.md#0646---2026-11-02).
 
-## Проверки release source
+Release source - `e8fa9a76ffdf8eb03c2d84d4d880d5192a38377d` from `main`. Annotated tag `v0.6.46` points to this SHA; tag object is `749e5646eebae9d357dfdb739e53930e709f3929`. The versions of `package.json`, both entries `package-lock.json` and `src/version.ts` are equal to 0.6.46.
 
-[Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41412229044), [Docs CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41412228134) и [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/41412228850) прошли на точном release source. Все четыре обязательных Native jobs завершились с первой попытки. `scripts/verify-release-ci.ts` подтвердил допуск перед созданием тега; Release повторил проверку через GitHub API.
+<a name="проверки-release-source"></a>
 
-| Job | Результат | Время job |
+## Release source checks
+
+[Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41412229044), [Docs CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41412228134) and [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/41412228850) passed on the exact release source. All four required Native jobs were completed on the first try. `scripts/verify-release-ci.ts` validated tolerance before creating tag; Release repeated the review via GitHub API.
+
+| Job | Result | Job time |
 | --- | --- | ---: |
-| Full source, Linux | 1461 pass, 3 skip, 0 fail; 1464 теста в 185 файлах за 378,15 с; typecheck, lint, eval и дополнительные UI-fixtures прошли | 434 с |
-| Native Linux | Installed npm/SDK, compiled CLI и OpenTUI прошли | 202 с |
-| Native macOS | Платформенные проверки путей, atomic storage и процессов; installed/compiled smoke и OpenTUI прошли | 452 с |
-| Native Windows | Платформенный набор, настоящий updater и ярлыки; installed/compiled smoke и OpenTUI прошли | 767 с |
+| Full source, Linux | 1461 pass, 3 skip, 0 fail; 1464 tests in 185 files in 378.15 s; typecheck, lint, eval and additional UI-fixtures passed | 434 s |
+| Native Linux | Installed npm/SDK, compiled CLI and OpenTUI passed | 202 s |
+| Native macOS | Platform checks of paths, atomic storage and processes; installed/compiled smoke and OpenTUI passed | 452 s |
+| Native Windows | Platform set, real updater and shortcuts; installed/compiled smoke and OpenTUI passed | 767 s |
 
-От создания Native run до его завершения прошло 770 с; сумма длительностей четырёх jobs — 1855 с, или 30 мин 55 с runner time. Это измерения timestamps GitHub API, без оценки ускорения. Release workflow завершился за 159 с от создания run до обновления итогового статуса.
+770 s passed from the creation of the Native run to its completion; the sum of the durations of four jobs is 1855 s, or 30 min 55 s runner time. These are measurements from GitHub timestamps API, without speedup estimates. The release workflow completed in 159 s from the creation of run to the update of the final status.
 
-Локально на Windows прошли 492 быстрых теста и 37 тестов главной, навигации и production startup с локальным HTTP-провайдером. Typecheck, JS/SDK build и проверка документации прошли; lint завершился без ошибок, с 412 предупреждениями и 58 информационными замечаниями. Пропуски Linux source относятся к настоящим Windows CMD/Python и native OS clipboard.
+Locally on Windows, 492 quick tests and 37 main, navigation and production startup tests were completed with the local HTTP provider. Typecheck, JS/SDK build and documentation check passed; lint completed without errors, with 412 warnings and 58 information notes. Linux source omissions apply to real Windows CMD/Python and native OS clipboard.
 
-Настоящий кадр OpenTUI получен на release source через `CHISEL_STARTUP_CAPTURES` и `CHISEL_STARTUP_RECENT=1 bun test tests/integration/project-startup.test.ts`; PNG экспортирован из `captureSpans` без изменения содержимого.
+This OpenTUI frame was received on release source via `CHISEL_STARTUP_CAPTURES` and `CHISEL_STARTUP_RECENT=1 bun test tests/integration/project-startup.test.ts`; PNG is exported from `captureSpans` without changing the contents.
 
-![Главная OpenTUI 0.6.46 с кнопкой /cwd внизу](../../assets/release-0.6.46-home.png)
+![Home OpenTUI 0.6.46 with button /cwd at the bottom](../../assets/release-0.6.46-home.png)
 
-## Публикация и проверка файлов
+<a name="публикация-и-проверка-файлов"></a>
 
-[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/41414451837) успешно завершил все шесть jobs. Release API подтвердил `v0.6.46`, опубликованное состояние без draft/prerelease и ровно пять assets в состоянии `uploaded`. npm-пакет CLI с SDK опубликован в GitHub Release как архив `chiselcode-0.6.46.tgz`.
+## Publishing and checking files
 
-Все пять файлов скачаны; их размеры и локальные SHA-256 совпали с Release API.
+[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/41414451837) successfully completed all six jobs. Release API confirmed `v0.6.46`, published state without draft/prerelease and exactly five assets in `uploaded` state. npm package CLI with SDK is published in GitHub Release as archive `chiselcode-0.6.46.tgz`.
 
-| Asset | Размер, байт | SHA-256 |
+All five files have been downloaded; their sizes and local SHA-256 coincided with Release API.
+
+| Asset | Size, bytes | SHA-256 |
 | --- | ---: | --- |
 | `ChiselCode-Setup-0.6.46-linux-amd64.deb` | 37036690 | `76d6ad8099f577ad49e162a5f8b7b8b18a6ffb0499ee884cb7a7cf0ef8baab9f` |
 | `ChiselCode-Setup-0.6.46-macos-arm64.pkg` | 33421095 | `f0aaa84eb71de0f120baa91a9a439ab40d78d59ebbe3e6ff1912864585cbadae` |
@@ -39,12 +45,14 @@ Release source — `e8fa9a76ffdf8eb03c2d84d4d880d5192a38377d` из `main`. Annot
 | `ChiselCode-Setup-0.6.46.exe` | 38770298 | `e9256259add6ddb256238023750cea133b1e00159d7ea785e2af0c82ad59c869` |
 | `chiselcode-0.6.46.tgz` | 5921256 | `393267f9b03d79a7f22e0bc68f9c58c340c067ded9855a4748539d8ada1b94e4` |
 
-Windows EXE извлечён через 7-Zip в отдельную папку без запуска установщика; его payload вернул `0.6.46`. Опубликованный npm-архив установлен отдельно в offline-режиме: CLI вернул `0.6.46`, declarations extension SDK присутствуют. В обоих payload локальный HTTP-провайдер вернул точный ID `deepseek-v4.1-flash-1017` без лимитов: проверены окно 1 000 000 из каталога, исходящий предел ответа 393216 и сохранённый контекстный снимок. `manifest-cli.ts` также подтвердил настоящий цикл API → инструмент → API и сохранение результата в обоих форматах.
+Windows EXE extracted via 7-Zip to a separate folder without running the installer; his payload returned `0.6.46`. The published npm archive is installed separately in offline mode: CLI returned `0.6.46`, declarations extension SDK are present. In both payloads, the local HTTP provider returned the exact ID `deepseek-v4.1-flash-1017` without limits: window 1,000,000 from the catalog, outgoing response limit 393216 and saved context snapshot were checked. `manifest-cli.ts` also confirmed the real cycle API → tool → API and saving the result in both formats.
 
-Локальные TLS timeout при получении отчёта и двух assets устранены повторным скачиванием; CI и Release jobs не перезапускались. Метаданные, tag/source и SHA-256 проверены после успешной загрузки.
+Local TLS timeout when receiving a report and two assets was eliminated by re-downloading; CI and Release jobs were not restarted. Metadata, tag/source and SHA-256 are verified after successful download.
 
-## Ограничения проверки
+<a name="ограничения-проверки"></a>
 
-Полный source-набор выполнен на Linux; Windows и macOS получили платформенные проверки и installed/compiled smoke. Опубликованные macOS PKG и Linux DEB после скачивания локально сверены по размеру и SHA-256, но не запускались на этом Windows-компьютере. Отдельный запуск macOS Intel binary на Intel Mac не подтверждён. Ручная установка через GUI, физические терминалы и native OS clipboard не проверялись.
+## Verification Limitations
 
-Windows установщик не подписан (`Get-AuthenticodeSignature`: `NotSigned`); пакеты macOS не подписаны и не notarized. npm сообщил `EBADENGINE`: OpenTUI требует Node ≥26.4.0, локально установлен Node 24.19.0. Запуск npm-поставки проверен через Bun 1.4.2; обычный запуск через Node не проверялся.
+The full source set is made on Linux; Windows and macOS received platform checks and installed/compiled smoke. Published macOS PKG and Linux DEB after downloading were locally verified by size and SHA-256, but did not run on this Windows computer. A separate launch of macOS Intel binary on Intel Mac has not been confirmed. Manual installation via GUI, physical terminals and native OS clipboard have not been tested.
+
+Windows installer is not signed (`Get-AuthenticodeSignature`: `NotSigned`); macOS packages are not signed or notarized. npm reported `EBADENGINE`: OpenTUI requires Node ≥26.4.0, Node 24.19.0 installed locally. Running npm delivery verified via Bun 1.4.2; normal running via Node was not tested.

@@ -1,18 +1,22 @@
-# Интерактивные элементы и панели
+<a name="интерактивные-элементы-и-панели"></a>
 
-[Разработка расширений](README.md) · [Композиция](ui-composition.md) · [Горячие клавиши](../keybindings.md#действия-интерфейса-расширений)
+# Interactive elements and panels
 
-Дополнение SDK v1 доступно начиная с CLI 0.6.38. Старые пакеты сохраняют прежний контракт. Новые объявляют необходимые возможности в manifest:
+[Extension development](README.md) · [Composition](ui-composition.md) · [Hot keys](../keybindings.md#extension-interface-actions)
+
+The SDK v1 add-on is available starting from CLI 0.6.38. Old packages retain the same contract. New ones declare the necessary capabilities in manifest:
 
 ```json
 "requires": ["ui.controls", "ui.style", "ui.nativeProps", "ui.panes", "ui.media"]
 ```
 
-Список предоставляет `sdk.capabilities`; декларации и `SDK_CAPABILITIES` экспортируются из `chiselcode/extension-sdk`. Неизвестная требуемая возможность блокирует загрузку до импорта. Старый host отклоняет неизвестное поле manifest. Полный готовый пакет: [Студия заметок](../../examples/extensions/studio/README.md).
+The list is provided by `sdk.capabilities`; declarations and `SDK_CAPABILITIES` are exported from `chiselcode/extension-sdk`. An unknown required capability is blocking loading until import. The old host rejects the unknown manifest field. Complete ready-made package: [Note Studio](../../examples/extensions/studio/README.md).
 
-## Локальное действие
+<a name="локальное-действие"></a>
 
-Зарегистрируйте обработчик при activation; snapshot возвращает только данные:
+## Local action
+
+Register a handler on activation; snapshot returns only data:
 
 ```js
 let revision = 1;
@@ -46,42 +50,48 @@ ctx.ui.register({
 ctx.add({dispose() {values.clear(); listeners.clear();}});
 ```
 
-`ctx.ui.on(id, handler)` получает readonly binding, событие и сохранённые `args`. Источник остаётся read-only. Кнопка вызывает обработчик через объявленное действие `{id, label, type:"event", eventId}` и обычный `action:{id,args?}`. Это отдельный путь от `type:"tool"`: изменение локального состояния не запускает модель или инструмент. Для файлов, процессов и сети используйте собственный tool и обычные разрешения. Доверенный JS работает in-process; этот контракт не является OS sandbox.
+`ctx.ui.on(id, handler)` receives readonly binding, event and saved `args`. The source remains read-only. The button calls the handler through the declared action `{id, label, type:"event", eventId}` and the regular `action:{id,args?}`. This is a separate path from `type:"tool"`: changing local state does not run the model or tool. For files, processes and network, use your own tool and normal permissions. Trusted JS works in-process; this contract is not an OS sandbox.
 
-## Элементы
+<a name="элементы"></a>
 
-| `type` | Данные и поведение |
+## Elements
+
+| `type` | Data and behavior |
 | --- | --- |
-| `input` | Обязательные `key`, `label`, `value`; `placeholder?`, `maxLength?`, `onChange?`, `onSubmit?`, `disabled?`. События `change`/`submit` содержат `value`. |
-| `select` | `key`, `label`, `options:[{value,label,description?}]`, `value?`, `onSelect`, `disabled?`. Событие `select` содержит `value` и `index`; значения вариантов уникальны. |
-| `button` | Прежние `label`, `action`, `tone?`; добавлены `key?`, `hotkey?`, `disabled?`. Локальное действие получает `press`. |
-| `markdown` | `text` до 20000 символов; штатное форматирование сообщений с шириной своего контейнера. |
-| `code` | `text` до 20000 символов, `language?`; штатный OpenTUI code renderer. |
-| `image` | `data` — base64 байты изображения, `alt`, `fit?`: `fit`, `cover`, `fill`. Размер задаётся `style.width/height`. Host не открывает URL или путь из snapshot. Неверный формат даёт короткий fallback; перед декодированием проверяется размер до 1048576 пикселей. |
-| `canvas` | `key`, `label`, `rows` из строк сегментов `{text,fg?,bg?}`, `onPointer?`, `onKey?`. Сегменты образуют собственную терминальную область. События содержат относительные `x/y/button` или `name/sequence/ctrl/shift/meta`. |
+| `input` | Mandatory `key`, `label`, `value`; `placeholder?`, `maxLength?`, `onChange?`, `onSubmit?`, `disabled?`. Events `change`/`submit` contain `value`. |
+| `select` | `key`, `label`, `options:[{value,label,description?}]`, `value?`, `onSelect`, `disabled?`. Event `select` contains `value` and `index`; the values ​​of the options are unique. |
+| `button` | Previous `label`, `action`, `tone?`; added `key?`, `hotkey?`, `disabled?`. The local action is `press`. |
+| `markdown` | `text` up to 20,000 characters; standard formatting of messages with the width of their container. |
+| `code` | `text` up to 20000 characters, `language?`; standard OpenTUI code renderer. |
+| `image` | `data` - base64 bytes of the image, `alt`, `fit?`: `fit`, `cover`, `fill`. The size is set by `style.width/height`. Host does not open URL or path from snapshot. Invalid format gives a short fallback; The size is checked to 1048576 pixels before decoding. |
+| `canvas` | `key`, `label`, `rows` from segment lines `{text,fg?,bg?}`, `onPointer?`, `onKey?`. The segments form their own terminal region. Events contain relative `x/y/button` or `name/sequence/ctrl/shift/meta`. |
 
-Ключи `input`, `select`, `canvas` уникальны внутри contribution. Существующие `text`, `value`, `box`, `native` и их sibling-local keys сохранены. `canvas` может обновляться через source/subscribe; таймер регистрируется в activation и освобождается через `ctx.add`. В JSX/render callbacks расширения не исполняются.
+Keys `input`, `select`, `canvas` are unique within the contribution. The existing `text`, `value`, `box`, `native` and their sibling-local keys are retained. `canvas` can be updated via source/subscribe; The timer is registered in activation and released via `ctx.add`. In JSX/render callbacks extensions are not executed.
 
-## Оформление и штатные элементы
+<a name="оформление-и-штатные-элементы"></a>
 
-Все узлы принимают `style`: `fg/bg`, `width` в ячейках или процентах, `height`, `minWidth/maxWidth`, `padding`, `gap`, `grow/shrink`, `border`, `borderColor`, `borderStyle`, `align/justify`, `bold/italic/dim`, `wrap`. Цвет — токен активной палитры (`text`, `surface`, `accent` и остальные theme tokens) или `#RRGGBB`. Изменение локально и не меняет общую тему.
+## Design and staffing elements
 
-В `style` и native `props` задавайте `padding` одним целым числом от 0 до 8, `border` булевым значением. Вид и цвет рамки задаются соседними полями `borderStyle` и `borderColor`. Короткое поле `box.padding` принимает число от 0 до 2. Объекты с отступами по сторонам или вложенным оформлением рамки отклоняются.
+All nodes accept `style`: `fg/bg`, `width` in cells or percentage, `height`, `minWidth/maxWidth`, `padding`, `gap`, `grow/shrink`, `border`, `borderColor`, `borderStyle`, `align/justify`, `bold/italic/dim`, `wrap`. Color — active palette token (`text`, `surface`, `accent` and other theme tokens) or `#RRGGBB`. The change is local and does not change the overall theme.
 
-`{type:"native", props:{...}}` сохраняет предыдущий слой. `props` поддерживает оформление, `title` и `placeholder`. Например, `Composer` позволяет изменить рамку, цвет, заголовок, отступы и подсказку штатного ввода. Логика редактирования, черновик, курсор, отправка и подтверждения принадлежат host. Произвольные обработчики, ссылки на renderer и изменение значения редактора через native props не принимаются. Разрешения, доверие и настройки остаются за пределами композиции.
+In `style` and native `props`, specify `padding` as a single integer from 0 to 8, `border` as a Boolean value. The type and color of the frame are specified by the adjacent fields `borderStyle` and `borderColor`. The short field `box.padding` accepts a number from 0 to 2. Objects with padding on the sides or nested border design are rejected.
 
-Для оформления `Composer` верните `render: {mode: "replace", content: {type: "native", props: {border: true, borderStyle: "rounded", borderColor: "accent", padding: 1}}}`. Для цвета штатного текста `PromptHints` примените такой же `replace` с `props: {fg: "green"}`. Режимы `before` и `after` принимают только добавляемые элементы. Готовые manifest и ESM смотрите в [Refined Composer](../../examples/extensions/refined-composer/README.md).
+`{type:"native", props:{...}}` retains the previous layer. `props` supports clearance, `title` and `placeholder`. For example, `Composer` allows you to change the frame, color, title, padding and standard input hint. The editing logic, draft, cursor, submission and confirmations belong to the host. Arbitrary handlers, links to the renderer, and changing the editor value via native props are not accepted. Permissions, trust and settings remain outside the composition.
 
-## Панели и фокус
+To issue `Composer`, return `render: {mode: "replace", content: {type: "native", props: {border: true, borderStyle: "rounded", borderColor: "accent", padding: 1}}}`. For the standard text color `PromptHints`, use the same `replace` with `props: {fg: "green"}`. The `before` and `after` modes accept only added elements. For ready-made manifest and ESM, see [Refined Composer](../../examples/extensions/refined-composer/README.md).
 
-`slot:"pane"` требует `placement`: `sidebar`, `above_prompt` или `below_prompt`; `surfaces` у него нет. Snapshot содержит обычный render patch. `native` внутри самостоятельной панели запрещён. `render.mode:"hide"` убирает панель. Заголовок позволяет свернуть её; то же действие доступно через Alt+U.
+<a name="панели-и-фокус"></a>
 
-Боковые панели расширений получают отдельную колонку. Host резервирует её ширину при расчёте ленты. Если места для чата недостаточно или открыта главная, панель переносится над вводом в область с прокруткой. Включение штатного Sidebar для этого не требуется. Несколько панелей сохраняют порядок registry.
+## Panels and focus
 
-В текущем OpenTUI host показывает ход `type:"tool"` и его результат в панели, из которой пользователь вызвал действие. Возвращайте понятное сообщение в `output`. Разрешение по-прежнему запрашивает общее окно подтверждения.
+`slot:"pane"` requires `placement`: `sidebar`, `above_prompt` or `below_prompt`; He doesn't have `surfaces`. Snapshot contains the usual render patch. `native` is prohibited inside a stand-alone panel. `render.mode:"hide"` removes the panel. The header allows you to collapse it; the same action is available via Alt+U.
 
-Щелчок или **Alt+U** передаёт фокус конкретному элементу. **Tab / Shift+Tab** переходят между показанными элементами, **Esc** возвращает в чат. `hotkey` имеет вид `alt+s`, `ctrl+shift+k` или `f2` и действует в области данного расширения; обычная буква — только на выбранной кнопке. Системные сочетания отмены, вкладок, настроек и подтверждений сохраняют приоритет. Не назначайте формулам сочетания обычного редактирования текста.
+Extension sidebars get a separate column. Host reserves its width when calculating the feed. If there is not enough space for chat or the main one is open, the panel moves above the input into a scrollable area. Enabling the standard Sidebar is not required for this. Several panels maintain registry order.
 
-Обновление snapshot сохраняет фокус и черновик. При переносе панели сохраняется текст поля; при удалении выбранного элемента фокус возвращается host. Состояние разделено по binding, contribution, render instance и ключу узла. Для повторяющихся элементов ленты `binding.presentation` в callback содержит `surface`, `instance` и структурированные `values` конкретного участка. Это данные для представления, не разрешение на выполнение.
+In the current OpenTUI, the host shows the progress of `type:"tool"` and its result in the panel from which the user called the action. Return a clear message to `output`. Permission still asks for a general confirmation window.
 
-Обработчики одной UI-подписки выполняются последовательно. Проверяются revision, ключ, тип события, принадлежность handler, длина input и выбранный option. Ошибка обработчика переводит представление в недоступное состояние с видимым уведомлением; поздний результат закрытой беседы не применяется. Полные история и результаты инструментов не зависят от оформления.
+Clicking or **Alt+U** gives focus to a specific element. **Tab / Shift+Tab** moves between the shown elements, **Esc** returns to the chat. `hotkey` has the form `alt+s`, `ctrl+shift+k` or `f2` and operates in the scope of this extension; a regular letter - only on the selected button. System combinations of cancel, tabs, settings, and confirmations retain priority. Do not assign normal text editing combinations to formulas.
+
+The snapshot update maintains focus and draft. When you move a panel, the field text is preserved; When the selected element is removed, focus returns to host. The state is divided by binding, contribution, render instance and node key. For repeating tape elements, `binding.presentation` in the callback contains `surface`, `instance` and structured `values` of a specific section. This is data for presentation, not permission to execute.
+
+Handlers for one UI subscription are executed sequentially. The revision, key, event type, handler ownership, input length and selected option are checked. A handler error places the view in an unavailable state with a visible notification; the late result of a closed conversation does not apply. The full history and results of the instruments are independent of design.

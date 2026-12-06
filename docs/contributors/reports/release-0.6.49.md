@@ -1,47 +1,55 @@
-# Выпуск CLI 0.6.49
+<a name="выпуск-cli-0649"></a>
 
-[Материалы для участников](../README.md) · [Установка](../../installation.md) · [Навигация меню и кадры](menu-keybindings.md)
+# Release CLI 0.6.49
 
-[CLI 0.6.49](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.49) опубликован 03.11.2026 в 20:30:14 UTC+05:00 (Asia/Yekaterinburg).
+[Participant Materials](../README.md) · [Installation](../../installation.md) · [Menu navigation and frames](menu-keybindings.md)
 
-Release source — `a95967724238acba8417ad31c6790f2ae279343d` из актуального `origin/main`. Annotated tag `v0.6.49` указывает на этот SHA; объект тега — `d5314a760eb11e2b674d5d4ed6e6f6a902d8a0a7`. Версии `package.json`, обеих записей `package-lock.json` и `src/version.ts` равны 0.6.49. Локальные изменения сохранены, ветки и development worktrees не создавались.
+[CLI 0.6.49](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.49) published by 03.11.2026 at 20:30:14 UTC+05:00 (Asia/Yekaterinburg).
 
-Выпуск объединяет обычную навигацию встроенных меню и все шесть записей из `Unreleased`: обработку аргументов инструментов, остановку повторных отказов, пустой итог после инструментов, работу без Git и проверку полноты CI. [Полный список изменений](../../../CHANGELOG.md#0649---2026-11-03), [реализация меню](menu-keybindings.md), [надёжность цикла инструментов](tool-cycle-reliability.md).
+Release source - `a95967724238acba8417ad31c6790f2ae279343d` from the current `origin/main`. Annotated tag `v0.6.49` points to this SHA; tag object is `d5314a760eb11e2b674d5d4ed6e6f6a902d8a0a7`. The versions of `package.json`, both entries `package-lock.json` and `src/version.ts` are equal to 0.6.49. Local changes have been saved; no branches or development worktrees have been created.
 
-## Проверки release source
+The release combines the normal built-in menu navigation and all six entries from `Unreleased`: handling tool arguments, stopping repeated failures, empty total after tools, working without Git, and checking CI completeness. [Full list of changes](../../../CHANGELOG.md#0649---2026-11-03), [menu implementation](menu-keybindings.md), [tool cycle reliability](tool-cycle-reliability.md).
 
-Последний коммит меняет только Markdown, поэтому [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/41647492634) запущен вручную из main с `platform=all`. Все шесть обязательных jobs и steps завершились успешно на точном `a959677`. [Docs CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41647467550) также прошёл. Штатный `scripts/verify-release-ci.ts` подтвердил допуск до создания тега; Release повторяет эту проверку через GitHub API.
+<a name="проверки-release-source"></a>
 
-| Job | Результат | Время job |
+## Release source checks
+
+The last commit only changes Markdown, so [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/41647492634) was run manually from main with `platform=all`. All six required jobs and steps completed successfully on the exact `a959677`. [Docs CI](https://github.com/TheAsrada/ChiselCode/actions/runs/41647467550) also passed. The standard `scripts/verify-release-ci.ts` confirmed clearance before creating the tag; Release repeats this check via GitHub API.
+
+| Job | Result | Job time |
 | --- | --- | ---: |
-| Full source, Linux | 1517 pass, 3 skip, 0 fail; JUnit подтверждает все 192 test files; typecheck, lint, eval и заключительные UI-fixtures прошли | 392 с |
-| Native Linux | Installed CLI/SDK, compiled CLI, реальные TS/Python и OpenTUI прошли | 166 с |
-| Native macOS | 467 pass, 3 skip, 0 fail; installed/compiled smoke и native clipboard прошли | 256 с |
-| Native Windows, повтор | 469 pass, 1 skip, 0 fail; updater, ярлыки, installed/compiled smoke и native clipboard прошли | 712 с |
-| LSP lifecycle, macOS | 56 tests в 8 файлах и installed/compiled меню прошли | 139 с |
-| LSP lifecycle, Windows | 56 tests в 8 файлах и installed/compiled меню прошли | 154 с |
+| Full source, Linux | 1517 pass, 3 skip, 0 fail; JUnit validates all 192 test files; typecheck, lint, eval and final UI fixtures passed | 392 s |
+| Native Linux | Installed CLI/SDK, compiled CLI, real TS/Python and OpenTUI passed | 166 s |
+| Native macOS | 467 pass, 3 skip, 0 fail; installed/compiled smoke and native clipboard passed | 256 s |
+| Native Windows, repeat | 469 pass, 1 skip, 0 fail; updater, shortcuts, installed/compiled smoke and native clipboard passed | 712 s |
+| LSP lifecycle, macOS | 56 tests in 8 files and installed/compiled menu passed | 139 s |
+| LSP lifecycle, Windows | 56 tests in 8 files and installed/compiled menu passed | 154 s |
 
-Первый Windows job остановился с `EBUSY` при удалении изолированной папки в `background-cli.ts`; результат этого smoke первой попыткой не подтверждён. Тот же сценарий со свежей compiled-сборкой локально на Windows прошёл. Выполнен один повтор только Windows job на том же SHA; пять успешных jobs сохранены. На повторе background smoke и все оставшиеся compiled UI-сценарии прошли. Таймауты и assertions не менялись.
+The first Windows job stopped with `EBUSY` when deleting the isolated folder in `background-cli.ts`; The result of this smoke was not confirmed by the first attempt. The same scenario with a fresh compiled assembly worked locally on Windows. One repetition of only Windows job was completed on the same SHA; five successful jobs saved. On repeat, background smoke and all remaining compiled UI scripts passed. Timeouts and assertions did not change.
 
-Первый attempt занял 705 с, повтор после возобновления работы — 718 с. Между ними была пауза 4346 с; от создания run до итогового завершения прошло 5769 с (96 мин 9 с), включая эту паузу. Сумма длительностей шести итоговых jobs — 1819 с; с первым неуспешным Windows job (700 с) — 2519 с (41 мин 59 с). Это измерения timestamps GitHub API, а не оценка ускорения или оплачиваемого времени.
+The first attempt took 705 s, the repeat after resuming work took 718 s. There was a pause of 4346 s between them; 5769 s (96 min 9 s) passed from the creation of run to the final completion, including this pause. The sum of the durations of the six final jobs is 1819 s; with the first unsuccessful Windows job (700 s) - 2519 s (41 min 59 s). These are GitHub API timestamps measurements and not an estimate of speedup or billable time.
 
-В итоговом Linux lint нет ошибок, 416 warnings и 58 infos. Три Linux skips относятся к двум Windows-only shell-сценариям и системному clipboard без desktop display. Три macOS skips — два Windows-only shell-сценария и Linux-сценарий detached orphan; Windows пропускает только последний. Полные затронутые UI-файлы входят в platform subset, быстрый профиль не расширялся runtime fixtures.
+The final Linux lint contains no errors, 416 warnings and 58 infos. The three Linux skips relate to two Windows-only shell scripts and a system clipboard without a desktop display. Three macOS skips - two Windows-only shell scripts and a Linux detached orphan script; Windows only skips the last one. The full affected UI files are included in the platform subset, the quick profile was not extended by runtime fixtures.
 
-## Настоящий интерфейс
+<a name="настоящий-интерфейс"></a>
 
-Модели, навыки, история, Settings/MCP, рабочие копии, помощники и фон используют Tab/Shift+Tab, стрелки и именованные действия. Глобальные клавиши главной сохранены; `/help` не возвращён. React и закреплённый OpenTUI 0.5.12 не менялись.
+## Real interface
 
-Кадры получены настоящим OpenTUI renderer через native spans с изолированными демонстрационными данными. [Сравнение до/после](menu-keybindings.md#настоящие-кадры-до-и-после) и [галерея 120×40–32×10](../../assets/menu-keybindings/README.md) сохраняют PNG, TXT и JSON.
+Models, skills, history, Settings/MCP, working copies, helpers and backgrounds use Tab/Shift+Tab, arrows and named actions. Global home keys are preserved; `/help` not returned. React and the pinned OpenTUI 0.5.12 did not change.
 
-![Settings с обычной навигацией, настоящий OpenTUI 80×24](../../assets/menu-keybindings/after-settings-80x24.png)
+The frames are received by a real OpenTUI renderer via native spans with isolated demo data. [Before/after comparison](menu-keybindings.md#real-before-and-after-shots) and [gallery 120×40–32×10](../../assets/menu-keybindings/README.md) save PNG, TXT and JSON.
 
-## Публикация и проверка файлов
+![Settings with normal navigation, real OpenTUI 80×24](../../assets/menu-keybindings/after-settings-80x24.png)
 
-[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/41663512071) завершил все шесть jobs успешно на том же source; перед публикацией повторно подтверждены source тега и Native validation. От создания run до завершения прошло 369 с, сумма длительностей jobs — 326 с. API подтвердил `v0.6.49` без draft/prerelease и ровно пять assets `uploaded`: четыре установщика и `chiselcode-0.6.49.tgz` с npm-пакетом CLI и SDK. npm-архив опубликован в GitHub Release, не в npm registry. Последующие изменения отчёта не меняют tag и assets.
+<a name="публикация-и-проверка-файлов"></a>
 
-Все пять файлов скачаны; локальные размеры и SHA-256 совпали с Release API.
+## Publishing and checking files
 
-| Asset | Размер, байт | SHA-256 |
+[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/41663512071) completed all six jobs successfully on the same source; The tag source and Native validation were re-verified before publication. From the creation of run to completion, 369 s passed, the sum of the durations of jobs was 326 s. API confirmed `v0.6.49` without draft/prerelease and exactly five assets `uploaded`: four installers and `chiselcode-0.6.49.tgz` with npm package CLI and SDK. The npm archive is published in GitHub Release, not in the npm registry. Subsequent changes to the report do not change the tag and assets.
+
+All five files have been downloaded; local sizes and SHA-256 coincided with Release API.
+
+| Asset | Size, bytes | SHA-256 |
 | --- | ---: | --- |
 | `chiselcode-0.6.49.tgz` | 5935480 | `b2fc44b397302d3ef9569e481f0897d20b2c0eb75ea2a6f44dc5a639b6f950dc` |
 | `ChiselCode-Setup-0.6.49-linux-amd64.deb` | 37045908 | `4e5caecadc03241a9ef765c84fc23d809e7f199c7fa0861b7ce8654f63012fe4` |
@@ -49,14 +57,16 @@ Release source — `a95967724238acba8417ad31c6790f2ae279343d` из актуал�
 | `ChiselCode-Setup-0.6.49-macos-x64.pkg` | 36018636 | `7098b560c5729adf5ee79f5cf6583aa95d6085eaff3ef93c1dd5458f2b22eda9` |
 | `ChiselCode-Setup-0.6.49.exe` | 38779868 | `e9df7e56e651ff98f0afc82eabd0a04ead5494a17e8b2f7c2180b618f28884cb` |
 
-Windows NSIS извлечён через 7-Zip в отдельную папку без установки. Его `chisel-update.new.exe` вернул `0.6.49` и прошёл `manifest-cli.ts`: настоящий API → инструмент → API → сохранённая сессия. npm-архив установлен отдельно с `--offline --ignore-scripts`: CLI вернул ту же версию, extension SDK declarations присутствуют, тот же runtime smoke прошёл через Bun 1.4.2.
+Windows NSIS extracted via 7-Zip to a separate folder without installation. His `chisel-update.new.exe` returned `0.6.49` and passed `manifest-cli.ts`: real API → tool → API → saved session. The npm archive was installed separately with `--offline --ignore-scripts`: CLI returned the same version, extension SDK declarations were present, the same runtime smoke went through Bun 1.4.2.
 
-После публикации обновлены установка, оглавление и отчёт реализации меню. `bun run docs:check` подтвердил 139 страниц, 1561 локальную ссылку и 0 ошибок; новый отчёт и галерея достижимы из оглавления.
+After publication, the installation, table of contents and menu implementation report were updated. `bun run docs:check` verified 139 pages, 1561 local links and 0 errors; the new report and gallery are accessible from the table of contents.
 
-## Ограничения проверки
+<a name="ограничения-проверки"></a>
 
-Полный source-набор выполнен на Linux. Windows/macOS получили платформенные проверки, полные затронутые LSP-файлы и installed/compiled smoke; системный clipboard проверен на обеих ОС. Физические терминалы и GUI-установка опубликованных установщиков вручную не проверялись.
+## Verification Limitations
 
-Опубликованные macOS PKG и Linux DEB после скачивания сверены по размеру и SHA-256, но не запускались на этом Windows-компьютере. Запуск macOS x64 binary на Intel Mac не подтверждён: Release собирает его на arm64 runner. Windows ARM64, Linux ARM64 и другие дистрибутивы отдельного покрытия здесь не получили.
+The full source set is made on Linux. Windows/macOS received platform checks, full affected LSP files and installed/compiled smoke; The system clipboard has been tested on both OSes. Physical terminals and GUI installation of published installers have not been manually verified.
 
-Windows установщик не подписан (`Get-AuthenticodeSignature`: `NotSigned`); macOS workflow создаёт PKG без подписи и notarization. npm сообщил `EBADENGINE` для Node 24.19.0 при требовании OpenTUI Node ≥26.4.0; npm-поставка проверена через Bun 1.4.2, исполнение через Node не подтверждено. Отдельный концепт ChiselCodeDesktop не менялся и не выпускался.
+Published macOS PKG and Linux DEB after downloading were compared by size and SHA-256, but did not run on this Windows computer. Running macOS x64 binary on Intel Mac is not confirmed: Release builds it on arm64 runner. Windows ARM64, Linux ARM64 and other distributions do not receive separate coverage here.
+
+Windows installer is not signed (`Get-AuthenticodeSignature`: `NotSigned`); macOS workflow creates PKG without signature or notarization. npm reported `EBADENGINE` for Node 24.19.0 when requiring OpenTUI Node ≥26.4.0; npm delivery has been verified via Bun 1.4.2, execution via Node has not been verified. The separate ChiselCodeDesktop concept has not changed or been released.

@@ -1,25 +1,31 @@
-# Контракт тем расширений
+<a name="контракт-тем-расширений"></a>
 
-[Архитектура](../architecture.md) · [SDK тем](../extensions/themes.md) · [Справка пользователя](../themes.md)
+# Extension Theme Contract
 
-`src/themes/contracts.ts` определяет data-only `ThemeContribution/ThemeToken`. `src/themes/palettes.ts` владеет встроенными палитрами; старый UI entry `appearance.ts` сохраняет совместимые exports. `ThemeCatalog` принадлежит application `ExtensionHost`, а не React mount или `WorkspaceExtensionScope`.
+[Architecture](../architecture.md) · [SDK themes](../extensions/themes.md) · [User Help](../themes.md)
 
-## Приём определения
+`src/themes/contracts.ts` defines data-only `ThemeContribution/ThemeToken`. `src/themes/palettes.ts` has built-in palettes; old UI entry `appearance.ts` retains compatible exports. `ThemeCatalog` belongs to application `ExtensionHost`, not React mount or `WorkspaceExtensionScope`.
 
-Linked `ChiselExtension.themes` захватывается при создании host. Public `ExtensionDefinition.themes` — optional factory metadata; внешний adapter создаёт frozen copy. Private loader metadata bridge связывает проверенную factory definition с optional wrapper. После successful seal `host.open` принимает её темы один раз. Пакет с failed activation не публикует новые палитры; failed theme validation изолирована конкретным определением.
+<a name="приём-определения"></a>
 
-Core назначает namespace `(extensionId, themeId)`, source внешнего пакета берётся из inspected manifest. Schema strict, callback/style/layout полей нет. Проверка полного набора RGB цветов и contrast ratio использует linear sRGB relative luminance. Limits и точные exported типы описаны в [SDK](../extensions/themes.md#поля-и-проверка).
+## Reception of definition
 
-Immutable registry не зависит от текущей беседы. Принятые данные остаются после workspace dispose; новые workspace могут добавить собственные ранее не загруженные темы. Проектное запрещение не запускает import ради каталога. Application dispose удаляет cache/subscriptions. Нет таймеров на темы, providers на каждый кадр, повторной activation или model context.
+Linked `ChiselExtension.themes` is captured when creating the host. Public `ExtensionDefinition.themes` — optional factory metadata; external adapter creates frozen copy. The private loader metadata bridge connects a verified factory definition with an optional wrapper. After successful seal `host.open` accepts its topics once. A package with failed activation does not publish new palettes; failed theme validation is isolated by a specific definition.
 
-## Настройки и отображение
+Core assigns namespace `(extensionId, themeId)`, the source of the external package is taken from the inspected manifest. Schema strict, no callback/style/layout fields. Checking the full set of RGB colors and contrast ratio uses linear sRGB relative luminance. Limits and exact exported types are described in [SDK](../extensions/themes.md#fields-and-validation).
 
-`ui.theme` принимает прежние builtin names либо namespaced extension identity, без версии config migration. Пользовательский `ui.accent` применяется последним. Catalog subscriptions принадлежат верхнему TUI mount; core выбирает Palette и light/dark dialog shadow. Смена палитры не меняет keys компонентов, root/session identity, editor/scroll refs или process ownership.
+Immutable registry is independent of the current conversation. The received data remains after the workspace is disposed; new workspaces can add their own previously unloaded themes. The design disable does not run import for the sake of the directory. Application dispose removes cache/subscriptions. There are no timers for topics, providers for each frame, re-activation or model context.
 
-`OpenTuiSettings` использует общий каталог: поиск только по bounded immutable data; оконный список, selection, source/variant и preview. Стрелки меняют только предпросмотр Palette текущего UI, не рисуя отдельный renderer расширения. Enter в списке или щелчок по теме передаёт выбор в очередь автосохранения и вызывает narrow `updateGlobalConfig`, сохраняя пользовательские поля. Отдельных apply/cancel действий нет; unmount восстанавливает последнюю сохранённую палитру. Закрытие Settings сначала завершает записи остальных форм через общий `flush`.
+<a name="настройки-и-отображение"></a>
 
-После штатного открытия начального workspace startup проверяет сохранённую identity. Если она недоступна, выбирает Obsidian для этого запуска и сообщает об этом; сохранённая identity не стирается автоматически. Code/trust/enabled изменения применяются после restart по существующему loader contract. Нельзя объявить imported arbitrary JS выгруженным из процесса при выключении.
+## Settings and display
 
-Темы — guardrails декларативных данных trusted in-process расширений. Они не являются OS isolation для произвольного кода пакета; code trust и обычные tool permissions остаются прежними.
+`ui.theme` accepts the previous builtin names or namespaced extension identity, without the config migration version. The custom `ui.accent` is applied last. Catalog subscriptions belong to the top TUI mount; core selects Palette and light/dark dialog shadow. Changing the palette does not change component keys, root/session identity, editor/scroll refs or process ownership.
 
-Связанные контракты: [Внешние расширения](external-extensions.md) · [UI contributions](ui-contributions.md) · [Отчёт](../contributors/reports/extension-themes.md).
+`OpenTuiSettings` uses a shared directory: search only by bounded immutable data; window list, selection, source/variant and preview. The arrows only change the Palette preview of the current UI, without drawing a separate extension renderer. Entering in the list or clicking on a topic passes the selection to the autosave queue and calls narrow `updateGlobalConfig`, saving the custom fields. There are no separate apply/cancel actions; unmount restores the last saved palette. Closing Settings first completes the remaining form entries through the shared `flush`.
+
+After the initial workspace is opened normally, startup checks the saved identity. If it is not available, selects Obsidian for this launch and reports it; the saved identity is not erased automatically. Code/trust/enabled changes are applied after restart under the existing loader contract. You cannot declare imported arbitrary JS to be unloaded from a process on shutdown.
+
+Topics are guardrails of declarative data of trusted in-process extensions. They are not OS isolation for arbitrary package code; code trust and normal tool permissions remain the same.
+
+Related contracts: [External extensions](external-extensions.md) · [UI contributions](ui-contributions.md) · [Report](../contributors/reports/extension-themes.md).

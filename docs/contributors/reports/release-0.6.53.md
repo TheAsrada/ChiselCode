@@ -1,49 +1,57 @@
-# Выпуск ChiselCode CLI 0.6.53
+<a name="выпуск-chiselcode-cli-0653"></a>
 
-[Материалы для участников](../README.md) · [Установка CLI](../../installation.md) · [Диагностика команд](../../background-tasks.md#причина-завершения-обычной-команды)
+# Release ChiselCode CLI 0.6.53
 
-Выпуск: [CLI 0.6.53](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.53). Тег `v0.6.53` указывает на source [`c351ccd9048b8eada963fb8b7777748be8be9ff7`](https://github.com/TheAsrada/ChiselCode/commit/c351ccd9048b8eada963fb8b7777748be8be9ff7). Работа выполнена в `main`; документация с результатами опубликована отдельным коммитом после выпуска.
+[Materials for participants](../README.md) · [Installation CLI](../../installation.md) · [Diagnostics of commands](../../background-tasks.md#reason-for-ending-a-normal-command)
 
-## Что изменилось
+Issue: [CLI 0.6.53](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.53). The tag `v0.6.53` points to the source [`c351ccd9048b8eada963fb8b7777748be8be9ff7`](https://github.com/TheAsrada/ChiselCode/commit/c351ccd9048b8eada963fb8b7777748be8be9ff7). Work done in `main`; Documentation of the results is published as a separate commit after release.
 
-`ManagedOutcome` остаётся единственным наблюдавшимся исходом процесса. Foreground и HostSandboxExecutor используют общее преобразование в результат инструмента: код или `null`, сигнал, причина, заданный лимит, измеренное ожидание и cleanup. Очищенный ProcessLog сохраняется отдельно от сводки. Причина остаётся в сообщении модели после переноса лога в artifact; полный захваченный лог отличается от неполного захвата. Сбой захвата при exit 0 не считается успехом. Сохранены approvals, состояние отмены, cleanup и защитные блокировки. Подтверждённый выход не затирается поздним AbortSignal или hook.
+<a name="что-изменилось"></a>
 
-Референсы: [OpenCode 2.2.7](https://github.com/anomalyco/opencode/releases/tag/v2.2.7) и [патч #62141](https://github.com/anomalyco/opencode/pull/62141). В его notice время тайм-аута берётся из заданного лимита, а для сигнала может вычисляться условный код `128 + N`. ChiselCode хранит наблюдавшиеся сигнал и exit code раздельно и измеряет ожидание отдельно от лимита и cleanup. Исправление Store PowerShell 7 относится к запуску pwsh в OpenCode; ChiselCode сохраняет штатный CMD-транспорт, проверенный на Windows.
+## What has changed
 
-Публичный ToolExecutionResult и SDK не изменены. Необязательные данные находятся в `details.shell`. Проверены сообщение провайдеру после offload, сериализация результата через SessionV3Schema, результат без нового поля и hooks. Installed/compiled SDK smoke сохранили работу внешних расширений.
+`ManagedOutcome` remains the only observed outcome of the process. Foreground and HostSandboxExecutor use a common conversion to the tool's result: code or `null`, signal, reason, specified limit, measured wait, and cleanup. The cleared ProcessLog is stored separately from the summary. The reason remains in the model message after transferring the log to artifact; A full log capture is different from an incomplete log capture. Capture failure with exit 0 is not considered a success. Approvals, cancellation status, cleanup and security locks are saved. A confirmed output is not overwritten by a later AbortSignal or hook.
 
-## Проверки перед тегом
+References: [OpenCode 2.2.7](https://github.com/anomalyco/opencode/releases/tag/v2.2.7) and [patch #62141](https://github.com/anomalyco/opencode/pull/62141). In its notice, the timeout time is taken from the specified limit, and the conditional code `128 + N` can be calculated for the signal. ChiselCode stores the observed signal and exit code separately and measures the wait separately from the limit and cleanup. The Store PowerShell 7 fix applies to running pwsh in OpenCode; ChiselCode retains the standard CMD transport, tested on Windows.
 
-[Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679867) и все шесть jobs [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679848) успешны на release source. Скрипт `verify-release-ci.ts` подтвердил каждый обязательный job и step до отправки тега; Release повторил допуск перед сборкой и публикацией.
+Public ToolExecutionResult and SDK are not changed. Optional data is located in `details.shell`. Checked the message to the provider after offload, serialization of the result via SessionV3Schema, the result without a new field and hooks. Installed/compiled SDK smoke kept external extensions working.
 
-| Job | Результат | Длительность, с |
+<a name="проверки-перед-тегом"></a>
+
+## Checks before tag
+
+[Quick CI](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679867) and all six jobs [Native validation](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679848) are successful on release source. The `verify-release-ci.ts` script validated each required job and step before sending the tag; Release re-qualified before assembly and publication.
+
+| Job | Result | Duration, s |
 | --- | --- | ---: |
-| [Full source (ubuntu-latest)](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679848/job/130553367942) | Успешно | 491 |
-| [LSP lifecycle (macos-latest)](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679848/job/130553367731) | Успешно | 180 |
-| [LSP lifecycle (windows-latest)](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679848/job/130553367672) | Успешно | 245 |
-| [Native smoke (macos-latest)](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679848/job/130553367853) | Успешно | 464 |
-| [Native smoke (ubuntu-latest)](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679848/job/130553368237) | Успешно | 294 |
-| [Native smoke (windows-latest)](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679848/job/130553367308) | Успешно | 738 |
+| [Full source (ubuntu-latest)](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679848/job/130553367942) | Successfully | 491 |
+| [LSP lifecycle (macos-latest)](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679848/job/130553367731) | Successfully | 180 |
+| [LSP lifecycle (windows-latest)](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679848/job/130553367672) | Successfully | 245 |
+| [Native smoke (macos-latest)](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679848/job/130553367853) | Successfully | 464 |
+| [Native smoke (ubuntu-latest)](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679848/job/130553368237) | Successfully | 294 |
+| [Native smoke (windows-latest)](https://github.com/TheAsrada/ChiselCode/actions/runs/43029679848/job/130553367308) | Successfully | 738 |
 
-Native validation заняла 758 с от создания до завершения; сумма длительностей jobs — 2412 с.
+Native validation took 758 seconds from creation to completion; the sum of the durations of jobs is 2412 s.
 
-| ОС | Фактическое покрытие |
+| OS | Actual Coverage |
 | --- | --- |
-| Linux | Полный source: 1592 passed, 3 skipped, 0 failed, 203 файла, 432,03 с. Проверка полноты JUnit успешна. Installed/compiled CLI и SDK, настоящий runtime, Linux packages/curl lifecycle и native UI smoke успешны. |
-| macOS arm64 | Платформенный набор: 535 passed, 3 skipped, 0 failed, 69 файлов. Полные shell-runtime/background-process, LSP lifecycle, installed/compiled CLI и SDK, native UI smoke успешны. |
-| Windows x64 | Платформенный набор: 537 passed, 1 skipped, 0 failed, 69 файлов. Штатный CMD, Unicode, оба пути диагностики, LSP lifecycle, updater/NSIS, ярлыки, installed/compiled CLI и SDK, native UI smoke успешны. |
+| Linux | Full source: 1592 passed, 3 skipped, 0 failed, 203 files, 432.03 s. JUnit completeness check succeeded. Installed/compiled CLI and SDK, real runtime, Linux packages/curl lifecycle and native UI smoke are successful. |
+| macOS arm64 | Platform set: 535 passed, 3 skipped, 0 failed, 69 files. Full shell-runtime/background-process, LSP lifecycle, installed/compiled CLI and SDK, native UI smoke are successful. |
+| Windows x64 | Platform set: 537 passed, 1 skipped, 0 failed, 69 files. Standard CMD, Unicode, both diagnostic paths, LSP lifecycle, updater/NSIS, shortcuts, installed/compiled CLI and SDK, native UI smoke successful. |
 
-Общий shell harness запускает реальные процессы через foreground и fallback: exit 0/7, POSIX SIGTERM с `exitCode=null`, тайм-аут с частичным выводом, отмену, ошибку close захвата при exit 0, лимит захвата при быстром выходе и длинный UTF-8 лог. Проверка логов не заменяет код команды кодом supervisor.
+The general shell harness runs real processes through foreground and fallback: exit 0/7, POSIX SIGTERM with `exitCode=null`, timeout with partial output, cancel, close capture error on exit 0, capture limit on fast exit and long UTF-8 log. Checking the logs does not replace the command code with supervisor code.
 
-Локально на Linux прошли 48 точечных тестов runtime/process/workspace (2 Windows-only пропущены), повторная проверка полного shell-файла после уточнения гонки (10 passed, 2 skipped), background-runtime fixture, typecheck, lint, build и docs:check. `bun run test:fast`: 528 passed, 0 failed. Первый локальный fast-прогон дал 527 passed и отказ одного теста ChatGPT Responses; отдельно все 10 тестов файла и следующий fast-прогон прошли. Причина единичного отказа не воспроизвелась; проверки не отключались.
+Locally on Linux, 48 runtime/process/workspace point tests were passed (2 Windows-only tests were skipped), full shell file re-check after race clarification (10 passed, 2 skipped), background-runtime fixture, typecheck, lint, build and docs:check. `bun run test:fast`: 528 passed, 0 failed. The first local fast run gave 527 passed and one ChatGPT Responses test failed; Separately, all 10 tests of the file and the next fast run passed. The cause of the single failure was not reproducible; checks were not disabled.
 
-Первый push `56dbbd1` прошёл Quick CI; его незавершённый Native validation заменён новым push с уточнением гонки лимита захвата. Для допуска использованы только результаты `c351ccd`.
+The first push `56dbbd1` passed Quick CI; its incomplete Native validation has been replaced by a new push with clarification of the capture limit race. Only the results of `c351ccd` were used for admission.
 
-## Публикация и проверка файлов
+<a name="публикация-и-проверка-файлов"></a>
 
-[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/43031636611) завершился успешно за 187 с на том же SHA. Опубликованы шесть установщиков CLI, переносимый Linux-архив, install.sh, рецепты Homebrew/AUR, npm-архив SDK и SHA256SUMS.
+## Publishing and checking files
 
-| Файл | Размер, байт | SHA-256 |
+[Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/43031636611) completed successfully in 187 seconds on the same SHA. Six CLI installers, a portable Linux archive, install.sh, Homebrew/AUR recipes, an npm archive SDK and SHA256SUMS have been published.
+
+| File | Size, bytes | SHA-256 |
 | --- | ---: | --- |
 | `ChiselCode-0.6.53-linux-x64.tar.gz` | 46381124 | `b2cfaa159e12add31a4a753a19d154a6440ba50a5279f0f5ad324a77566b61b7` |
 | `ChiselCode-Setup-0.6.53-linux-amd64.deb` | 39444148 | `37ef7ac6079fc071c73e655e61ff53e46c8366c07380f9210cf2a2826d0ad136` |
@@ -58,14 +66,16 @@ Native validation заняла 758 с от создания до заверше�
 | `chiselcode.rb` | 571 | `456f1ed8a8fa87769c35288fd59896b639ab4ba1c537dd6744d448b2c7bfb642` |
 | `install.sh` | 2730 | `976a82167edf58f102c1991a6b1cf570aa56e0f99d5a6251c2f69c92d7fcb05f` |
 
-Все 12 файлов скачаны из опубликованного Release. Независимая сверка с API подтвердила точные имена, `uploaded`, размеры и SHA-256, включая сам SHA256SUMS. `sha256sum -c SHA256SUMS` подтвердил все 11 перечисленных файлов. Локальный gh не поддерживает `--slurp`, поэтому независимая сверка API выполнена через Python; штатная проверка assets в Release успешна.
+All 12 files were downloaded from the published Release. Independent verification with API confirmed the exact names, `uploaded`, dimensions and SHA-256, including the SHA256SUMS itself. `sha256sum -c SHA256SUMS` confirmed all 11 files listed. Local gh does not support `--slurp`, so independent reconciliation of API is done via Python; the regular assets check in Release is successful.
 
-Бинарник из переносимого Linux-архива и DEB имеет одинаковый SHA-256 `91794c1b60d95fdb6e8fc6fd2c6eaf482eae7e2069d7c9873b7a68ba81019af9`. Оба запущены и показали `0.6.53`. Скачанный compiled payload прошёл manifest-cli: gateway SSE → tool → model → persisted source.
+The binary from the portable Linux archive and DEB have the same SHA-256 `91794c1b60d95fdb6e8fc6fd2c6eaf482eae7e2069d7c9873b7a68ba81019af9`. Both are running and showed `0.6.53`. The downloaded compiled payload passed the manifest-cli: gateway SSE → tool → model → persisted source.
 
-Опубликованный `chiselcode-0.6.53.tgz` установлен через npm в изолированный каталог; CLI показал `0.6.53`. External SDK fixture прошёл на установленном пакете: самостоятельная компиляция автора по declarations, загрузка и доверие, import/read/write/Plan, hooks, отказ изменённому asset и восстановление. SDK взят из скачанного архива, без импорта соседних исходников ядра.
+The published `chiselcode-0.6.53.tgz` is installed via npm into an isolated directory; CLI showed `0.6.53`. External SDK fixture passed on the installed package: author’s independent compilation of declarations, loading and trust, import/read/write/Plan, hooks, refusal of a modified asset and recovery. SDK is taken from the downloaded archive, without importing neighboring kernel sources.
 
-## Границы проверки
+<a name="границы-проверки"></a>
 
-Полный source-набор выполнялся на Linux; Windows/macOS выполняли платформенные наборы и smoke. POSIX-сигнал не переносится на Windows как выдуманный числовой код. Ручная установка скачанных EXE и PKG не выполнялась; macOS x64 собран, но запуск на Intel Mac не проверялся. Установщики не подписаны, macOS PKG не нотарифицированы. Linux-поставка — x64 с glibc.
+## Verification limits
 
-npm-пакет с SDK опубликован как asset GitHub Release и проверен установкой. Публикации в npm registry нет: канал не настроен в workflow, `npm whoami` в среде вернул `ENEEDAUTH`. Рецепты Homebrew/AUR опубликованы в Release; публикация в отдельный tap или AUR не выполнялась.
+The full source set was run on Linux; Windows/macOS performed platform sets and smoke. The POSIX signal is not carried over to Windows as a fictitious numeric code. Manual installation of the downloaded EXE and PKG was not performed; macOS x64 is built, but running on Intel Mac has not been tested. The installers are not signed, macOS PKG is not notified. Linux delivery - x64 with glibc.
+
+The npm package with SDK is published as a GitHub Release asset and verified for installation. There is no publication in the npm registry: the channel is not configured in workflow, `npm whoami` in the environment returned `ENEEDAUTH`. Homebrew/AUR recipes published in Release; publishing to a separate tap or AUR was not performed.

@@ -1,63 +1,79 @@
 <a id="provider-architecture-migration-и-проверка"></a>
 
-# Перенос настроек и старых разговоров
+<a name="перенос-настроек-и-старых-разговоров"></a>
 
-[Документация](README.md) · [Установка и обновление](installation.md) · [Провайдеры](providers.md)
+# Transfer settings and old conversations
 
-Обычное обновление сохраняет настройки, ключи и разговоры. Для старых форматов приложение выполняет преобразование при чтении; массового переписывания истории при запуске нет.
+[Documentation](en/README.md) · [Installation and update](installation.md) · [Providers](providers.md)
 
-## Перед обновлением
+A regular update saves settings, keys and conversations. For older formats, the application performs conversion on read; There is no massive rewriting of history at launch.
 
-1. Завершите работу приложения и сохраните резервную копию пользовательских данных из [таблицы путей](configuration.md#где-лежат-настройки-и-данные).
-2. Установите новый CLI и откройте прежнюю папку проекта.
-3. Проверьте подключение в `/settings`, затем откройте разговор через `/resume` и выполните короткий запрос.
+<a name="перед-обновлением"></a>
 
-Резервная копия содержит ключи и исходный код разговоров. Храните её в защищённом месте и не прикладывайте к issue.
+## Before updating
+
+1. Shut down the application and save a backup of the user data from the [path table](configuration.md#where-are-the-settings-and-data-located).
+2. Install the new CLI and open the old project folder.
+3. Check the connection in `/settings`, then open a conversation through `/resume` and make a short request.
+
+The backup contains the keys and source code of the conversations. Keep it in a protected place and do not apply it to issue.
 
 <a id="старый-config"></a>
 <a id="что-изменилось-относительно-v060"></a>
 
-## Старый формат настроек
+<a name="старый-формат-настроек"></a>
 
-Прежний выбор провайдера превращается в профиль: например, `openai` — в `openai-default`. Адрес API, ссылка на сохранённый ключ и выбранная модель сохраняются. Если настроено несколько профилей, выберите нужный в настройках или через `--profile`.
+## Old settings format
+
+The previous choice of provider turns into a profile: for example, `openai` - into `openai-default`. The address API, a link to the saved key and the selected model are saved. If several profiles are configured, select the one you need in the settings or via `--profile`.
 
 <a id="когда-config-переписывается-и-какие-backups"></a>
 
-## Когда создаётся резервная копия
+<a name="когда-создаётся-резервная-копия"></a>
 
-Чтение старого файла само по себе не меняет его на диске. Первое сохранение настроек записывает формат `schemaVersion: 2`; перед этим рядом создаётся `config.v1.backup.json`. Уже существующая резервная копия не заменяется.
+## When is a backup created?
 
-Некорректный файл или неизвестная будущая версия формата вызывают ошибку. Приложение не сбрасывает их в пустую конфигурацию. Сначала сохраните исходный файл и исправьте указанную причину.
+Reading an old file does not in itself change it on disk. The first saving of the settings writes the format `schemaVersion: 2`; `config.v1.backup.json` is created in front of this row. An existing backup is not replaced.
+
+An invalid file or an unknown future format version causes an error. The application does not reset them to an empty configuration. First save the original file and correct the reason given.
 
 <a id="credentials"></a>
 
-## Сохранённые ключи
+<a name="сохранённые-ключи"></a>
 
-Файл `credentials.enc` не переносится и не расшифровывается во время преобразования конфигурации. Существующие ссылки на ключи сохраняются. Если после переноса на другую систему ключ не расшифровывается, используйте [инструкцию восстановления](troubleshooting.md#ошибка-расшифровки-ключей).
+## Saved keys
+
+The `credentials.enc` file is not migrated or decrypted during configuration conversion. Existing key references are preserved. If the key is not decrypted after transferring to another system, use the [recovery instruction](troubleshooting.md#key-decryption-error).
 
 <a id="старые-sessions-и-indexes"></a>
 
-## Старые разговоры и их индекс
+<a name="старые-разговоры-и-их-индекс"></a>
 
-Историю можно открыть, даже если её прежний провайдер больше недоступен. Для нового запроса выберите настроенный профиль и доступную модель. Сообщения, результаты инструментов, изменения файлов и учёт расхода сохраняются.
+## Old conversations and their index
 
-Отдельный разговор записывается в новом формате только при его сохранении. Автоматическая отдельная копия каждого файла разговора не создаётся. Индекс — восстанавливаемый список разговоров; старые файлы из прежней папки данных копируются с сохранением оригиналов. Подробности — в [истории сессий](sessions.md).
+History can be opened even if its previous provider is no longer available. For a new request, select the configured profile and available model. Messages, tool results, file changes and consumption records are saved.
+
+An individual conversation is recorded in a new format only when it is saved. An automatic separate copy of each conversation file is not created. Index - a restored list of conversations; old files from the previous data folder are copied while preserving the originals. Details are in [session history](sessions.md).
 
 <a id="старые-cli-commands"></a>
 
-## Совместимость команд
+<a name="совместимость-команд"></a>
 
-`chisel setup`, `chisel doctor`, `--provider`, `--model`, `--base-url`, `--resume`, `/settings` и `/model` остаются доступны. `--provider` выбирает единственный настроенный профиль сервиса; при нескольких используйте точный `--profile`.
+## Team Compatibility
+
+`chisel setup`, `chisel doctor`, `--provider`, `--model`, `--base-url`, `--resume`, `/settings` and `/model` remain available. `--provider` selects the only configured service profile; for several, use the exact `--profile`.
 
 <a id="ограничения"></a>
 
-## Если проверка после обновления не прошла
+<a name="если-проверка-после-обновления-не-прошла"></a>
 
-- Проверьте `chisel --version` в новом терминале: PATH может вести на прежнюю установку.
-- В `/settings` проверьте профиль, адрес API и модель. Переменная окружения с ключом имеет приоритет над сохранённым ключом.
-- Не удаляйте историю и `credentials.enc` ради повторной настройки. Сначала используйте [решение проблем](troubleshooting.md).
+## If the verification fails after the update
+
+- Check `chisel --version` in the new terminal: PATH may lead to the previous setting.
+- In `/settings`, check the API profile, address and model. The environment variable with the key takes precedence over the stored key.
+- Do not delete history and `credentials.enc` for the sake of re-configuration. Please use [first to solve](troubleshooting.md) problems.
 
 <a id="deprecated-внутренний-api"></a>
 <a id="архитектурные-адаптации-к-текущему-коду"></a>
 
-Внутренние версии форматов и совместимость API описаны в [архитектуре провайдеров](architecture/providers.md). Исходный baseline и результаты этапа сохранены в [историческом отчёте](contributors/reports/provider-migration.md).
+Internal format versions and compatibility of API are described in [provider architecture](architecture/providers.md). The original baseline and stage results are saved in the [historical report](contributors/reports/provider-migration.md).

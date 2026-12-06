@@ -1,72 +1,80 @@
-# Логотип главной в Linux-терминале
+<a name="логотип-главной-в-linux-терминале"></a>
 
-[Проверка терминального интерфейса](../../opentui-compatibility.md) · [Интерактивный режим](../../interactive.md)
+# Home logo in the Linux terminal
 
-Проверка 2026-11-10: Linux x64, Debian 13, xterm 398, DejaVu Sans Mono 13,
-Bun 1.4.4, OpenTUI 0.5.12, тема Obsidian. Исходное состояние — `7944af0`.
-Это кадры настоящего OpenTUI из X11-окна xterm, а не реконструкция из текстового snapshot.
-В Xfce Terminal 1.1.4 / VTE 0.80.1 с тем же шрифтом исходные швы не воспроизвелись.
-Windows, macOS и другие шрифты локально не проверялись.
+[Checking terminal interface](../../opentui-compatibility.md) [Interactive mode](../../interactive.md)
 
-## До и после
+Review 2026-11-10: Linux x64, Debian 13, xterm 398, DejaVu Sans Mono 13,
+Bun 1.4.4, OpenTUI 0.5.12, Obsidian theme. The original condition is `7944af0`.
+These are frames of real OpenTUI from an X11 xterm window, not a reconstruction from a text snapshot.
+In Xfce Terminal 1.1.4 / VTE 0.80.1 with the same font, the original seams were not reproduced.
+Windows, macOS and other fonts were not checked locally.
 
-Все три кадра сняты из одного окна xterm на 120×36 без изменения шрифта,
-масштаба и палитры. Размер кадра — 1324×796, ячейка — 11×22 пикселя.
-Логотип занимает 76×5 ячеек, начинается в колонке 22, строке 8 (от нуля).
+<a name="до-и-после"></a>
 
-До исправления:
+## Before and after
 
-![Швы в исходном логотипе](before.png)
+All three frames were taken from the same xterm window at 120x36 without changing the font,
+scale and palette. Frame size is 1324x796, cell is 11x22 pixels.
+The logo occupies 76×5 cells, starts in column 22, line 8 (from zero).
 
-Промежуточная проверка: фон добавлен только к `█`. Швы сплошных блоков исчезли,
-но остались стыки с `▀` и `▄`:
+Before the fix:
 
-![Заливка только сплошных блоков](solid-only.png)
+![Seams in original logo](before.png)
 
-После исправления:
+Intermediate check: background added to `█` only. The seams of solid blocks have disappeared,
+but there are still joints with `▀` and `▄`:
 
-![Непрерывные штрихи после исправления](after.png)
+![Filling only solid blocks](solid-only.png)
 
-`█` сохраняется, но получает одинаковые foreground и background. Для `▀` и `▄`
-фон получает цвет штриха, противоположный полублок вырезает пустую половину
-цветом фона экрана. Пробелы остаются фоном экрана. Исходный Coder Mini,
-граница акцентного цвета в колонке 15 и размеры не изменены.
-Сглаживание внешних краёв глифов по-прежнему зависит от терминала и шрифта.
+After fix:
 
-Сравнение PNG без масштабирования: проверены все пиксели ячеек `█` и по два
-пикселя в центре каждой колонки на стыке строк, где обе соседние половины
-должны иметь цвет штриха. Цвет взят из середины сплошного штриха каждого кадра.
+![Continuous strokes after correction](after.png)
 
-| Вариант | Неоднородные пиксели `█`, из 27 346 | Нарушенные стыки строк, из 102 |
+`█` is preserved, but gets the same foreground and background. For `▀` and `▄`
+the background gets the stroke color, the opposite half block cuts out the empty half
+screen background color. The spaces remain the background of the screen. Original Coder Mini,
+accent color border in column 15 and dimensions unchanged.
+Antialiasing the outer edges of glyphs is still terminal and font dependent.
+
+Comparison of PNG without scaling: all pixels of `█` cells are checked and two at a time
+pixel in the center of each column at the junction of the lines, where both adjacent halves
+must have the color of the stroke. The color is taken from the middle of the solid stroke of each frame.
+
+| Option | Non-uniform pixels `█`, out of 27,346 | Broken line joints, out of 102 |
 | --- | ---: | ---: |
-| До | 2340 | 102 |
-| Только фон `█` | 0 | 43 |
-| После | 0 | 0 |
+| Before | 2340 | 102 |
+| Background only `█` | 0 | 43 |
+| After | 0 | 0 |
 
-Native renderer tests дополнительно сравнивают обе половины каждой ячейки
-с исходным артом во всех встроенных темах, включая светлую. Проверяется фон
-сплошных блоков, инверсия полублоков, размеры и центрирование.
+Native renderer tests additionally compare both halves of each cell
+with original art in all built-in themes, including light. Background is checked
+solid blocks, inversion of half blocks, dimensions and centering.
 
-## Сужение окна
+<a name="сужение-окна"></a>
 
-То же окно с тем же размером шрифта сужено до 79×36. Появляется исходная
-однострочная подпись `<i> ChiselCode`; её изображение совпало с исходным.
+## Narrowing the window
 
-![Компактный логотип при 79 колонках](compact-after.png)
+The same window with the same font size narrowed to 79x36. The original appears
+one-line signature `<i> ChiselCode`; her image coincided with the original one.
 
-При расширении до 80×36 возвращается крупный логотип, центрированный с
-отступом в две колонки:
+![Compact logo with 79 columns](compact-after.png)
 
-![Возврат крупного логотипа при 80 колонках](width-80-after.png)
+Expanding to 80x36 returns a large logo centered on
+indented in two columns:
 
-Автотест также проходит границы 80↔79 колонок и 18↔17 строк с непустым
-черновиком: подпись меняется, ввод и фокус сохраняются.
+![Return large logo with 80 columns](width-80-after.png)
 
-## Воспроизведение
+Autotest also passes boundaries of 80↔79 columns and 18↔17 lines with non-blank
+draft: the signature changes, the input and focus are preserved.
 
-Запустите главную через `bun run dev --launcher` в xterm с указанным шрифтом.
-Если нет настроенного подключения, ту же главную без API можно открыть
-временным preview рядом с исходниками (JSX использует React binding проекта):
+<a name="воспроизведение"></a>
+
+## Playback
+
+Launch the main one via `bun run dev --launcher` in xterm with the specified font.
+If there is no configured connection, the same main page without API can be opened
+temporary preview next to the sources (JSX uses React binding project):
 
 ```tsx
 /** @jsxImportSource @opentui/react */
@@ -87,27 +95,29 @@ process.once("SIGTERM", shutdown);
 root.render(<OpenTuiSpike workspace={workspace} onExit={shutdown} />);
 ```
 
-Кадры выше сняты с таким preview, скомпилированным через `bun build --compile`.
-Единственное дополнение временного запуска — запись координат `welcome-logo`
-для проверки пикселей. Для сравнения передайте исходную и исправленную сборки
-в одно окно xterm, затем измените его размер, сохраняя размер шрифта.
+The shots above were taken with this preview, compiled via `bun build --compile`.
+The only addition to the temporary launch is the recording of coordinates `welcome-logo`
+to check pixels. Please provide the original and corrected builds for comparison.
+into one xterm window, then resize it while maintaining the font size.
 
 
-## Попиксельный вывод Coder Mini
+<a name="попиксельный-вывод-coder-mini"></a>
 
-11 ноября 2026 года на базе `4620b21` исходную форму Coder Mini проверили
-с графическим выводом OpenTUI. Сетка, граница акцентного цвета, размеры
-76×5 и расположение над вводом соответствуют прежнему логотипу.
-Пиксельный вывод устраняет полосы и светлые точки от полублоков.
+## Coder Mini Pixel-by-Pixel Output
 
-![Исходный Coder Mini в Foot с темой Paper](coder-mini-paper.png)
+On November 11, 2026, based on `4620b21`, the original Coder Mini form was checked
+with OpenTUI graphic output. Grid, accent color border, dimensions
+76×5 and position above the input correspond to the previous logo.
+Pixel output eliminates streaks and light spots from half-blocks.
 
-Кадр снят в Foot 1.28.0 с Sixel на Linux x64 с JetBrainsMono Nerd Font 12,
-Bun 1.4.2 и OpenTUI 0.5.12. Окно содержит 100×25 ячеек по 10×22 пикселя.
-В каждой из тем проверены 83 600 пикселей логотипа. Обе половины каждой
-ячейки совпали с исходным рисунком. [Кадр темы Obsidian](coder-mini-obsidian.png). Sixel округляет значения RGB при передаче цветов. В терминале
-без графического протокола OpenTUI отображает рисунок блоками.
+![Original Coder Mini in Foot with Paper theme](coder-mini-paper.png)
 
-Автотесты проверяют содержимое изображения во всех встроенных темах,
-центрирование и смену крупного логотипа на подпись на границах
-80↔79 колонок и 18↔17 строк с черновиком в фокусе.
+The frame was shot in Foot 1.28.0 with Sixel on Linux x64 with JetBrainsMono Nerd Font 12,
+Bun 1.4.2 and OpenTUI 0.5.12. The window contains 100x25 cells of 10x22 pixels.
+Each theme tested 83,600 logo pixels. Both halves of each
+the cells coincided with the original picture. [Obsidian theme frame](coder-mini-obsidian.png). Sixel rounds RGB values ​​when transmitting colors. In the terminal
+Without a graphics protocol, OpenTUI displays the drawing in blocks.
+
+Autotests check image content in all built-in themes,
+centering and changing a large logo to a signature on the borders
+80↔79 columns and 18↔17 lines with the draft in focus.

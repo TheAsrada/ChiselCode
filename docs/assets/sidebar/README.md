@@ -1,9 +1,11 @@
-# Кадры меню
+<a name="кадры-меню"></a>
 
-[Проверки shell и ввода](../../contributors/reports/background-tasks.md#shell-и-ввод-в-0623) · [Дизайн панели](../../design/sidebar.md)
+# Menu frames
+
+[Shell and input checks](../../contributors/reports/background-tasks.md#shell-and-input-to-0623) [Panel design](../../design/sidebar.md)
 
 [Obsidian](obsidian-menu.png) · [Graphite](graphite-menu.png) · [Ember](ember-menu.png) · [Paper](paper-menu.png)
 
-Архивные кадры, снятые до обновления меню в CLI 0.6.41. Текущее управление описано в [справке](../../interactive.md#боковая-панель).
+Archive footage taken before the menu update in CLI 0.6.41. Current control is described in [help](../../interactive.md#sidebar).
 
-Кадры получены настоящим OpenTUI 0.5.12. Одноимённые TXT содержат `captureCharFrame`, JSON — `captureSpans`; PNG экспортирован из этих spans. На этапе съёмки fixture проверял, что Enter не открывает пункт меню и не отправляет черновик, мышь открывает прежние окна, а после возврата в редактор Enter отправляет сообщение.
+The footage is captured by a real OpenTUI 0.5.12. TXT of the same name contains `captureCharFrame`, JSON - `captureSpans`; PNG is exported from these spans. At the shooting stage, fixture checked that Enter does not open the menu item and does not send a draft, the mouse opens the previous windows, and after returning to the editor, Enter sends a message.

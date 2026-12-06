@@ -1,46 +1,56 @@
-# Выбор модели: состояние и сохранение
+<a name="выбор-модели-состояние-и-сохранение"></a>
 
-[Карта архитектуры](../architecture.md) · [Как выбрать модель](../model-picker.md) · [Подключение](../providers.md)
+# Model selection: status and saving
 
-`/model` раньше открывал общие настройки с выделенной строкой «Модель». Чтобы сменить модель, приходилось открывать список, выбирать, возвращаться и сохранять подключение. Теперь команда и название модели в composer открывают отдельный popup с прямым выбором.
+[Architecture map](../architecture.md) · [How to choose a model](../model-picker.md) · [Connection](../providers.md)
 
-## Интерфейс
+`/model` used to open General Settings with the "Model" row highlighted. To change the model, you had to open the list, select, return and save the connection. Now the command and model name in composer open a separate popup with direct selection.
 
-Используется общий `OpenTuiDialog`: фон, рамка, палитра и отмена совпадают с настройками и скиллами. Поиск — нативный OpenTUI input с курсором, вставкой и редактированием. Окно адаптируется от 32×10; широкий вариант добавляет сведения, полученные от провайдера. Неподтверждённые цены, рейтинги и возможности не выводятся.
+<a name="интерфейс"></a>
 
-Текущая модель стоит первой и отмечена +. Список показывает ограниченное окно, поиск охватывает весь каталог. Модели объединяются по ID; одинаковые ID в разных профилях остаются отдельным выбором подключения. Фильтрация и поздняя загрузка не связывают действие с номером строки. Обновление сохраняет выделенный ID и старый список до ответа.
+## Interface
 
-Профили берутся из настроенных подключений; каталог запрашивается только для выбранного профиля, через обычный provider resolver. Успешный результат кешируется на пять минут по сервису, профилю и адресу API. «Обновить каталог» запрашивает заново; сохранение подключения очищает кеш. Ошибки не кешируются. Каталог не нужен для ручного ID и выбора уже известной модели.
+The common `OpenTuiDialog` is used: the background, frame, palette and cancel match the settings and skills. Search - native OpenTUI input with cursor, insertion and editing. The window adapts from 32×10; The wide option adds information received from the provider. Unconfirmed prices, ratings and features are not displayed.
 
-## Состояние и выполнение
+The current model comes first and is marked +. The list shows a limited window, the search covers the entire catalog. Models are combined by ID; the same IDs in different profiles remain a separate connection choice. Filtering and late loading do not associate an action with a line number. The update retains the allocated ID and the old list until the response.
 
-`TuiController.modelSelection` хранит следующий выбор отдельно от статистики завершившегося запроса. Контекстные показатели предыдущей модели сбрасываются при смене подключения. `OpenTuiModelsActions` привязаны к контроллеру и поколению сессии при открытии окна. Поздний ответ закрытого окна не обновляет интерфейс; закрытая сессия не принимает выбор. Подтверждение инструментов имеет приоритет над popup модели.
+Profiles are taken from configured connections; the directory is requested only for the selected profile, through a regular provider resolver. A successful result is cached for five minutes by service, profile and address API. “Update catalog” asks again; saving the connection clears the cache. Errors are not cached. The catalog is not needed for manual ID and selection of an already known model.
 
-На отправке сообщения фиксируются модель, профиль и адрес API вместе с Plan/Build и разрешениями. Очередь использует этот снимок при запуске. Завершение прежнего запроса обновляет статистику, сохраняя следующий выбор. Новый разговор наследует выбранную модель; восстановленный — свою сохранённую модель и профиль.
+<a name="состояние-и-выполнение"></a>
 
-`ProjectSessionStore.setPreferences` меняет только metadata под блокировкой checkpoints и обновляет индекс. История, runtime, checkpoint, учёт токенов и дата разговора сохраняются. Пока запрос выполняется, сохранение следующего выбора откладывается до освобождения очереди этой вкладки, чтобы checkpoint работающего запроса не затёр metadata. Быстрый выбор не записывает ключи и глобальный default profile.
+## Status and execution
 
-В текущих исходниках `ui.lastModelSelection` отдельно сохраняет последний явный выбор `{ provider, profileId, model }` через `updateGlobalConfig`: lock, перечитывание актуального config и узкая атомарная запись сохраняют соседние изменения. Адрес API и credentials не копируются; при запуске адрес берётся из актуального профиля. Проверка владельца повторяется внутри config lock. Действие «Использовать подключение» в Settings обновляет тот же выбор и `defaultProfileId`. Автосохранение параметров выполняется с `activate: false`: просмотр и редактирование другого профиля не выбирают его. Изменение уже выбранного профиля обновляет runtime исходной беседы; модель в `ui.lastModelSelection` обновляется, если там указан тот же профиль. Открытие истории и запуск с CLI-параметрами его не перезаписывают. [Контракт автосохранения](settings-autosave.md).
+`TuiController.modelSelection` stores the next selection separately from the completed query statistics. The previous model's contextual metrics are reset when changing connections. `OpenTuiModelsActions` are tied to the controller and session generation when the window is opened. A late response from a closed window does not update the interface; closed session does not accept selection. Tool confirmation takes precedence over model popup.
 
-Приоритет запуска: явные параметры CLI; для восстановленного разговора — его metadata; для новой главной — последний явный выбор, затем настройки подключения. Удалённый профиль или изменившийся provider отклоняет запомненный выбор. Каталог моделей не требуется для восстановления известного ID. Реальный `project-startup.ts` проверяет сохранение до первого разговора, последовательные перезапуски, приоритет `--model` и фактическую модель HTTP-запроса после восстановления.
+When sending a message, the model, profile and address of API are recorded along with Plan/Build and permissions. The queue uses this snapshot when it starts. Completing the previous request updates the statistics, saving the next selection. The new conversation inherits the selected model; restored - your saved model and profile.
 
-## Глубина рассуждений
+`ProjectSessionStore.setPreferences` only changes the metadata under the checkpoints lock and updates the index. History, runtime, checkpoint, token accounting and conversation date are saved. While the request is running, saving the next selection is postponed until the queue of this tab is freed, so that the checkpoint of the running request does not overwrite the metadata. Quick select does not record keys and the global default profile.
 
-`/effort` читает `ModelCapabilities.reasoningEffort` для текущего подключения. Контракт содержит уровни и необязательный `defaultLevel` либо причину недоступности. `resolveReasoningEffort` проверяет выбор по этому списку. Auto и недоступное значение не создают поле в запросе.
+In the current sources, `ui.lastModelSelection` separately saves the last explicit choice of `{ provider, profileId, model }` through `updateGlobalConfig`: lock, re-reading the current config and a narrow atomic write saves neighboring changes. The address API and credentials are not copied; When launched, the address is taken from the current profile. The owner check is repeated inside the config lock. The "Use connection" action in Settings updates the same selection and `defaultProfileId`. Autosaving of parameters is performed with `activate: false`: viewing and editing another profile does not select it. Changing an already selected profile updates the runtime of the original conversation; the model in `ui.lastModelSelection` is updated if the same profile is specified there. Opening history and launching with CLI parameters does not overwrite it. [Auto-save contract](settings-autosave.md).
 
-Сессия v3 хранит необязательный словарь `reasoningEfforts`, где ключ — JSON-пара `[profileId, model]`. Auto представлен отсутствием записи. UI сохраняет словарь через `setPreferences` после освобождения очереди. При отправке `captureModelConfiguration` связывает выбор с профилем, моделью и возможностями. `AgentRuntime` передаёт зафиксированное значение в `ProviderRequest.reasoningEffort` на каждом раунде. При перенаправлении модельным hook сохранённый уровень снимается, поскольку он проверен для исходного ID. Запросы сжатия контекста используют свой обычный режим.
+Startup priority: explicit parameters CLI; for a restored conversation - its metadata; for the new main one - the last explicit choice, then the connection settings. A deleted profile or changed provider overrides the remembered selection. The model catalog is not required to recover a known ID. The real `project-startup.ts` checks the save before the first conversation, successive restarts, the priority of `--model` and the actual HTTP request model after recovery.
 
-[Выбор в OpenTUI](../model-picker.md#глубина-рассуждений) · [Преобразование запроса в драйвере](providers.md#глубина-рассуждений).
+<a name="глубина-рассуждений"></a>
 
-## Исследование и проверка
+## Depth of reasoning
 
-Изучены официальные исходники:
+`/effort` reads `ModelCapabilities.reasoningEffort` for the current connection. The contract contains levels and an optional `defaultLevel` or a reason for unavailability. `resolveReasoningEffort` checks the selection against this list. Auto and an unavailable value do not create a field in the request.
 
-- [OpenCode DialogModel](https://github.com/anomalyco/opencode/blob/dev/packages/tui/src/component/dialog-model.tsx): поиск, current, профили провайдеров и прямой выбор.
-- [OpenCode DialogSelect](https://github.com/anomalyco/opencode/blob/dev/packages/tui/src/ui/dialog-select.tsx): сохранение выделения по значению, фильтрация и клавиатурные действия.
-- [Codex ListSelectionView](https://github.com/openai/codex/blob/main/codex-rs/tui/src/bottom_pane/list_selection_view.rs): поиск, отображение описаний при разной ширине, отображение индекса фильтра на исходный элемент.
-- [Codex session model selection](https://github.com/openai/codex/blob/main/codex-rs/tui/src/chatwidget/session_model_selection.rs): выбор для текущей сессии и привязка действия к исходному разговору.
+Session v3 stores an optional dictionary `reasoningEfforts`, where the key is JSON-pair `[profileId, model]`. Auto is represented by the absence of an entry. The UI saves the dictionary via `setPreferences` after the queue is released. When submitted, the `captureModelConfiguration` associates the selection with a profile, model, and capabilities. `AgentRuntime` passes the committed value to `ProviderRequest.reasoningEffort` every round. When redirected by a model hook, the stored level is discarded because it is validated against the original ID. Context compression requests use their normal behavior.
 
-Проверки используют настоящий OpenTUI test renderer: 40×12, 80×24, 120×36, поиск по ID/имени, тысяча моделей, мышь, страницы, resize, ручной ввод, ошибки, запоздалые ответы, повторный Enter, приоритет approval и сохранение composer. Интеграционный сценарий запускает `runOpenTuiAgent` и проверяет модель запроса в очереди после смены следующего выбора. Проверка хранилища подтверждает сохранность истории и обновление индекса.
+[Selection in OpenTUI](../model-picker.md#depth-of-reasoning) · [Transformation of request in driver](providers.md#depth-of-reasoning).
 
-Tab обходит полосу, поиск, список и действия по [общему контракту фокуса](menu-navigation.md). Ручной ID, обновление и настройки доступны с клавиатуры при незавершённом каталоге.
+<a name="исследование-и-проверка"></a>
+
+## Research and verification
+
+Official sources studied:
+
+- [OpenCode DialogModel](https://github.com/anomalyco/opencode/blob/dev/packages/tui/src/component/dialog-model.tsx): search, current, provider profiles and direct selection.
+- [OpenCode DialogSelect](https://github.com/anomalyco/opencode/blob/dev/packages/tui/src/ui/dialog-select.tsx): Save selection by value, filter and keyboard actions.
+- [Codex ListSelectionView](https://github.com/openai/codex/blob/main/codex-rs/tui/src/bottom_pane/list_selection_view.rs): search, display descriptions at different widths, display filter index to source element.
+- [Codex session model selection](https://github.com/openai/codex/blob/main/codex-rs/tui/src/chatwidget/session_model_selection.rs): selection for the current session and linking the action to the original conversation.
+
+Tests use real OpenTUI test renderer: 40×12, 80×24, 120×36, search by ID/name, thousand models, mouse, pages, resize, manual input, errors, late responses, re-Enter, priority approval and save composer. The integration script runs `runOpenTuiAgent` and checks the queued request model after the next selection changes. Checking the storage confirms that the history is intact and the index is updated.
+
+Tab bypasses stripe, search, list and actions on [general focus contract](menu-navigation.md). Manual ID, update and settings are available from the keyboard when the directory is incomplete.

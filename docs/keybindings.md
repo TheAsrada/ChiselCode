@@ -1,209 +1,239 @@
-# Горячие клавиши
+<a name="горячие-клавиши"></a>
 
-[Документация](README.md) · [Интерактивный режим](interactive.md) · [Сессии](sessions.md)
+# Hotkeys
 
-Сочетания зависят от фокуса: в основном чате, боковой панели и открытом окне одна клавиша может выполнять разные действия. Окно подтверждения или настроек обрабатывает ввод раньше чата. Клавиши подтверждения указаны латиницей; явно перечисленные русские варианты также поддерживаются. Локальные действия меню выбираются по названию через Tab, стрелки и Enter.
+[Documentation](en/README.md) · [Interactive mode](interactive.md) · [Sessions](sessions.md)
 
-Быстрые переходы: [чат](#чат-и-ввод) · [вкладки](#вкладки-разговоров) · [лента](#лента-действия-и-diff) · [панель](#боковая-панель) · [помощники и фон](#помощники-и-фоновые-задачи) · [сервисы](#состояния-сервисов) · [окна](#настройки-модели-навыки-и-сессии) · [подтверждения](#подтверждение-действий).
+The shortcuts depend on the focus: in the main chat, sidebar and open window, one key can perform different actions. The confirmation or settings window processes the input before the chat. Confirmation keys are indicated in Latin letters; explicitly listed Russian variants are also supported. Local menu actions are selected by name via Tab, arrows and Enter.
 
-## Основные сочетания
+Quick jumps: [chat](#chat-and-input) [tabs](#conversation-tabs) [ribbon](#ribbon-actions-and-diff) [panel](#sidebar) [helpers and background](#helpers-and-background-tasks) [services](#service-states) · [windows](#settings-models-skills-and-sessions) · [confirmations](#confirmation-of-actions).
 
-В текущих исходниках первый Enter с задачей без проекта открывает выбор папки и сохраняет текст. В окне выбора Tab/Shift+Tab меняет область, стрелки и PgUp/PgDn — строку списка. Enter в поле пути переводит фокус в список; Enter на строке переходит в папку. Действие «Открыть папку» подтверждает выбор проекта; Esc/Ctrl+C отменяет операцию этого окна. Выбор проекта не отправляет задачу. В архивном просмотре Esc возвращает к списку, не продолжая сессию.
+<a name="основные-сочетания"></a>
 
-Эти действия доступны с главной и из основного чата, когда ввод не занят другим окном. Подсказка F7/F8/F9 на главной — обычный текст; служебных кнопок под вводом нет.
+## Basic combinations
 
-| Клавиши | Действие |
+In current sources, the first Enter with a task without a project opens the folder selection and saves the text. In the selection window, Tab/Shift+Tab changes the area, arrows and PgUp/PgDn - the list line. Enter in the path field gives focus to the list; Enter on the line goes to the folder. The “Open Folder” action confirms the selection of the project; Esc/Ctrl+C cancels the operation of this window. Selecting a project does not submit the task. In archive viewing, Esc returns to the list without continuing the session.
+
+These actions are available from the main chat and from the main chat when input is not occupied by another window. The F7/F8/F9 tooltip on the main page is plain text; There are no service buttons under the input.
+
+| Keys | Action |
 | --- | --- |
-| **Enter** | Отправить сообщение; во время работы агента — поставить следующее сообщение в очередь |
-| **Alt+Q** | Открыть очередь текущей вкладки. В списке ↑/↓ выбирают сообщение, Delete снимает его до запуска, Esc возвращает к чату |
-| **Shift+Enter** | Добавить строку в сообщение |
-| **Shift+Tab** | Переключить **Plan / Build** для следующего сообщения |
-| **F4** | Переключить **Manual / Accept edits / Dont ask / Bypass** для следующего сообщения; недоступный Bypass пропускается |
-| **Ctrl+C** | Остановить основную работу, очередь и принадлежащие текущему разговору задачи; остальные вкладки продолжают работу |
-| **Ctrl+S** | Открыть библиотеку навыков, сохранив черновик сообщения |
-| **Ctrl+,** | Открыть настройки |
-| **Ctrl+T** | Открыть «Внешний вид» → «Тема» в настройках |
-| **Ctrl+B** | Показать или скрыть боковую панель на текущем экране |
-| **F6** | Открыть сохранённый или текущий побочный ответ, если он есть |
-| **F7** | Открыть дерево помощников |
-| **F8** | Открыть фоновые задачи, в том числе во время работы агента |
-| **F9** | Открыть состояния сервисов и расширений |
-| **F10** | Открыть вложения черновика и добавить фото |
+| **Enter** | Send message; while the agent is running - put the next message in the queue |
+| **Alt+Q** | Open the queue of the current tab. In the list ↑/↓ select a message, Delete removes it before launching, Esc returns to the chat |
+| **Shift+Enter** | Add a line to a message |
+| **Shift+Tab** | Toggle **Plan / Build** for next message |
+| **F4** | Toggle **Manual / Accept edits / Dont ask / Bypass** for next message; unavailable Bypass is skipped |
+| **Ctrl+C** | Stop the main work, queue and tasks belonging to the current conversation; the remaining tabs continue to work |
+| **Ctrl+S** | Open the skill library by saving a draft message |
+| **Ctrl+,** | Open settings |
+| **Ctrl+T** | Open Appearance → Theme in Settings |
+| **Ctrl+B** | Show or hide the sidebar on the current screen |
+| **F6** | Open a saved or current sub-response if there is one |
+| **F7** | Open helper tree |
+| **F8** | Open background tasks, including while the agent is running |
+| **F9** | Open the status of services and extensions |
+| **F10** | Open draft attachments and add photo |
 
-Для выхода отправьте `/exit`. `Ctrl+C` в чате останавливает работу, сохраняя разговор. В окнах просмотра помощников и фоновых задач `Ctrl+C` не запускает групповую остановку: выберите действие «Остановить».
+To exit, send `/exit`. `Ctrl+C` in chat stops work, saving the conversation. In the assistant and background task view windows, `Ctrl+C` does not start group stop: select the Stop action.
 
-В текущих исходниках Ctrl+C также распознаётся в русской и других нелатинских раскладках, если терминал передаёт базовый код клавиши через протокол Kitty. Обычный терминальный Ctrl+C работает по-прежнему; Ctrl+Shift+C остаётся сочетанием копирования. [Если остановка не срабатывает](troubleshooting.md#ctrlc-не-останавливает-запрос).
+In current sources, Ctrl+C is also recognized in Russian and other non-Latin keyboards if the terminal transmits the key's base code via the Kitty protocol. The usual terminal Ctrl+C works as before; Ctrl+Shift+C remains the copy shortcut. [If the stop does not work](troubleshooting.md#ctrlc-doesnt-stop-the-request).
 
-## Чат и ввод
+<a name="чат-и-ввод"></a>
 
-| Клавиши | Действие |
+## Chat and input
+
+| Keys | Action |
 | --- | --- |
-| **Ctrl+P / Ctrl+N** | Предыдущее / следующее отправленное сообщение; возврат из истории восстанавливает черновик |
-| **↑ / ↓** | История сообщений, если курсор находится на первой / последней строке ввода; внутри многострочного текста — движение курсора |
-| **Ctrl+V**, **Ctrl+Shift+V**, **Shift+Insert** | Вставить текст в выбранное поле. Графическое содержимое системного буфера прикрепляется к основному сообщению |
-| **Ctrl+Shift+C**, **Ctrl+Insert** | Скопировать выделенный текст чата или ввода |
-| **↑ / ↓** при открытых slash-подсказках | Выбрать команду; эти клавиши временно управляют подсказками вместо истории |
-| **Tab** при открытых slash-подсказках | Дополнить выбранную команду |
-| **Enter** при неполной slash-команде | Дополнить выбранную команду; после ввода аргументов повторный Enter отправляет её |
-| **Esc** при открытых slash-подсказках | Скрыть подсказки |
+| **Ctrl+P / Ctrl+N** | Previous/next message sent; return from history restores draft |
+| **↑ / ↓** | Message history if the cursor is on the first/last line of input; inside multiline text - cursor movement |
+| **Ctrl+V**, **Ctrl+Shift+V**, **Shift+Insert** | Insert text into the selected field. The graphical contents of the system buffer are attached to the main message |
+| **Ctrl+Shift+C**, **Ctrl+Insert** | Copy selected chat or input text |
+| **↑ / ↓** with open slash tips | Select a team; these keys temporarily control tooltips instead of history |
+| **Tab** with open slash tips | Complete the selected command |
+| **Enter** with incomplete slash command | Complete the selected command; after entering the arguments, entering again sends it |
+| **Esc** with open slash hints | Hide tooltips |
 
-Многострочная вставка сама по себе не отправляет сообщение. Выделение текста ленты мышью копирует его; правый щелчок по выделению копирует и снимает выделение, а без выделения вставляет текст. Открытое окно сохраняет собственное поле вставки. Подробнее о вводе и прокрутке — в [интерактивном режиме](interactive.md#клавиши-и-прокрутка).
+A multi-line insert by itself does not send a message. Selecting tape text with the mouse copies it; right-clicking a selection copies and deselects it, and without selecting it pastes the text. The open window retains its own insertion field. For more information about typing and scrolling, see [interactive mode](interactive.md#keys-and-scrolling).
 
-В окне **Фото** Tab переключает путь и вложения, Enter открывает выбранное фото, Delete убирает его из черновика. В просмотре фото используйте ← / → и Esc. [Вложения](interactive.md#фото-в-сообщениях).
+In the **Photo** Tab window switches the path and attachments, Enter opens the selected photo, Delete removes it from the draft. When viewing photos, use ← / → and Esc. [Attachments](interactive.md#photos-in-messages).
 
-### Редактирование сообщения
+<a name="редактирование-сообщения"></a>
 
-| Клавиши | Действие в поле ввода |
+### Editing a message
+
+| Keys | Action in the input field |
 | --- | --- |
-| **← / →**, **Backspace / Delete** | Движение курсора и удаление символов |
-| **Shift+← / Shift+→** | Выделить текст |
-| **Ctrl+← / Ctrl+→** | Перейти на слово назад / вперёд |
-| **Ctrl+A / Ctrl+E** | Перейти в начало / конец текущей строки |
-| **Ctrl+Backspace / Ctrl+Delete** | Удалить слово назад / вперёд |
-| **Ctrl+U / Ctrl+K** | Удалить текст от курсора до начала / конца строки |
-| **Ctrl+- / Ctrl+.** | Отменить / повторить редактирование |
+| **← / →**, **Backspace / Delete** | Moving the cursor and deleting characters |
+| **Shift+← / Shift+→** | Select text |
+| **Ctrl+← / Ctrl+→** | Go to word back/forward |
+| **Ctrl+A / Ctrl+E** | Go to the beginning/end of the current line |
+| **Ctrl+Backspace / Ctrl+Delete** | Delete word back/forward |
+| **Ctrl+U / Ctrl+K** | Delete text from cursor to start/end of line |
+| **Ctrl+- / Ctrl+.** | Undo/redo editing |
 
-Сочетания интерфейса имеют приоритет над стандартными сочетаниями редактора: Ctrl+B управляет панелью, Ctrl+D — diff, Ctrl+W — вкладкой. В терминалах, передающих модификатор **Cmd/Super**, также доступны Cmd+C/V для буфера, Cmd+A для выделения всего текста и Cmd+Z / Cmd+Shift+Z для отмены / повтора.
+Interface shortcuts take precedence over standard editor shortcuts: Ctrl+B controls the panel, Ctrl+D controls the diff, Ctrl+W controls the tab. Terminals that send the **Cmd/Super** modifier also have Cmd+C/V for buffer, Cmd+A for selecting all text, and Cmd+Z / Cmd+Shift+Z for undo/redo.
 
-## Вкладки разговоров
+<a name="вкладки-разговоров"></a>
 
-| Клавиши | Действие |
+## Conversation tabs
+
+| Keys | Action |
 | --- | --- |
-| **Alt+N** или **Ctrl+Shift+N** | Открыть стартовый экран для новой задачи; вкладка создаётся при отправке сообщения |
-| **Alt+← / Alt+→** | Предыдущая / следующая открытая вкладка |
-| **Ctrl+Shift+Tab / Ctrl+Tab** | Предыдущая / следующая открытая вкладка |
-| **Ctrl+G** | Вернуться на стартовый экран |
-| **Ctrl+W** | Закрыть текущую вкладку; сохранённая история остаётся доступной |
-| **Esc** в свободном поле чата | Вернуться на стартовый экран; если открыт просмотр или фокус находится в панели, сначала выйти из него |
+| **Alt+N** or **Ctrl+Shift+N** | Open the start screen for a new task; the tab is created when sending a message |
+| **Alt+← / Alt+→** | Previous/next open tab |
+| **Ctrl+Shift+Tab / Ctrl+Tab** | Previous/next open tab |
+| **Ctrl+G** | Return to start screen |
+| **Ctrl+W** | Close the current tab; saved history remains accessible |
+| **Esc** in the free chat field | Return to the start screen; if a view is open or the focus is in a panel, exit it first |
 
-Переключение вкладок доступно и при ожидающем подтверждении: ответ остаётся привязан к исходной вкладке. Новая вкладка и переход на главную сохраняют уже отправленные задачи. Закрытие вкладки связано с остановкой её работы; отдельные побочные операции могут потребовать предварительного завершения или остановки. [История и продолжение разговоров](sessions.md).
+Switching tabs is also available when confirmation is pending: the response remains linked to the original tab. A new tab and going to the main page save already submitted tasks. Closing a tab means stopping its operation; individual side operations may require preliminary termination or stopping. [History and continuation of conversations](sessions.md).
 
-## Лента, действия и diff
+<a name="лента-действия-и-diff"></a>
 
-| Клавиши | Где и что делают |
+## Ribbon, actions and diff
+
+| Keys | Where and what they do |
 | --- | --- |
-| **Tab** | Из ввода перейти в ленту, затем в боковую панель, если она видима, и обратно; на главной лента отсутствует |
-| **Tab / Shift+Tab**, **↑ / ↓** | При фокусе в ленте выбрать сводку, вывод, страницу результата или запись побочного ответа |
-| **Enter / Space** | Раскрыть или свернуть выбранную сводку / вывод, перейти на выбранную страницу; открыть выбранную запись побочного ответа |
-| **PgUp / PgDn** | Прокрутить историю; при достижении границы окна показать более ранние или поздние записи |
-| **End** | Перейти к последним сообщениям |
-| **Ctrl+D** | Раскрыть или свернуть последний diff |
-| **Esc** | Закрыть просмотр diff либо вернуть фокус из ленты к вводу |
+| **Tab** | From the input, go to the feed, then to the sidebar, if visible, and back; There is no ribbon on the main page |
+| **Tab / Shift+Tab**, **↑ / ↓** | When focused in the feed, select a summary, output, result page, or side response entry |
+| **Enter / Space** | Expand or collapse the selected summary/output, go to the selected page; open selected side response entry |
+| **PgUp / PgDn** | Scroll history; when the window border is reached, show earlier or later entries |
+| **End** | Go to latest posts |
+| **Ctrl+D** | Expand or collapse the last diff |
+| **Esc** | Close diff view or return focus from the feed to the input |
 
-Колесо мыши работает в ленте и предпросмотрах. Подробности сводок открываются внутри чата; полный результат читается страницами без нового запроса модели. [Действия агента и навыки](agent-actions.md).
+The mouse wheel works in the feed and previews. Details of the reports are revealed within the chat; the full result is read by pages without a new model query. [Agent actions and skills](agent-actions.md).
 
-## Боковая панель
+<a name="боковая-панель"></a>
 
-Клавиши этого раздела действуют, когда панель в фокусе. В поле сообщения и поиске меню цифры и скобки продолжают вводить текст.
+## Sidebar
 
-| Клавиши | Действие |
+The keys in this section operate when the panel is in focus. In the message field and search menu, numbers and brackets continue to enter text.
+
+| Keys | Action |
 | --- | --- |
-| **Tab / Shift+Tab**, затем **← / →** на полосе разделов | Выбрать «Меню» / «Контекст» / «Агенты» |
-| **↑ / ↓**, **Home / End**, **PgUp / PgDn** | Выбрать пункт меню или прокрутить содержимое текущего раздела |
-| **Enter / Space** в «Меню» | Открыть выбранный пункт |
-| **/** в «Меню» | Искать действие по названию, описанию, разделу или команде |
-| **Tab / Shift+Tab** | Обойти поиск, содержимое, действия и полосу разделов |
-| **Esc** | Вернуться в чат |
+| **Tab / Shift+Tab**, then **← / →** on the section strip | Select “Menu” / “Context” / “Agents” |
+| **↑ / ↓**, **Home / End**, **PgUp / PgDn** | Select a menu item or scroll through the contents of the current section |
+| **Enter / Space** in “Menu” | Open selected item |
+| **/** in “Menu” | Search for an action by name, description, section or command |
+| **Tab / Shift+Tab** | Bypass search, content, actions and section bar |
+| **Esc** | Return to chat |
 
-Enter открывает выбранный пункт меню и сохраняет черновик. В поиске Esc завершает ввод и очищает непустой запрос; следующий Esc возвращает в чат. В оформлении выберите действие «Анимации» для переключения плавности. [Устройство панели](interactive.md#боковая-панель).
+Enter opens the selected menu item and saves the draft. In search, Esc completes input and clears a non-empty query; the next Esc returns to the chat. In the design, select the Animations action to toggle the smoothness. [Panel device](interactive.md#sidebar).
 
-## Помощники и фоновые задачи
+<a name="помощники-и-фоновые-задачи"></a>
 
-### Помощники
+## Helpers and background tasks
 
-Откройте дерево через **F7**; подробности выбранного помощника — через Enter.
+<a name="помощники"></a>
 
-| Клавиши | Где и что делают |
+### Assistants
+
+Open the tree via **F7**; details of the selected assistant - via Enter.
+
+| Keys | Where and what they do |
 | --- | --- |
-| **↑ / ↓**, **Home / End**, **PgUp / PgDn** | Выбрать помощника в дереве; стрелки и постраничные клавиши прокручивают открытые подробности |
-| **← / →** | В дереве свернуть / развернуть ветви; на полосе разделов подробностей переключить ход работы, изменения и итог; в действиях выбрать кнопку |
-| **Tab / Shift+Tab** | Выбрать действие или вернуться к содержимому |
-| **Enter** | Открыть выбранного помощника или выполнить выбранное действие |
-| **Tab**, затем стрелки и **Enter / Space** | Выбрать «Остановить», «Контекст» или другое доступное действие |
-| **Esc** | Вернуться из подробностей к дереву или из дерева в чат |
-| **F7** в дереве | Вернуться в чат |
+| **↑ / ↓**, **Home / End**, **PgUp / PgDn** | Select a helper in the tree; arrow and page keys scroll through open details |
+| **← / →** | In a tree, collapse/expand branches; on the detail section strip, toggle work progress, changes, and total; select a button in actions |
+| **Tab / Shift+Tab** | Select action or return to content |
+| **Enter** | Open the selected assistant or perform the selected action |
+| **Tab**, then arrows and **Enter / Space** | Select “Stop”, “Context” or another available action |
+| **Esc** | Return from details to tree or from tree to chat |
+| **F7** in wood | Return to chat |
 
-[Поручения, изменения и остановка помощников](subagents.md).
+[Orders, changes and stop of assistants](subagents.md).
 
-### Фоновые задачи
+<a name="фоновые-задачи"></a>
 
-Откройте список через **F8**, `/tasks` или «Меню → Фоновые задачи».
+### Background tasks
 
-| Клавиши | Где и что делают |
+Open the list via **F8**, `/tasks` or “Menu → Background tasks”.
+
+| Keys | Where and what they do |
 | --- | --- |
-| **↑ / ↓**, **Home / End**, **PgUp / PgDn** | Выбрать задачу в списке; в подробностях стрелки и постраничные клавиши прокручивают вывод |
-| **Enter** | Открыть задачу или выполнить выбранное действие |
-| **Tab / Shift+Tab** | Выбрать действие |
-| **Tab**, затем стрелки и **Enter / Space** | Выбрать «Остановить», «Фильтр» или другое именованное действие |
-| **/** | В списке искать по названию или команде; в подробностях — искать в выводе |
-| **«Остановить все…»**, затем **Enter** | Подтвердить остановку захваченного набора активных задач текущего разговора; Esc отменяет |
-| **← / →** на полосе разделов подробностей | Переключить «Вывод / Сведения / Итог» |
-| **Shift+← / Shift+→** в подробностях | Прокрутить длинные строки горизонтально |
-| **Действия → «В фон» / «Восстановить очистку»** | Перевести foreground-команду в фон или проверить очистку, если действие доступно |
-| **Esc** | Выйти из поиска или просмотра к предыдущему экрану |
+| **↑ / ↓**, **Home / End**, **PgUp / PgDn** | Select a task from the list; in detail, arrows and page keys scroll the output |
+| **Enter** | Open a task or perform a selected action |
+| **Tab / Shift+Tab** | Select action |
+| **Tab**, then arrows and **Enter / Space** | Select Stop, Filter, or another named action |
+| **/** | Search the list by name or command; in detail - look in the output |
+| **"Stop everything..."**, then **Enter** | Confirm stopping the captured set of active tasks in the current conversation; Esc cancels |
+| **← / →** on the detail section strip | Toggle "Output / Details / Total" |
+| **Shift+← / Shift+→** in detail | Scroll long lines horizontally |
+| **Actions → “Set to background” / “Restore cleaning”** | Send the foreground command to the background or check for clearing if the action is available |
+| **Esc** | Exit search or browsing to previous screen |
 
-Поиск доступен также через Tab; буквы и пробелы остаются текстом поля. Удаление и восстановление истории выбираются через доступные действия окна. [Вывод, история и управление процессами](background-tasks.md).
+Search is also available via Tab; letters and spaces remain the text of the field. Deleting and restoring history are selected through the available window actions. [Output, history and process control](background-tasks.md).
 
-## Состояния сервисов
+<a name="состояния-сервисов"></a>
 
-**F9** или **Меню → Состояние сервисов** открывают список статусов LSP, фоновых задач, помощников и расширений. ↑/↓ выбирают строку, Enter или щелчок открывает её подробности, Esc закрывает список. Ctrl+C внутри окна не отменяет основную работу. Открытое подтверждение или другой диалог не пропускает F8/F9 к чату.
+## Service states
 
-## Настройки, модели, навыки и сессии
+**F9** or **Menu → Service status** opens a list of LSP statuses, background tasks, helpers and extensions. ↑/↓ select a line, Enter or click opens its details, Esc closes the list. Ctrl+C inside the window does not cancel the main work. Open confirmation or other dialogue does not allow F8/F9 to chat.
 
-Окно сообщения команды на главной закрывается Enter, Esc, Ctrl+C или кнопкой «Закрыть». ↑/↓ и PgUp/PgDn прокручивают длинный результат, Home/End переходят к началу/концу. Ввод и вставка не попадают в поле сообщения за этим окном.
+<a name="настройки-модели-навыки-и-сессии"></a>
 
-Общее правило окон: **Esc** возвращает на уровень назад или закрывает окно, **Tab / Shift+Tab** переключают доступные области или действия. Конкретные исключения перечислены ниже.
+## Settings, models, skills and sessions
 
-| Окно | Управление | Действие |
+The command message window on the main page is closed by Enter, Esc, Ctrl+C or the “Close” button. ↑/↓ and PgUp/PgDn scroll through the long result, Home/End go to the beginning/end. Typing and pasting do not go into the message field outside this window.
+
+General window rule: **Esc** returns one level back or closes the window, **Tab / Shift+Tab** switches available areas or actions. Specific exceptions are listed below.
+
+| Window | Management | Action |
 | --- | --- | --- |
-| Все меню | **Tab / Shift+Tab** | Обход подразделов, поиска, содержимого и действий; пустые и недоступные действия пропускаются |
-| Полоса подразделов | **← / →** | Сменить подраздел без выполнения операции |
-| Список | **↑ / ↓**, **Home / End**, **PgUp / PgDn** | Выбрать строку или прокрутить содержимое; в поле Home/End принадлежат редактору |
-| Действия | Стрелки, **Enter / Space** | Выбрать и выполнить именованное действие. На малом экране может отображаться одна выбранная кнопка |
-| Настройки | **Ctrl+F** | Найти раздел или поле; внутри содержимого LSP — найти сервер |
-| Settings | Автосохранение | Выбор сохраняется сразу; текст — после валидации, Enter или выхода из поля. При ошибке ввод сохраняется |
-| Подключения | **Enter** | Открыть выбранный пункт, подтвердить поле или выполнить выделенную кнопку. После настройки нового профиля выделено «Использовать подключение» |
-| Поле API-ключа | **Tab**, затем **Enter / Space** | Выбрать кнопку с глазом и показать или скрыть ключ. Shift+Tab возвращает фокус в поле |
-| Анализ кода · LSP | **Enter**, **Space**, **Esc** | Открыть карточку, изменить переключатель, вернуться; валидная ручная форма сохраняется автоматически |
-| Расширения | **Enter / Space**, **Esc**, **/** | Открыть карточку или действие, вернуться, перейти к поиску каталога |
-| Оформление | **/**, действия | Найти тему; Enter или щелчок сохраняет тему, стрелки дают предпросмотр; «Анимации» |
-| Модели | Полоса «Модели / Профили», действия | «Выбрать», «Ввести ID», «Обновить каталог», «Настройки» |
-| Выбор папки | Поле пути, список, действия | Автоматическое дополнение пути; Enter переходит в список или папку, «Открыть папку» выбирает проект, «Ещё папки» читает следующую порцию |
-| Навыки, отдельно и в Settings | Полоса «Библиотека / Закрепление», действия | «Применить к задаче» / «Закрепить», «Инструкции», «Создать», «Изменить», «Обновить каталог» |
-| История | Действия выбранной строки | «Продолжить», «Просмотр», «Переименовать», «Удалить…»; Y/Н подтверждают удаление, другая клавиша отменяет |
-| MCP | Именованные действия | «Проверить подключение», «Остановить проверку», «Добавить, доверить и подключить»; разрешения сохраняются сразу |
-| MCP | **Esc / Ctrl+C** | Отменить проверку; Esc также возвращает на предыдущий экран |
-| Побочный ответ | **F6 / Esc**, **Tab**, **Enter** | Скрыть окно или выбрать действие, включая «Остановить ответ» |
-| Разрешения | **↑ / ↓**, **Enter** | Выбрать режим; «Настройки» доступно через Tab и Enter |
+| All menu | **Tab / Shift+Tab** | Bypass subsections, search, content and actions; empty and unavailable actions are skipped |
+| Subsection strip | **← / →** | Change subsection without performing an operation |
+| List | **↑ / ↓**, **Home / End**, **PgUp / PgDn** | Select a line or scroll content; in the Home/End field belong to the editor |
+| Actions | Arrows, **Enter / Space** | Select and perform a named action. Small screen can display one selected button |
+| Settings | **Ctrl+F** | Find a section or field; inside the contents of LSP - find the server |
+| Settings | Autosave | The selection is saved immediately; text - after validation, Enter or exit the field. In case of error, the input is saved |
+| Connections | **Enter** | Open the selected item, confirm a field or execute the highlighted button. After setting up a new profile, "Use connection" is highlighted |
+| Field API key | **Tab** then **Enter / Space** | Select the button with the eye and show or hide the key. Shift+Tab returns focus to the field |
+| Code analysis LSP | **Enter**, **Space**, **Esc** | Open card, change switch, return; a valid manual form is saved automatically |
+| Extensions | **Enter / Space**, **Esc**, **/** | Open card or action, return, go to catalog search |
+| Registration | **/**, actions | Find a topic; Enter or click saves topic, arrows give preview; "Animations" |
+| Models | “Models / Profiles” strip, actions | “Select”, “Enter ID”, “Update directory”, “Settings” |
+| Folder selection | Path field, list, actions | Automatic path completion; Enter goes to a list or folder, “Open folder” selects a project, “More folders” reads the next portion |
+| Skills, separately and in Settings | Library/Pinning bar, actions | “Apply to task” / “Pin”, “Instructions”, “Create”, “Edit”, “Update directory” |
+| History | Selected Row Actions | “Continue”, “View”, “Rename”, “Delete...”; Y/H confirm deletion, another key cancels |
+| MCP | Named Actions | “Check connection”, “Stop checking”, “Add, trust and connect”; permissions are saved immediately |
+| MCP | **Esc / Ctrl+C** | Cancel check; Esc also returns to the previous screen |
+| Side answer | **F6 / Esc**, **Tab**, **Enter** | Hide the window or select an action, including Stop Reply |
+| Permissions | **↑ / ↓**, **Enter** | Select mode; "Settings" is accessible via Tab and Enter |
 
-F2, F3, локальные Ctrl+N/O/E/R/P/D, Alt+1/2 и буквенные команды управления меню удалены. Глобальные сочетания чата и клавиши подтверждения ниже сохранены. В полях снятое сочетание может выполнять стандартное действие редактора.
+F2, F3, local Ctrl+N/O/E/R/P/D, Alt+1/2 and letter menu control commands have been removed. The global chat shortcuts and confirmation keys below are retained. In fields, a cleared combination can perform a standard editor action.
 
-Ввод текста в поисковое поле фильтрует список. При поиске в истории Esc сначала очищает строку, повторный Esc закрывает окно. Изменение навыка доступно для пользовательских навыков; выбор в библиотеке сам по себе не отправляет сообщение. Подробнее: [навыки](skills.md), [модели](providers.md), [сессии](sessions.md), [разрешения](permissions.md), [побочные вопросы](side-questions.md).
+Typing text into the search field filters the list. When searching in history, Esc first clears the line, repeated Esc closes the window. Skill change is available for custom skills; selecting from a library does not itself send a message. More details: [skills](skills.md), [models](providers.md), [sessions](sessions.md), [permissions](permissions.md), [side questions](side-questions.md).
 
-В окне [`/effort`](model-picker.md#глубина-рассуждений) ↑/↓ меняют выделение, Enter применяет уровень, Esc возвращает к черновику.
+In the window [`/effort`](model-picker.md#depth-of-reasoning) ↑/↓ changes the selection, Enter applies the level, Esc returns to the draft.
 
-## Подтверждение действий
+<a name="подтверждение-действий"></a>
 
-| Клавиши | Действие |
+## Confirmation of actions
+
+| Keys | Action |
 | --- | --- |
-| **Y** или **Н** | Разрешить одно действие |
-| **N**, **Т** или **Esc** | Отказать |
-| **A** или **Ф** при сетевом подтверждении | Разрешить поиск или указанный домен на текущую сессию, если этот вариант предложен |
-| **S** при подтверждении инструмента помощника | Остановить этого помощника, если действие доступно |
-| **↑ / ↓**, **PgUp / PgDn**, **Home / End** | Прокрутить команду, diff или другое содержимое предпросмотра |
+| **Y** or **Н** | Allow one action |
+| **N**, **Т**, or **Esc** | Refuse |
+| **A** or **Ф** in a network approval prompt | Allow searches or the specified domain for the current session if this option is offered |
+| **S** when confirming the assistant tool | Stop this helper if action is available |
+| **↑ / ↓**, **PgUp / PgDn**, **Home / End** | Scroll command, diff or other preview content |
 
-F4 внутри подтверждения не переключает режим разрешений. Выбранный режим и язык навыка не отменяют подтверждений отдельных операций. [Правила разрешений](permissions.md).
+F4 inside confirmation does not toggle permission mode. The selected mode and language of the skill do not cancel confirmations of individual operations. [Permission Rules](permissions.md).
 
-## Действия интерфейса расширений
+<a name="действия-интерфейса-расширений"></a>
 
-Начиная с 0.6.33 **Alt+U** открывает кнопки UI-модов в отдельном списке. Начиная с 0.6.38 список включает поля, выбор, интерактивные области и сворачивание панелей. ↑/↓ и Tab выбирают элемент, Enter выполняет действие или передаёт фокус полю.
+## Extension Interface Actions
 
-В форме **Tab / Shift+Tab** переходят между элементами, **Enter** подтверждает поле или выбор, **Esc** возвращает в чат. Собственные сочетания расширения действуют в его области; обычные буквы не перехватывают набор текста в другом поле. Ctrl+C, управление вкладками, настройки и подтверждения сохраняют приоритет. [Создание и включение UI-мода](ui-mods.md).
+Starting from 0.6.33 **Alt+U** opens UI mod buttons in a separate list. Starting with 0.6.38, the list includes fields, selection, clickable areas, and collapsing panels. ↑/↓ and Tab select an element, Enter performs an action or gives focus to a field.
 
-## Если сочетание не срабатывает
+In the form, **Tab / Shift+Tab** moves between elements, **Enter** confirms a field or selection, **Esc** returns to chat. The extension's own combinations operate in its area; regular letters do not intercept typing in another field. Ctrl+C, tab management, settings and confirmations retain priority. [Creating and enabling a UI mod](ui-mods.md).
 
-Терминал или оконный менеджер может перехватывать **Shift+Enter**, **Ctrl+Tab**, **Ctrl+Shift+Tab**, **Ctrl+Shift+N** или **Ctrl+,**. Сначала проверьте фокус и открытые окна. Затем используйте мышь или команды: `/settings`, `/skills`, `/clear`, `/resume`, `/permissions`. Вкладки также переключаются через Alt+←/→. Для многострочного сообщения можно вставить уже подготовленный текст.
+<a name="если-сочетание-не-срабатывает"></a>
 
-В split-footer (`CHISEL_NO_ALT_SCREEN=1` или `CHISEL_ALT_SCREEN=0`) завершённая история находится в нативной прокрутке терминала. Tab открывает интерактивную ленту в области OpenTUI; прокрутка терминала и ленты управляет разными областями.
+## If the combination doesn't work
 
-В 0.6.34 переключатель «Графика» удалён. Ctrl+G в оформлении больше не меняет вид; в чате Ctrl+G по-прежнему открывает главную. [Настройки интерфейса](configuration.md#параметры-интерфейса).
+The terminal or window manager can intercept **Shift+Enter**, **Ctrl+Tab**, **Ctrl+Shift+Tab**, **Ctrl+Shift+N** or **Ctrl+,**. First check the focus and open windows. Then use the mouse or commands: `/settings`, `/skills`, `/clear`, `/resume`, `/permissions`. Tabs can also be switched via Alt+←/→. For a multi-line message, you can insert already prepared text.
+
+In a split-footer (`CHISEL_NO_ALT_SCREEN=1` or `CHISEL_ALT_SCREEN=0`), the completed story is in the native scrolling terminal. Tab opens the interactive feed in the OpenTUI area; Terminal and Ribbon scrolling controls different areas.
+
+In 0.6.34 the Graphics switch has been removed. Ctrl+G in the design no longer changes the view; in chat, Ctrl+G still opens the main one. [Interface settings](configuration.md#interface-options).

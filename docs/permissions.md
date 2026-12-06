@@ -1,37 +1,45 @@
-# Режимы разрешений
+<a name="режимы-разрешений"></a>
 
-[Документация](README.md) · [Plan / Build](agent-modes.md) · [Безопасность](security.md)
+# Permission Modes
 
-Метка рядом с Plan/Build показывает текущий режим разрешений. Нажмите её или выполните `/permissions`, чтобы открыть popup с описаниями. F4 переключает доступные режимы для следующего запроса; Shift+Tab отдельно переключает Plan/Build. Модель и черновик сохраняются.
+[Documentation](en/README.md) · [Plan and Build](agent-modes.md) · [Security](security.md)
 
-| Режим | ID для CLI и команд | Поведение в Build |
+The label next to Plan/Build shows the current permission mode. Click it or execute `/permissions` to open a popup with descriptions. F4 toggles the available modes for the next request; Shift+Tab separately switches Plan/Build. The model and draft are saved.
+
+| Mode | ID for CLI and commands | Behavior in Build |
 | --- | --- | --- |
-| Manual | `default` | Чтение и явно разрешённые действия выполняются сразу. Другие действия требуют подтверждения |
-| Accept edits | `acceptEdits` | Правки файлов проекта разрешены. Shell, Git commit и создание скиллов вне проекта требуют подтверждения, кроме явных allow rules |
-| Dont ask | `dontAsk` | Только чтение и явно разрешённые действия. Всё остальное отклоняется без диалога и без ожидания интерактивного resume |
-| Bypass | `bypassPermissions` | Действия выполняются без запросов разрешения. Доступен только после включения в пользовательских Settings |
+| Manual | `default` | Reading and explicitly allowed actions are performed immediately. Other actions require confirmation |
+| Accept edits | `acceptEdits` | Editing project files is allowed. Shell, Git commit and creating skills outside the project require confirmation, except for explicit allow rules |
+| Dont ask | `dontAsk` | Read only and explicitly allowed actions. Everything else is rejected without dialogue and without waiting for an interactive resume |
+| Bypass | `bypassPermissions` | Actions are performed without asking for permission. Available only after enabled in user Settings |
 
-По умолчанию выбран Manual. В Plan любой режим разрешений допускает только инструменты чтения. `deniedCommands`, границы файловых инструментов, проверка актуальности прочитанного файла, валидация patch и аргументов сохраняются во всех режимах. Bypass не является системной песочницей: shell работает с правами процесса и может обращаться за пределы проекта.
+By default, Manual is selected. In Plan, any permission mode allows only read tools. `deniedCommands`, file tool boundaries, checking the relevance of the read file, patch and argument validation are preserved in all modes. Bypass is not a system sandbox: the shell runs with process rights and can access outside the project.
 
-`run_shell` использует CMD на Windows и `/bin/sh` на Linux/macOS; оболочка терминала, из которого запущен ChiselCode, этого не меняет. На Windows команды разделяются `&`/`&&`, а PowerShell запускается явно. Настройка UTF-8 и подсказки об ошибках синтаксиса не разрешают дополнительные команды и не превращают неуспешный exit code в успешный. Подробнее: [фоновые команды и shell](background-tasks.md#запустить-и-перевести-в-фон). Для [Scratch Workspace](scratch-workspace.md) действуют отдельное подтверждение управления файлами и прежние разрешения `run_shell`.
+`run_shell` uses CMD on Windows and `/bin/sh` on Linux/macOS; the terminal shell from which ChiselCode is running does not change this. On Windows, the commands are separated by `&`/`&&`, and PowerShell is launched explicitly. The UTF-8 setting and syntax error hints do not allow additional commands or turn a failed exit code into a successful one. More details: [background commands and shell](background-tasks.md#launch-and-put-into-background). The [Scratch Workspace](scratch-workspace.md) has a separate file management approval and the previous `run_shell` permissions.
 
-Подтверждение показывает команду или все diffs атомарной операции и разрешает действие **один раз**. Y/Н разрешает; N/Т/Esc и нажатие вне окна отклоняют. Предпросмотр прокручивается мышью, стрелками, PgUp/PgDn, Home/End. Следующая операция снова проверяется по правилам. Запрос разрешения имеет приоритет над другими popup и переживает пересоздание экрана.
+The confirmation shows the command or all diffs of the atomic operation and resolves the action **once**. Press **Y** (or **Н** on a Russian keyboard) to approve. Press **N**, **Т**, or **Esc**, or click outside the dialog, to reject. The preview is scrolled with the mouse, arrows, PgUp/PgDn, Home/End. The next operation is checked again according to the rules. The permission request takes precedence over other popups and survives screen re-creation.
 
-## MCP-инструменты
+<a name="mcp-инструменты"></a>
 
-В `/mcp` разрешения задаются для сервера, категории или отдельного инструмента. Любой применимый `deny` имеет приоритет; затем проверяются правило tool → категория → сервер → `ask`. В Plan доступно только внешнее чтение. Accept edits не разрешает внешнюю запись; Dont ask отклоняет `ask`. Bypass сохраняет явные запреты и доверие к проектной конфигурации. **Всегда этот tool** сохраняет узкое правило только для выбранного инструмента; разрушительные действия разрешаются один раз. [Настройка и примеры MCP](mcp.md#разрешения-и-plan).
+## MCP-tools
 
-## Публичный Web
+In `/mcp`, permissions are set per server, category, or individual tool. Any applicable `deny` takes precedence; then the rule is checked: tool → category → server → `ask`. Only external reading is available in Plan. Accept edits does not allow external writing; Dont ask rejects `ask`. Bypass preserves explicit prohibitions and trust in the design configuration. **Always this tool** saves a narrow rule only for the selected tool; destructive actions are resolved once. [Settings and examples MCP](mcp.md#permissions-and-plan).
 
-Native `web_search` и `web_fetch` по умолчанию имеют Allow: публичные источники доступны без подтверждений в Manual, Accept edits и Dont ask, включая Plan и headless. Это отдельная Web policy, а не разрешение другим MCP, shell или инструментам записи. В `/settings` → Web можно отдельно включить Ask или Deny для поиска и открытия страниц; сохранённый явный выбор не меняется. Dont ask отклоняет Web Ask, а Allow выполняет сразу.
+<a name="публичный-web"></a>
 
-User `denyDomains`, project `web.denyDomains`, запрет операции и отключение Web проверяются раньше Allow, `allowDomains`, session grants, `--allow` и Bypass. Redirect и кешированный final URL проверяются повторно. Localhost, private/reserved IP, metadata и небезопасные адреса остаются заблокированы отдельной SSRF boundary, независимо от permissions. [Настройка Web](web.md#доступ-и-подтверждения).
+## Public Web
 
-## Доступ к Bypass
+Native `web_search` and `web_fetch` have Allow by default: public sources are available without confirmation in Manual, Accept edits and Dont ask, including Plan and headless. This is a separate Web policy and not a permission for other MCP, shell or recording tools. In `/settings` → Web, you can separately enable Ask or Deny to search and open pages; the saved explicit selection is not changed. Dont ask rejects Web Ask, and Allow executes immediately.
 
-Откройте **Settings → Разрешения → Разрешить Bypass**. Переключатель сохраняется сразу; включение добавляет Bypass в popup и цикл F4, сохраняя текущий режим. После этого Bypass нужно выбрать отдельно. Выключение убирает его из выбора и переводит выбравшие его вкладки и очередь в Manual.
+User `denyDomains`, project `web.denyDomains`, operation prohibition and Web disabling are checked before Allow, `allowDomains`, session grants, `--allow` and Bypass. Redirect and cached final URL are checked again. Localhost, private/reserved IP, metadata and insecure addresses remain blocked by a separate SSRF boundary, regardless of permissions. [Setting up Web](web.md#access-and-confirmations).
 
-Настройка находится только в пользовательском `config.json`:
+<a name="доступ-к-bypass"></a>
+
+## Bypass access
+
+Open **Settings → Permissions → Allow Bypass**. The switch is saved immediately; enabling adds Bypass to the popup and F4 loop, maintaining the current mode. After this, Bypass must be selected separately. Disabling it removes it from selection and transfers the tabs and queue that selected it to Manual.
+
+The setting is only in the custom `config.json`:
 
 ```json
 {
@@ -43,13 +51,15 @@ User `denyDomains`, project `web.denyDomains`, запрет операции и 
 }
 ```
 
-Отсутствие поля означает `false`. `.chiselrc`, скилл, его `allowed-tools`, ответ модели, сохранённый `approvalMode` и флаг `--yes` не включают эту возможность. Ошибка сохранения не меняет переключатель. Settings не закрывается во время записи настройки.
+No field means `false`. `.chiselrc`, skill, its `allowed-tools`, model response, saved `approvalMode` and flag `--yes` do not enable this feature. A save error does not change the switch. Settings does not close while recording settings.
 
-Проверка есть и в runtime: при выключенном доступе явный `--approval bypassPermissions` сообщает, где включить настройку, а возобновлённая Bypass-сессия начинает в Manual. Активный запрос получает живую проверку доступности. После выключения следующие действия проходят Manual-проверку; если доступ отозван между подготовкой и исполнением действия, оно отклоняется. Уже начатый внешний процесс или выполненная правка не откатываются автоматически.
+There is also a check at runtime: when access is disabled, the explicit `--approval bypassPermissions` tells you where to enable the setting, and the resumed Bypass session starts in Manual. An active request receives a live availability check. After shutdown, the following actions undergo Manual check; if access is revoked between preparation and execution of an action, it is rejected. An external process that has already started or an edit that has been made is not automatically rolled back.
 
-## Команды, CLI и совместимость
+<a name="команды-cli-и-совместимость"></a>
 
-`/permissions` открывает меню локально, без обращения к модели или создания сессии. `/permissions <ID>` выбирает режим. `manual` и старый `ask` — алиасы `default`. Старый `auto`, `--yes` и `.chiselrc.autoApprove: true` теперь означают **Accept edits**: они не открывают Bypass и не разрешают любые команды.
+## Commands, CLI and compatibility
+
+`/permissions` opens the menu locally, without accessing the model or creating a session. `/permissions <ID>` selects the mode. `manual` and old `ask` are aliases of `default`. Old `auto`, `--yes` and `.chiselrc.autoApprove: true` now mean **Accept edits**: they do not open Bypass and do not allow any commands.
 
 ```bash
 chisel --approval default
@@ -60,26 +70,32 @@ chisel --resume <session-id> --approval default
 chisel --approval bypassPermissions "Выполни задачу"
 ```
 
-Приоритет: явный `--approval` → `--yes` → сохранённый режим сессии → `.chiselrc.autoApprove` → `default`. Узкие `--allow` и `allowedCommands` сохраняются; `deniedCommands` имеют приоритет над разрешением любого режима. Prefix allow rule действует только для простой shell-команды, без operators, redirection и неизвестных expansions.
+Priority: explicit `--approval` → `--yes` → saved session mode → `.chiselrc.autoApprove` → `default`. The narrow `--allow` and `allowedCommands` are retained; `deniedCommands` have priority over the permission of any mode. Prefix allow rule is valid only for a simple shell command, without operators, redirection and unknown expansions.
 
-Схема сессии принимает старые `ask/auto` и преобразует их в `default/acceptEdits`, включая `runtime.turnApprovalMode`; разговор и исходный файл при чтении не переписываются. После сохранения используются новые ID. Старый режим Auto не мигрирует в Bypass.
+The session scheme takes the old `ask/auto` and converts them into `default/acceptEdits`, including `runtime.turnApprovalMode`; the conversation and the source file are not overwritten when reading. After saving, the new IDs are used. The old Auto mode does not migrate to Bypass.
 
-В неинтерактивном Manual или Accept edits действие, требующее подтверждения, сохраняет pending checkpoint и возвращает `APPROVAL_UNAVAILABLE`, exit 2. В Dont ask такое действие получает `PERMISSION_DENIED` и модель может продолжить работу. Resume повторно проверяет pending action; завершённые и отклонённые вызовы не воспроизводятся.
+In a non-interactive Manual or Accept edits, an action that requires confirmation saves a pending checkpoint and returns `APPROVAL_UNAVAILABLE`, exit 2. In Dont ask, such an action receives `PERMISSION_DENIED` and the model can continue working. Resume rechecks the pending action; Completed and rejected calls are not played back.
 
-Если в параллельном пакете один вызов ждёт подтверждения, результаты остальных завершённых вызовов сохраняются до паузы, в том числе результаты следующих за ним вызовов. После возобновления они не выполняются повторно; модель получает результаты в порядке исходных вызовов.
+If in a parallel batch one call is waiting for an acknowledgment, the results of the remaining completed calls are stored until the pause, including the results of subsequent calls. Once resumed, they are not executed again; the model receives results in the order of the original calls.
 
-Описание реализации находится в [архитектуре](architecture.md#политика-подтверждений).
+The implementation description is in the [architecture](architecture.md#confirmation-policy).
 
-## Помощники
+<a name="помощники"></a>
 
-Помощники сохраняют ограничения владельца; Plan разрешает только чтение. Их запросы разрешений адресованы конкретной задаче. См. [Помощники и делегирование задач](subagents.md).
+## Assistants
 
-## Фоновые задачи
+Helpers maintain the owner's restrictions; Plan is read-only. Their permission requests are targeted to a specific task. See [Assistants and task delegation](subagents.md).
 
-Запуск и перевод локальной команды в фон используют те же shell permissions, deny/guards и live recheck. Plan и readonly помощник не получают process capability; `/btw` не запускает фоновые процессы. Перевод не включает Bypass и не расширяет root/network. См. [Фоновые задачи](background-tasks.md).
+<a name="фоновые-задачи"></a>
 
-Подключение подготовленных пакетов: [Внешние расширения](extensions.md). Для автора: [SDK и примеры](extensions/README.md).
+## Background tasks
 
-## Локальный Браузер
+Running and transferring a local command to the background uses the same shell permissions, deny/guards and live recheck. Plan and readonly helper do not receive process capability; `/btw` does not start background processes. Moving a command to the background keeps the current permission mode, workspace root, and network access. See [Background tasks](background-tasks.md).
 
-[Браузер](browser.md) использует свой пользовательский список разрешённых loopback origin. Проект может сузить список. Предпросмотр действия показывает цель перед запуском, навигацией, вводом или снимком. `--allow` и Bypass применяются к подтверждению действия в пределах разрешённых адресов. Открытие страницы, обновление или действие формы выполняет код приложения и может менять состояние тестового сервера.
+Connecting prepared packages: [External extensions](extensions.md). For the author: [SDK and examples](extensions/README.md).
+
+<a name="локальный-браузер"></a>
+
+## Local Browser
+
+[Browser](browser.md) uses its custom loopback origin allowlist. The project may narrow the list. Action Preview shows the target before triggering, navigating, typing, or snapping. `--allow` and Bypass apply to confirmation of action within allowed addresses. Opening a page, updating, or form action executes application code and can change the state of the test server.

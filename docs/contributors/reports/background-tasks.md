@@ -1,72 +1,86 @@
-# Проверка Background Tasks
+<a name="проверка-background-tasks"></a>
 
-[Материалы участников](../README.md) · [Пользовательская справка](../../background-tasks.md) · [Внутренний контракт](../../architecture/background-tasks.md)
+# Checking Background Tasks
 
-## Статус
+[Participant Materials](../README.md) · [User Help](../../background-tasks.md) · [Internal Contract](../../architecture/background-tasks.md)
 
-Изменения сделаны прямо в `main`, без новой ветки, development worktree или PR. Исходная база: `926d67e`, package 0.6.22, OpenTUI 0.5.12. [Версия 0.6.23 опубликована](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.23) 12.10.2026, 13:30:36 UTC; в v0.6.22 функция не входит. Изменение UI по поручению владельца: кнопка в «Меню» открывает отдельное нативное окно; исходные три вкладки боковой панели сохранены.
+<a name="статус"></a>
 
-Исходный коммит реализации и кадров: `bee0c8e2b4f1513ce5379050caa6ff3094aaadde` — «feat: добавить фоновые команды и нативное окно задач». Финальный source commit и тег `v0.6.23`: `3aeecd4ad24466c7b54a0763ee73464dd9425c77`. Исправления добавлены следующими коммитами прямо в main, без переписывания истории.
+## Status
 
-Этот отчёт отделяет локальные результаты от межплатформенного acceptance. [Финальный CI исходников релиза](https://github.com/TheAsrada/ChiselCode/actions/runs/38252417038) завершился успешно: все шесть Quality / Real Auto LSP jobs на Windows, macOS и Linux. Проверены настоящие процессы, descendants, paths/junctions, cleanup, полный test/lint/eval/build и installed/compiled CLI/TUI. [Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/38255473690) также завершился успешно на том же source commit: verify, три installer jobs и publish. Выпуск публичный, `draft=false`, `prerelease=false`; загружены Windows `.exe`, macOS arm64/x64 `.pkg` и Linux amd64 `.deb`. Файл roadmap в этой работе отдельно не изменялся. Последующее обновление документации в main описывает эти факты; приведённые checks относятся к исходникам тега v0.6.23.
+Changes made directly to `main`, without a new branch, development worktree or PR. Source base: `926d67e`, package 0.6.22, OpenTUI 0.5.12. [Version 0.6.23 published](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.23) 12.10.2026, 13:30:36 UTC; The function is not included in v0.6.22. Changing the UI on behalf of the owner: a button in the “Menu” opens a separate native window; The original three sidebar tabs are retained.
 
-## Shell и ввод в 0.6.23
+Original commit of implementation and frames: `bee0c8e2b4f1513ce5379050caa6ff3094aaadde` - “feat: add background commands and native task window.” Final source commit and tag `v0.6.23`: `3aeecd4ad24466c7b54a0763ee73464dd9425c77`. The fixes were added by the following commits directly to main, without rewriting history.
 
-На снимках Windows CMD исполнял строки, рассчитанные на другую оболочку: отсутствующий `tail` завершал pipeline с ошибкой, а `; echo ...; git status` становились аргументами `findstr`. Модель раньше получала только `win32`, без фактического диалекта. Теперь main и child prompt, а также описание `run_shell` сообщают CMD/`/bin/sh`, правила кавычек/разделителей и доступные файловые инструменты. Команда не переводится автоматически в другой язык и не повторяется после ошибки. Ненулевые коды настоящих tests, `AssertionError` и `ModuleNotFoundError` остаются ошибками проекта, а не успешным выполнением shell.
+This report separates local results from cross-platform acceptance. [Final CI of release sources](https://github.com/TheAsrada/ChiselCode/actions/runs/38252417038) completed successfully: all six Quality / Real Auto LSP jobs on Windows, macOS and Linux. Real processes, descendants, paths/junctions, cleanup, full test/lint/eval/build and installed/compiled CLI/TUI were checked. [Release workflow](https://github.com/TheAsrada/ChiselCode/actions/runs/38255473690) also completed successfully on the same source commit: verify, three installer jobs and publish. Public release, `draft=false`, `prerelease=false`; loaded Windows `.exe`, macOS arm64/x64 `.pkg` and Linux amd64 `.deb`. The roadmap file was not modified separately in this work. A subsequent update to the documentation in main describes these facts; the given checks refer to the sources of the v0.6.23 tag.
 
-Общий `ManagedProcess` фиксирует shell profile до spawn; Windows CMD запускается с отключённым AutoRun после настройки UTF-8 в фиксированном byte transport, Python получает UTF-8 defaults. Проверены на Windows runner native CMD/Python Unicode, stderr, exit codes, аргументы с кириллицей/кавычками и literal backslash, EOF stdin, promotion одного instance, сохранение вывода реального Python-потомка после abrupt parent exit и tree stop. На Linux/macOS orphan fixture использует Node. Ordinary installed/compiled проверки входят в CI. Программы, явно выбравшие другую кодировку, не объявляются автоматически перекодированными.
+<a name="shell-и-ввод-в-0623"></a>
 
-Удалённые проверки выявили и исправили учёт собственного системного console host как writer, кодировку встроенных CMD-команд и неканонический `/var` в macOS fixture. Цепочка Windows helper получает command/cwd как данные, удерживает транспорт до EOF/cleanup acknowledgement и не передаёт PowerShell progress в пользовательский log. Fixture builders используют настоящий shell quoting, а не `JSON.stringify`: на CMD обратные слеши имеют другие правила, чем в POSIX sh. Неуспешные ранние CI runs не выдаются за успешные проверки итогового HEAD.
+## Shell and input to 0.6.23
 
-Windows crash fixture выявил уничтожение supervisor/helper до остановки CMD descendants. Отдельная process group и живой native handle владельца позволяют выполнить bounded cleanup после жёсткого завершения приложения; fixture проверяет освобождение каталога, сохранённый вывод, отсутствие replay и оставшийся recovery fence. Promotion теперь подтверждает сохранённый snapshot revision и process token, дожидаясь последней foreground-записи. Изменение live revision во время чтения store не обесценивает подтверждённую передачу; более новая несохранённая revision и чужой token не снимают marker. Короткие legacy extension fixtures получили достаточный bounded shell timeout; product deadlines сохранены.
+In the Windows snapshots, CMD executed lines designed for a different shell: the missing `tail` terminated the pipeline with an error, and `; echo ...; git status` became arguments to `findstr`. The model previously only received `win32`, without the actual dialect. The main and child prompts and the description of `run_shell` now report CMD/`/bin/sh`, quote/delimiter rules, and available file tools. The command is not automatically translated into another language and is not retried after an error. The non-zero codes of the real tests, `AssertionError` and `ModuleNotFoundError`, remain design errors and not successful shell executions.
 
-Enter в сфокусированном «Меню» поглощается без открытия пункта и отправки черновика; мышь и прежние команды/shortcuts остаются. После Esc Enter отправляет сообщение. UI использует одну общую `keypress`-подписку на renderer; порядок callbacks, captured owner и `stopPropagation` сохранены, новая поверхность не получает событие, которое её открыло. Повторные открытия проверяют число keyboard/resize listeners, production TUI и installed/compiled сценарий проверяют настоящий native editor.
+General `ManagedProcess` fixes shell profile to spawn; Windows CMD starts with AutoRun disabled after setting UTF-8 in a fixed byte transport, Python gets UTF-8 defaults. Tested on Windows runner native CMD/Python Unicode, stderr, exit codes, arguments with Cyrillic/quotes and literal backslash, EOF stdin, promotion of one instance, saving the output of a real Python child after abrupt parent exit and tree stop. On Linux/macOS orphan fixture uses Node. Ordinary installed/compiled checks are included in CI. Programs that explicitly select a different encoding are not automatically declared recoded.
 
-[Кадр меню Obsidian](../../assets/sidebar/obsidian-menu.png) · [Graphite](../../assets/sidebar/graphite-menu.png) · [Ember](../../assets/sidebar/ember-menu.png) · [Paper](../../assets/sidebar/paper-menu.png). Рядом с каждым PNG сохранены TXT/JSON фактического renderer.
+Remote checks identified and corrected the accounting of the system's own console host as a writer, the encoding of built-in CMD commands and the non-canonical `/var` in macOS fixture. The Windows helper chain receives command/cwd as data, holds the transport to EOF/cleanup acknowledgement and does not pass PowerShell progress to the user log. Fixture builders use real shell quoting, not `JSON.stringify`: on CMD backslashes have different rules than in POSIX sh. Unsuccessful early CI runs are not issued as successful checks of the final HEAD.
 
-## Реальные сценарии
+Windows crash fixture detected supervisor/helper destroyed before stopping CMD descendants. A separate process group and a live native handle of the owner allow you to perform a bounded cleanup after a hard termination of the application; fixture checks for directory release, saved output, no replay, and remaining recovery fence. Promotion now confirms the saved snapshot revision and process token, waiting for the last foreground record. Changing the live revision while reading store does not invalidate the committed transfer; a newer unsaved revision and someone else's token do not remove the marker. Short legacy extension fixtures received sufficient bounded shell timeout; product deadlines are preserved.
 
-- `background-process.test.ts`: stdin EOF и exit 7, output pipes после leader exit, один process instance при detach, split secrets/OSC/UTF-8, атомарная передача local/durable resources, реальный symlink/junction, TERM-игнорирующий потомок и Linux detached orphan с честным unknown.
-- `background-runtime.ts`: default contributions и executor запускают batch, service с обычным потомком и потоковым выводом, дедуплицируют принятие, сохраняют exit/output; очередь 8 и overflow; foreground promotion со spawn count 1, прежним deadline и безопасным старым abort. Owned P2.1 copy начинается от committed base; origin file tools продолжаются, common Git/shell и apply/remove получают busy; последующий apply сохраняет HEAD/index/unrelated dirty bytes. Два независимых проекта работают параллельно; закрытие одной настоящей вкладки останавливает её процесс и сохраняет сервер другой. Fault adapter ломает запись running после настоящего spawn: процесс останавливается, результат показывает failed, ресурсы освобождаются после cleanup. Отдельный сбой terminal checkpoint настоящего завершённого процесса сохраняет fence до explicit recovery по private cleanup proof; два recovery-вызова получают одну revision.
-- `subagents-runtime.ts`: настоящий parent → два coding child model/tool loops через controlled HTTP adapter, реальные Git/files/stores; каждый child запускает bounded batch в своей копии. Root сохраняет child attribution, реальные outcomes и accounting; child terminal ждёт cleanup, copy apply после него проходит обычные конфликты.
-- `tui-background.ts`: ordinary `runOpenTuiAgent`, реальная service-команда и native renderer. Busy main продолжает model request; `/tasks`, окно/логи/локальный поиск/resize/selected stop не создают model requests. Ctrl+C при чтении не отменяет main, закрытие viewer не stop. Пауза follow оставляет старые строки на месте и показывает новые; настоящий mouse action «В фон» сохраняет карточку и один запуск. HTTP adapters контролируемые, процесс и UI настоящие.
-- `background-crash.ts`: реальный отдельный процесс приложения завершается SIGKILL; ordinary CLI читает Session и сохранённый вывод. Команда не повторяется; исходный PID не подключается и не убивается, durable resources остаются занятыми, recovery без private proof отклоняется.
-- `background-cli.ts`: ordinary package и compiled CLI запускают реальную команду exit 7 в пути с кириллицей и двойными пробелами, читают retained output/status после resume без replay/model; Plan отклоняет start. `command-packaging.ts` проверяет installed bundle и compiled native TUI через тот же backend.
+Enter in the focused “Menu” is absorbed without opening the item and sending a draft; mouse and previous commands/shortcuts remain. After Esc Enter sends a message. The UI uses one common `keypress` renderer subscription; the order of callbacks, captured owner and `stopPropagation` is preserved, the new surface does not receive the event that opened it. Reopening checks the number of keyboard/resize listeners, production TUI and installed/compiled script checks the real native editor.
 
-## Проверки и пределы доказательства
+[Obsidian Menu Frame](../../assets/sidebar/obsidian-menu.png) · [Graphite](../../assets/sidebar/graphite-menu.png) · [Ember](../../assets/sidebar/ember-menu.png) · [Paper](../../assets/sidebar/paper-menu.png). Next to each PNG the actual renderer TXT/JSON is saved.
 
-Локальная платформа — Linux x64, Bun 1.4.2, OpenTUI 0.5.12; проверки завершены 12.10.2026.
+<a name="реальные-сценарии"></a>
 
-| Проверка | Фактический результат |
+## Real Scenarios
+
+- `background-process.test.ts`: stdin EOF and exit 7, output pipes after leader exit, one process instance with detach, split secrets/OSC/UTF-8, atomic transfer of local/durable resources, real symlink/junction, TERM-ignoring child and Linux detached orphan with honest unknown.
+- `background-runtime.ts`: default contributions and executor start batch, service with normal child and stream output, deduplicate commit, save exit/output; queue 8 and overflow; foreground promotion with spawn count 1, old deadline and safe old abort. Owned P2.1 copy starts from committed base; origin file tools continue, common Git/shell and apply/remove get busy; subsequent apply saves HEAD/index/unrelated dirty bytes. Two independent projects work in parallel; closing one real tab stops its process and saves the server of the other. Fault adapter breaks the running entry after a real spawn: the process stops, the result shows failed, resources are released after cleanup. A separate terminal checkpoint failure of a real terminated process maintains a fence to explicit recovery by private cleanup proof; two recovery calls receive one revision.
+- `subagents-runtime.ts`: real parent → two coding child model/tool loops via controlled HTTP adapter, real Git/files/stores; each child runs a bounded batch in its own copy. Root saves child attribution, real outcomes and accounting; child terminal waits for cleanup, copy apply after it goes through the usual conflicts.
+- `tui-background.ts`: ordinary `runOpenTuiAgent`, real service command and native renderer. Busy main continues model request; `/tasks`, window/logs/local search/resize/selected stop does not create model requests. Ctrl+C when reading does not cancel main, closing viewer does not stop. The follow pause leaves the old lines in place and shows the new ones; a real mouse action “To background” saves the card and one launch. HTTP adapters are controlled, process and UI are real.
+- `background-crash.ts`: the actual individual application process is terminated by SIGKILL; ordinary CLI reads Session and saved output. The command is not repeated; the original PID does not connect and is not killed, durable resources remain busy, recovery without private proof is rejected.
+- `background-cli.ts`: ordinary package and compiled CLI run the real exit 7 command in the path with Cyrillic and double spaces, read retained output/status after resume without replay/model; Plan rejects start. `command-packaging.ts` checks the installed bundle and compiled native TUI through the same backend.
+
+<a name="проверки-и-пределы-доказательства"></a>
+
+## Tests and limits of evidence
+
+Local platform - Linux x64, Bun 1.4.2, OpenTUI 0.5.12; checks completed 12.10.2026.
+
+| Check | Actual result |
 | --- | --- |
-| `bun run typecheck` | Успешно |
-| `bun test` в финальном CI | Linux: 1137 passed / 3 skipped / 0 failed, 10344 assertions; macOS: 1137 / 3 / 0, 10351; Windows: 1139 / 1 / 0, 10362. 1140 tests, 131 файл |
-| Последние process/runtime/extension regressions локально | 37 passed, 214 assertions; настоящие процессы, stores, promotion snapshot barrier, stale approval и recovery |
-| Нативные состояния / список / listeners | 8 passed, 233 assertions; максимум 64 смонтированных task rows, resize listeners не растут после 12 повторных открытий |
-| Production TUI captures | 8 успешных прогонов: четыре темы × Unicode/ASCII; отдельно настоящий mouse promotion |
-| `bun run lint` | Без ошибок; 171 warnings, 15 infos |
-| `bun run eval --category all` | 14 из 14 сценариев успешно |
-| `bun run build`, `bun run compile` | Успешно |
-| `command-packaging.ts` | Успешно: installed npm, compiled native TUI, прежние LSP/worktrees/subagents/`/btw` |
-| Bundle и compiled `background-cli.ts` | Успешно: exit 7, retained output/resume, отсутствие replay/model, Plan refusal, сохранение пробелов команды |
+| `bun run typecheck` | Successfully |
+| `bun test` in final CI | Linux: 1137 passed / 3 skipped / 0 failed, 10344 assertions; macOS: 1137 / 3 / 0, 10351; Windows: 1139 / 1 / 0, 10362. 1140 tests, 131 files |
+| Latest process/runtime/extension regressions locally | 37 passed, 214 assertions; real processes, stores, promotion snapshot barrier, stale approval and recovery |
+| Native states/list/listeners | 8 passed, 233 assertions; maximum 64 mounted task rows, resize listeners do not grow after 12 reopenings |
+| Production TUI captures | 8 successful runs: four themes × Unicode/ASCII; separate real mouse promotion |
+| `bun run lint` | No errors; 171 warnings, 15 infos |
+| `bun run eval --category all` | 14 out of 14 scenarios successful |
+| `bun run build`, `bun run compile` | Successfully |
+| `command-packaging.ts` | Successful: installed npm, compiled native TUI, previous LSP/worktrees/subagents/`/btw` |
+| Bundle and compiled `background-cli.ts` | Success: exit 7, retained output/resume, no replay/model, Plan refusal, retaining command spaces |
 
-В локальном Linux пропущен существующий тест обмена Unicode через системный clipboard и две настоящие CMD/Python проверки, предназначенные для Windows runner. Полный набор включает остановку при ошибке сохранения сразу после spawn, сохранение пробелов в `/tasks start`, подсказки диалекта, отсутствие Enter activation в меню и общий keyboard dispatcher. Последующий ordinary production TUI и installed/compiled прогон прошли; после объединения keyboard subscriptions `MaxListenersExceededWarning` в финальном ordinary TUI не обнаружен. Предупреждения React `act` относятся к тестовым потоковым кадрам. Lint сохраняет предупреждения `noNonNullAssertion` и существующие диагностические замечания; это не проверка с нулём warnings.
+Local Linux skips the existing Unicode exchange test through the system clipboard and two real CMD/Python tests designed for the Windows runner. The full set includes stopping on save error immediately after spawn, saving spaces in `/tasks start`, dialect hints, lack of Enter activation in the menu and a general keyboard dispatcher. The subsequent ordinary production TUI and installed/compiled run passed; after merging keyboard subscriptions `MaxListenersExceededWarning` in the final ordinary TUI was not found. React warnings `act` apply to test streaming frames. Lint retains `noNonNullAssertion` warnings and existing diagnostic notes; This is not a check with zero warnings.
 
-Intentional daemon escape и ограничения ОС не объявляются универсально очищенными; unknown сохраняет recovery block. Linux использует process group и subreaper; ordinary descendants и быстрый выход leader проверены реальными процессами в матрице macOS/Windows. CPU/RAM quotas, PTY/stdin, daemon/reconnect, auto restart и HTTP readiness probe не реализованы. Windows/macOS подтверждены удалённым CI; локальная платформа остаётся Linux. Recovery metadata не является доказательством отсутствия descendants и не разрешает kill восстановленного PID. После crash или неизвестного escape без подтверждения исходного backend автоматического снятия fencing и универсальной кнопки освобождения нет.
+Intentional daemon escape and OS restrictions are not declared universally cleared; unknown saves recovery block. Linux uses process group and subreaper; ordinary descendants and fast exit leader are tested by real processes in the macOS/Windows matrix. CPU/RAM quotas, PTY/stdin, daemon/reconnect, auto restart and HTTP readiness probe are not implemented. Windows/macOS confirmed by remote CI; the local platform remains Linux. Recovery metadata is not proof of the absence of descendants and does not allow killing the recovered PID. After a crash or unknown escape without confirmation from the original backend, there is no automatic removal of fencing and no universal release button.
 
-## Кадры интерфейса
+<a name="кадры-интерфейса"></a>
 
-Кадры получены production `runOpenTuiAgent` через `captureCharFrame` и `captureSpans`; PNG экспортированы из фактических spans скриптом `scripts/render-terminal-captures.py`. Browser/imagegen mockups не используются. Матрица: 160×50, 120×40, 80×24, 40×12, 24×8; темы Obsidian/Graphite/Ember/Paper, Unicode и ASCII, длинное русское название с wide characters.
+## Interface Frames
 
-[Полная матрица TXT / JSON / PNG](../../assets/background-tasks/README.md) содержит 114 кадров, по три файла на кадр. `ordinary-tui` показывает настоящий production process flow; `state-projection` отдельно проверяет отображение running/queued/approval/failed/cleanup_unknown и предел mounted rows на контролируемых DTO. Он не доказывает запуск 256 процессов.
+Frames received by production `runOpenTuiAgent` via `captureCharFrame` and `captureSpans`; PNG exported from actual spans by script `scripts/render-terminal-captures.py`. Browser/imagegen mockups are not used. Matrix: 160×50, 120×40, 80×24, 40×12, 24×8; themes Obsidian/Graphite/Ember/Paper, Unicode and ASCII, long Russian title with wide characters.
 
-Вручную просмотрены PNG списка Obsidian, логов Graphite с паузой follow, состояния cleanup_unknown в Ember и маленького Paper 24×8: текст и действия доступны, footer не перекрывает body. Дополнительные тесты проверяют open/stop/back на каждом размере.
+[The full matrix TXT / JSON / PNG](../../assets/background-tasks/README.md) contains 114 frames, three files per frame. `ordinary-tui` shows the real production process flow; `state-projection` separately checks the running/queued/approval/failed/cleanup_unknown mapping and the mounted rows limit on the controlled DTO. It doesn't prove running 256 processes.
 
-![Окно фоновых задач](../../assets/background-tasks/obsidian-unicode-ordinary-tui-120x40-background-popup.png)
+Manually scanned the PNG Obsidian list, Graphite logs with a follow pause, the cleanup_unknown state in Ember and the small Paper 24×8: text and actions are available, the footer does not overlap the body. Additional tests check open/stop/back on each size.
 
-![Старый вывод остаётся на месте](../../assets/background-tasks/graphite-unicode-ordinary-tui-120x40-background-follow-paused.png)
+![Background tasks window](../../assets/background-tasks/obsidian-unicode-ordinary-tui-120x40-background-popup.png)
 
-## Воспроизведение
+![The old pin remains in place](../../assets/background-tasks/graphite-unicode-ordinary-tui-120x40-background-follow-paused.png)
+
+<a name="воспроизведение"></a>
+
+## Playback
 
 ```bash
 bun run typecheck
@@ -83,4 +97,4 @@ CHISEL_BACKGROUND_STATE_CAPTURES=/absolute/captures bun test tests/unit/opentui-
 python3 scripts/render-terminal-captures.py /absolute/captures
 ```
 
-Тематическая справка и архитектура возвращаются к оглавлению; interactive/configuration/permissions/sessions/worktrees/subagents/CLI содержат короткие ссылки на workflow и ограничения. Пользовательская справка указывает доступную версию 0.6.23 и опубликованный выпуск; фактические CI и Release результаты приведены в статусе отчёта.
+Topical reference and architecture return to table of contents; interactive/configuration/permissions/sessions/worktrees/subagents/CLI contain short links to workflow and restrictions. The user help indicates the available version of 0.6.23 and the published edition; actual CI and Release results are given in the report status.

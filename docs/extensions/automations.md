@@ -1,8 +1,10 @@
-# Автоматизации расширений
+<a name="автоматизации-расширений"></a>
 
-[Разработка расширений](README.md) · [Управление расширениями](../extensions.md) · [Разрешения](../permissions.md)
+# Automation of extensions
 
-Стандартный пакет объявляет `"requires": ["automations"]` в manifest и вызывает `context.automations?.register(definition)` во время `activate`. Для встроенного расширения используется та же форма регистрации. Контракт SDK v1 экспортирует `AutomationDefinition` и `AutomationSchedule`. Пакеты без этого требования продолжают использовать прежний API.
+[Extension development](README.md) · [Extension management](../extensions.md) · [Permissions](../permissions.md)
+
+The standard package declares `"requires": ["automations"]` in manifest and calls `context.automations?.register(definition)` during `activate`. The same registration form is used for the built-in extension. Contract SDK v1 exports `AutomationDefinition` and `AutomationSchedule`. Packages without this requirement continue to use the previous API.
 
 ```ts
 context.automations?.register({
@@ -12,10 +14,10 @@ context.automations?.register({
 });
 ```
 
-Для одного запуска используйте `schedule: { kind: "once", at: "2026-11-25T09:00:00Z" }`. Время задаётся в UTC. Для интервала допустим период от одной секунды до 365 дней. Укажите устойчивый ID в пределах расширения. Для изменения времени или периода создайте новый ID. Зарегистрировать можно до 32 задач на активацию.
+For one run, use `schedule: { kind: "once", at: "2026-11-25T09:00:00Z" }`. The time is set in UTC. For an interval, a period from one second to 365 days is allowed. Specify a persistent ID within the extension. To change the time or period, create a new ID. You can register up to 32 activation tasks.
 
-В расписании указывают штатный инструмент или инструмент этого расширения. Инструмент пакета адресуется как `ext:<extension-id>:<tool-name>`. Сборку примера можно проверить по [быстрому старту](quickstart.md). При запуске ChiselCode применяет политики проекта, Plan/Build и обычный запрос разрешения. Вложенный shell с `background: true` получает владельца активации и использует штатную очередь фоновых задач.
+The schedule indicates the standard tool or the tool of this extension. The package tool is addressed as `ext:<extension-id>:<tool-name>`. The example assembly can be checked using [quick start](quickstart.md). When run, ChiselCode applies the project, Plan/Build, and normal permission prompt policies. The nested shell with `background: true` receives the owner of the activation and uses the regular queue of background tasks.
 
-Расписание выполняется, пока рабочая область открыта в OpenTUI. Пассивные команды `extensions inspect` и `extensions status` показывают состояние пакета. При возвращении в проект просроченная разовая задача принимается один раз, а интервал объединяет пропущенные срабатывания в одно за последний наступивший срок. Активное выполнение завершится, прежде чем тот же ID примет новый запуск.
+The schedule runs while the workspace is open in OpenTUI. The passive commands `extensions inspect` and `extensions status` show the status of the package. When returning to the project, the overdue one-time task is accepted once, and the interval combines the missed triggers into one for the last due date. The active execution will complete before the same ID accepts a new run.
 
-Управляйте паузой в **Настройки → Расширения → карточка расширения → Автоматизации**. Ручная пауза сохраняется между перезапусками и выключением расширения. При повторном включении ядро принимает только регистрации из новой активации. Последний принятый запуск и до 16 предыдущих записей остаются в локальном хранилище. Если приложение завершилось после принятия, но до записи результата, следующий процесс помечает запуск прерванным после подтверждения завершения владельца. Для неизвестного состояния процесса расписание остаётся защищённым от повторов.
+Manage pause in **Settings → Extensions → expansion card → Automations**. Manual pause is maintained between restarts and shutdown of the extension. When re-enabled, the kernel only accepts registrations from the new activation. The last accepted run and up to 16 previous entries remain in local storage. If the application terminated after committing but before recording the result, the next process marks the startup as aborted after the owner acknowledges completion. For an unknown process state, the schedule remains protected from replays.

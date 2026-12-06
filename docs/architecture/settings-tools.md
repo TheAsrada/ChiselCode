@@ -1,43 +1,57 @@
-# MCP и навыки внутри Settings
+<a name="mcp-и-навыки-внутри-settings"></a>
 
-[Документация](../README.md) · [Архитектура](../architecture.md) · [Кадры и проверки](../contributors/reports/settings-tools.md)
+# MCP and skills inside Settings
 
-Статус: принято, 0.6.34.
+[Documentation](../en/README.md) · [Architecture](../architecture.md) · [HR and inspections](../contributors/reports/settings-tools.md)
 
-## Причина и решение
+Status: accepted, 0.6.34.
 
-Ранее выбор MCP или навыков в Settings открывал второй modal поверх настроек. Пользователь терял связь между разделом и его управлением, хотя остальные инструменты уже отображались внутри Settings. Размеры, каталог, поиск и навигация общей оболочки сохранены. Меняется размещение содержимого двух разделов.
+<a name="причина-и-решение"></a>
 
-`OpenTuiMcp` и `OpenTuiSkills` поддерживают встроенное размещение через `OpenTuiToolPane`. Панель использует размер области содержимого без дополнительного backdrop, рамки и отступов modal. При вызове `/mcp` или `/skills` тот же компонент использует `OpenTuiDialog`. Контроллер MCP, каталог навыков, правила, доверие, отмена и хранение данных общие для обоих способов открытия.
+## Reason and solution
 
-## Жизненный цикл и ввод
+Previously, selecting MCP or skills in Settings would open a second modal on top of the settings. The user lost the connection between the section and its controls, although other tools were already displayed inside Settings. Dimensions, directory, search and navigation of the common shell are preserved. The placement of the contents of the two sections changes.
 
-Settings загружает MCP при первом посещении раздела. Посещённые панели остаются смонтированы: переход сохраняет форму, текущий экран, поиск и выбор. Общий `SettingsPanelControl` находится в отдельном модуле; `flush` завершает автосохранение перед переходом; `back` управляет внутренней навигацией.
+`OpenTuiMcp` and `OpenTuiSkills` support inline placement through `OpenTuiToolPane`. The panel uses the size of the content area without any additional backdrop, border or modal padding. When `/mcp` or `/skills` is called, the same component uses `OpenTuiDialog`. The MCP controller, skill directory, rules, trust, cancellation and data storage are common to both opening methods.
 
-`active` разрешает обработку событий только выбранной панели без подтверждения поверх неё; `focused` дополнительно ограничивает клавиатуру и native inputs областью содержимого. Ctrl+F, Tab и Escape координируются Settings. В активном содержимом LSP Ctrl+F передаётся локальному поиску серверов; при фокусе в навигации он ищет разделы. Остальные встроенные панели сохраняют прежний маршрут. MCP сообщает о незавершённой форме, изменённых категориях разрешений и выполняемой операции через `onDirty`. Закрытие ожидает `flush`; ошибка сохраняет форму и причину без диалога несохранённых изменений. Ctrl+C и первый Escape во время MCP-проверки передают отмену контроллеру.
+<a name="жизненный-цикл-и-ввод"></a>
 
-В навыках и MCP локальный `tab(reverse)` обходит области панели и возвращает `false` на границе, чтобы Settings передал фокус следующей области. Полоса навыков переключается ←/→; действия используют общую модель `MenuAction`. Выбор для задачи, создание и изменение выполняются после закрытия Settings. Отложенный переход выполняется только после успешного завершения записей. Закрепление применяется сразу и не считается несохранённой формой.
+## Lifecycle and input
 
-## Владелец и границы
+Settings loads MCP the first time you visit the section. Visited panels remain mounted: the transition retains its shape, current screen, search and selection. The general `SettingsPanelControl` is located in a separate module; `flush` ends autosave before jumping; `back` controls indoor navigation.
 
-При открытии Settings приложение захватывает workspace root, контроллер беседы и его generation. MCP создаётся для исходного root; действия навыков проверяют исходную generation. Перед подготовкой сообщения повторно проверяется владелец, затем читается каталог или исходник навыка. Устаревший выбор показывает ошибку и не пишет в другую беседу. Ошибка чтения после закрытия настроек также выводится в чат.
+`active` allows events to be processed only for the selected panel without confirmation over it; `focused` further limits the keyboard and native inputs to the content area. Ctrl+F, Tab and Escape are coordinated by Settings. In active content LSP Ctrl+F is passed to local server search; When focused in navigation it looks for sections. The remaining built-in panels retain the same route. MCP reports incomplete form, changed permission categories, and operation in progress through `onDirty`. Closing pending `flush`; The error saves the form and reason without the unsaved changes dialog. Ctrl+C and the first Escape during the MCP test transmit the cancellation to the controller.
 
-Просмотр не вызывает модель и не выполняет MCP tools. Подключение, диагностика и добавление MCP сервера выполняются явными действиями. Секреты остаются в прежнем защищённом хранилище; поля показывают только маску и не получают ввод при скрытой панели. Незавершённые формы установки MCP действуют до закрытия Settings; установка, доверие и запуск остаются явными действиями. Остальные параметры сохраняются автоматически.
+In Skills and MCP, the local `tab(reverse)` traverses the panel areas and returns `false` at the border so that Settings passes focus to the next area. The skill bar switches ←/→; actions use the general model `MenuAction`. Task selection, creation, and modification are performed after Settings is closed. The delayed transition is executed only after the records have completed successfully. The pin is applied immediately and is not considered an unsaved form.
 
-## Атомарная запись на Windows
+<a name="владелец-и-границы"></a>
 
-Native-сценарий обнаружил `EPERM` при замене config, одновременно читаемого проверкой. Общее `replaceAtomicFile` в `utils/atomic-file.ts` повторяет только rename того же временного файла при Windows `EPERM/EACCES/EBUSY`, с прежним пределом session storage в 2 секунды и проверкой владельца перед каждой попыткой. Старый файл не удаляется. Сохранение config и MCP используют этот helper; `replaceSessionFile` остаётся совместимым именем для session callers. Сериализация обновлений, revision и доверие не меняются. Постоянная блокировка возвращает ошибку, а не успех.
+## Owner and boundaries
 
-## Адаптация размеров
+When you open Settings, the application grabs the workspace root, conversation controller and its generation. MCP is created for the original root; skill actions check the original generation. Before preparing the message, the owner is checked again, then the catalog or source of the skill is read. An outdated choice shows an error and does not write to another conversation. A reading error after closing settings is also displayed in the chat.
 
-Панель рассчитывает строки из доступной области, учитывая заголовок, состояние, действия и уведомление. На узком экране библиотека показывает список; инструкции, описание и источник доступны через действие «Инструкции». Малый размер не пересоздаёт native input и сохраняет курсор. Для tiny-dialog используется непрозрачный фон, чтобы символы лежащего позади чата не мешали чтению; структура renderables при resize остаётся стабильной.
+View does not call the model and does not execute MCP tools. Connecting, diagnosing and adding a MCP server are performed using explicit actions. Secrets remain in the same secure storage; fields only show a mask and do not receive input when the panel is hidden. Incomplete installation forms MCP are valid until Settings is closed; installing, trusting, and running remain explicit actions. The remaining parameters are saved automatically.
 
-Публичный SDK и engine protocol не меняются. Расширения, Web, LSP, фоновые задачи и помощники уже имели встроенные панели и сохраняют своё размещение.
+<a name="атомарная-запись-на-windows"></a>
 
-## Единое меню LSP
+## Atomic write on Windows
 
-В текущих исходниках LSP использует тот же `OpenTuiLspSettings` при входе через панель, F9 и Settings. Внутренний `lspUiTarget` запрашивает у оболочки маршрут `tools.lsp`; отдельный generic view `analysis` удалён. Переключатели сохраняются узкими patches сразу, валидная ручная форма — автоматически. Черновик остаётся при поиске, возврате к списку, переключении раздела и resize. [Семантика и контракт записи](lsp-menu.md), [проверки и кадры](../contributors/reports/lsp-menu.md).
+The native script detected `EPERM` when replacing config, which was simultaneously read by the check. The general `replaceAtomicFile` in `utils/atomic-file.ts` repeats only the rename of the same temporary file in Windows `EPERM/EACCES/EBUSY`, with the same session storage limit of 2 seconds and checking the owner before each attempt. The old file is not deleted. Saving config and MCP use this helper; `replaceSessionFile` remains a compatible name for session callers. Serialization of updates, revision and trust do not change. Permanent blocking returns an error rather than success.
 
-Общий [контракт фокуса и именованных действий](menu-navigation.md) определяет компактную строку, обработку Enter/Space и сохранение владельца ввода.
+<a name="адаптация-размеров"></a>
 
-[Очередь автосохранения и подключения](settings-autosave.md) описывает актуальный контракт записи.
+## Adaptation of sizes
+
+The panel calculates rows from the available area, taking into account title, status, actions and notification. On a narrow screen, the library displays a list; instructions, description, and source are available through the Instructions action. The small size does not recreate the native input and saves the cursor. tiny-dialog uses an opaque background so that the characters of the chat behind it do not interfere with reading; the renderables structure remains stable during resize.
+
+Public SDK and engine protocol do not change. Extensions, Web, LSP, background tasks and assistants already had built-in panels and retain their placement.
+
+<a name="единое-меню-lsp"></a>
+
+## Single menu LSP
+
+In the current sources, LSP uses the same `OpenTuiLspSettings` when entering through the panel, F9 and Settings. Internal `lspUiTarget` queries the shell for route `tools.lsp`; separate generic view `analysis` has been removed. Switches are saved in narrow patches immediately, a valid manual form is saved automatically. The draft remains when searching, returning to the list, switching sections and resizing. [Semantics and recording contract](lsp-menu.md), [checks and personnel](../contributors/reports/lsp-menu.md).
+
+The common [focus and named action contract](menu-navigation.md) defines compact string, Enter/Space handling, and saving input owner.
+
+[Auto-save and connection queue](settings-autosave.md) describes the current recording contract.

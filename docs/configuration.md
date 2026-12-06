@@ -1,10 +1,14 @@
-# Конфигурация проекта и данные
+<a name="конфигурация-проекта-и-данные"></a>
 
-[Документация](README.md) · [Главная](../README.md)
+# Project configuration and data
 
-## Правила проекта: `.chiselrc`
+[Documentation](en/README.md) · [Home](../README.md)
 
-Создайте JSON-файл `.chiselrc` в корне выбранного проекта:
+<a name="правила-проекта-chiselrc"></a>
+
+## Project Rules: `.chiselrc`
+
+Create the JSON file `.chiselrc` in the root of the selected project:
 
 ```json
 {
@@ -15,22 +19,24 @@
 }
 ```
 
-| Поле | По умолчанию | Значение |
+| Field | Default | Meaning |
 | --- | --- | --- |
-| `allowedCommands` | `[]` | Shell-команды, которые можно выполнять без вопроса |
-| `deniedCommands` | `[]` | Shell-команды, которые отклоняются даже при `--yes` |
-| `ignorePatterns` | `[".git/**", "node_modules/**", ".chisel/**"]` | Пути, исключённые из файловых инструментов |
-| `autoApprove` | `false` | Совместимый default Accept edits для новой/legacy сессии без выбранного approvalMode; не включает Bypass |
+| `allowedCommands` | `[]` | Shell commands you can run without asking |
+| `deniedCommands` | `[]` | Shell commands that are rejected even with `--yes` |
+| `ignorePatterns` | `[".git/**", "node_modules/**", ".chisel/**"]` | Paths excluded from file tools |
+| `autoApprove` | `false` | Compatible default Accept edits for new/legacy session without approvalMode selected; does not include Bypass |
 
-Указанный `ignorePatterns` **заменяет** стандартный список. Поэтому в примере сохранены стандартные исключения и добавлены `.env`. Секреты не исключаются автоматически одним только наличием `.env` в проекте.
+The listed `ignorePatterns` **replaces the** standard listing. Therefore, in the example, the standard exceptions are preserved and `.env` is added. Secrets are not automatically excluded simply by the presence of `.env` in the project.
 
-Shell allow rules сопоставляются с нормализованными аргументами простой команды. Операторы, redirection, substitutions и неизвестные expansions требуют отдельного approval, если пользователь явно не включил общее разрешение. Deny rules имеют приоритет. Это permission policy, а не системная песочница.
+Shell allow rules map to the normalized arguments of the simple command. Operators, redirections, substitutions, and unknown expansions require separate approval unless the user has explicitly enabled the general permission. Deny rules take precedence. This is a permission policy, not a system sandbox.
 
-## Параметры Core Runtime v2
+<a name="параметры-core-runtime-v2"></a>
 
-Явный `--approval default` и сохранённый Manual заменяют общий `autoApprove`; `--yes` выбирает Accept edits, если нет явного `--approval`. Bypass доступен только при `permissions.allowBypassPermissions: true` в пользовательском config; настройка управляется в Settings → Разрешения. Точечные `allowedCommands`/`--allow` и запреты сохраняются. [Приоритеты разрешений](permissions.md).
+## Core Runtime v2 Options
 
-Необязательные настройки `.chiselrc`:
+Explicit `--approval default` and saved Manual replace the general `autoApprove`; `--yes` chooses Accept edits if there is no explicit `--approval`. Bypass is only available with `permissions.allowBypassPermissions: true` in user config; the setting is managed in Settings → Permissions. Point `allowedCommands`/`--allow` and prohibitions are preserved. [Permission priorities](permissions.md).
+
+Optional settings `.chiselrc`:
 
 ```json
 {
@@ -45,17 +51,17 @@ Shell allow rules сопоставляются с нормализованным
 }
 ```
 
-Размер окна и максимальный ответ берутся из API выбранной модели; если API не сообщает лимиты, используется встроенный каталог точных ID моделей. Общего лимита ответа в 4096 токенов нет: runtime допускает максимум модели с учётом текущего запроса и buffer. Для неизвестной модели OpenAI лимит ответа не отправляется, его выбирает сервер.
+The window size and maximum response are taken from the API of the selected model; if API does not report limits, the built-in catalog of exact model IDs is used. There is no general response limit of 4096 tokens: runtime allows a maximum of the model, taking into account the current request and buffer. For an unknown OpenAI model, the response limit is not sent, it is selected by the server.
 
-Необязательные `context.contextWindow` и `context.maxOutputTokens` позволяют задать лимиты вручную. Первый ограничивает рабочий budget или задаёт неизвестное окно; второй ограничивает ответ. Они не увеличивают известные пределы модели. Для неизвестной модели Anthropic нужен `maxOutputTokens`, если API и каталог не сообщают его: протокол требует `max_tokens`. Панель отличает ручное окно от параметров API/каталога.
+Optional `context.contextWindow` and `context.maxOutputTokens` allow you to set limits manually. The first limits the working budget or sets an unknown window; the second limits the answer. They do not increase the known limits of the model. For an unknown Anthropic model, `maxOutputTokens` is needed if API and the catalog do not report it: the protocol requires `max_tokens`. The panel distinguishes the manual window from the API/catalog parameters.
 
-Большие tool outputs сохраняются как artifacts и доступны через `read_tool_result`. Отключение `requireFreshRead` снимает обязательность предварительного чтения, но не проверку уже наблюдавшейся revision или проверку между preflight и commit.
+Large tool outputs are saved as artifacts and are accessible via `read_tool_result`. Disabling `requireFreshRead` removes the requirement for preliminary reading, but not the check of an already observed revision or the check between preflight and commit.
 
-`autoCompact` по умолчанию включён. Перед исчерпанием рабочего budget выбранная модель составляет краткое резюме старой истории без вызова инструментов; текущий запрос и недавние сообщения сохраняются. При недоступности резюме используется извлечение наблюдаемых фактов. Новое резюме применяется только если освобождает место; полная история и карточки сжатия сохраняются в сессии. Вспомогательный запрос учитывается в расходе токенов. Если заявленный провайдером предел ответа не помещается в окно вместе с защитным буфером, ChiselCode подбирает лимит ответа по фактическому вводу и не сжимает историю ради недостижимого резерва. При невозможности вместить даже обязательный ввод запрос завершается ошибкой `CONTEXT_BUDGET_EXCEEDED`. При `autoCompact: false` автоматическое сжатие и повтор после переполнения отключены; явная команда `/compact` остаётся доступной в текущем разговоре.
+`autoCompact` is enabled by default. Before the working budget is exhausted, the selected model creates a short summary of the old history without calling tools; the current request and recent messages are saved. When a summary is not available, observable fact extraction is used. A new resume is only applied if space is made available; the full history and compression cards are saved in the session. The auxiliary request is taken into account in the token consumption. If the provider's stated response limit does not fit into the window along with the protection buffer, ChiselCode fits the response limit to the actual input and does not compress the history for the sake of an unattainable reserve. If it is not possible to accommodate even the required input, the request fails with error `CONTEXT_BUDGET_EXCEEDED`. With `autoCompact: false`, automatic compression and retry after overflow are disabled; the explicit command `/compact` remains available in the current conversation.
 
 ## MCP
 
-Обычный способ настройки — `/mcp`: URL или команда, тест, обнаруженные tools и разрешения перед сохранением. Глобальный сервер хранится в пользовательском config v2; проектный — в `.chiselrc` и требует доверия. Оба используют вложенный `mcp.schemaVersion: 1`. Старые config без `mcp` продолжают работать и мигрируют прежним способом.
+The usual way to configure is `/mcp`: URL or command, test, detected tools and permissions before saving. The global server is stored in the user config v2; design - in `.chiselrc` and requires trust. Both use nested `mcp.schemaVersion: 1`. Old configs without `mcp` continue to work and migrate in the same way.
 
 ```json
 {
@@ -87,19 +93,23 @@ Shell allow rules сопоставляются с нормализованным
 }
 ```
 
-Поля MCP строгие: неизвестные настройки отклоняются. До 64 серверов, до 64 env/header entries, до 32 закреплённых tools на сервер. HTTP headers используют те же `secretRef`/`envRef`/несекретный `literal`, что stdio env. Bearer token задаётся в `auth.token`. Credentials в URL, аргументах с secret flags и literal в чувствительных env/header полях запрещены. Таймаут запуска — 100–120000 мс, вызова — 100–600000 мс.
+MCP fields are strict: unknown settings are rejected. Up to 64 servers, up to 64 env/header entries, up to 32 assigned tools per server. HTTP headers use the same `secretRef`/`envRef`/unclassified `literal` as stdio env. Bearer token is specified in `auth.token`. Credentials in URL, arguments with secret flags and literal in sensitive env/header fields are prohibited. Launch timeout is 100–120000 ms, call timeout is 100–600000 ms.
 
-Отсутствующие permissions означают `ask`; мастер и CLI add предлагают read allow, остальные ask. Проектные allows не предоставляют пользовательские права. Невалидный сервер отключается и показывается в `/mcp`/`mcp doctor`; валидные серверы остаются доступными. Исправьте ошибки перед сохранением нового сервера: приложение не перезаписывает повреждённую конфигурацию исправленной частичной копией.
+Missing permissions mean `ask`; master and CLI add offer read allow, the rest ask. Project allows do not grant user rights. An invalid server is disabled and shown in `/mcp`/`mcp doctor`; valid servers remain available. Correct errors before saving a new server: the application does not overwrite a corrupted configuration with a corrected partial copy.
 
-Доверие хранится рядом с пользовательским config в `mcp-trust.json`; секреты — в `credentials.enc`, независимо от `.chiselrc`. Рабочая папка stdio по умолчанию — корень выбранного проекта. [Подключение MCP и диагностика](mcp.md).
+The trust is stored next to the user config in `mcp-trust.json`; secrets are in `credentials.enc`, regardless of `.chiselrc`. The default working folder stdio is the root of the selected project. [Connection MCP and diagnostics](mcp.md).
 
-## Инструкции пользователя
+<a name="инструкции-пользователя"></a>
 
-[Центр переноса](migration.md) сохраняет глобальные инструкции в `instructions/claude.md`, `instructions/codex.md` и `instructions/opencode.md` внутри ChiselCode Home. При конфликте действуют правила текущего проекта.
+## User instructions
 
-## Инструкции проекта
+[Transfer Center](migration.md) stores global instructions in `instructions/claude.md`, `instructions/codex.md` and `instructions/opencode.md` inside ChiselCode Home. In the event of a conflict, the rules of the current project apply.
 
-Корневые `CLAUDE.md`, `AGENTS.md` и `CHISEL.md` добавляются к инструкции агента; при конфликте `CHISEL.md` имеет приоритет. Например:
+<a name="инструкции-проекта"></a>
+
+## Project Instructions
+
+The root `CLAUDE.md`, `AGENTS.md` and `CHISEL.md` are added to the agent instruction; in the event of a conflict, `CHISEL.md` takes precedence. For example:
 
 ```markdown
 # Правила проекта
@@ -110,48 +120,54 @@ Shell allow rules сопоставляются с нормализованным
 - Не редактируй сгенерированные файлы.
 ```
 
-Инструкции помогают выбрать способ работы, но не заменяют технические ограничения доступа.
+The instructions help you choose a method of operation, but do not replace technical access restrictions.
 
-## Где лежат настройки и данные
+<a name="где-лежат-настройки-и-данные"></a>
 
-| Данные | Windows | macOS / Linux |
+## Where are the settings and data located?
+
+| Data | Windows | macOS / Linux |
 | --- | --- | --- |
-| Настройки и зашифрованные ключи | `%APPDATA%\chiselcode` | `$XDG_CONFIG_HOME/chiselcode` или `~/.config/chiselcode` |
-| ChiselCode Home | `%LOCALAPPDATA%\ChiselCode` | `$XDG_DATA_HOME/chiselcode` или `~/.local/share/chiselcode` |
-| Пользовательские providers | `ChiselCode Home/providers/` | `ChiselCode Home/providers/` |
-| Разговоры | `ChiselCode Home/sessions/` | `ChiselCode Home/sessions/` |
+| Settings and encrypted keys | `%APPDATA%\chiselcode` | `$XDG_CONFIG_HOME/chiselcode` or `~/.config/chiselcode` |
+| ChiselCode Home | `%LOCALAPPDATA%\ChiselCode` | `$XDG_DATA_HOME/chiselcode` or `~/.local/share/chiselcode` |
+| Custom providers | `ChiselCode Home/providers/` | `ChiselCode Home/providers/` |
+| Conversations | `ChiselCode Home/sessions/` | `ChiselCode Home/sessions/` |
 | [Scratch Workspace](scratch-workspace.md) | `ChiselCode Home/scratch/` | `ChiselCode Home/scratch/` |
-| Пользовательские навыки | `ChiselCode Home/skills/user/` | `ChiselCode Home/skills/user/` |
-| Встроенные навыки | `ChiselCode Home/skills/bundled/` | `ChiselCode Home/skills/bundled/` |
+| User skills | `ChiselCode Home/skills/user/` | `ChiselCode Home/skills/user/` |
+| Built-in skills | `ChiselCode Home/skills/bundled/` | `ChiselCode Home/skills/bundled/` |
 
-В каталоге настроек находятся `config.json` и `credentials.enc`. Конфигурация содержит ссылки на ключи (`apiKeyRef`), а не их значения. Не путайте каталог настроек с каталогом данных. Таблица показывает обычное расположение при стандартных переменных окружения ОС.
+The settings directory contains `config.json` and `credentials.enc`. The configuration contains references to the keys (`apiKeyRef`), but not their values. Do not confuse the settings directory with the data directory. The table shows the usual layout for standard OS environment variables.
 
-## Параметры интерфейса
+<a name="параметры-интерфейса"></a>
 
-В `/settings` переключатели и выбор значений сохраняются сразу, текст — после валидации с короткой задержкой и при выходе из поля. Переходы завершают записи; ошибки сохраняют ввод. Просмотр профиля не выбирает модель беседы. [Управление подключениями](providers.md#управление-подключениями).
+## Interface options
+
+In `/settings`, switches and value selections are saved immediately, text is saved after validation with a short delay and when leaving the field. Transitions complete the entries; errors save the input. Viewing a profile does not select the conversation model. [Connection management](providers.md#manage-connections).
 
 
-В текущих исходниках `ui.lastModelSelection` хранит последний явный выбор `{ "provider": "openai", "profileId": "openai-default", "model": "имя-модели" }`. Он обновляется через `/model` или действие «Использовать подключение» в Settings. Автосохранение параметров другого профиля не меняет этот выбор; изменение модели уже выбранного подключения обновляет и запомненную модель, если в ней указан тот же профиль. Ключи и адрес API сюда не копируются. Новый запуск использует этот выбор, если нет явных CLI-параметров; восстановленный разговор получает собственную модель. Удалённый профиль или изменившийся provider возвращает запуск к настройкам подключения. [Выбор модели](model-picker.md).
+In the current sources, `ui.lastModelSelection` stores the last explicit choice of `{ "provider": "openai", "profileId": "openai-default", "model": "имя-модели" }`. It is updated via `/model` or the “Use connection” action in Settings. Autosaving settings for another profile does not change this selection; changing the model of an already selected connection also updates the remembered model if it contains the same profile. Keys and address API are not copied here. A new run uses this choice if there are no explicit CLI parameters; the reconstructed conversation gets its own model. A deleted profile or a changed provider returns the launch to the connection settings. [Model selection](model-picker.md).
 
-`ui.motion` принимает `full` (по умолчанию) или `reduced`. Настройка принадлежит пользователю и меняется через **Настройки → Внешний вид → Тема → Анимации**. [Движение, индикаторы и сохранение выбора](themes.md#анимации-и-плавность).
+`ui.motion` accepts `full` (default) or `reduced`. The setting belongs to the user and can be changed via **Settings → Appearance → Theme → Animations**. [Movement, indicators and saving selection](themes.md#animations-and-smoothness).
 
-`ui.startupIntroSeen` хранит отметку о подтверждении первого экрана приветствия, а `ui.pendingSetupProfileId` — ссылку на незавершённое подключение. CLI обновляет эти поля автоматически. Выбранное подключение по-прежнему задаёт `defaultProfileId`.
+`ui.startupIntroSeen` stores the confirmation mark of the first welcome screen, and `ui.pendingSetupProfileId` stores the link to the pending connection. CLI updates these fields automatically. The selected connection still specifies `defaultProfileId`.
 
-`ui.theme` сохраняет имя встроенной темы либо `extension:<extensionId>:<themeId>`. По умолчанию используется `monochrome`. Старые имена совместимы; `ui.accent` имеет приоритет. [Каталог, предпросмотр и недоступная тема](themes.md).
+`ui.theme` saves the name of the built-in theme or `extension:<extensionId>:<themeId>`. The default is `monochrome`. Old names are compatible; `ui.accent` has priority. [Catalog, preview and unavailable topic](themes.md).
 
-В 0.6.34 интерактивный интерфейс использует единое графическое оформление OpenTUI: логотип Coder Mini, округлые рамки и нативный ползунок прокрутки. Переключателя «Графика» больше нет. Старое поле `ui.unicodeDecorations` принимается при чтении прежних файлов, отбрасывается из текущей конфигурации и удаляется при следующем сохранении. Тема, accent и неизвестные будущие поля сохраняются. Начиная с 0.6.36 устаревшее `ui.sidebarMode` также игнорируется при чтении и удаляется при сохранении: панель автоматически размещается при входе в чат, а ручное закрытие относится только к текущему экрану.
+The 0.6.34's interactive interface uses the same OpenTUI graphic design: the Coder Mini logo, rounded frames and a native scroller. There is no longer a Graphics toggle. The old field `ui.unicodeDecorations` is accepted when reading previous files, discarded from the current configuration and deleted the next time it is saved. Subject, accent and unknown future fields are preserved. Starting with 0.6.36, the legacy `ui.sidebarMode` is also ignored on read and removed on save: the panel is automatically placed when entering chat, and manual closing only applies to the current screen.
 
-Для отображения рамок и значков нужен моноширинный шрифт с поддержкой Unicode. [Проверка оформления и реальные кадры](contributors/reports/opentui-graphics.md).
+To display frames and icons, you need a monospace font that supports Unicode. [Design check and real footage](contributors/reports/opentui-graphics.md).
 
-| Переменная | Действие |
+| Variable | Action |
 | --- | --- |
-| `CHISEL_ALT_SCREEN=0` или `CHISEL_NO_ALT_SCREEN=1` | Режим split-footer с нативной историей терминала |
+| `CHISEL_ALT_SCREEN=0` or `CHISEL_NO_ALT_SCREEN=1` | Split-footer mode with native terminal history |
 
-Например, `CHISEL_NO_ALT_SCREEN=1 chisel` в bash/zsh или `$env:CHISEL_NO_ALT_SCREEN = "1"; chisel` в PowerShell.
+For example, `CHISEL_NO_ALT_SCREEN=1 chisel` in bash/zsh or `$env:CHISEL_NO_ALT_SCREEN = "1"; chisel` in PowerShell.
 
-Переменные API-ключей перечислены в [справке провайдеров](providers.md). CLI-флаги провайдера и модели переопределяют выбор для запуска; при продолжении сессии без этих флагов сохраняются её провайдер и модель.
+The API key variables are listed in the [provider help](providers.md). CLI provider and model flags override startup selection; When continuing a session without these flags, its provider and model are preserved.
 
-## Глобальный config v2 и profiles
+<a name="глобальный-config-v2-и-profiles"></a>
+
+## Global config v2 and profiles
 
 ```json
 {
@@ -167,19 +183,19 @@ Shell allow rules сопоставляются с нормализованным
 }
 ```
 
-Provider — сервис из каталога; profile — отдельный аккаунт/настройки этого сервиса. Несколько profiles имеют независимые apiKeyRef, baseUrl, defaultModel и optional label. defaultProfileId выбирает профиль запуска. apiKeyRef — имя записи в прежнем CredentialStore, не секрет. baseUrl переопределяет definition endpoint; defaultModel переопределяет definition model. Unknown provider profiles и unknown fields сохраняются.
+Provider - service from the catalog; profile — separate account/settings for this service. Several profiles have independent apiKeyRef, baseUrl, defaultModel and optional label. defaultProfileId selects the launch profile. apiKeyRef - the name of the entry in the previous CredentialStore, not a secret. baseUrl overrides definition endpoint; defaultModel overrides definition model. Unknown provider profiles and unknown fields are preserved.
 
-Старый config читается и мигрирует в памяти: `openai` → `openai-default`. Глобальный defaultModel переносится только в выбранный default profile, если там нет собственного. Файл переписывается при настоящем сохранении настроек; перед первым v2 save создаётся config.v1.backup.json. credentials.enc не мигрирует и не расшифровывается при миграции config. Подробности: [migration notes](provider-migration.md).
+The old config is read and migrated in memory: `openai` → `openai-default`. The global defaultModel is transferred only to the selected default profile if there is no own one there. The file is rewritten when the settings are actually saved; before the first v2 save, config.v1.backup.json is created. credentials.enc is not migrated or decrypted during config migration. Details: [migration notes](provider-migration.md).
 
 ## Home/providers
 
-`ChiselCode Home/providers/` создаётся вместе с directories сессий и skills, остаётся пустым по умолчанию. Built-ins, credentials, cache, examples и README туда не копируются. Реальный абсолютный путь показывает `chisel providers path`. Каталог содержит только пользовательские `*/provider.json`.
+`ChiselCode Home/providers/` is created along with the session and skills directories, remains empty by default. Built-ins, credentials, cache, examples and README are not copied there. The actual absolute path shows `chisel providers path`. The catalog contains only custom `*/provider.json`.
 
-Profile ID — 1–128 символов, буквы/цифры/точка/дефис/underscore, первый символ буква или цифра. Provider ID остаётся открытой строкой; для custom definition требуется namespace. Новые profiles создаются через setup --profile или /settings. config v2 сохраняет unknown fields для forward compatibility; недоступные providers не удаляются автоматически.
+Profile ID - 1–128 characters, letters/numbers/dot/hyphen/underscore, first character is letter or number. Provider ID remains an open string; custom definition requires namespace. New profiles are created via setup --profile or /settings. config v2 saves unknown fields for forward compatibility; unavailable providers are not removed automatically.
 
 ## Native Web
 
-Настройте `/settings` → Web или `chisel web configure`. В user config v2 добавляется versioned `web`, старые config не требуют ручной миграции:
+Set up `/settings` → Web or `chisel web configure`. versioned `web` is added to user config v2; old configs do not require manual migration:
 
 ```json
 {
@@ -203,34 +219,42 @@ Profile ID — 1–128 символов, буквы/цифры/точка/деф
 }
 ```
 
-Отсутствующие `permissions.search` и `permissions.fetch` означают `allow`: все безопасные публичные домены доступны без approval, в том числе в Plan и headless. Сохранённые явные `ask`/`deny` сохраняются. `allowDomains` относится к исключениям при `fetch: ask`, а не ограничивает домены при `fetch: allow`. `denyDomains` и project deny проверяются раньше разрешений и снова перед redirects/чтением кеша. Allow не отключает SSRF.
+Missing `permissions.search` and `permissions.fetch` mean `allow`: all secure public domains are available without approval, including Plan and headless. Saved explicit `ask`/`deny` are saved. `allowDomains` applies to exceptions under `fetch: ask`, rather than restricting domains under `fetch: allow`. `denyDomains` and project deny are checked before permissions and again before redirects/cache reads. Allow does not disable SSRF.
 
-`search.provider` принимает `auto`, `exa`, `parallel`, `brave`. По умолчанию стоит `auto`: Exa → Parallel, а при наличии ключа Brave — Brave → Exa → Parallel. Авто обращается к следующему разрешённому сервису только при недоступности, ошибке авторизации или квоте текущего; успешный пустой результат не запускает другой движок. При Ask сервисы показываются перед approval; denied endpoints исключаются во всех режимах, отмена, network deny, SSRF и HTTP 403 останавливают цепочку. У всей попытки один общий timeout; последний успешно ответивший сервис получает приоритет в следующих запросах до пересоздания инструмента, например при новом ходе. Явные `exa` и `parallel` используют официальные MCP без обязательного ключа и имеют лимиты бесплатного доступа; другой сервис при ошибке не вызывается. Явный `brave` использует `search.apiKey: { "envRef": "BRAVE_SEARCH_API_KEY" }` или `{ "secretRef": "web/brave-search" }`, сохранённый через скрытое поле Settings. Старые Brave config и secret references остаются совместимыми. Raw API keys и неизвестные поля Web отклоняются. `cacheTtlMs: 0` отключает cache. Таймауты и пределы размера проверяются строгой схемой; они не могут быть бесконечными. В текущих исходниках после 0.6.35 внутренние квоты Web на ход, минуту, задержку между стартами и отдельную параллельность удалены. Старые `limits.maxRequestsPerTurn` и `limits.maxConcurrent` игнорируются и удаляются при сохранении; остальные неизвестные поля по-прежнему отклоняются. Search возвращает максимум 10 результатов, fetch принимает `maxChars` и дополнительно ограничен `maxExtractedChars`.
+`search.provider` accepts `auto`, `exa`, `parallel`, `brave`. The default is `auto`: Exa → Parallel, and if you have the Brave key - Brave → Exa → Parallel. Auto tries the next allowed service only if the current one is unavailable, has an authorization error, or has a quota; a successful empty result does not fire another engine. When Asking, services are shown before approval; denied endpoints are excluded in all modes, cancel, network deny, SSRF and HTTP 403 stop the chain. The entire attempt has one common timeout; the last successfully responding service receives priority in subsequent requests until the tool is recreated, for example, with a new move. Explicit `exa` and `parallel` use the official MCP without a mandatory key and have free access limits; another service is not called upon error. Explicit `brave` uses `search.apiKey: { "envRef": "BRAVE_SEARCH_API_KEY" }` or `{ "secretRef": "web/brave-search" }` saved through the hidden Settings field. Old Brave config and secret references remain compatible. Raw API keys and unknown Web fields are rejected. `cacheTtlMs: 0` disables cache. Timeouts and size limits are checked by a strict scheme; they cannot be infinite. In the current sources after 0.6.35, internal Web quotas for a move, a minute, a delay between starts and individual parallelism have been removed. Old `limits.maxRequestsPerTurn` and `limits.maxConcurrent` are ignored and deleted when saving; the remaining unknown fields are still rejected. Search returns a maximum of 10 results, fetch accepts `maxChars` and is further limited to `maxExtractedChars`.
 
-`maxDownloadBytes` ограничивает встроенное скачивание (по умолчанию 128 МиБ, максимум 1 ГиБ); `downloadTimeoutMs` — общее время всех попыток и сохранения (по умолчанию 120 секунд, максимум 300). Web Fetch permission проверяется вместе с разрешением записи; [руководство скачивания](downloads.md).
+`maxDownloadBytes` limits inline downloads (default 128 MiB, maximum 1 GiB); `downloadTimeoutMs` - total time of all attempts and saves (default 120 seconds, maximum 300). Web Fetch permission is checked along with write permission; [download manual](downloads.md).
 
-Репозиторий может только ужесточать `.chiselrc`: `"web": { "enabled": false, "denyDomains": ["example.com"] }`. Устаревшие project-поля квот также игнорируются. Project config не принимает allow rules, credentials, custom transport или отключение SSRF. Deny имеет приоритет над domain/tool/session grants и Bypass. `*.example.com` разрешает/запрещает поддомены, apex добавляется отдельным правилом.
+The repository can only tighten `.chiselrc`: `"web": { "enabled": false, "denyDomains": ["example.com"] }`. Deprecated project quota fields are also ignored. Project config does not accept allow rules, credentials, custom transport, or disabling SSRF. Deny takes precedence over domain/tool/session grants and Bypass. `*.example.com` allows/denies subdomains, apex is added as a separate rule.
 
-Private network всегда заблокирован. JavaScript/browser automation не поддерживаются. Корпоративные proxy, дополнительные CA и scoped mTLS задаются только в окружении пользователя: [корпоративная сеть](network.md). Для полного отключения user config — `"web": { "enabled": false }`. [Workflow, данные и troubleshooting](web.md).
+Private network is always blocked. JavaScript/browser automation are not supported. Corporate proxies, additional CAs and scoped mTLS are set only in the user’s environment: [corporate network](network.md). To completely disable user config - `"web": { "enabled": false }`. [Workflow, data and troubleshooting](web.md).
 
-## Анализ кода (LSP)
+<a name="анализ-кода-lsp"></a>
 
-Раздел `lsp` задаёт общую стратегию, серверы и исключения проекта. Откройте [руководство по анализу кода](lsp.md) для включения, выбора серверов и диагностики. Примеры `.chiselrc` собраны в разделе [наследования](lsp.md#настройки-проекта-и-наследование).
+## Code Analysis (LSP)
 
-## Изолированные рабочие копии
+The `lsp` section specifies the general strategy, servers and exceptions of the project. Open [code analysis guide](lsp.md) to enable, select servers and diagnose. Examples of `.chiselrc` are collected in the section [inheritance](lsp.md#project-settings-and-inheritance).
 
-Дополнительная глобальная настройка не требуется. `/worktree` использует установленный Git и хранит рабочие папки и сведения о них в `ChiselCode Home/worktrees`, вне исходного проекта. Название копии не задаёт путь. Глобальные настройки и API-ключи в репозиторий не копируются.
+<a name="изолированные-рабочие-копии"></a>
 
-Для новой папки отдельно читаются правила проекта и настройки анализа кода. Стандартный автоматический сервер использует обычные правила LSP; пользовательский исполняемый файл требует доверия новой папке. Создание не устанавливает зависимости и не переносит незакоммиченные изменения исходного проекта. [Команды, ограничения и восстановление](worktrees.md).
+## Isolated working copies
 
-## Помощники
+No additional global configuration is required. `/worktree` uses the installed Git and stores working folders and information about them in `ChiselCode Home/worktrees`, outside the original project. The name of the copy does not specify the path. Global settings and API keys are not copied to the repository.
 
-Settings → Инструменты → Субагенты управляет включением. Проект может отключить помощников, но не переопределить глобальный запрет. Повторно включите помощников в карточке **Настройки → Расширения → Субагенты**. В текущих исходниках после 0.6.35 старые поля квот `maxActive`, `deadlineMs`, `iterations`, `attempts`, `tools` и токенные поля игнорируются при чтении и удаляются при сохранении; действующая настройка — `enabled`. См. [Помощники и делегирование задач](subagents.md).
+For the new folder, read the project rules and code analysis settings separately. The standard automatic server uses the usual LSP rules; the custom executable requires trusting the new folder. Generate does not install dependencies or carry forward uncommitted changes to the original project. [Commands, restrictions and recovery](worktrees.md).
 
-## Фоновые задачи
+<a name="помощники"></a>
 
-**Настройки → Инструменты → Фоновые задачи** управляют включением, concurrency, сроками batch/service, outputBytes и retentionDays. Поля `backgroundTasks` в глобальном config и проекте проходят проверку ceilings; проект только сужает global. Отключение останавливает процессы с сохранением данных. Повторно включите фоновые задачи в карточке **Настройки → Расширения → Фоновые задачи**. Defaults и workflow: [Фоновые задачи](background-tasks.md#пределы-и-настройки).
+## Assistants
 
-Статусы анализа кода, фоновых задач и помощников: [Статусы и панели возможностей](interface-contributions.md).
+Settings → Tools → Subagents controls the inclusion. A project can disable helpers, but not override the global ban. Re-enable assistants in the **cardSettings → Extensions → Subagents**. In current sources after 0.6.35, old quota fields `maxActive`, `deadlineMs`, `iterations`, `attempts`, `tools` and token fields are ignored when reading and deleted when saving; The current setting is `enabled`. See [Assistant and task delegation](subagents.md).
 
-Подключение подготовленных пакетов: [Внешние расширения](extensions.md). Для автора: [SDK и примеры](extensions/README.md).
+<a name="фоновые-задачи"></a>
+
+## Background tasks
+
+**Settings → Tools → Background tasks** controls enablement, concurrency, batch/service timing, outputBytes and retentionDays. Fields `backgroundTasks` in global config and project are checked by ceilings; the project only narrows global. Disabling stops processes that save data. Re-enable background tasks in the **Settings → Extensions → Background tasks** card. Defaults and workflow: [Background tasks](background-tasks.md#limits-and-settings).
+
+Statuses of code analysis, background tasks and assistants: [Statuses and feature panels](interface-contributions.md).
+
+Connecting prepared packages: [External extensions](extensions.md). For the author: [SDK and examples](extensions/README.md).

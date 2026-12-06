@@ -1,35 +1,39 @@
 # Plan / Build
 
-[Документация](README.md) · [Архитектура](architecture.md)
+[Documentation](en/README.md) [Architecture](architecture.md)
 
-В поле ввода отображаются Plan/Build, метка разрешений Manual / Accept edits / Dont ask / Bypass и следующей строкой выбранная модель. Shift+Tab переключает workflow в редакторе; на метку можно нажать мышью. F4 отдельно переключает доступные режимы разрешений; Bypass включается в Settings. Модель, черновик и история разговора сохраняются. [Семантика разрешений](permissions.md).
+The input field displays Plan/Build, the permission label Manual / Accept edits / Dont ask / Bypass and the selected model in the next line. Shift+Tab switches workflow in the editor; You can click on the label with the mouse. F4 separately toggles the available resolution modes; Bypass is enabled in Settings. The model, draft and conversation history are saved. [Permission semantics](permissions.md).
 
-| Режим | Работа агента | Доступные действия |
+| Mode | Agent's work | Available actions |
 | --- | --- | --- |
-| Plan | Изучить проект, уточнить существенные неизвестные, подготовить конкретный план | Чтение файлов, поиск, Git status/diff, загрузка инструкций скилла и чтение сохранённых результатов, Web и внешние MCP reads с разрешением |
-| Build | Выполнить задачу или согласованный план и проверить изменения | Все обычные инструменты с существующими правилами разрешений и подтверждениями |
+| Plan | Study the project, clarify significant unknowns, prepare a specific plan | Reading files, searching, Git status/diff, loading skill instructions and reading saved results, Web and external MCP reads with resolution |
+| Build | Execute the task or agreed plan and check the changes | All the usual tools with existing permission rules and approvals |
 
-Новая сессия по умолчанию использует Build. Для анализа переключитесь в Plan, отправьте задачу, ознакомьтесь с результатом, затем переключитесь в Build и попросите выполнить план. Plan остаётся активным до вашего переключения. Запрос «реализуй» в Plan приводит к подготовке плана. Агент не переключает режим самостоятельно.
+A new session uses Build by default. To analyze, switch to Plan, submit the task, review the result, then switch to Build and ask the plan to be executed. Plan remains active until you switch. The “implement” request in Plan results in the preparation of the plan. The agent does not switch modes on its own.
 
-План сохраняется в разговоре. Специальный файл в проекте не создаётся. Подходящий результат содержит проверенные сведения, затрагиваемые файлы, решения, последовательность изменений, способ проверки и существенные риски. Для простой задачи достаточно короткого плана.
+The plan is maintained in conversation. A special file is not created in the project. A suitable result contains the information verified, the files affected, the solutions, the sequence of changes, the method of verification, and the significant risks. For a simple task, a short outline is sufficient.
 
-## Переключение и сессии
+<a name="переключение-и-сессии"></a>
 
-- `/plan` и `/build` выбирают режим локально, без запроса к модели и создания вкладки.
-- `chisel --mode plan` открывает TUI в Plan; этот флаг также работает для одноразового запроса. JSON-результат содержит `mode`.
-- Режим принадлежит вкладке. Новая главная через «+» наследует выбранный режим, существующие вкладки сохраняют свои значения.
-- При resume восстанавливается сохранённый выбор; `--mode` явно его заменяет. Старые сессии без этого поля открываются в Build.
-- Shift+Tab во время работы меняет выбор для следующего запроса. Режим уже отправленного сообщения, включая очередь, зафиксирован. Если выбор отличается от выполняющегося запроса, подпись показывает `сейчас Plan` или `сейчас Build`.
-- В настройках, библиотеке скиллов и других popup сочетание управляет окном; режим агента не меняется. Tab продолжает дополнять команды или переключать фокус, Ctrl+Shift+Tab переключает вкладки в поддерживающих терминалах.
+## Switching and sessions
 
-## Как обеспечивается Plan
+- `/plan` and `/build` select the mode locally, without querying the model and creating a tab.
+- `chisel --mode plan` opens TUI in Plan; this flag also works for a one-time request. JSON - The result contains `mode`.
+- The mode belongs to the tab. The new main one inherits the selected mode through “+”, existing tabs retain their values.
+- Resume restores the saved selection; `--mode` clearly replaces it. Old sessions without this field are opened in Build.
+- Shift+Tab while running changes the selection for the next query. The mode of the already sent message, including the queue, is fixed. If the selection is different from the query being executed, the signature shows `сейчас Plan` or `сейчас Build`.
+- In settings, skill library and other popups, the combination controls the window; the agent mode does not change. Tab continues to complete commands or switch focus, Ctrl+Shift+Tab switches tabs in supporting terminals.
 
-`AgentMode` отделён от provider/profile/model, оформления и разрешений. Один runtime и один каталог инструментов обслуживают оба режима. Handler объявляет `effect`: `read`, `workspace_write`, `process`, `git_write`, `library_write`, `external_read`, `external_write` или `external_destructive`; старый `external` остаётся совместимым изменяющим effect. Это свойство кода инструмента, скилл и аргументы вызова его не меняют.
+<a name="как-обеспечивается-plan"></a>
 
-В начале запроса runtime захватывает выбранный режим. Для Plan каталог выдаёт модели только `read` и `external_read` definitions. Executor проверяет effect ещё раз до parse, prepare и approval: попытка вызвать write/edit/delete/apply_patch, shell, commit, create_skill или внешнее изменение возвращает `MODE_RESTRICTION` и запись invocation в состоянии `denied`. Скрытие инструмента дополняется проверкой исполнения. Web проходит сетевые permissions и независимую SSRF-проверку; MCP reads проходят разрешения сервера. Неизвестные SQL/RPC и противоречивые annotations не превращают запись в чтение. Подробнее: [Web](web.md), [MCP](mcp.md).
+## How Plan is provided
 
-Правила Plan действуют при `--yes`, `--allow`, разрешениях из frontmatter скилла и явной просьбе об изменении. Скиллы остаются доступными как инструкции через `load_skill`; их команды используют тот же runtime. Generic shell в Plan отключён: название команды и её префикс недостаточны для гарантии чтения. Для исследования есть структурированные инструменты. Git-чтение выполняется без optional index locks, fsmonitor hook, external diff и textconv, включая контекстную панель TUI.
+`AgentMode` is separated from provider/profile/model, design and permissions. One runtime and one tool directory serve both modes. Handler declares `effect`: `read`, `workspace_write`, `process`, `git_write`, `library_write`, `external_read`, `external_write` or `external_destructive`; the old `external` remains compatible changing effect. This is a property of the tool code, the skill and the call arguments do not change it.
 
-Build передаёт действия существующей PermissionPolicy. Сам переход в Build не включает auto-approval. Pending approval из Build, возобновлённый в Plan, становится отказом без исполнения; выполненные ранее вызовы сохраняются как история и не повторяются. Для выполнения отклонённого действия после перехода в Build модель должна запросить новый вызов.
+At the beginning of the request, runtime captures the selected mode. For Plan, the catalog provides models only `read` and `external_read` definitions. Executor checks effect again before parse, prepare and approval: an attempt to call write/edit/delete/apply_patch, shell, commit, create_skill or external change returns `MODE_RESTRICTION` and the invocation record in the state `denied`. Tool hiding is complemented by performance verification. Web passes network permissions and an independent SSRF check; MCP reads pass server permissions. Unknown SQL/RPC and inconsistent annotations do not convert a write to a read. More details: [Web](web.md), [MCP](mcp.md).
 
-Инструкции режима входят в system при каждом построении контекста, поэтому compaction не превращает Plan в Build. История, checkpoint и internal artifacts сохраняются приложением; запросы к выбранному провайдеру продолжаются. Plan ограничивает действия зарегистрированных инструментов; ОС-изоляция остаётся отдельной возможностью runtime.
+Plan rules apply to `--yes`, `--allow`, permissions from the frontmatter skill and an explicit request for change. The skills remain available as instructions through `load_skill`; their teams use the same runtime. Generic shell in Plan is disabled: the command name and its prefix are not sufficient to guarantee readability. There are structured tools for research. Git read is performed without optional index locks, fsmonitor hook, external diff and textconv, including the TUI context panel.
+
+Build passes the actions to the existing PermissionPolicy. The transition to Build itself does not include auto-approval. Pending approval from Build, resumed in Plan, becomes a refusal without execution; Previously made calls are saved as history and are not repeated. To perform a rejected action after going to Build, the model must request a new call.
+
+Mode instructions go into system every time a context is built, so compaction does not turn Plan into Build. History, checkpoint and internal artifacts are saved by the application; requests to the selected provider continue. Plan limits the actions of registered instruments; OS isolation remains a separate runtime feature.

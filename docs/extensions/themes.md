@@ -1,10 +1,12 @@
-# Темы расширения
+<a name="темы-расширения"></a>
 
-[Разработка расширений](README.md) · [Chat и UI](contributions.md) · [Архитектурный контракт](../architecture/themes.md) · [Пользовательская справка](../themes.md)
+# Expansion themes
 
-Начиная с поддержки тем в 0.6.26, linked extension и публичная `ExtensionDefinition` API v1 могут объявить optional `themes`. Это статические данные default factory, вне workspace `activate`. Старым пакетам поле не требуется; версия SDK остаётся 1. Если темы обязательны для пакета, укажите `chiselVersion: ">=0.6.26"` в manifest.
+[Extension development](README.md) · [Chat and UI](contributions.md) · [Architecture contract](../architecture/themes.md) · [User help](../themes.md)
 
-Используйте `import type { ExtensionFactory, ThemeContribution, ThemeToken } from "chiselcode/extension-sdk"`. Runtime по-прежнему получает injected SDK; self-contained `.mjs` не требует bare import SDK и не импортирует renderer.
+Starting with theme support in 0.6.26, linked extension and public `ExtensionDefinition` API v1 can declare optional `themes`. This is static data from the default factory, outside the workspace `activate`. Older packages do not require this field; version SDK remains 1. If themes are required for the package, specify `chiselVersion: ">=0.6.26"` in manifest.
+
+Use `import type { ExtensionFactory, ThemeContribution, ThemeToken } from "chiselcode/extension-sdk"`. Runtime still gets injected SDK; self-contained `.mjs` does not require bare import SDK and does not import the renderer.
 
 ```ts
 import type { ExtensionFactory, ThemeContribution } from "chiselcode/extension-sdk";
@@ -30,30 +32,34 @@ const factory: ExtensionFactory = ({ manifest }) => ({
 export default factory;
 ```
 
-## Поля и проверка
+<a name="поля-и-проверка"></a>
 
-| Поле | Контракт |
+## Fields and Validation
+
+| Field | Contract |
 | --- | --- |
-| `id` | Локальный ID: `[a-z][a-z0-9_-]*`, до 64 символов |
-| `name` | Название, 1–120 символов |
-| `description` | Описание, 1–2000 символов |
-| `variant` | `light` либо `dark` |
-| `colors` | Ровно десять обязательных семантических токенов, каждый `#RRGGBB` |
+| `id` | Local ID: `[a-z][a-z0-9_-]*`, up to 64 characters |
+| `name` | Title, 1–120 characters |
+| `description` | Description, 1–2000 characters |
+| `variant` | `light` or `dark` |
+| `colors` | Exactly ten mandatory semantic tokens, each `#RRGGBB` |
 
-Токены: `bg`, `surface`, `raised`, `border`, `text`, `muted`, `accent`, `green`, `red`, `yellow`. Core проверяет полноту, unknown fields, управляющие символы и контраст: основной текст ≥4.5:1; muted, accent, success, error и warning ≥3:1 на каждой из `bg/surface/raised`. Светлый вариант имеет относительную яркость `bg` >0.5; тёмный ≤0.5. Для различимого выделения контраст `surface/raised` ≥1.05:1, а `border/surface` ≥1.5:1. Выделенные строки используют `raised`; кнопки и разрешения сохраняют core rendering и явные текстовые подписи.
+Tokens: `bg`, `surface`, `raised`, `border`, `text`, `muted`, `accent`, `green`, `red`, `yellow`. Core checks for completeness, unknown fields, control characters and contrast: body text ≥4.5:1; muted, accent, success, error and warning ≥3:1 on each of the `bg/surface/raised`. The light version has a relative brightness of `bg` >0.5; dark ≤0.5. For distinguishable highlighting, the contrast is `surface/raised` ≥1.05:1, and `border/surface` ≥1.5:1. The highlighted lines use `raised`; buttons and permissions retain core rendering and explicit text labels.
 
-До 16 тем на расширение и 256 тем расширений на приложение. Идентичность назначается core: `extension:<extensionId>:<themeId>`; `extensionId` определяется manifest/host. Одинаковые локальные IDs у разных расширений допустимы. Не задавайте source, CSS, размеры, JSX, callbacks или компоновку. Неверная тема не заменяет встроенную палитру и не публикуется.
+Up to 16 themes per extension and 256 extension themes per application. Identity is assigned to core: `extension:<extensionId>:<themeId>`; `extensionId` is defined by manifest/host. The same local IDs for different extensions are allowed. Do not specify source, CSS, dimensions, JSX, callbacks, or layout. An invalid theme does not replace the built-in palette and is not published.
 
-Проверяются исходные цвета темы. Пользовательский accent override затем применяется отдельно и не изменяется расширением.
+The original theme colors are checked. The custom accent override is then applied separately and is not changed by the extension.
 
-[Update/disable/remove пакета](package-management.md) меняют desired code, а не live catalog. После restart missing palette использует прежний fallback; installer не переписывает желаемую тему или accent.
+[Update/disable/remove package](package-management.md) change the desired code, not the live catalog. After restart, the missing palette uses the previous fallback; installer does not overwrite the desired theme or accent.
 
-## Lifecycle и совместимость
+<a name="lifecycle-и-совместимость"></a>
 
-Метаданные захватываются и замораживаются. Внешняя тема попадает в application catalog после successful workspace seal её расширения; optional activation failure не публикует новые темы. Закрытие workspace не удаляет уже принятые статические палитры. Project policy проверяется перед обычным import; каталог не обходит её ради предварительного просмотра.
+## Lifecycle and Compatibility
 
-Изменённый package требует нового exact digest trust и нового запуска. Не меняйте `themes` после factory и не рассчитывайте на hot reload. Выбор темы не вызывает activate/tools/model и не сохраняет snapshots в Session/context.
+Metadata is captured and frozen. An external theme is included in the application catalog after the successful workspace seal of its extension; optional activation failure does not publish new topics. Closing the workspace does not delete already accepted static palettes. Project policy is checked before regular import; the catalog does not bypass it for the sake of preview.
 
-Тестовый пакет с двумя вариантами находится в [fixture source](../../tests/fixtures/extensions/themes/index.ts) и [manifest](../../tests/fixtures/extensions/themes/chisel-extension.json). Он не входит в production defaults, npm package или установщики. [Проверки распространения](testing.md) собирают автора вне checkout с declarations установленного SDK, а TUI fixture передаёт готовые файлы ordinary loader после build/compile.
+The changed package requires a new exact digest trust and a new launch. Do not change `themes` after factory and do not count on hot reload. Selecting a theme does not call activate/tools/model and does not save snapshots in Session/context.
 
-Связанные темы: [Manifest и доверие](package.md) · [Быстрый старт автора](quickstart.md) · [Отчёт проверок](../contributors/reports/extension-themes.md).
+A test package with two options is located in [fixture source](../../tests/fixtures/extensions/themes/index.ts) and [manifest](../../tests/fixtures/extensions/themes/chisel-extension.json). It is not included in production defaults, npm packages or installers. [Distribution checks](testing.md) collect the author outside the checkout with the declarations of the installed SDK, and the TUI fixture passes the finished files to the ordinary loader after build/compile.
+
+Related Topics: [Manifest and Trust](package.md) · [Author Quick Start](quickstart.md) · [Inspection Report](../contributors/reports/extension-themes.md).

@@ -1,45 +1,57 @@
-# Статусы и панели возможностей
+<a name="статусы-и-панели-возможностей"></a>
 
-[Документация](README.md) · [Интерактивный режим](interactive.md)
+# Statuses and feature panels
 
-Статусы анализа кода, фоновых задач и помощников находятся в общей системе навигации. Просмотр подробностей сохраняет черновик и положение чата, не отправляет запрос модели и не запускает проверку автоматически.
+[Documentation](en/README.md) [Interactive mode](interactive.md)
 
-## Где искать
+The statuses of code analysis, background tasks and helpers are in the general navigation system. Viewing details saves the draft and chat position and does not send a model request or trigger a review automatically.
 
-| Место | Что показывает |
+<a name="где-искать"></a>
+
+## Where to look
+
+| Place | What does it show |
 | --- | --- |
-| F9 или Меню → Состояние сервисов | Список статусов анализа кода, фоновых задач, помощников и расширений |
-| Панель → Контекст | Модель, расход, проект и Git, затем «Анализ кода» и дополнительные разделы |
-| Панель → Меню | «Фоновые задачи» и «Агенты» в группе беседы; анализ кода в группе проекта |
+| F9 or Menu → Service status | List of code analysis statuses, background tasks, helpers and extensions |
+| Panel → Context | Model, Flow, Project and Git, then Code Review and additional sections |
+| Panel → Menu | "Background Tasks" and "Agents" in the conversation group; code analysis in the project group |
 
-Статус и пункт меню анализа кода появляются, когда [LSP включён для проекта](lsp.md#включить-анализ).
+The code analysis status and menu item appears when [LSP is enabled for project](lsp.md#enable-analysis).
 
-В текущих исходниках после CLI 0.6.40 стрелки выбирают пункт меню, **Enter/Space открывает** его, `/` включает поиск, Esc возвращает в чат. Поиск сохраняет текстовый ввод цифр и скобок; Enter из меню сохраняет черновик. В редакторе Space и Enter работают как прежде. F7 открывает агентов, F8 — фоновые задачи, F9 — состояния сервисов. Ctrl+B, F4, F6 и Shift+Tab сохраняют свои действия. На просторной главной рядом с вводом доступны переходы в модель, историю и настройки; состояния сервисов открываются через F9 и меню.
+In the current source after CLI 0.6.40, the arrow keys select a menu item, **Enter** or **Space** opens it, `/` starts a search, and **Esc** returns to chat. Search accepts digits and brackets as text. Pressing Enter from the menu preserves the draft. Space and Enter retain their editor behavior. F7 opens subagents, F8 opens background tasks, and F9 opens service status. Ctrl+B, F4, F6, and Shift+Tab retain their shortcuts. On a wide home screen, model selection, history, and settings are available next to the input. Open service status through F9 or the menu.
 
-## Читать подробности
+<a name="читать-подробности"></a>
 
-Статус анализа кода ведёт в [каталог серверов и диагностику LSP](lsp.md#выбрать-сервер-и-посмотреть-диагностику). В представлениях расширений `/` открывает поиск, «Следующая страница» загружает следующую страницу, Tab переключает действия.
+## Read details
 
-Фоновые задачи открываются в своём окне с владельцами, сохранёнными логами и остановкой выбранного процесса. «Агенты» ведут к существующему дереву помощников. Закрытие окна сохраняет их работу. Данные фоновых задач и помощников относятся к текущей беседе; анализ кода общий для бесед одного проекта.
+The status of the code analysis leads to the [server directory and LSP](lsp.md#select-a-server-and-view-diagnostics) diagnostics. In extension views, `/` opens search, Next Page loads next page, Tab switches actions.
 
-На небольшом терминале статусы остаются в списке F9, а окно подробностей занимает доступную поверхность. Пункты меню остаются доступны. Динамическое обновление данных не открывает окна и не переключает панель.
+Background tasks open in their own window with their owners, saved logs and stopping the selected process. "Agents" leads to an existing assistant tree. Closing the window keeps them running. Background task and assistant data is specific to the current conversation; code analysis is common for conversations of one project.
 
-## Доступность
+On a small terminal, the statuses remain in the F9 list, and the details window takes up the available surface. Menu items remain available. Dynamic data refresh does not open windows or switch panels.
 
-Общий механизм интерфейса доступен начиная с [**0.6.24**](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.24). Релиз опубликован 12 октября 2026 года; установщики Windows, macOS и Linux доступны на его странице. Проверить установленную версию: `chisel --version`.
+<a name="доступность"></a>
 
-В приложение входят встроенные возможности. Подготовленный внешний пакет подключается через отдельный [workflow проверки и доверия](extensions.md); доступность loader указана в его справке. Установка, обновление, удаление и выбор активной версии доступны в Settings → Расширения. Система не добавляет долговременную память или поиск по ней.
+## Availability
 
-Связанные темы: [Фоновые задачи](background-tasks.md), [Помощники](subagents.md), [Настройка анализа кода](lsp.md), [Разрешения](permissions.md).
+The general interface mechanism is available starting from [**0.6.24**](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.24). Release published October 12, 2026; Windows, macOS and Linux installers are available on his page. Check installed version: `chisel --version`.
 
-[Вернуться к документации](README.md)
+The app comes with built-in features. The prepared external package is connected through a separate [workflow verification and trust](extensions.md); The loader's availability is indicated in its help. Installation, update, removal and selection of the active version are available in Settings → Extensions. The system does not add long-term memory or search through it.
 
-Оформление всех статусов и панелей использует выбранную общую палитру. [Встроенные темы и темы расширений](themes.md).
+Related topics: [Background tasks](background-tasks.md), [Helpers](subagents.md), [Customizing code analysis](lsp.md), [Permissions](permissions.md).
 
-## Собственное оформление
+[Return to documentation](en/README.md)
 
-Начиная с 0.6.33 расширения могут менять именованные участки OpenTUI: добавлять панели, оборачивать, заменять и скрывать обычные элементы. Защищённые подтверждения сохраняются. [Создание UI-мода и включение](ui-mods.md), [контракт автора](extensions/ui-composition.md). Alt+U открывает действия его кнопок с клавиатуры.
+The design of all statuses and panels uses the selected common palette. [Built-in themes and extension themes](themes.md).
 
-## Лимиты подписки ChatGPT
+<a name="собственное-оформление"></a>
 
-При выборе подключённого профиля ChatGPT вкладка «Контекст» показывает остаток лимитов и время сброса. Блок добавляет стандартное расширение подписки; при переходе на API-профиль он скрывается. Неизвестные или устаревшие данные отмечаются явно. [Подключение и отключение аккаунта](providers.md#подписка-chatgpt).
+## Own design
+
+Starting with 0.6.33, extensions can change named areas of OpenTUI: add panels, wrap, replace and hide regular elements. Secure confirmations are saved. [Creation of a UI mod and inclusion of](ui-mods.md), [author's contract](extensions/ui-composition.md). Alt+U opens the actions of its buttons from the keyboard.
+
+<a name="лимиты-подписки-chatgpt"></a>
+
+## ChatGPT subscription limits
+
+When you select a connected ChatGPT profile, the “Context” tab shows the remaining limits and reset time. The block adds a standard subscription extension; when you switch to the API profile, it is hidden. Unknown or outdated data is clearly marked. [Connecting and disconnecting an account](providers.md#chatgpt-subscription).

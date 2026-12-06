@@ -1,73 +1,89 @@
-# Запуск приложения и допуск проекта
+<a name="запуск-приложения-и-допуск-проекта"></a>
 
-[Архитектура](../architecture.md) · [Выбор проекта](../getting-started.md#2-выберите-проект) · [Исходный план](../contributors/plans/project-startup.md)
+# Launching the application and admitting the project
 
-Решение принято 30 октября 2026 года и впервые опубликовано в [CLI 0.6.44](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.44). [Отчёт о выпуске](../contributors/reports/release-0.6.44.md) фиксирует source, проверки и ограничения. OpenTUI остаётся на React и закреплённых зависимостях проекта.
+[Architecture](../architecture.md) · [Project selection](../getting-started.md#2-select-a-project) · [Initial plan](../contributors/plans/project-startup.md)
 
-## Намерение запуска и пути
+The decision was made on October 30, 2026 and was first published in [CLI 0.6.44](https://github.com/TheAsrada/ChiselCode/releases/tag/v0.6.44). [The release report of](../contributors/reports/release-0.6.44.md) records the source, checks and restrictions. OpenTUI remains on React and the project's pinned dependencies.
 
-`LaunchIntent` сохраняет invocation cwd отдельно от явного `--cwd`. Обычный терминал выбирает свою папку; `--launcher` открывает application home без workspace. Явный `--cwd` имеет приоритет и не получает fallback при ошибке. Задача и `--resume` без допустимого проекта завершаются до запроса модели. Windows-ярлыки и finish-page передают `--launcher`; updater без `RestartCwd` использует тот же вариант.
+<a name="намерение-запуска-и-пути"></a>
 
-`ApplicationPaths` собирает ChiselCode Home, каталог credentials, файл глобальной конфигурации по умолчанию, явно используемые `configPath` и собственные файлы установленного runtime. Путь default config берётся из общего helper с загрузчиком, включая Windows без `APPDATA`. Общие `/usr/bin`, `/usr/local/bin`, профиль пользователя и родительский каталог произвольного `configPath` целиком не закрываются. Bun/Node не считаются установленной копией ChiselCode по расположению executable.
+## Launch intent and paths
 
-`WorkspaceAdmission` проверяет существующий каталог, canonical path и файловую identity. `/cwd` дополнительно принимает файл и выбирает его родителя. Descriptor заморожен и связан с внутренней identity через `WeakMap`: JSON с полем `kind` допуска не выдаёт. Повторная проверка ловит замену папки и symlink перед публикацией scope и при повторном использовании открытого scope.
+`LaunchIntent` keeps the invocation cwd separate from the explicit `--cwd`. A regular terminal selects its folder; `--launcher` opens application home without workspace. Explicit `--cwd` takes precedence and does not receive fallback on error. The task and `--resume` without a valid project are completed before the model is requested. Windows shortcuts and finish-page pass `--launcher`; updater without `RestartCwd` uses the same option.
 
-Служебный root отклоняется. Узкое исключение managed worktree проверяет существующие registry, Git registration, ownership marker, состояние и filesystem stamp в `WorktreeService`. Нативные файловые инструменты используют `WorkspacePolicy`; служебные поддеревья исключаются и при более широком проекте. Это не OS sandbox для shell, MCP/LSP или доверенного JS.
+`ApplicationPaths` collects ChiselCode Home, the credentials directory, the default global configuration file, those explicitly used by `configPath`, and the installed runtime's own files. The default config path is taken from the common helper with the bootloader, including Windows without `APPDATA`. The general `/usr/bin`, `/usr/local/bin`, user profile and parent directory of an arbitrary `configPath` are not closed entirely. Bun/Node is not considered an installed copy of ChiselCode by executable location.
 
-Операции библиотеки навыков имеют собственную файловую границу: `load_skill` читает только объявленный навык с проверкой относительного пути и symlink; `create_skill` передаёт editing engine policy конкретного validated destination или staging. Общий `FilePathPolicy` задаёт только root и resolve; workspace-инструменты по-прежнему получают `WorkspacePolicy` с исключением служебных данных. Библиотечная операция не выдаёт допуск workspace.
+`WorkspaceAdmission` checks the existing directory, canonical path and file identity. `/cwd` additionally accepts the file and selects its parent. The Descriptor is frozen and connected to the internal identity via `WeakMap`: JSON with the `kind` field does not issue permission. The re-check catches folder and symlink substitutions before publishing the scope and when reusing the open scope.
 
-## Владельцы application и workspace
+Service root is rejected. The managed worktree narrow exception checks for existing registry, Git registration, ownership marker, status and filesystem stamp in `WorktreeService`. Native file tools use `WorkspacePolicy`; service subtrees are also excluded in a broader project. This is not an OS sandbox for shell, MCP/LSP or trusted JS.
 
-`HomeDraftController` использует общую модель представления, но не имеет executor или искусственного root. Он хранит текст, позицию редактора, режимы, модель и привязку выбранного проекта. `TuiController` беседы продолжает требовать строковый `projectPath`; `Session.projectPath` и публичные SDK не становятся nullable.
+Skill library operations have their own file boundary: `load_skill` reads only the declared skill with relative path and symlink checking; `create_skill` passes the editing engine policy of a specific validated destination or staging. General `FilePathPolicy` specifies only root and resolve; workspace tools still receive `WorkspacePolicy` with an overhead exception. Library Operations does not issue workspace permission.
 
-Application scope читает глобальную конфигурацию, каталог моделей, пользовательскую библиотеку, историю и updater. До выбора проекта нет project config/instructions, активации workspace extensions, MCP/LSP, project session и inference. Settings используют user target; проектная запись и trust без root возвращают явную причину. Для stdio MCP без workspace нужен абсолютный `transport.cwd`; HTTP-настройкам подставной root не нужен.
+<a name="владельцы-application-и-workspace"></a>
 
-Проектные действия окна worktree или UI contribution получают отдельного project-bound владельца и существующую очередь/approval resolver. Они не превращают главный черновик в runtime и не создают вкладку только ради открытия окна. Их roots учитываются при освобождении scope, а cleanup ждёт собственной операции. Настоящие беседы, процессы и помощники сохраняют захваченный root независимо от главной и других вкладок.
+## Owners of application and workspace
 
-## Открытие и восстановление
+`HomeDraftController` uses a common view model, but does not have an executor or artificial root. It stores the text, editor position, modes, model and binding of the selected project. `TuiController` conversation continues to require string `projectPath`; `Session.projectPath` and public SDK do not become nullable.
 
-`ProjectOpenService` владеет request ID, отменой, deadline и списком открывающихся roots. Он допускает путь, готовит существующий scope и проверяет owner перед commit выбора. Поздний результат отменённой операции не меняет новый выбор; после завершения I/O освобождаются только неиспользуемые scopes. Проверка UNC может продолжаться в ОС после отмены ожидания UI.
+Application scope reads global configuration, models directory, user library, history and updater. Before selecting a project, there is no project config/instructions, activation of workspace extensions, MCP/LSP, project session and inference. Settings uses user target; project entry and trust without root return explicit reason. For stdio MCP without workspace you need absolute `transport.cwd`; HTTP settings do not need a fake root.
 
-Сохранение главного черновика входит в ту же отменяемую операцию до допуска. Esc во время защищённой записи не позволяет поздно начать открытие проекта; ожидаемая отмена не публикует ошибку команды. Истечение deadline остаётся отдельным видимым отказом, а cleanup ждёт фактического завершения начатого I/O.
+Worktree or UI contribution window project actions get a separate project-bound owner and an existing queue/approval resolver. They don't turn the main draft into runtime or create a tab just for the sake of opening a window. Their roots are taken into account when releasing the scope, and cleanup waits for its own operation. Real conversations, processes and helpers keep the captured root independent of the main and other tabs.
 
-Выбор папки сохраняет набранный текст, режимы и модель и возвращает фокус композеру. Enter закрытия picker не отправляет задачу. Асинхронное восстановление проверяет поколение и revision ввода: даже ввод с последующей очисткой не позволяет старому чтению затереть новое состояние.
+<a name="открытие-и-восстановление"></a>
 
-В текущих исходниках `/cwd` использует одну колонку: путь, виртуальное окно папок и общие `MenuActions`. Недавние проекты и дубли полных путей не выводятся. Редактирование обновляет список после 120 мс; полный кеш каталога позволяет сразу показать предварительные совпадения. Фоновая проверка существования уточняет путь до доступности открытия. Ввод не канонизируется и курсор не перемещается; переход по строке явно заменяет путь. Относительный путь просмотра и открытия отсчитывается от одного захваченного base.
+## Discovery and restoration
 
-`DirectoryBrowser` принадлежит окну: одна порция читает до 256 записей, следующая продолжает тот же `Dir`, без повторного прохода от начала. При редких совпадениях окно читает следующие порции до 100 найденных папок или конца; видимые строки ограничены высотой. Кеш до восьми полностью прочитанных каталогов, до 2048 имён в каждом, живёт пять секунд. Просмотр не читает конфигурацию и инструкции проекта. Revision и `AbortSignal` исключают устаревшие ответы; закрытие освобождает курсор. Открытие по-прежнему проходит `ProjectOpenService` и допуск canonical identity; границы доступа и deadline не сокращены.
+`ProjectOpenService` owns request ID, cancellation, deadline and list of opening roots. It accepts a path, prepares an existing scope, and checks for owner before committing the selection. The late result of the undone operation does not change the new choice; After I/O is completed, only unused scopes are released. The UNC check may continue in the OS after the UI wait is cancelled.
 
-Отправленная `/cwd` очищается перед открытием picker. Текст настоящей задачи при открытии нижней кнопкой сохраняется. Чтение legacy черновика, состоящего только из `/cwd`, возвращает пустую строку; остальные тексты и механизм защищённого хранения не меняются. [Настоящие кадры окна](../assets/folder-picker/README.md).
+Saving the master draft is part of the same undo operation before acceptance. Esc during protected recording does not allow you to start opening a project late; expected cancellation does not publish a command error. The expiration of the deadline remains a separate visible failure, and cleanup waits for the actual completion of the started I/O.
 
-Application draft использует UUID экземпляра, отдельные metadata и revision-specific reference в `CredentialStore`. Публикация metadata атомарна под существующим lock. При отказе старый payload не перезаписывается; неопределённый исход публикации не разрешает удалить новый payload. Конфликт сохраняет второй текст под новой identity и возвращает ошибку. Восстановление закрытого экземпляра копирует текст; живой экземпляр не становится целью записи.
+Selecting a folder saves the typed text, modes, and model and returns focus to the composer. Enter closing picker does not dispatch the task. Asynchronous recovery checks the generation and revision of input: even input followed by cleanup does not allow the old read to overwrite the new state.
 
-## Перенос на первом запуске
+In the current sources, `/cwd` uses one column: path, virtual folder window and general `MenuActions`. Recent projects and duplicate full paths are not displayed. Editing updates the list after 120ms; a full directory cache allows preliminary matches to be shown immediately. A background existence check checks the path until the opening is available. The input is not canonicalized and the cursor does not move; following the line explicitly replaces the path. The relative path of viewing and opening is counted from one captured base.
 
-Решение принято 27 ноября 2026 года. Приложение передаёт окну порт `MigrationActions`. Обнаружение выполняется параллельно с интро и возвращает счётчики и признаки ошибок чтения. Подтверждение заново читает выбранные категории, чтобы обработать изменения источника. Через `/import` доступен тот же сервис без выбора проекта.
+`DirectoryBrowser` belongs to the window: one portion reads up to 256 records, the next one continues the same `Dir`, without going through the beginning again. For rare matches, the window reads the following portions up to 100 found folders or the end; visible lines are limited by height. A cache of up to eight fully read directories, up to 2048 names in each, lives for five seconds. View does not read the project configuration and instructions. Revision and `AbortSignal` exclude outdated answers; closing releases the cursor. The opening still passes `ProjectOpenService` and canonical identity approval; access boundaries and deadlines are not reduced.
 
-В `src/migration` адаптеры читают ограниченный объём локальных JSONL, TOML, JSONC и SQLite и преобразуют их в данные ChiselCode. SQLite открывается в режиме чтения. Сервис использует штатный проектный registry, библиотеку навыков, глобальный config и `CredentialStore`. История проходит допуск исходного проекта. Стабильный ID сессии зависит от источника и внешнего ID. Вставка под lock проектного индекса сохраняет раннюю копию и выдаёт результат «уже есть» при повторе. Профили импортируются до сессий, чтобы привязать историю к однозначно найденному профилю источника.
+The sent `/cwd` is cleared before opening the picker. The text of this task is saved when opened with the bottom button. Reading a legacy draft consisting of only `/cwd` returns an empty string; the rest of the texts and the secure storage mechanism do not change. [Real window frames](../assets/folder-picker/README.md).
 
-Глобальные правила хранятся по источникам в пользовательской папке и загружаются общим `InstructionResolver` перед проектными. Профили и MCP записываются через `updateGlobalConfig` под lock. Ссылки на секреты публикуются после записи в `CredentialStore`, разрешения и доверие из исходной системы не переносятся. Ошибка одного элемента учитывается в итогах его категории, а обработка остальных продолжается.
+Application draft uses instance UUID, separate metadata and revision-specific reference in `CredentialStore`. Publishing metadata is atomic under the existing lock. In case of failure, the old payload is not overwritten; an uncertain publication outcome does not allow the new payload to be deleted. The conflict saves the second text under the new identity and returns an error. Restoring a closed instance copies the text; the living instance does not become the target of recording.
 
-[Источники и сценарий пользователя](../migration.md) · [Анимации](interface-motion.md).
+<a name="перенос-на-первом-запуске"></a>
 
-## Общая история и восстановление
+## Transfer on first run
 
-Решение дополнено 2 ноября 2026 года: `/resume` использует единый `SessionHistoryCatalog` во всех состояниях главной и чата. Каталог объединяет существующие проектные индексы, скрывает дочерние истории помощников и фоновых исполнителей и сохраняет составную ссылку `project-id:session-id`. Одинаковые legacy UUID в разных проектах не сливаются; неоднозначный глобальный префикс отклоняется. Поиск и preview не открывают workspace.
+The decision was made on November 27, 2026. The application passes port `MigrationActions` to the window. The detection runs in parallel with the intro and returns counters and read error flags. Confirmation re-reads the selected categories to process source changes. Via `/import` the same service is available without selecting a project.
 
-История использует `SessionProjectRegistry` и `ProjectSessionStore.listReadonly`, без нового реестра и ремонта индекса при просмотре. Архивный viewer не создаёт controller/executor, не выполняет undo и pending tools и не переписывает session root. Resume обычной истории проверяет исходный путь и сохранённую canonical identity; недоступность оставляет readonly просмотр. Открытая вкладка выбирается повторно без прерывания побочных запросов и повторной привязки runtime. Новый разговор получает scope исходного проекта через `ProjectOpenService`; текущий root не подменяет сохранённый. Переименование и удаление адресуются исходному store после допуска папки. Служебный архив и недоступные roots сохраняют режим чтения. Флаг запуска `--resume` сохраняет проектное разрешение ID.
+In `src/migration`, adapters read a limited amount of local JSONL, TOML, JSONC and SQLite and convert them into ChiselCode data. SQLite opens in read mode. The service uses the standard project registry, skills library, global config and `CredentialStore`. The story passes the clearance of the original project. The stable session ID depends on the source and external ID. Inserting under the lock of the project index saves an earlier copy and produces the result “already there” when repeated. Profiles are imported before sessions to link the story to the uniquely found source profile.
 
-Окно использует общий `OpenTuiDialog` поверх сохранённого UI, native input, постраничный список и responsive preview. Отмена и закрытие возвращают фокус исходному composer. Асинхронный preview проверяет актуальность выбора; быстрые повторные действия блокируются до завершения операции.
+Global rules are stored by source in the user folder and loaded by the general `InstructionResolver` before the project ones. Profiles and MCP are recorded via `updateGlobalConfig` under lock. Links to secrets are published after recording in `CredentialStore`, permissions and trust are not transferred from the source system. The error of one element is taken into account in the totals of its category, and processing of the rest continues.
 
-## Контекст запроса и Markdown
+[Sources and user script](../migration.md) · [Animations](interface-motion.md).
 
-`AgentRuntime` строит `RuntimeIdentity` из VERSION, реально захваченных модели/профиля/режимов, adapter и cwd. Для CLI, OpenTUI и помощников используется один builder. После `model.request` routing итоговая модель уточняется core, а изменённый payload пересчитывается; данные расширения не заменяют identity приложения.
+<a name="общая-история-и-восстановление"></a>
 
-Owner-bound порт OpenTUI отдаёт один `UiSnapshot` на попытку. Он участвует в подсчёте и отправке через существующий ephemeral request context, не записываясь в Session, summary или checkpoint. При скрытом владельце возвращается только `ownerVisible: false`; UI другой вкладки и OS-window focus не читаются. Headless возвращает `available: false`. Выбранная следующая модель отличается от обслуживающей запрос.
+## General history and restoration
 
-Inline renderer преобразует только точные HTML-токены `<br>`, `<br/>`, `<br />` без атрибутов, без учёта регистра. Остальной HTML, code и escaped text сохраняют прежнее поведение. Исходный ответ и история не переписываются; native table renderer и узкий fallback получают многострочные chunks.
+The solution was updated on November 2, 2026: `/resume` uses a single `SessionHistoryCatalog` in all main and chat states. The directory merges existing project indexes, hides the child histories of helpers and background workers, and retains the compound reference `project-id:session-id`. Identical legacy UUID in different projects are not merged; an ambiguous global prefix is ​​rejected. Search and preview do not open workspace.
 
-## Проверки
+History uses `SessionProjectRegistry` and `ProjectSessionStore.listReadonly`, without new registry and index repair when viewed. The archive viewer does not create a controller/executor, does not execute undo and pending tools, and does not overwrite the session root. Resume of a normal history checks the source path and the saved canonical identity; unavailability leaves readonly viewing. The open tab is reselected without interrupting side requests and rebinding the runtime. The new conversation receives the scope of the original project via `ProjectOpenService`; The current root does not replace the saved one. Renaming and deleting are addressed to the original store after the folder is accepted. Service archive and inaccessible roots retain read mode. The start flag `--resume` saves the design resolution ID.
 
-Логика допуска и контекста входит в быстрый профиль. Настоящий OpenTUI с локальным HTTP-провайдером проверяет пустой старт, архив без исполнения, отказ Home, сохранение текста и отдельную отправку. Renderer, encrypted drafts, реальные Git/leases и Windows updater остаются в source/native проверках. В installed manifest smoke добавлен отказ `--launcher --json` до inference; отдельной копии полного source-набора в поставке нет. Результаты и ограничения фиксируются в [отчёте реализации](../contributors/reports/project-startup.md).
+The window uses a common `OpenTuiDialog` on top of the saved UI, native input, page list and responsive preview. Cancel and close return focus to the original composer. Asynchronous preview checks the relevance of the selection; fast repeat actions are blocked until the operation is completed.
 
-Владельцы внутренних модулей и направление импортов: [границы ответственности](module-boundaries.md#терминальное-приложение).
+<a name="контекст-запроса-и-markdown"></a>
+
+## Request context and Markdown
+
+`AgentRuntime` builds `RuntimeIdentity` from VERSION, actually captured model/profile/modes, adapter and cwd. One builder is used for CLI, OpenTUI and assistants. After `model.request` routing, the final model is refined core, and the changed payload is recalculated; These extensions do not replace the application's identity.
+
+The OpenTUI owner-bound port gives one `UiSnapshot` per attempt. It participates in counting and sending through the existing ephemeral request context without writing to the Session, summary or checkpoint. If the owner is hidden, only `ownerVisible: false` is returned; The UI of the other tab and OS-window focus are not readable. Headless returns `available: false`. The next model chosen is different from the one serving the request.
+
+Inline renderer converts only exact HTML tokens `<br>`, `<br/>`, `<br />` without attributes, case insensitive. The rest of HTML, code and escaped text retain the same behavior. The original answer and history are not being rewritten; native table renderer and narrow fallback receive multi-line chunks.
+
+<a name="проверки"></a>
+
+## Checks
+
+The tolerance and context logic is included in the quick profile. Real OpenTUI with local HTTP provider checks empty start, archive without execution, Home failure, text save and separate send. Renderer, encrypted drafts, real Git/leases and Windows updater remain in source/native checks. Added failure `--launcher --json` to inference in installed manifest smoke; There is no separate copy of the complete source set included in the distribution. The results and limitations are recorded in the [implementation report](../contributors/reports/project-startup.md).
+
+Owners of internal modules and direction of imports: [limits of responsibility](module-boundaries.md#terminal-application).

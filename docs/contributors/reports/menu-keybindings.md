@@ -1,32 +1,40 @@
-# Навигация меню и именованные действия
+<a name="навигация-меню-и-именованные-действия"></a>
 
-[Материалы участников](../README.md) · [План](../plans/menu-keybindings.md) · [Контракт фокуса](../../architecture/menu-navigation.md) · [Клавиши](../../keybindings.md)
+# Menu Navigation and Named Actions
 
-Изменение для CLI 0.6.49 реализует план меню на базе `977c4a4cb0026d138b45b78318c2e517be996377` (0.6.48). Уже реализованное меню LSP сохранено. React и OpenTUI 0.5.12 не обновлялись.
+[Participant Materials](../README.md) · [Plan](../plans/menu-keybindings.md) · [Focus Contract](../../architecture/menu-navigation.md) · [Keys](../../keybindings.md)
 
-## Поведение
+Change for CLI 0.6.49 implements a menu plan based on `977c4a4cb0026d138b45b78318c2e517be996377` (0.6.48). The already implemented menu LSP has been saved. React and OpenTUI 0.5.12 were not updated.
 
-Модели, навыки и история обходятся через Tab: подразделы, поиск, список, действия. Ручной ID и обновление доступны при незавершённом каталоге; инструкции навыков прокручиваются. Компактная строка позволяет выбрать каждую доступную операцию. Settings сохраняет Ctrl+F и Ctrl+S текущей формы; F2 и локальные команды разделов удалены. В боковой панели Tab достигает полосы разделов, ←/→ выбирают раздел. Рабочие копии, помощники и фон используют именованные действия; подтверждения и контроллеры операций сохранены.
+<a name="поведение"></a>
 
-Снятые сочетания не передаются чату за открытым окном. Глобальные клавиши главной, история ввода, вкладки, diff, буфер и подтверждения сохраняются. `/help` не возвращён.
+## Behavior
 
-## Настоящие кадры до и после
+Models, skills and history are accessed through the Tab: subsections, search, list, actions. Manual ID and update are available when the catalog is incomplete; skill instructions scroll. The compact line allows you to select every available operation. Settings saves Ctrl+F and Ctrl+S of the current form; F2 and local partition commands have been removed. In the sidebar, Tab reaches the section bar, ←/→ select a section. Working copies, helpers, and background use named actions; confirmations and operation controllers are preserved.
 
-«До» получено из исходников `977c4a4`, «после» — из реализации этого изменения. Демонстрационные данные изолированы, подключение к API не требуется. PNG получены из native `captureSpans`, исходные TXT/JSON лежат рядом. Старые иллюстрации прошлых выпусков сохранены в своих отчётах.
+Removed combinations are not transmitted to the chat outside the open window. Global home keys, input history, tabs, diff, buffer and confirmations are saved. `/help` not returned.
 
-| Окно | До, 80×24 | После, 80×24 |
+<a name="настоящие-кадры-до-и-после"></a>
+
+## Real before and after shots
+
+“Before” is obtained from the `977c4a4` sources, “after” is from the implementation of this change. Demo data is isolated, no connection to API required. PNG are obtained from native `captureSpans`, the original TXT/JSON are nearby. Old illustrations from previous issues are saved in their reports.
+
+| Window | Up to, 80×24 | After, 80×24 |
 | --- | --- | --- |
-| Модели | [Кадр](../../assets/menu-keybindings/before-models-80x24.png) | [Кадр](../../assets/menu-keybindings/after-models-80x24.png) |
-| Навыки | [Кадр](../../assets/menu-keybindings/before-skills-80x24.png) | [Кадр](../../assets/menu-keybindings/after-skills-80x24.png) |
-| История | [Кадр](../../assets/menu-keybindings/before-sessions-80x24.png) | [Кадр](../../assets/menu-keybindings/after-sessions-80x24.png) |
-| Settings | [Кадр](../../assets/menu-keybindings/before-settings-80x24.png) | [Кадр](../../assets/menu-keybindings/after-settings-80x24.png) |
+| Models | [Frame](../../assets/menu-keybindings/before-models-80x24.png) | [Frame](../../assets/menu-keybindings/after-models-80x24.png) |
+| Skills | [Frame](../../assets/menu-keybindings/before-skills-80x24.png) | [Frame](../../assets/menu-keybindings/after-skills-80x24.png) |
+| History | [Frame](../../assets/menu-keybindings/before-sessions-80x24.png) | [Frame](../../assets/menu-keybindings/after-sessions-80x24.png) |
+| Settings | [Frame](../../assets/menu-keybindings/before-settings-80x24.png) | [Frame](../../assets/menu-keybindings/after-settings-80x24.png) |
 
-Компактные кадры 32×10: [модели](../../assets/menu-keybindings/after-models-32x10.png), [навыки](../../assets/menu-keybindings/after-skills-32x10.png), [история](../../assets/menu-keybindings/after-sessions-32x10.png), [Settings](../../assets/menu-keybindings/after-settings-32x10.png). [Все размеры и воспроизведение](../../assets/menu-keybindings/README.md).
+Compact frames 32×10: [models](../../assets/menu-keybindings/after-models-32x10.png), [skills](../../assets/menu-keybindings/after-skills-32x10.png), [history](../../assets/menu-keybindings/after-sessions-32x10.png), [Settings](../../assets/menu-keybindings/after-settings-32x10.png). [All sizes and reproduction](../../assets/menu-keybindings/README.md).
 
-## Проверки
+<a name="проверки"></a>
 
-На Windows выполнены точечные native tests моделей, навыков, истории, Settings/MCP, панели, помощников, фона и рабочих копий. Новая матрица из 17 tests в `menu-keybindings.test.tsx` проверяет именованные операции на 120×40, 80×24, 60×15 и 32×10, снятые сочетания, ввод русского ID, прокрутку инструкций, подтверждение удаления и held key после resize. Production fixtures сохраняют проверки настоящих root, разрешений, сохранения и cleanup; меняется путь к действию.
+## Checks
 
-В подготовленном рабочем дереве Windows прошли `test:fast` (492 tests), typecheck, lint и build; CLI JS вернул 0.6.49. Lint завершился без ошибок, с 418 warnings и 58 infos. `docs:check` подтвердил 136 страниц и 1536 локальных ссылок без ошибок. Отдельный прогон 141 UI-проверки и последующие затронутые tests прошли; эти наборы пересекаются и не суммируются. Runtime-сценарии истории, Settings, рабочих копий, фона и обычного TUI помощников прошли. Проверка parent delegation один раз достигла существующего лимита 45 с; единственный точечный повтор прошёл за 44,4 с. Лимит и assertions не менялись.
+On Windows, spot native tests were performed on models, skills, history, Settings/MCP, panels, assistants, backgrounds and working copies. The new matrix of 17 tests in `menu-keybindings.test.tsx` checks named operations at 120x40, 80x24, 60x15 and 32x10, unchecked combinations, Russian ID entry, instruction scrolling, delete confirmation and held key after resize. Production fixtures keep checks for real root, permissions, save and cleanup; the path to action changes.
 
-Итоговые результаты точного release source, шести jobs Native validation и публикации сохранены в [отчёте CLI 0.6.49](release-0.6.49.md). Системный clipboard дополнительно проверен в native CI Windows/macOS. Физические терминалы и macOS Intel этим локальным renderer-прогоном не подтверждены.
+In the prepared Windows working tree, `test:fast` (492 tests), typecheck, lint and build passed; CLI JS returned 0.6.49. Lint completed without errors, with 418 warnings and 58 infos. `docs:check` verified 136 pages and 1536 local links without errors. A separate run of 141 UI tests and subsequent affected tests passed; these sets intersect and do not add up. Runtime scripts for history, Settings, working copies, background and the usual TUI assistants have passed. The parent delegation check reached the existing 45s limit once; the only point repetition was completed in 44.4 s. The limit and assertions did not change.
+
+The final results of the exact release source, six jobs Native validation and publication are saved in the [report CLI 0.6.49](release-0.6.49.md). The system clipboard is additionally tested in native CI Windows/macOS. Physical terminals and macOS Intel are not confirmed by this local renderer run.

@@ -1,105 +1,121 @@
-# MCP: внешние инструменты и навыки
+<a name="mcp-внешние-инструменты-и-навыки"></a>
 
-[Документация](README.md) · [Разрешения](permissions.md) · [CLI](cli.md)
+# MCP: external tools and skills
 
-MCP подключает к агенту инструменты других сервисов: поиск в GitHub, запросы к базе данных, работу с мониторингом или браузером. Инструменты проходят через обычные режимы, подтверждения, отмену и историю ChiselCode. Настраивайте подключения в `/mcp`. Серверы со Skills over MCP также добавляют [навыки в общую библиотеку](skills.md#навыки-из-mcp).
+[Documentation](en/README.md) · [Permits](permissions.md) · [CLI](cli.md)
 
-## Настройки → Инструменты → MCP
+MCP connects tools from other services to the agent: search in GitHub, queries to the database, work with monitoring or browser. Tools go through normal modes, confirmations, cancellations and ChiselCode history. Set up connections in `/mcp`. Servers with Skills over MCP also add [skills to the shared library of](skills.md#skills-from-mcp).
 
-В 0.6.34 управление подключениями встроено в Settings. Здесь видны серверы и их состояния; выбор открывает инструменты, разрешения, учётные данные и диагностику в той же области. Добавление и проверка подключения также остаются внутри настроек. Команда `/mcp` продолжает открывать отдельное окно.
+<a name="настройки--инструменты--mcp"></a>
 
-Стрелки и Enter выбирают строки, PgUp/PgDn листают список; действие «Проверить подключение» проверяет новую форму, «Добавить, доверить и подключить» явно добавляет проверенный сервер; категории разрешений сохраняются автоматически. Ctrl+C или «Остановить проверку» отменяет текущую проверку. Tab обходит содержимое и действия; стрелки выбирают операцию, Enter или Space выполняет её. Esc возвращает на предыдущий экран MCP; в корне закрывает Settings, а на узком экране возвращает к списку разделов. Ctrl+F ищет по Settings; ввод секрета в скрытой панели не перехватывает поиск. При переходе в другой раздел незавершённое подключение сохраняется до закрытия настроек. Незавершённая установочная форма остаётся в памяти до закрытия; непроверенное подключение не устанавливается. Записи разрешений завершаются перед переходом и закрытием; при ошибке ввод сохраняется.
+## Settings → Tools → MCP
 
-Просмотр раздела сам по себе не запускает инструменты. Доверие проекта, подтверждение запуска, отдельные правила и хранение секретов работают через прежний MCP-контроллер. [Настоящие кадры и проверки](contributors/reports/settings-tools.md).
+In 0.6.34, connection management is built into Settings. Here you can see the servers and their states; selecting it opens tools, permissions, credentials, and diagnostics in the same area. Adding and checking the connection also remains within the settings. The command `/mcp` continues to open a separate window.
 
-## Добавить удалённый сервер
+Arrows and Enter select lines, PgUp/PgDn scroll through the list; the “Check connection” action checks the new form, “Add, trust and connect” explicitly adds a verified server; Permission categories are saved automatically. Ctrl+C or “Stop Scan” cancels the current scan. Tab traverses content and actions; arrows select an operation, Enter or Space performs it. Esc returns to the previous screen MCP; closes Settings at the root, and on a narrow screen returns to the list of sections. Ctrl+F searches by Settings; entering a secret in a hidden panel does not intercept the search. When you move to another section, the incomplete connection is saved until the settings are closed. An incomplete installation form remains in memory until it is closed; an unverified connection is not established. Permission records are completed before transition and closure; If there is an error, the input is saved.
 
-1. Откройте `/mcp` → **Добавить MCP** → **Вставить URL**.
-2. Задайте короткий ID, например `github`, и полный MCP endpoint сервиса. Обычно это HTTPS-адрес с `/mcp`; адрес REST API вместо MCP не подойдёт.
-3. Если сервер использует bearer token, откройте поле токена. Ввод скрыт; значение сохранится отдельно от конфигурации.
-4. Нажмите **Проверить подключение**. ChiselCode проверит инициализацию, согласует протокол и обнаружит инструменты.
-5. В предпросмотре откройте **Обнаруженные инструменты**, посмотрите назначение и классификацию. Выберите правила для чтения, записи, разрушительных и неизвестных действий, затем **Добавить, доверить и подключить**.
+Viewing a section does not itself launch the tools. Project trust, launch confirmation, individual rules and secret storage work through the previous MCP controller. [Real shots and inspections](contributors/reports/settings-tools.md).
 
-Для удалённых серверов используется Streamable HTTP. HTTP без TLS разрешён только на loopback (`localhost`, `127.0.0.1`, `::1`). URL с логином, паролем или секретными query-параметрами отклоняется. Перенаправления endpoint запрещены, чтобы учётные данные не уходили на другой адрес.
+<a name="добавить-удалённый-сервер"></a>
 
-При ответе сервера «Нужна авторизация» можно сохранить подключение и добавить токен через **Учётные данные**. OAuth-вход через браузер пока не реализован: серверу, поддерживающему только OAuth, потребуется этот будущий способ входа. Попап не выдаёт отсутствие авторизации за успешное подключение.
+## Add remote server
 
-## Добавить локальный сервер
+1. Open `/mcp` → **Add MCP** → **Insert URL**.
+2. Specify a short ID, for example `github`, and the full MCP endpoint of the service. Typically this is a HTTPS address with `/mcp`; the address REST API instead of MCP will not work.
+3. If the server uses a bearer token, open the token field. The input is hidden; the value will be saved separately from the configuration.
+4. Press **Check connection**. ChiselCode will check initialization, negotiate the protocol, and discover tools.
+5. In the preview, open **Detected tools**, see the purpose and classification. Select the rules for Read, Write, Destructive and Unknown, then **Add, Trust and Connect**.
 
-Выберите **Локальная команда**, введите отдельный исполняемый файл и аргументы в одну строку. Например, официальный filesystem-сервер:
+For remote servers, Streamable HTTP is used. HTTP without TLS is allowed only on loopback (`localhost`, `127.0.0.1`, `::1`). URL with login, password or secret query parameters is rejected. Endpoint redirects are prohibited to prevent credentials from going to another address.
+
+When the server responds “Authorization required,” you can save the connection and add a token via **Credentials**. OAuth browser login is not yet implemented: a server that only supports OAuth will need this future login method. The popup does not report a lack of authorization as a successful connection.
+
+<a name="добавить-локальный-сервер"></a>
+
+## Add local server
+
+Select **Local command**, enter the separate executable file and arguments on one line. For example, the official filesystem server:
 
 ```text
 npx -y @modelcontextprotocol/server-filesystem@2026.8.31 /home/me/project
 ```
 
-На Windows путь с пробелами заключите в кавычки. Для постоянного подключения выбирайте известную версию пакета. ChiselCode сохраняет ваши аргументы и не меняет версии автоматически.
+On Windows, enclose paths with spaces in quotation marks. For a permanent connection, choose a known version of the package. ChiselCode preserves your arguments and does not change versions automatically.
 
-При необходимости укажите рабочую папку. В **Окружении** можно добавить:
+If necessary, specify a working folder. In **Environment** you can add:
 
-| Тип значения | Когда использовать |
+| Value type | When to use |
 | --- | --- |
-| Секрет | Ввести API key, пароль или строку подключения; в config остаётся `secretRef` |
-| Переменная среды | Прочитать существующую переменную, например `API_TOKEN`; в config остаётся `envRef` |
-| Обычное значение | Регион, имя проекта и другие несекретные настройки |
+| Secret | Enter API key, password or connection string; in config it remains `secretRef` |
+| Environment variable | Read an existing variable, for example `API_TOKEN`; in config it remains `envRef` |
+| Normal meaning | Region, project name and other non-secret settings |
 
-Команда запускается напрямую, без shell-операторов и подстановок. Перед **Проверить подключение** отображается команда; тест действительно запускает её с вашими правами. Рабочая папка разрешается до реального пути, включая символические ссылки и Windows junctions; диагностика проверяет тот же путь. Stdio-сервер должен писать MCP-сообщения в stdout, а обычные сообщения — в stderr. SDK может запускать кратковременный процесс проверки протокола перед основным процессом; отмена теста дожидается завершения обоих процессов.
+The command is launched directly, without shell operators or substitutions. Before **Check connection** the command is displayed; the test actually runs it with your rights. The working folder resolves to the real path, including symbolic links and Windows junctions; diagnostics checks the same path. The stdio server should write MCP messages to stdout, and regular messages to stderr. SDK can run a short-term protocol check process before the main process; canceling the test waits for both processes to complete.
 
-Проверка черновика не сохраняет конфигурацию или секреты. Закрытие окна завершает тестовое подключение. **Расширенная настройка** принимает строгий объект сервера для раздельных `command`/`args`, HTTP headers, ссылок на секреты и таймаутов.
+Draft review does not save configuration or secrets. Closing the window ends the test connection. **Advanced configuration** accepts a strict server object for separate `command`/`args`, HTTP headers, secret references and timeouts.
 
-## Все проекты или один проект
+<a name="все-проекты-или-один-проект"></a>
 
-**Для всех проектов** сохраняет сервер в пользовательском `config.json`. **Этот проект** сохраняет его в `.chiselrc`. Пользовательский сервер с тем же ID имеет приоритет: репозиторий не может подменить его endpoint, команду или разрешения.
+## All projects or one project
 
-Сервер из клонированного проекта никогда не запускается автоматически. Откройте его в `/mcp` → **Проверить и доверить**: окно покажет точную команду, рабочую папку, ссылки окружения либо удалённый адрес. Источники окружения, HTTP headers и токена показаны как ссылки, без чтения секретных значений. **Доверить и запустить** разрешает именно эту конфигурацию. Это требуется и для проектного HTTP-сервера, который может запросить ваши секреты.
+**For all projects,** saves the server in the user `config.json`. **This project** saves it in `.chiselrc`. A user server with the same ID has priority: the repository cannot replace its endpoint, command or permissions.
 
-Доверие хранится в пользовательском `mcp-trust.json`, привязано к SHA-256 конфигурации и корню проекта. Изменение команды, аргументов, папки, окружения, авторизации, правил или других настроек отменяет прежнее доверие. Репозиторий не может назначить себе разрешения `allow`; его явные запреты сохраняются. Bypass не заменяет доверие.
+The server from a cloned project never starts automatically. Open it in `/mcp` → **Check and trust**: the window will show the exact command, working folder, environment links or remote address. The environment, HTTP headers and token sources are shown as links, without reading the secret values. **Trust and run** allows this particular configuration. This is also required for the project HTTP server, which can request your secrets.
 
-## Разрешения и Plan
+The trust is stored in the user `mcp-trust.json`, tied to the SHA-256 configuration and project root. Changing the command, arguments, folder, environment, authorization, rules, or other settings revokes the previous trust. The repository cannot assign permissions `allow` to itself; its explicit prohibitions remain. Bypass is not a substitute for trust.
 
-Начальные правила мастера и `mcp add`: чтение — **Разрешать**, запись, разрушительные и неизвестные операции — **Спрашивать**. Ручная конфигурация без правил использует **Спрашивать** для всех MCP-категорий.
+<a name="разрешения-и-plan"></a>
 
-| Категория | Примеры | Plan |
+## Permissions and Plan
+
+Initial master rules and `mcp add`: read - **Allow**, write, destructive and unknown operations - **Ask**. Manual configuration without rules uses **Ask** for all MCP categories.
+
+| Category | Examples | Plan |
 | --- | --- | --- |
-| Внешнее чтение | `github.search_code`, `github.get_issue` | Доступно с разрешением |
-| Внешняя запись | `github.create_issue`, `github.comment_issue` | Заблокировано |
-| Разрушительные действия | `github.merge_pull_request`, удаление данных | Заблокировано |
-| Неизвестные действия | Произвольный SQL, RPC или неоднозначный tool | Заблокировано |
+| External reading | `github.search_code`, `github.get_issue` | Available with permission |
+| External recording | `github.create_issue`, `github.comment_issue` | Blocked |
+| Destructive actions | `github.merge_pull_request`, data deletion | Blocked |
+| Unknown actions | Arbitrary SQL, RPC or ambiguous tool | Blocked |
 
-Чтение определяется консервативно по имени, описанию, схеме и MCP annotations. `readOnlyHint` не делает `delete`, `merge` или выполнение произвольного кода безопасным. Неоднозначный `query` считается потенциальной записью. Инструменты выполнения локального кода также запрещены в Plan.
+The read is defined conservatively by name, description, schema, and MCP annotations. `readOnlyHint` does not make `delete`, `merge`, or arbitrary code execution safe. The ambiguous `query` is considered a potential entry. Local code execution tools are also prohibited in Plan.
 
-В разделе **Разрешения** задаются категории, а в **Инструменты** → выбранный tool — индивидуальное правило. Любой применимый **Запретить** имеет приоритет. Затем выбирается правило tool, категории, сервера (`permissions.default`) и наконец `ask` по умолчанию.
+In the section **Permissions** categories are specified, and in **Tools** → the selected tool is an individual rule. Any applicable **Deny** takes precedence. Then the rule is selected: tool, category, server (`permissions.default`) and finally `ask` as the default.
 
-Подтверждение показывает сервер, действие, ресурс и последствия. **Всегда разрешать этот tool** разрешает только его, сохраняя правила остальных инструментов. Для разрушительных действий этой кнопки нет. Accept edits не разрешает внешнюю запись; Dont ask отклоняет операции, требующие подтверждения. Включённый пользователем Bypass пропускает такие вопросы, сохраняя явные запреты, Plan и доверие проекта.
+The confirmation shows the server, the action, the resource, and the consequences. **Always allow this tool** allows only this tool, preserving the rules of other tools. There is no button for destructive actions. Accept edits does not allow external writing; Dont ask rejects transactions that require confirmation. User-enabled Bypass bypasses such issues while maintaining explicit prohibitions, Plan, and project trust.
 
-Локальный MCP-процесс работает с правами пользователя и не является системной песочницей. Разрешения контролируют вызовы агента, но не могут проверить реализацию недоверенного сервера или запретить ему действия во время запуска. Подключайте проверенные серверы; для недоверенного кода используйте отдельное ограниченное окружение.
+The local MCP process runs with user rights and is not a system sandbox. Permissions control agent calls, but cannot check the implementation of an untrusted server or prevent it from acting during startup. Connect trusted servers; For untrusted code, use a separate restricted environment.
 
-## Работа в разговоре
+<a name="работа-в-разговоре"></a>
 
-Агент видит имена вида `github.search_code`, а исходное имя передаётся соответствующему серверу. MCP-вызов отображается компактно как **GitHub · Search issues**, без JSON-RPC-пакетов. Прогресс появляется в текущей активности, сохраняя ленту без промежуточных уведомлений.
+## Work in conversation
 
-Большие ответы сокращаются в контексте и сохраняются в обычный `tool-result://` artifact. Агент читает нужные строки через `read_tool_result`. Структурированные ответы сохраняются вместе с текстом; изображения и другие бинарные вложения пока представлены описанием типа, без загрузки в контекст.
+The agent sees names like `github.search_code`, and the original name is passed on to the corresponding server. The MCP call is displayed compactly as **GitHub · Search issues**, without JSON-RPC packages. Progress appears in the current activity, saving the feed without intermediate notifications.
 
-При большом количестве tools каталог выбирает до 32 MCP-схем по запросу, закреплениям и недавним вызовам, с общим бюджетом 96 KiB на turn. Точное имя в запросе и явный выбор через `discover_mcp_tools` имеют приоритет над закреплениями и автоматическими совпадениями; локальные инструменты сохраняются. Отдельные MCP-схемы свыше 64 KiB не импортируются и получают запись в диагностике. `discover_mcp_tools` позволяет найти и включить нужные инструменты. Изменения списка на сервере обновляются без перезапуска приложения; изменившееся после подготовки действие требует нового вызова.
+Large answers are shortened in context and saved into a regular `tool-result://` artifact. The agent reads the required lines through `read_tool_result`. Structured answers are saved along with the text; images and other binary attachments are still represented by a type description, without being loaded into context.
 
-Ctrl+C отменяет текущий запрос и передаёт отмену MCP. Другие вкладки и их вызовы продолжают работу. Сервер должен соблюдать отмену протокола; уже совершённые внешние действия не откатываются. Локальные MCP-операции с возможной записью синхронизируются с изменениями общего workspace; удалённая запись не блокирует независимые локальные правки.
+With a large number of tools, the catalog selects up to 32 MCP circuits based on requests, assignments and recent calls, with a total budget of 96 KiB per turn. The exact name in the query and explicit selection via `discover_mcp_tools` take precedence over pins and automatic matches; local instruments are preserved. Individual MCP circuits over 64 KiB are not imported and receive an entry in the diagnostics. `discover_mcp_tools` allows you to find and enable the tools you need. Changes to the list on the server are updated without restarting the application; an action that has changed after preparation requires a new call.
 
-## Диагностика и сбои
+Ctrl+C cancels the current request and passes the cancellation to MCP. Other tabs and their calls continue to work. The server must respect protocol override; External actions already completed are not rolled back. Local MCP operations with possible recording are synchronized with changes in the general workspace; remote writing does not block independent local edits.
 
-В `/mcp` откройте сервер → **Диагностика** или **Журнал соединения**. Проверяются конфигурация, executable для локальной команды, запуск, инициализация, протокол, авторизация, tools и время подключения. Ошибка одного сервера оставляет локальные инструменты и остальные подключения доступными.
+<a name="диагностика-и-сбои"></a>
 
-Переподключение выполняется с ограничением до трёх автоматических попыток и растущей задержкой. Инструмент при этом не вызывается повторно. Если связь оборвалась во время внешнего изменения, сначала проверьте внешний ресурс: действие могло завершиться. **Переподключить** запускает новую явную попытку. **Разорвать соединение** удерживает сервер отключённым до явного подключения; **Отключить** сохраняет этот выбор для следующих запусков.
+## Diagnostics and failures
 
-| Состояние / ошибка | Что сделать |
+In `/mcp`, open the server → **Diagnostics** or **Connection log**. Configuration, executable for local command, startup, initialization, protocol, authorization, tools and connection time are checked. A single server failure leaves local tools and other connections available.
+
+Reconnection is performed with a limit of up to three automatic attempts and an increasing delay. The tool is not called again. If the connection is broken during an external change, first check the external resource: the action may have completed. **Reconnect** starts a new explicit attempt. **Clear connection** keeps server disconnected until explicitly connected; **Disable** saves this selection for future runs.
+
+| Status/Error | What to do |
 | --- | --- |
-| Нужно доверие | Проверить команду или адрес проекта и выдать доверие в `/mcp` |
-| Нужна авторизация | Добавить токен / переменную среды; OAuth-only сервер пока не поддерживается |
-| Исполняемый файл не найден | Проверить Node/npx, абсолютный путь, PATH и рабочую папку |
-| Ошибка протокола | Указать MCP endpoint; убрать посторонний stdout у локального сервера |
-| Сервер завершился | Посмотреть безопасный stderr в диагностике; проверить зависимости сервера |
-| Изменился tool | Повторно обнаружить инструменты и отправить новый вызов |
-| Невалидная конфигурация | Исправить указанное поле; остальные валидные серверы сохраняют работоспособность |
+| Need trust | Check the command or project address and issue trust in `/mcp` |
+| Authorization required | Add token/environment variable; OAuth-only server is not yet supported |
+| Executable file not found | Check Node/npx, absolute path, PATH and working folder |
+| Protocol error | Specify MCP endpoint; remove extraneous stdout from the local server |
+| Server ended | View safe stderr in diagnostics; check server dependencies |
+| Tool has changed | Re-detect the tools and send a new call |
+| Invalid configuration | Correct the specified field; other valid servers remain operational |
 
-Журнал ограничен текущим запуском и последними 80 записями. Для защиты от чрезмерных ответов каталог ограничен 1000 tools и 4 MiB, stdio-сообщение — 10 MiB, HTTP-ответ или SSE-поток — 16 MiB. После превышения лимита используйте более узкий запрос; большой корректный результат в пределах лимита сохраняется как artifact. SDK не предоставляет код завершения stdio-процесса через публичный API; диагностика показывает закрытие соединения и доступный stderr. Учётные данные и известные секретные значения редактируются до попадания в ошибки, события, результаты, artifacts и сессии. Для передачи сторонних логов всё равно проверяйте их на чувствительные данные.
+The log is limited to the current run and the last 80 entries. To protect against excessive responses, the directory is limited to 1000 tools and 4 MiB, stdio message - 10 MiB, HTTP response or SSE stream - 16 MiB. Once the limit is exceeded, use a narrower query; A large correct result within the limit is saved as an artifact. SDK does not provide stdio process exit code via public API; Diagnostics shows connection closed and available stderr. Credentials and known secret values ​​are edited before entering errors, events, results, artifacts and sessions. To transmit third-party logs, still check them for sensitive data.
 
 ## CLI
 
@@ -120,24 +136,28 @@ chisel mcp enable github
 chisel mcp remove github
 ```
 
-`--cwd` выбирает проект. `list` и `info` не запускают команды; `tools`, `doctor` и `logs` подключаются только к включённым доверенным серверам. CLI `add` сохраняет конфигурацию; `--test` дополнительно подключается. `--env-ref NAME=ENV_NAME` и `--secret-ref NAME=reference` добавляют ссылки окружения. В CI используйте `envRef`; обычный пользователь вводит секрет в `/mcp`.
+`--cwd` selects the project. `list` and `info` do not run commands; `tools`, `doctor` and `logs` only connect to enabled trusted servers. CLI `add` saves the configuration; `--test` is additionally connected. `--env-ref NAME=ENV_NAME` and `--secret-ref NAME=reference` add environment links. In CI use `envRef`; a normal user enters a secret into `/mcp`.
 
-Если `add --test` сообщил о тайм-ауте, проверьте наличие записи через `chisel mcp info <ID>`. Конфигурация сохраняется перед проверкой подключения. Если запись есть, запустите `chisel mcp doctor <ID>`. Фактический результат вызова инструмента можно проверить в истории разговора. [Как читать исход запроса](sessions.md#проверить-исход-запроса).
+If `add --test` reported a timeout, check for entry via `chisel mcp info <ID>`. The configuration is saved before the connection is tested. If there is an entry, run `chisel mcp doctor <ID>`. The actual result of calling the tool can be checked in the conversation history. [How to read the outcome of a request](sessions.md#check-the-outcome-of-the-request).
 
-В JSON-режиме выводится один объект. Код 0 означает успех, 1 — ошибку команды, 2 у `doctor` — провал проверки или необходимое доверие/авторизацию. Все команды закрывают свои подключения перед завершением.
+In JSON mode, one object is displayed. Code 0 means success, 1 means command error, 2 for `doctor` means verification failure or required trust/authorization. All commands close their connections before exiting.
 
-## Конфигурация и текущие границы
+<a name="конфигурация-и-текущие-границы"></a>
 
-MCP использует версию `mcp.schemaVersion: 1` внутри существующего config v2 или `.chiselrc`. Пример со ссылками и индивидуальными разрешениями: [конфигурация](configuration.md#mcp).
+## Configuration and current boundaries
 
-Credentials используют существующее `credentials.enc` и абстракцию `CredentialStorage`; raw tokens не записываются в MCP config. Файл шифруется AES-256-GCM, но пока не заменяет native OS keychain и не защищает от доступа под вашей учётной записью.
+MCP uses version `mcp.schemaVersion: 1` inside existing config v2 or `.chiselrc`. Example with links and individual permissions: [configuration](configuration.md#mcp).
 
-Через stdio и Streamable HTTP поддерживаются tools, уведомления списка, прогресс, отмена и Skills over MCP. Для навыков поддерживается чтение ресурсов по манифесту. Общий каталог ресурсов, MCP prompts, tasks, OAuth browser flow, elicitation и MCP Apps пока недоступны. Legacy SSE-only endpoint не поддерживается. Основа использует официальный [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk), без отдельного JSON-RPC executor.
+Credentials use the existing `credentials.enc` and the `CredentialStorage` abstraction; raw tokens are not written to MCP config. The file is encrypted AES-256-GCM, but does not yet replace the native OS keychain and does not protect against access under your account.
 
-## Как сервер публикует навыки
+Through stdio and Streamable HTTP tools, list notifications, progress, cancel and Skills over MCP are supported. For skills, reading resources by manifest is supported. The general resource directory, MCP prompts, tasks, OAuth browser flow, elicitation and MCP Apps are not yet available. Legacy SSE-only endpoint is not supported. The framework uses the official [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk), without a separate JSON-RPC executor.
 
-ChiselCode обнаруживает расширение `io.modelcontextprotocol/skills` вместе с capability `resources`. Сервер реализует `skills/list` с пагинацией `nextCursor`, `skills/get` по URI и `resources/read` для каждого файла. В каждой записи передайте URI файла `SKILL.md`, полную YAML-шапку как JSON-объект и манифест всех файлов с URI, размером в байтах и SHA-256 вида `sha256:<hex>`. Динамические навыки с `resources: "dynamic"` пропускаются. Текст должен быть в UTF-8. [Спецификация Skills over MCP](https://modelcontextprotocol.io/extensions/skills/overview).
+<a name="как-сервер-публикует-навыки"></a>
 
-Если сервер публикует `skill://review/SKILL.md` с `name: review`, а пользователь подключил его с ID `github`, команда будет `/github:review`. ID берётся из локальной настройки подключения. Одинаковые имена у разных серверов получают разные префиксы. Если один сервер объявляет одно имя для разных URI, спорное имя пропускается и в журнале подключения появляется предупреждение.
+## How the server publishes skills
 
-[Файловая структура и жизненный цикл каталога](architecture/mcp-skills.md).
+ChiselCode detects extension `io.modelcontextprotocol/skills` along with capability `resources`. The server implements `skills/list` with pagination `nextCursor`, `skills/get` by URI and `resources/read` for each file. In each entry, pass URI of the file `SKILL.md`, the full YAML header as a JSON object, and a manifest of all files with URI, size in bytes, and SHA-256 of the form `sha256:<hex>`. Dynamic skills with `resources: "dynamic"` are skipped. The text should be in UTF-8. [Skills specification over MCP](https://modelcontextprotocol.io/extensions/skills/overview).
+
+If the server publishes `skill://review/SKILL.md` with `name: review` and the user connected it with ID `github`, the command will be `/github:review`. The ID is taken from the local connection settings. The same names on different servers receive different prefixes. If one server advertises the same name for different URIs, the disputed name is skipped and a warning appears in the connection log.
+
+[File structure and directory life cycle](architecture/mcp-skills.md).
