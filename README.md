@@ -6,6 +6,12 @@
 <p align="center">Опишите, что хотите получить. ChiselCode может собрать прототип в пустой папке, разобраться в незнакомом репозитории и довести фичу до запуска тестов.</p>
 
 <p align="center">
+  <a href="https://github.com/TheAsrada/ChiselCode/actions/workflows/quick.yml"><img src="https://github.com/TheAsrada/ChiselCode/actions/workflows/quick.yml/badge.svg" alt="Быстрые проверки" /></a>
+  <a href="https://github.com/TheAsrada/ChiselCode/releases/latest"><img src="https://img.shields.io/github/v/release/TheAsrada/ChiselCode?color=0891b2" alt="Последний релиз" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e" alt="Лицензия MIT" /></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/TheAsrada/ChiselCode/releases/latest"><strong>Скачать ChiselCode</strong></a> ·
   <a href="#быстрый-старт">Быстрый старт</a> ·
   <a href="docs/README.md">Документация</a>
