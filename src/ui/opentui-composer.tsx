@@ -5,7 +5,6 @@ import type React from "react";
 import type { CommandDescriptor } from "../commands/slash.js";
 import type { Palette } from "./appearance.js";
 import { UiPaneRegion, UiSurface } from "./opentui-composition.js";
-import { AddPhotoButton } from "./opentui-photos.js";
 import { OpenTuiPrompt } from "./opentui-prompt.js";
 import { terminalLine } from "./terminal-text.js";
 import type { TuiViewState } from "./tui-controller.js";
@@ -25,7 +24,7 @@ export function OpenTuiComposer({
   editorFocused,
   draft,
   photoControls,
-  onAddPhoto,
+  acceptsPhotos,
   view,
   onToggleMode,
   openPermissions,
@@ -54,7 +53,7 @@ export function OpenTuiComposer({
   editorFocused: boolean;
   draft: string;
   photoControls?: React.ReactNode;
-  onAddPhoto?: () => void;
+  acceptsPhotos: boolean;
   view: TuiViewState;
   onToggleMode(): void;
   openPermissions(): void;
@@ -70,10 +69,6 @@ export function OpenTuiComposer({
   queueSummary?: React.ReactNode;
 }) {
   const chat = !home && !!conversationId;
-  const photoAction = !chat && composerWidth >= 22 ? onAddPhoto : undefined;
-  const compactPhotoAction = composerWidth < 48;
-  const hintWidth =
-    composerWidth - (photoAction ? (compactPhotoAction ? 5 : 11) : 0);
   const composer = (
     <UiSurface name="Composer" preserveNative>
       <UiSurface name="AbovePrompt" />
@@ -148,7 +143,11 @@ export function OpenTuiComposer({
             textColor={palette.text}
             focusedTextColor={palette.text}
             placeholderColor={palette.muted}
-            placeholder="Опишите задачу..."
+            placeholder={
+              acceptsPhotos && composerWidth >= 52
+                ? "Опишите задачу или вставьте фото (Ctrl+V)"
+                : "Опишите задачу..."
+            }
             cursorColor={palette.accent}
             selectionBg={palette.raised}
             selectionFg={palette.text}
@@ -164,29 +163,20 @@ export function OpenTuiComposer({
           {chat ? (
             <UiSurface name="PromptHints" />
           ) : (
-            <box height={1} flexDirection="row" flexShrink={0} gap={1}>
-              <UiSurface name="PromptHints">
-                <text fg={palette.muted} height={1} width={hintWidth}>
-                  {terminalLine(
-                    hintWidth >= 77
-                      ? "Enter отправить | Shift+Enter строка | Shift+Tab режим | F4 разрешения"
-                      : hintWidth >= 45
-                        ? "Enter отправить | Shift+Tab режим | F4 разрешения"
-                        : hintWidth >= 30
-                          ? "Shift+Tab режим · F4"
-                          : "Enter · F4 доступ",
-                    hintWidth,
-                  )}
-                </text>
-              </UiSurface>
-              {photoAction && (
-                <AddPhotoButton
-                  compact={compactPhotoAction}
-                  palette={palette}
-                  onPress={photoAction}
-                />
-              )}
-            </box>
+            <UiSurface name="PromptHints">
+              <text fg={palette.muted} height={1} width={composerWidth}>
+                {terminalLine(
+                  composerWidth >= 77
+                    ? "Enter отправить | Shift+Enter строка | Shift+Tab режим | F4 разрешения"
+                    : composerWidth >= 45
+                      ? "Enter отправить | Shift+Tab режим | F4 разрешения"
+                      : composerWidth >= 30
+                        ? "Shift+Tab режим · F4"
+                        : "Enter · F4 доступ",
+                  composerWidth,
+                )}
+              </text>
+            </UiSurface>
           )}
         </UiSurface>
       </box>

@@ -11,7 +11,10 @@ import {
   useState,
 } from "react";
 import type { Palette } from "./appearance.js";
-import { TerminalClipboardController } from "./terminal-clipboard.js";
+import {
+  type PhotoPaste,
+  TerminalClipboardController,
+} from "./terminal-clipboard.js";
 import { terminalLine } from "./terminal-text.js";
 
 const ClipboardContext = createContext<TerminalClipboardController | null>(
@@ -73,7 +76,7 @@ export function OpenTuiClipboard({
 export function useClipboardComposer(
   resolve: () => EditBufferRenderable | null,
   photoTarget?: (editor: EditBufferRenderable) => boolean,
-  onPhoto?: (bytes: Uint8Array, signal: AbortSignal) => Promise<void>,
+  onPhoto?: (source: PhotoPaste, signal: AbortSignal) => Promise<void>,
 ): void {
   const controller = useContext(ClipboardContext);
   const current = useEffectEvent(resolve);
@@ -81,8 +84,8 @@ export function useClipboardComposer(
     (editor: EditBufferRenderable) => photoTarget?.(editor) === true,
   );
   const attach = useEffectEvent(
-    async (bytes: Uint8Array, signal: AbortSignal) => {
-      await onPhoto?.(bytes, signal);
+    async (source: PhotoPaste, signal: AbortSignal) => {
+      await onPhoto?.(source, signal);
     },
   );
   useLayoutEffect(

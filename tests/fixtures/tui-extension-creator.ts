@@ -485,7 +485,7 @@ async function verifyComposer() {
     assert.ok(
       ui.captureCharFrame().includes("PromptHints · SDK: style.padding"),
     );
-    assert.ok(ui.captureCharFrame().includes("Опишите задачу..."));
+    assert.ok(ui.captureCharFrame().includes("Опишите задачу"));
     await capture("original-fallback");
     return;
   }

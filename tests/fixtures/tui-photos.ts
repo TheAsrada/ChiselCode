@@ -1,11 +1,20 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { type ClipboardService, ImageRenderable } from "@opentui/core";
 import { createTestRenderer } from "@opentui/core/testing";
 import { act } from "react";
 import { responsesInput } from "../../src/extensions/builtins/chatgpt/adapter.js";
+import { chiselHomeDir } from "../../src/paths/home.js";
 import { AnthropicProtocolAdapter } from "../../src/providers/drivers/anthropic-messages.js";
 import { loadImageInputs } from "../../src/providers/image-input.js";
 import { ProviderToolNames } from "../../src/providers/tool-names.js";
@@ -41,7 +50,11 @@ const png = await readFile(
 );
 const encoded = png.toString("base64");
 const filename = "Снимок окна.png";
-await writeFile(join(root, filename), png);
+const file = join(root, filename);
+await writeFile(file, png);
+const damaged = join(root, "bad.png");
+await writeFile(damaged, "Это текст.");
+
 const requests: Array<{
   model: string;
   messages: Array<{ role: string; content: unknown }>;
@@ -231,24 +244,64 @@ const stop = async () => {
 
 try {
   await start();
+  assert.ok(!ui.renderer.root.findDescendantById("photo-attach"));
+  await capture("home");
+  await key("F10");
+  assert.ok(!ui.renderer.root.findDescendantById("photos-popup"));
   await key("v", true);
   await until(
     () => ui.captureCharFrame().includes("1 прикреплено"),
     "Фото из буфера не добавлено",
   );
   assert.equal(ui.renderer.currentFocusedEditor?.plainText, "");
-  await key("F10");
-  await until(
-    () => ui.renderer.currentFocusedEditor?.id === "photo-path",
-    "Не открылось окно фото",
+  await paste("Что видно на этих снимках?");
+  const originalAttachments = await readdir(
+    join(chiselHomeDir(), "attachments"),
   );
-  await paste(filename);
+  await paste(`"${file}" "${damaged}"`);
+  await until(
+    () =>
+      ui.captureCharFrame().includes("Не удалось прочитать изображение") &&
+      !ui.captureCharFrame().includes("Читаю фото"),
+    "Повреждённое фото не отклонено",
+  );
+  assert.ok(ui.captureCharFrame().includes("1 прикреплено"));
+  assert.deepEqual(
+    await readdir(join(chiselHomeDir(), "attachments")),
+    originalAttachments,
+  );
+
+  await paste(`"${file}" ${pathToFileURL(file).href}`);
+  await until(
+    () => ui.captureCharFrame().includes("3 прикреплено"),
+    "Пути из терминала не добавлены",
+  );
+  assert.equal(
+    ui.renderer.currentFocusedEditor?.plainText,
+    "Что видно на этих снимках?",
+  );
+  await key("TAB");
   await key("RETURN");
   await until(
-    () => ui.captureCharFrame().includes("2 прикреплено"),
-    "Файл не добавлен",
+    () => ui.captureCharFrame().includes("Фото 1/3"),
+    "Не открылся предпросмотр черновика",
   );
-  await paste("Что видно на этих снимках?");
+  await key("ARROW_LEFT");
+  await key("DELETE");
+  await until(
+    () => ui.captureCharFrame().includes("Фото 2/2"),
+    "Вложение черновика не удалено",
+  );
+  await key("ESCAPE");
+  await until(
+    () => !ui.renderer.root.findDescendantById("photos-popup"),
+    "Esc не закрыл предпросмотр черновика",
+  );
+  await key("ESCAPE");
+  await until(
+    () => ui.renderer.currentFocusedEditor?.id === "prompt-editor",
+    "Фокус не вернулся в черновик",
+  );
   await capture("draft");
   await key("RETURN");
   await until(

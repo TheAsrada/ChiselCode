@@ -197,7 +197,7 @@ function PhotoButton({
   focused?: boolean;
 }) {
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: F10, Tab and Enter provide keyboard access to photo actions.
+    // biome-ignore lint/a11y/noStaticElementInteractions: The photo viewer supports Tab, Enter, arrows and Delete.
     <text
       id={id}
       height={1}
@@ -215,31 +215,13 @@ function PhotoButton({
   );
 }
 
-export function AddPhotoButton({
-  compact,
-  palette,
-  onPress,
-}: {
-  compact: boolean;
-  palette: Palette;
-  onPress(): void;
-}) {
-  return (
-    <PhotoButton
-      id="photo-attach"
-      label={compact ? "Фото" : "Фото · F10"}
-      palette={palette}
-      onPress={onPress}
-    />
-  );
-}
-
 export function DraftPhotos({
   images,
   width,
   height,
   palette,
   pending,
+  focused,
   error,
   onOpen,
   onRemove,
@@ -249,6 +231,7 @@ export function DraftPhotos({
   height: number;
   palette: Palette;
   pending: boolean;
+  focused: boolean;
   error?: string;
   onOpen(index: number): void;
   onRemove(id: string): void;
@@ -261,14 +244,25 @@ export function DraftPhotos({
     : Math.min(images.length, Math.max(1, Math.floor((width - 3) / 23)));
   return (
     <box flexDirection="column" width="100%" flexShrink={0}>
-      {(images.length > 0 || pending) && (
-        <text fg={palette.muted} height={1} paddingLeft={1}>
-          {terminalLine(
-            pending ? "Читаю фото…" : `${images.length} прикреплено`,
-            Math.max(1, width - 1),
-          )}
-        </text>
-      )}
+      <box flexDirection="row" gap={2} paddingLeft={1}>
+        {images.length > 0 && (
+          <PhotoButton
+            id="draft-photos"
+            label={terminalLine(
+              `${focused ? "› " : ""}${images.length} прикреплено`,
+              Math.max(1, width - 1),
+            )}
+            palette={palette}
+            focused={focused}
+            onPress={() => onOpen(0)}
+          />
+        )}
+        {pending && (
+          <text fg={palette.muted} height={1}>
+            Читаю фото…
+          </text>
+        )}
+      </box>
       {shown > 0 && (
         <box flexDirection="row" gap={1} paddingLeft={1} marginBottom={1}>
           {images.slice(0, shown).map((image, index) => (
@@ -406,71 +400,36 @@ export function PhotosDialog({
   images,
   index,
   active,
-  error,
-  pending,
   onClose,
   onSelect,
   onRemove,
-  onFile,
-  onClipboard,
 }: {
   width: number;
   height: number;
   palette: Palette;
   images: readonly ImageAttachment[];
-  index?: number;
+  index: number;
   active: boolean;
-  error?: string;
-  pending: boolean;
   onClose(): void;
-  onSelect(index: number | undefined): void;
+  onSelect(index: number): void;
   onRemove?(id: string): void;
-  onFile?(path: string): void;
-  onClipboard?(): void;
 }) {
   const graphics = usePhotoGraphics();
-  const [path, setPath] = useState("");
-  const [selection, setSelection] = useState(-1);
-  const managing = index === undefined;
-  const photo = index === undefined ? undefined : images[index];
-  const maxHeight = managing ? 13 : graphics ? 38 : 8;
-  const maxWidth = managing || !graphics ? 72 : 110;
+  const photo = images[index];
+  const maxHeight = graphics ? 38 : 8;
+  const maxWidth = graphics ? 110 : 72;
   const layout = dialogLayout(width, height, maxHeight, maxWidth);
-  const handleEscape = () => {
-    if (!managing && onFile) onSelect(undefined);
-    else onClose();
-  };
   const step = (offset: number) => {
-    if (index !== undefined && images.length)
+    if (images.length)
       onSelect((index + offset + images.length) % images.length);
   };
   useUiKeyboard((event) => {
     if (!active || capturedInputOwner(event) !== "photos") return;
-    if (event.name === "escape" || isCtrlC(event)) handleEscape();
-    else if (!managing && event.name === "left") step(-1);
-    else if (!managing && event.name === "right") step(1);
-    else if (managing && event.name === "tab" && images.length)
-      setSelection((value) => (value < 0 ? 0 : -1));
-    else if (managing && selection >= 0 && event.name === "up")
-      setSelection(Math.max(0, selection - 1));
-    else if (managing && selection >= 0 && event.name === "down")
-      setSelection(Math.min(images.length - 1, selection + 1));
-    else if (
-      managing &&
-      selection >= 0 &&
-      event.name === "return" &&
-      images[selection]
-    )
-      onSelect(selection);
-    else if (
-      managing &&
-      selection >= 0 &&
-      event.name === "delete" &&
-      images[selection]
-    ) {
-      onRemove?.(images[selection].id);
-      setSelection(Math.min(selection, images.length - 2));
-    } else return;
+    if (event.name === "escape" || isCtrlC(event)) onClose();
+    else if (event.name === "left") step(-1);
+    else if (event.name === "right") step(1);
+    else if (event.name === "delete" && photo && onRemove) onRemove(photo.id);
+    else return;
     event.preventDefault();
     event.stopPropagation();
   });
@@ -482,107 +441,51 @@ export function PhotosDialog({
       maxHeight={maxHeight}
       maxWidth={maxWidth}
       palette={palette}
-      onClose={handleEscape}
+      onClose={onClose}
     >
       <text fg={palette.text} height={1}>
         {terminalLine(
-          managing
-            ? "Прикрепить фото"
-            : `Фото ${(index ?? 0) + 1}/${images.length} · ${photo ? imageLabel(photo) : ""}`,
+          `Фото ${index + 1}/${images.length} · ${photo ? imageLabel(photo) : ""}`,
           layout.innerWidth,
         )}
       </text>
-      {managing ? (
-        <>
-          <input
-            id="photo-path"
-            focused={active && selection < 0}
-            value={path}
-            backgroundColor={palette.raised}
-            textColor={palette.text}
-            focusedTextColor={palette.text}
-            placeholder="Путь к PNG, JPEG или WebP"
-            placeholderColor={palette.muted}
-            onInput={setPath}
-            onSubmit={() => {
-              if (path.trim() && !pending) onFile?.(path.trim());
-            }}
-          />
-          <PhotoButton
-            label={terminalLine("Из буфера", layout.innerWidth)}
-            palette={palette}
-            onPress={() => onClipboard?.()}
-          />
-          {images.map((image, position) => (
-            <box key={image.id} flexDirection="row" gap={1} height={1}>
-              <PhotoButton
-                label={terminalLine(
-                  `${selection === position ? "› " : "  "}${imageLabel(image)}`,
-                  Math.max(1, layout.innerWidth - 3),
-                )}
-                palette={palette}
-                focused={selection === position}
-                onPress={() => onSelect(position)}
-              />
-              <PhotoButton
-                label="×"
-                palette={palette}
-                onPress={() => onRemove?.(image.id)}
-              />
-            </box>
-          ))}
-          <text fg={error ? palette.red : palette.muted} height={1}>
-            {terminalLine(
-              error ??
-                (pending
-                  ? "Читаю фото…"
-                  : "Enter добавить · Tab список · Esc закрыть"),
-              layout.innerWidth,
-            )}
-          </text>
-        </>
-      ) : (
-        <>
-          {photo && graphics && layout.popupHeight >= 6 && (
-            <PhotoImage
-              key={photo.id}
-              image={photo}
-              width={layout.innerWidth}
-              height={Math.max(1, layout.popupHeight - (layout.roomy ? 6 : 4))}
-              palette={palette}
-            />
-          )}
-          {photo && !graphics && (
-            <text fg={palette.muted} height={1}>
-              {terminalLine(
-                "Терминал показывает текстовую карточку",
-                layout.innerWidth,
-              )}
-            </text>
-          )}
-          <box flexDirection="row" gap={2} height={1}>
-            {images.length > 1 && (
-              <PhotoButton
-                label="‹"
-                palette={palette}
-                onPress={() => step(-1)}
-              />
-            )}
-            {images.length > 1 && (
-              <PhotoButton
-                label="›"
-                palette={palette}
-                onPress={() => step(1)}
-              />
-            )}
-            <PhotoButton
-              label="Закрыть · Esc"
-              palette={palette}
-              onPress={handleEscape}
-            />
-          </box>
-        </>
+      {photo && graphics && layout.popupHeight >= 6 && (
+        <PhotoImage
+          key={photo.id}
+          image={photo}
+          width={layout.innerWidth}
+          height={Math.max(1, layout.popupHeight - (layout.roomy ? 6 : 4))}
+          palette={palette}
+        />
       )}
+      {photo && !graphics && (
+        <text fg={palette.muted} height={1}>
+          {terminalLine(
+            "Терминал показывает текстовую карточку",
+            layout.innerWidth,
+          )}
+        </text>
+      )}
+      <box flexDirection="row" gap={2} height={1}>
+        {images.length > 1 && (
+          <>
+            <PhotoButton label="‹" palette={palette} onPress={() => step(-1)} />
+            <PhotoButton label="›" palette={palette} onPress={() => step(1)} />
+          </>
+        )}
+        {photo && onRemove && (
+          <PhotoButton
+            label="Удалить · Del"
+            palette={palette}
+            onPress={() => onRemove(photo.id)}
+          />
+        )}
+        <PhotoButton
+          label="Закрыть · Esc"
+          palette={palette}
+          onPress={onClose}
+        />
+      </box>
     </OpenTuiDialog>
   );
 }

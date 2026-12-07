@@ -18,9 +18,10 @@ import {
   IMAGE_PIXELS,
   IMAGE_TYPES,
 } from "../media/image-attachment.js";
+import { pastedImagePaths } from "./terminal-image-paths.js";
 import { isCtrlC } from "./terminal-keys.js";
 
-/** Paste stays text, even when the terminal forwards Windows line endings. */
+/** Normalize text from both terminal paste and the host clipboard. */
 export function clipboardPasteText(bytes: Uint8Array): string {
   const text = stripAnsiSequences(decodePasteBytes(bytes)).replace(
     /\r\n?/g,
@@ -71,6 +72,8 @@ function editorAncestor(
   return null;
 }
 
+export type PhotoPaste = Uint8Array | readonly string[];
+
 /** One binding per screen tree; fields retain their native paste/selection logic. */
 export class TerminalClipboardController {
   private clipboard?: ClipboardService;
@@ -80,7 +83,7 @@ export class TerminalClipboardController {
   private writeQueue = Promise.resolve();
   private fallback?: () => EditBufferRenderable | null;
   private photoTarget?: (editor: EditBufferRenderable) => boolean;
-  private onPhoto?: (bytes: Uint8Array, signal: AbortSignal) => Promise<void>;
+  private onPhoto?: (source: PhotoPaste, signal: AbortSignal) => Promise<void>;
 
   constructor(
     private readonly renderer: CliRenderer,
@@ -97,7 +100,7 @@ export class TerminalClipboardController {
   registerComposer(
     resolve: () => EditBufferRenderable | null,
     photoTarget?: (editor: EditBufferRenderable) => boolean,
-    onPhoto?: (bytes: Uint8Array, signal: AbortSignal) => Promise<void>,
+    onPhoto?: (source: PhotoPaste, signal: AbortSignal) => Promise<void>,
   ): () => void {
     this.fallback = resolve;
     this.photoTarget = photoTarget;
@@ -111,28 +114,10 @@ export class TerminalClipboardController {
     };
   }
 
-  async readPhoto(signal: AbortSignal): Promise<Uint8Array> {
-    if (this.remote())
-      throw new Error("В SSH укажите путь к изображению на удалённой машине.");
-    await this.writeQueue;
-    const result = await this.service().read({
-      preferredTypes: IMAGE_TYPES,
-      signal,
-    });
-    signal.throwIfAborted();
-    if (result.status !== "read")
-      throw new Error(
-        result.status === "limit-exceeded"
-          ? "Изображение из буфера превышает допустимый размер."
-          : "В буфере нет доступного изображения. Укажите путь к файлу.",
-      );
-    return result.representation.bytes;
-  }
-
   attach(): () => void {
     this.attached = true;
     this.renderer.keyInput.prependListener("keypress", this.key);
-    this.renderer.keyInput.prependListener("paste", this.normalizePaste);
+    this.renderer.keyInput.prependListener("paste", this.receivePaste);
     this.renderer.on("selection", this.selection);
     this.renderer.on("focused_renderable", this.cancelReads);
     this.renderer.on("destroy", this.detach);
@@ -148,7 +133,7 @@ export class TerminalClipboardController {
     this.cancelReads();
     for (const write of this.writes) write.abort();
     this.renderer.keyInput.off("keypress", this.key);
-    this.renderer.keyInput.off("paste", this.normalizePaste);
+    this.renderer.keyInput.off("paste", this.receivePaste);
     this.renderer.off("selection", this.selection);
     this.renderer.off("focused_renderable", this.cancelReads);
     this.renderer.off("destroy", this.detach);
@@ -158,10 +143,22 @@ export class TerminalClipboardController {
       void clipboard.dispose().catch(() => {});
   };
 
-  private normalizePaste = (event: PasteEvent) => {
+  private receivePaste = (event: PasteEvent) => {
     if (event.metadata?.kind === "binary") return;
-    event.bytes = new TextEncoder().encode(clipboardPasteText(event.bytes));
-    if (!this.renderer.currentFocusedEditor) this.fallback?.();
+    const text = clipboardPasteText(event.bytes);
+    const editor = this.renderer.currentFocusedEditor ?? this.fallback?.();
+    const attach =
+      editor && this.photoTarget?.(editor) ? this.onPhoto : undefined;
+    const paths = attach && pastedImagePaths(text);
+    if (!attach || !paths) {
+      event.bytes = new TextEncoder().encode(text);
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const read = new AbortController();
+    this.reads.add(read);
+    void attach(paths, read.signal).finally(() => this.reads.delete(read));
   };
 
   private key = (key: KeyEvent) => {
@@ -307,7 +304,8 @@ export class TerminalClipboardController {
           acceptPhoto &&
           result.representation.mimeType.startsWith("image/")
         ) {
-          await acceptPhoto(result.representation.bytes, abort.signal);
+          if (this.photoTarget?.(editor))
+            await acceptPhoto(result.representation.bytes, abort.signal);
           return;
         }
         if (result.representation.bytes.length > 4 * 1024 * 1024) {

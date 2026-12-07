@@ -66,11 +66,7 @@ import { OpenTuiAgentDetails } from "./opentui-agent-details.js";
 import { OpenTuiApproval } from "./opentui-approval.js";
 import { OpenTuiBackgroundDetails } from "./opentui-background-details.js";
 import { OpenTuiBackgroundTasks } from "./opentui-background-tasks.js";
-import {
-  OpenTuiClipboard,
-  useClipboardActions,
-  useClipboardComposer,
-} from "./opentui-clipboard.js";
+import { OpenTuiClipboard, useClipboardComposer } from "./opentui-clipboard.js";
 import { OpenTuiCommandFeedback } from "./opentui-command-feedback.js";
 import { ContextCompactionMessage } from "./opentui-compaction.js";
 import { OpenTuiComposer } from "./opentui-composer.js";
@@ -137,6 +133,7 @@ import {
   sidebarChrome,
 } from "./sidebar-panel.js";
 import { skillCommandDraft, skillEditDraft } from "./skill-draft.js";
+import type { PhotoPaste } from "./terminal-clipboard.js";
 import { TerminalScrollbox } from "./terminal-decoration.js";
 import { isCtrlC } from "./terminal-keys.js";
 import { terminalLine } from "./terminal-text.js";
@@ -344,13 +341,12 @@ function OpenTuiScreen({
   const [draft, setDraft] = useState(controller?.snapshot.draft ?? "");
   const [photos, setPhotos] = useState<{
     images?: readonly ImageAttachment[];
-    index?: number;
+    index: number;
   }>();
   const [photoPending, setPhotoPending] = useState(false);
   const [photoError, setPhotoError] = useState<string>();
   const photoRead = useRef<AbortController | undefined>(undefined);
   const photoSubmit = useRef(false);
-  const clipboardActions = useClipboardActions();
   useEffect(() => () => photoRead.current?.abort(), []);
   const [lines, setLines] = useState([
     { id: 0, text: "ChiselCode | OpenTUI compatibility probe" },
@@ -771,6 +767,8 @@ function OpenTuiScreen({
     visibleTranscriptWindow(actionRows, windowEnd).entries,
     actions,
   );
+  if (view.draftImages?.length)
+    transcriptTargets.unshift({ id: "draft-photos", photos: view.draftImages });
   const focusedTarget =
     focus === "transcript"
       ? transcriptTargets.find((target) => target.id === transcriptTargetId)
@@ -783,7 +781,9 @@ function OpenTuiScreen({
       ? focusedTarget.id
       : undefined;
   const focusedActionId =
-    focusedTarget && !focusedSideId ? focusedTarget.id : undefined;
+    focusedTarget && !focusedSideId && focusedTarget.id !== "draft-photos"
+      ? focusedTarget.id
+      : undefined;
   useLayoutEffect(() => {
     if (focus === "transcript" && focusedActionId)
       transcript.current?.scrollChildIntoView(
@@ -795,7 +795,13 @@ function OpenTuiScreen({
   const activateTranscriptTarget = () => {
     if (!focusedTarget) return;
     if (focusedTarget.photos)
-      setPhotos({ images: focusedTarget.photos, index: 0 });
+      setPhotos({
+        images:
+          focusedTarget.id === "draft-photos"
+            ? undefined
+            : focusedTarget.photos,
+        index: 0,
+      });
     else if (focusedSideId) controller?.openSide(focusedSideId);
     else controller?.activateAction(focusedTarget);
   };
@@ -1200,22 +1206,17 @@ function OpenTuiScreen({
     void updater.check();
   };
 
-  const closePhotos = () => {
-    photoRead.current?.abort();
-    setPhotos(undefined);
-    setPhotoError(undefined);
-  };
-  const addPhoto = async (
-    source:
-      | string
-      | Uint8Array
-      | ((signal: AbortSignal) => Promise<Uint8Array>),
-    parentSignal?: AbortSignal,
-    close = false,
-  ) => {
-    if (!controller || !onSubmitPhotos || photoRead.current) return;
+  const addPhotos = async (input: PhotoPaste, parentSignal: AbortSignal) => {
+    if (
+      !controller ||
+      !onSubmitPhotos ||
+      photoRead.current ||
+      photoSubmit.current
+    )
+      return;
+    const sources = input instanceof Uint8Array ? [input] : input;
     const previous = controller.snapshot.draftImages ?? [];
-    if (previous.length >= IMAGE_LIMIT) {
+    if (previous.length + sources.length > IMAGE_LIMIT) {
       setPhotoError(`Можно прикрепить до ${IMAGE_LIMIT} фото.`);
       return;
     }
@@ -1225,26 +1226,29 @@ function OpenTuiScreen({
     const signal = AbortSignal.any([
       read.signal,
       controller.ownerSignal,
-      ...(parentSignal ? [parentSignal] : []),
+      parentSignal,
     ]);
     setPhotoPending(true);
     setPhotoError(undefined);
-    let image: ImageAttachment | undefined;
+    const imported: ImageAttachment[] = [];
+    let committed = false;
     try {
-      image = await importImage(
-        typeof source === "function" ? await source(signal) : source,
-        signal,
-      );
+      const root = controller.snapshot.projectPath ?? process.cwd();
+      let totalBytes = previous.reduce((size, item) => size + item.size, 0);
+      for (const source of sources) {
+        const image = await importImage(
+          typeof source === "string" ? resolve(root, source) : source,
+          signal,
+        );
+        imported.push(image);
+        totalBytes += image.size;
+        if (totalBytes > IMAGE_TOTAL_BYTES)
+          throw new Error("Общий размер фото превышает 20 МиБ.");
+      }
       if (signal.aborted || !controller.isCurrent(generation)) return;
       const existing = controller.snapshot.draftImages ?? [];
-      if (
-        existing.reduce((size, item) => size + item.size, image.size) >
-        IMAGE_TOTAL_BYTES
-      )
-        throw new Error("Общий размер фото превышает 20 МиБ.");
-      controller.setDraftImages([...existing, image]);
-      image = undefined;
-      if (close) closePhotos();
+      controller.setDraftImages([...existing, ...imported]);
+      committed = true;
     } catch (error) {
       if (!signal.aborted)
         setPhotoError(
@@ -1253,7 +1257,7 @@ function OpenTuiScreen({
             : "Не удалось прикрепить фото.",
         );
     } finally {
-      if (image) void discardImage(image).catch(() => {});
+      if (!committed) await Promise.allSettled(imported.map(discardImage));
       photoRead.current = undefined;
       setPhotoPending(false);
     }
@@ -1262,51 +1266,21 @@ function OpenTuiScreen({
     if (!controller) return;
     const images = controller.snapshot.draftImages ?? [];
     const removed = images.find((image) => image.id === id);
-    controller.setDraftImages(images.filter((image) => image.id !== id));
-    if (removed) void discardImage(removed).catch(() => {});
-    setPhotoError(undefined);
-  };
-  const showPhotos = () => {
-    if (
-      onSubmitPhotos &&
-      !approval &&
-      !otherOverlay &&
-      !sideActive &&
-      !agentActive &&
-      !backgroundActiveView &&
-      !backgroundPanelActive
-    ) {
-      setPhotoError(undefined);
-      setPhotos({});
+    if (!removed) return;
+    const remaining = images.filter((image) => image.id !== id);
+    controller.setDraftImages(remaining);
+    if (!remaining.length && transcriptTargetId === "draft-photos") {
+      setTranscriptTargetId(undefined);
+      setFocus("editor");
+      controller.setFocus("composer");
     }
+    void discardImage(removed).catch(() => {});
+    setPhotoError(undefined);
   };
 
   useClipboardComposer(
     () => {
-      if (commandFeedbackActive || photos || queueOpen) return null;
-      if (
-        sideActive ||
-        agentActive ||
-        backgroundActiveView ||
-        backgroundPanelActive ||
-        extensionActive ||
-        uiOverflow ||
-        sidebarFocused
-      )
-        return null;
-      if (
-        approval ||
-        pickerOpen ||
-        settingsOpen ||
-        migrationOpen ||
-        skillsOpen ||
-        mcpActions ||
-        effortActions ||
-        modelsActions ||
-        permissionsOpen ||
-        updateOpen
-      )
-        return null;
+      if (introVisible || inputOwner !== "main") return null;
       setFocus("editor");
       controller?.setFocus("composer");
       editor.current?.focus();
@@ -1314,10 +1288,10 @@ function OpenTuiScreen({
     },
     (target) =>
       !!onSubmitPhotos &&
-      !approval &&
-      !otherOverlay &&
+      !introVisible &&
+      inputOwner === "main" &&
       target === editor.current,
-    (bytes, signal) => addPhoto(bytes, signal),
+    addPhotos,
   );
 
   useUiKeyboard((key) => {
@@ -1360,12 +1334,6 @@ function OpenTuiScreen({
       return;
     }
     if (inputOwner === "migration" || inputOwner === "photos") return;
-    if (key.name === "f10" && !approval && !otherOverlay && onSubmitPhotos) {
-      key.preventDefault();
-      key.stopPropagation();
-      showPhotos();
-      return;
-    }
     if (effortActions && !approval && !isCtrlC(key)) return;
     if (
       inputOwner.startsWith("ui-widget:") &&
@@ -1722,7 +1690,7 @@ function OpenTuiScreen({
       );
       const next =
         focus === "editor"
-          ? home && view.transcript.length === 0
+          ? home && view.transcript.length === 0 && !transcriptTargets.length
             ? showSidebar
               ? "sidebar"
               : "editor"
@@ -2538,7 +2506,7 @@ function OpenTuiScreen({
         !uiFocus
       }
       draft={draft}
-      onAddPhoto={onSubmitPhotos ? showPhotos : undefined}
+      acceptsPhotos={!!onSubmitPhotos}
       photoControls={
         onSubmitPhotos && (
           <DraftPhotos
@@ -2547,6 +2515,7 @@ function OpenTuiScreen({
             height={height}
             palette={palette}
             pending={photoPending}
+            focused={focusedTarget?.id === "draft-photos"}
             error={photos ? undefined : photoError}
             onOpen={(index) => setPhotos({ index })}
             onRemove={removePhoto}
@@ -3385,34 +3354,19 @@ function OpenTuiScreen({
             images={photos.images ?? view.draftImages ?? []}
             index={photos.index}
             active={inputOwner === "photos"}
-            pending={photoPending}
-            error={photoError}
-            onClose={closePhotos}
+            onClose={() => setPhotos(undefined)}
             onSelect={(index) => setPhotos({ ...photos, index })}
-            onRemove={photos.images ? undefined : removePhoto}
-            onFile={
+            onRemove={
               photos.images
                 ? undefined
-                : (path) => {
-                    const bare = path.match(/^"(.+)"$|^'(.+)'$/);
-                    void addPhoto(
-                      resolve(
-                        view.projectPath ?? process.cwd(),
-                        bare?.[1] ?? bare?.[2] ?? path,
-                      ),
-                      undefined,
-                      true,
-                    );
-                  }
-            }
-            onClipboard={
-              photos.images || !clipboardActions
-                ? undefined
-                : () => {
-                    void addPhoto(
-                      (signal) => clipboardActions.readPhoto(signal),
-                      undefined,
-                      true,
+                : (id) => {
+                    removePhoto(id);
+                    const remaining =
+                      controller?.snapshot.draftImages?.length ?? 0;
+                    setPhotos(
+                      remaining
+                        ? { index: Math.min(photos.index, remaining - 1) }
+                        : undefined,
                     );
                   }
             }
