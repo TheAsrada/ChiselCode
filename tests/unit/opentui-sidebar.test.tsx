@@ -27,6 +27,12 @@ async function key(setup: Setup, name: string, ctrl = false) {
   });
   await frame(setup);
 }
+async function terminalInput(setup: Setup, sequence: string) {
+  await act(async () => {
+    setup.renderer.stdin.emit("data", Buffer.from(sequence));
+  });
+  await frame(setup);
+}
 async function click(setup: Setup, id: string) {
   const target = setup.renderer.root.findDescendantById(id);
   expect(target).toBeDefined();
@@ -180,6 +186,10 @@ for (const theme of ["obsidian", "paper", "graphite", "ember"] as const) {
         setup.renderer.root.findDescendantById("settings-popup"),
       ).toBeDefined();
       // Keys belong to the dialog and cannot switch the sidebar beneath it.
+      await key(setup, "b", true);
+      expect(
+        setup.renderer.root.findDescendantById("sidebar-panel"),
+      ).toBeDefined();
       await key(setup, "3");
       expect(controller.snapshot.agentTree?.view).toBe("menu");
       await key(setup, "F8");
@@ -297,6 +307,97 @@ test("sidebar drawer anchors to the right, restores scroll and uses the full nar
   } finally {
     act(() => setup.renderer.destroy());
     controller.dispose();
+  }
+});
+
+test("Ctrl+B consumes legacy input and handles consecutive presses before a render", async () => {
+  const { controller } = scenario();
+  let setup!: Setup;
+  await act(async () => {
+    setup = await testRender(<OpenTuiSpike controller={controller} />, {
+      width: 100,
+      height: 24,
+    });
+  });
+  const panel = () => setup.renderer.root.findDescendantById("sidebar-panel");
+  let propagated = 0;
+  setup.renderer.keyInput.on("keypress", () => propagated++);
+  try {
+    await frame(setup);
+    await terminalInput(setup, "\x02\x02");
+    expect(panel()).toBeUndefined();
+    expect(controller.snapshot.focus).toBe("composer");
+    expect(propagated).toBe(0);
+
+    await terminalInput(setup, "\x02");
+    expect(panel()).toBeDefined();
+    expect(controller.snapshot.focus).toBe("sidebar");
+    await terminalInput(setup, "\x02");
+    expect(panel()).toBeUndefined();
+    expect(setup.renderer.currentFocusedEditor?.plainText).toBe(
+      "Черновик следующего сообщения",
+    );
+    expect(propagated).toBe(0);
+  } finally {
+    act(() => setup.renderer.destroy());
+    controller.dispose();
+  }
+});
+
+test("Kitty Ctrl+B toggles the sidebar across layouts, focus and resize", async () => {
+  const workspace = new TuiWorkspace(process.cwd());
+  let setup!: Setup;
+  await act(async () => {
+    setup = await testRender(<OpenTuiSpike workspace={workspace} />, {
+      width: 120,
+      height: 30,
+      kittyKeyboard: true,
+    });
+  });
+  const panel = () => setup.renderer.root.findDescendantById("sidebar-panel");
+  const cyrillicB = "\x1b[1080::98;5u";
+  try {
+    await frame(setup);
+    await terminalInput(setup, cyrillicB);
+    expect(panel()).toBeDefined();
+    expect(setup.renderer.currentFocusedEditor?.id).toBe("prompt-editor");
+    await capture(setup, "ctrl-b-home-inline");
+    await terminalInput(setup, "\x1b[98;5:2u\x1b[98;5:3u");
+    expect(panel()).toBeDefined();
+    await click(setup, "sidebar-tab-menu");
+    await key(setup, "/");
+    expect(setup.renderer.currentFocusedEditor?.id).toBe("sidebar-menu-search");
+    await terminalInput(setup, cyrillicB);
+    expect(panel()).toBeUndefined();
+    expect(setup.renderer.currentFocusedEditor?.id).toBe("prompt-editor");
+
+    await terminalInput(setup, "\x1b[120::98;5u");
+    await terminalInput(setup, "\x1b[98;6u\x1b[98;7u");
+    expect(panel()).toBeUndefined();
+
+    await act(async () => {
+      workspace.newTab().setDraft("Черновик в узком окне");
+      setup.renderer.resize(60, 18);
+    });
+    await frame(setup);
+    await terminalInput(setup, "\x1b[66;69u");
+    expect(panel()?.width).toBe(60);
+    expect(workspace.controller.snapshot.focus).toBe("sidebar");
+    await capture(setup, "ctrl-b-chat-fullscreen");
+    await terminalInput(setup, cyrillicB);
+    expect(panel()).toBeUndefined();
+    expect(setup.renderer.currentFocusedEditor?.plainText).toBe(
+      "Черновик в узком окне",
+    );
+    await capture(setup, "ctrl-b-chat-restored");
+    await key(setup, "F7");
+    expect(panel()).toBeDefined();
+    await terminalInput(setup, cyrillicB);
+    expect(panel()).toBeUndefined();
+    expect(workspace.controller.snapshot.agentTree?.temporary).toBe(false);
+  } finally {
+    act(() => setup.renderer.destroy());
+    workspace.dispose();
   }
 });
 

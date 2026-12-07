@@ -135,7 +135,7 @@ import {
 import { skillCommandDraft, skillEditDraft } from "./skill-draft.js";
 import type { PhotoPaste } from "./terminal-clipboard.js";
 import { TerminalScrollbox } from "./terminal-decoration.js";
-import { isCtrlC } from "./terminal-keys.js";
+import { isCtrlB, isCtrlC } from "./terminal-keys.js";
 import { terminalLine } from "./terminal-text.js";
 import {
   actionTargets,
@@ -627,7 +627,6 @@ function OpenTuiScreen({
                         : uiFocus
                           ? `ui-widget:${controller?.conversationId}:${controller?.currentGeneration}`
                           : "main";
-  useOverlayInputOwner(inputOwner);
   const cancelApprovalChild = approval?.owner?.childId
     ? () => {
         const request = approval;
@@ -842,6 +841,10 @@ function OpenTuiScreen({
   const showSidebar = layout.placement !== "hidden";
   const contextOnly = layout.placement === "fullscreen";
   const sidebarDrawer = layout.placement === "overlay";
+  const pendingSidebarMode = useRef<SidebarMode | undefined>(undefined);
+  useLayoutEffect(() => {
+    pendingSidebarMode.current = undefined;
+  });
   const notices = uiCompositionNotices(view.uiContributions ?? [], height);
   const panelHeight = Math.max(1, height - tabRows - notices.length);
   const panelWidth = layout.sidebarWidth;
@@ -1294,6 +1297,39 @@ function OpenTuiScreen({
     addPhotos,
   );
 
+  useOverlayInputOwner(inputOwner, (key) => {
+    if (
+      introVisible ||
+      (inputOwner !== "main" &&
+        inputOwner !== sidebarOwner &&
+        !inputOwner.startsWith("ui-widget:")) ||
+      !isCtrlB(key)
+    )
+      return;
+    key.preventDefault();
+    key.stopPropagation();
+    if (key.repeated || key.eventType !== "press") return;
+
+    // A terminal can deliver several presses before React commits a frame.
+    const pending = pendingSidebarMode.current;
+    const next = toggleSidebarMode(
+      mode,
+      width,
+      pending === undefined ? showSidebar : pending === "show",
+    );
+    pendingSidebarMode.current = next;
+    changeMode(next);
+    if (next === "show" && width < 120) {
+      setUiFocus(undefined);
+      focusSidebar();
+    } else if (next === "hide") {
+      if (sidebarFocused || (pending === "show" && width < 120))
+        backFromSidebar();
+      else if (view.agentTree?.temporary)
+        controller?.setAgentSidebar(sidebarTab, false);
+    }
+  });
+
   useUiKeyboard((key) => {
     if (capturedInputOwner(key) !== inputOwner || commandFeedbackActive) return;
     if (inputOwner === "queue") {
@@ -1339,8 +1375,7 @@ function OpenTuiScreen({
       inputOwner.startsWith("ui-widget:") &&
       !(
         isCtrlC(key) ||
-        (key.ctrl &&
-          ["tab", "w", "g", "b", "t", ",", "comma"].includes(key.name)) ||
+        (key.ctrl && ["tab", "w", "g", "t", ",", "comma"].includes(key.name)) ||
         (key.ctrl && key.shift && key.name === "n") ||
         ((key.meta || key.option) &&
           ["u", "left", "right", "n"].includes(key.name)) ||
@@ -1450,14 +1485,7 @@ function OpenTuiScreen({
         !key.option
       )
         return;
-      if (key.ctrl && key.name === "b") {
-        key.preventDefault();
-        key.stopPropagation();
-        changeMode("hide");
-        controller?.setAgentSidebar(sidebarTab, false);
-        setFocus("editor");
-        controller?.setFocus("composer");
-      } else if (key.ctrl && (key.name === "t" || key.name === ",")) {
+      if (key.ctrl && (key.name === "t" || key.name === ",")) {
         key.preventDefault();
         key.stopPropagation();
         openSettings(key.name === "t" ? "appearance" : "connection");
@@ -1658,11 +1686,6 @@ function OpenTuiScreen({
         controller?.setFocus("composer");
       } else if (workspace && !home) workspace.select();
       return;
-    }
-    if (key.ctrl && key.name === "b") {
-      const next = toggleSidebarMode(mode, width, showSidebar);
-      changeMode(next);
-      if (next === "show" && width < 120) focusSidebar();
     }
     if (key.name === "tab" && !contextOnly) {
       key.preventDefault();

@@ -63,8 +63,12 @@ export function capturedInputOwner(event: object): string | undefined {
 }
 
 /** Capture before global listeners: a key cannot move to a newly mounted overlay. */
-export function useOverlayInputOwner(owner: string): void {
+export function useOverlayInputOwner(
+  owner: string,
+  onKeyCapture: (event: KeyEvent) => void,
+): void {
   const renderer = useRenderer();
+  const captureKey = useEffectEvent(onKeyCapture);
   const current = useRef(owner);
   current.current = owner;
   const live = liveInputs.get(renderer.keyInput);
@@ -87,6 +91,8 @@ export function useOverlayInputOwner(owner: string): void {
       ) {
         event.preventDefault();
         event.stopPropagation();
+      } else if ("eventType" in event) {
+        captureKey(event);
       }
     };
     renderer.keyInput.prependListener("keypress", capture);

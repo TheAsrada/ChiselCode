@@ -139,6 +139,8 @@ Linux выбран базовой средой ради скорости и ра
 
 ## Навигация меню
 
+Для Ctrl+B запустите `bun test tests/unit/opentui-sidebar.test.tsx tests/unit/sidebar-layout.test.ts`. OpenTUI обрабатывает байты обычного терминала и последовательности Kitty, включая русскую раскладку, автоповтор и несколько нажатий за один кадр. Проверка охватывает главную, чат, поиск в меню, приоритет настроек и возврат к черновику после закрытия панели. Для кадров задайте `CHISEL_SIDEBAR_CAPTURES` и обработайте каталог через `python scripts/render-terminal-captures.py <каталог>`.
+
 `bun test tests/unit/menu-keybindings.test.tsx` проверяет настоящий renderer на 120×40, 80×24, 60×15 и 32×10: действия моделей/навыков/истории, снятые сочетания, native input, прокрутку, подтверждение удаления и повтор клавиши. Файл не входит в быстрый профиль. Существующие `opentui-models`, `opentui-skills`, `opentui-sessions`, `opentui-settings`, `opentui-mcp`, `opentui-sidebar`, `opentui-subagents`, `opentui-background` и `opentui-worktrees` сохраняют сценарии фокуса, мыши, resize и отмены. Production fixtures истории, Settings, помощников, фона и рабочих копий используют обычную навигацию и прежние runtime assertions. [Кадры и результаты](reports/menu-keybindings.md).
 
 ## Выпуск
