@@ -59,7 +59,7 @@ export function OpenTuiComposer({
   openPermissions(): void;
   onModelSelect?: () => void;
   submit(command?: string): void;
-  editor: React.RefObject<TextareaRenderable | null>;
+  editor: React.Ref<TextareaRenderable>;
   editorHeight: number;
   conversationId?: string;
   onEditorFocus(): void;

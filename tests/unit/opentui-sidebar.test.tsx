@@ -380,6 +380,10 @@ test("Kitty Ctrl+B toggles the sidebar across layouts, focus and resize", async 
       setup.renderer.resize(60, 18);
     });
     await frame(setup);
+    await key(setup, "END");
+    await key(setup, "ARROW_LEFT");
+    const cursor = setup.renderer.currentFocusedEditor?.cursorOffset;
+    expect(cursor).toBe("Черновик в узком окне".length - 1);
     await terminalInput(setup, "\x1b[66;69u");
     expect(panel()?.width).toBe(60);
     expect(workspace.controller.snapshot.focus).toBe("sidebar");
@@ -389,6 +393,7 @@ test("Kitty Ctrl+B toggles the sidebar across layouts, focus and resize", async 
     expect(setup.renderer.currentFocusedEditor?.plainText).toBe(
       "Черновик в узком окне",
     );
+    expect(setup.renderer.currentFocusedEditor?.cursorOffset).toBe(cursor);
     await capture(setup, "ctrl-b-chat-restored");
     await key(setup, "F7");
     expect(panel()).toBeDefined();

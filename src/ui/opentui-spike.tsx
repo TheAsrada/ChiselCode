@@ -329,6 +329,23 @@ function OpenTuiScreen({
   const { width, height } = useTerminalDimensions();
   const nativeRenderer = useRenderer();
   const editor = React.useRef<TextareaRenderable>(null);
+  const draftCursor = useRef<{ text: string; offset: number } | undefined>(
+    undefined,
+  );
+  const bindEditor = React.useCallback((input: TextareaRenderable | null) => {
+    const previous = editor.current;
+    editor.current = input;
+    if (!input && previous && !previous.isDestroyed)
+      draftCursor.current = {
+        text: previous.plainText,
+        offset: previous.cursorOffset,
+      };
+    if (input) {
+      const saved = draftCursor.current;
+      draftCursor.current = undefined;
+      if (saved?.text === input.plainText) input.cursorOffset = saved.offset;
+    }
+  }, []);
   const history = React.useRef(
     controller?.presentation.history ?? createEditorState(),
   );
@@ -2553,7 +2570,7 @@ function OpenTuiScreen({
       openPermissions={openPermissions}
       onModelSelect={getModelsActions ? openModels : undefined}
       submit={submit}
-      editor={editor}
+      editor={bindEditor}
       editorHeight={editorHeight}
       conversationId={controller?.conversationId}
       onEditorFocus={() => {
