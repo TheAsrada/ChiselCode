@@ -10,6 +10,8 @@ import {
   useRef,
   useState,
 } from "react";
+import stringWidth from "string-width";
+import type { ThemeAnimation } from "../extension-sdk/themes.js";
 import type { Palette } from "./appearance.js";
 import {
   easeOut,
@@ -18,6 +20,7 @@ import {
   mixColor,
   motionEnabled,
 } from "./motion.js";
+import { animationFrames } from "./theme-animation.js";
 
 const MotionContext = createContext<{
   clock?: MotionClock;
@@ -195,32 +198,82 @@ export function ActivityIndicator({
   paused?: boolean;
   id?: string;
 }) {
+  const loading = palette.appearance?.loading;
+  const { enabled } = useMotion();
+  const frames = loading ? animationFrames(loading) : SPINNER_FRAMES;
+  return (
+    <MotionText
+      id={id}
+      color={paused ? palette.yellow : palette[loading?.ink ?? "accent"]}
+      frames={frames}
+      interval={loading?.intervalMs ?? 80}
+      still={paused ? "◆" : !enabled && !loading ? "·" : undefined}
+    />
+  );
+}
+
+export function LogoDecoration({
+  animation,
+  palette,
+  paused,
+}: {
+  animation: ThemeAnimation;
+  palette: Palette;
+  paused: boolean;
+}) {
+  const frames = animationFrames(animation);
+  return (
+    <MotionText
+      id="theme-decoration"
+      color={palette[animation.ink ?? "accent"]}
+      frames={frames}
+      interval={animation.intervalMs}
+      still={paused ? frames[0] : undefined}
+    />
+  );
+}
+
+function MotionText({
+  id,
+  color,
+  frames,
+  interval,
+  still,
+}: {
+  id?: string;
+  color: string;
+  frames: readonly string[];
+  interval: number;
+  still?: string;
+}) {
   const { clock, enabled } = useMotion();
   const node = useRef<TextRenderable>(null);
   useEffect(() => {
-    if (!clock || !enabled || paused) return;
+    if (node.current && !node.current.isDestroyed)
+      node.current.content = still ?? frames[0]!;
+    if (!clock || !enabled || still || frames.length < 2) return;
     const start = performance.now();
     let previous = -1;
     return clock.add((now) => {
-      const next = Math.floor((now - start) / 80) % 10;
+      const next = Math.floor((now - start) / interval) % frames.length;
       if (next !== previous) {
         previous = next;
         if (node.current && !node.current.isDestroyed)
-          node.current.content = SPINNER_FRAMES[next] ?? "⠋";
+          node.current.content = frames[next]!;
       }
       return true;
     });
-  }, [clock, enabled, paused]);
+  }, [clock, enabled, still, frames, interval]);
   return (
     <text
       id={id}
       ref={node}
-      width={1}
+      width={stringWidth(frames[0]!)}
       height={1}
       flexShrink={0}
       selectable={false}
-      fg={paused ? palette.yellow : palette.accent}
-      content={paused ? "◆" : enabled ? SPINNER_FRAMES[0] : "·"}
+      fg={color}
+      content={still ?? frames[0]}
     />
   );
 }

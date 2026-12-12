@@ -18,6 +18,7 @@ import {
 } from "../extensions/external/registry.js";
 import { inside } from "../extensions/packages/paths.js";
 import { PackageManagementService } from "../extensions/packages/service.js";
+import { registerDevelopment } from "./extension-development.js";
 import { packageAction } from "./extension-package-output.js";
 import { registerPackageManagementCommands } from "./extension-packages.js";
 
@@ -27,6 +28,7 @@ export function registerExtensionCommands(program: Command): void {
     .description(
       "Локальные пакеты расширений: установка, версии и точное доверие",
     );
+  registerDevelopment(program, extensions);
   extensions
     .command("path")
     .description("Каталог подготовленных пакетов в ChiselCode Home")

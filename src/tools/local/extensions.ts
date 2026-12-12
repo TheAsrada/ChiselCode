@@ -1,30 +1,75 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { z } from "zod";
 import {
   EXTENSION_MANIFEST,
-  ExtensionManifestSchema,
+  ExternalIdSchema,
 } from "../../extensions/external/manifest.js";
+import { extensionRecords } from "../../extensions/external/registry.js";
+import {
+  authorReference,
+  packSource,
+  stageUpdate,
+} from "../../extensions/packages/authoring.js";
 import { packageRelativePath } from "../../extensions/packages/paths.js";
 import { PackageManagementService } from "../../extensions/packages/service.js";
-import { inspectExtensionModule } from "../../extensions/packages/source-validation.js";
 import { cancelled } from "../../runtime/errors.js";
 import { defineTool } from "../handler.js";
+import type { ToolPlan } from "../types.js";
 
+type Prepared =
+  | { source: true; id: string; path: string; base: string }
+  | {
+      source: false;
+      zip: Uint8Array;
+      manifest: ReturnType<typeof packSource>["manifest"];
+      update: boolean;
+      base?: string;
+    };
 /** Authoring writes enter the same managed, atomic installer as Settings and the CLI. */
 export function createExtensionHandler() {
   return defineTool(
     {
       name: "create_extension",
       description:
-        'Passively check and install a self-contained extension, disabled and untrusted. Pass {"files":{"chisel-extension.json":"JSON text","index.mjs":"ESM text","README.md":"optional text"}}. Settings validates SDK registrations after explicit trust. Open a conversation to check the UI and its snapshots. Load extension-creator for the full SDK example.',
+        'Passively check and install a self-contained extension, disabled and untrusted. Pass {"files":{"chisel-extension.json":"JSON text","index.mjs":"ESM text","README.md":"optional text"}}. Settings validates SDK registrations after explicit trust. Open a conversation to check the UI and its snapshots. For maintenance use operation:"source" with id and optional path to read an installed manifest or .mjs, then operation:"update" and baseDigest with complete files to stage a ZIP for Settings review. Load extension-creator for current SDK references.',
       effect: "library_write",
       permission: "extensions",
       parallelSafe: false,
     },
-    z.object({ files: z.record(z.string(), z.string()) }).strict(),
-    async (_context, input) => {
+    z
+      .object({
+        operation: z.enum(["install", "update", "source"]).optional(),
+        id: ExternalIdSchema.optional(),
+        path: z.string().min(1).max(512).optional(),
+        baseDigest: z
+          .string()
+          .regex(/^[0-9a-f]{64}$/)
+          .optional(),
+        files: z.record(z.string(), z.string()).optional(),
+      })
+      .strict(),
+    async (_context, input): Promise<ToolPlan<Prepared>> => {
+      if (input.operation === "source") {
+        const id = ExternalIdSchema.parse(input.id),
+          path = packageRelativePath(input.path ?? EXTENSION_MANIFEST);
+        if (
+          input.files ||
+          (path !== EXTENSION_MANIFEST && !path.endsWith(".mjs"))
+        )
+          throw new Error("Укажите manifest или модуль .mjs.");
+        const record = (await extensionRecords()).find((row) => row.id === id);
+        if (!record || (input.baseDigest && record.digest !== input.baseDigest))
+          throw new Error("Пакет отсутствует или выбран другой digest.");
+        return {
+          data: { source: true, id, path, base: record.digest },
+          preview: `Передать модели исходный файл ${path} расширения ${id} (${record.digest}) и перечень файлов без выполнения кода.`,
+          resources: [`extension:${id}`],
+        };
+      }
+      if (input.path || input.id || !input.files)
+        throw new Error("Передайте полное содержимое пакета в files.");
       const files = Object.entries(input.files);
       if (!files.length || files.length > 32)
         throw new Error("Supply 1–32 extension files.");
@@ -34,43 +79,36 @@ export function createExtensionHandler() {
       );
       if (bytes > 512 * 1024)
         throw new Error("Extension authoring is limited to 512 KiB.");
-      const manifest = ExtensionManifestSchema.parse(
-        JSON.parse(input.files[EXTENSION_MANIFEST] ?? "null"),
+      const { manifest, bytes: zip } = packSource(
+        new Map(files.map(([name, content]) => [name, Buffer.from(content)])),
       );
-      if (!Object.hasOwn(input.files, manifest.entry))
-        throw new Error("The manifest entry is missing.");
-      for (const [name, content] of files) {
-        packageRelativePath(name);
-        if (name.endsWith(".mjs")) {
-          // Parse without import/factory execution, then check local dependency closure.
-          const module = inspectExtensionModule(content);
-          if (name === manifest.entry && !module.hasDefault)
-            throw new Error("The ESM entry needs a default factory export.");
-          for (const dependency of module.imports) {
-            if (dependency.startsWith("node:") || dependency === "bun")
-              continue;
-            if (!dependency.startsWith("./") && !dependency.startsWith("../"))
-              throw new Error(
-                `Bundle external dependency ${dependency} into the extension.`,
-              );
-            const target = join(dirname(name), dependency).replaceAll(
-              "\\",
-              "/",
-            );
-            packageRelativePath(target);
-            if (!Object.hasOwn(input.files, target))
-              throw new Error(`Missing dependency: ${target}`);
-          }
-        }
-      }
+      const update = input.operation === "update";
       return {
-        data: { files, manifest },
-        preview: `Создать расширение «${manifest.displayName}» (${manifest.id})\n${files.length} файлов, ${bytes} байт. Установить выключенным, без доверия и запуска кода.`,
+        data: {
+          source: false as const,
+          zip,
+          manifest,
+          update,
+          base: input.baseDigest,
+        },
+
+        preview: update
+          ? `Подготовить обновление ${manifest.id} • ${manifest.version} (${bytes} байт) для проверки в настройках. Без переключения версии, доверия и запуска.`
+          : `Создать расширение «${manifest.displayName}» (${manifest.id})\n${files.length} файлов, ${bytes} байт. Установить выключенным, без доверия и запуска кода.`,
         resources: [`extension:${manifest.id}`],
       };
     },
     async (context, { data }) => {
       cancelled(context.signal);
+      if (data.source)
+        return {
+          output: await authorReference(
+            data.id,
+            data.path,
+            data.base,
+            context.signal,
+          ),
+        };
       const directory = await mkdtemp(
         join(tmpdir(), "chisel-extension-author-"),
       );
@@ -79,16 +117,24 @@ export function createExtensionHandler() {
         | Awaited<ReturnType<typeof packages.prepareInstall>>
         | undefined;
       try {
-        for (const [name, content] of data.files) {
-          cancelled(context.signal);
-          const path = join(directory, name);
-          await mkdir(dirname(path), { recursive: true });
-          await writeFile(path, content, {
-            flag: "wx",
-            signal: context.signal,
-          });
+        const archive = join(directory, "package.zip");
+        await writeFile(archive, data.zip, {
+          flag: "wx",
+          signal: context.signal,
+        });
+        if (data.update) {
+          const { path, digest } = await stageUpdate(
+            data.manifest.id,
+            archive,
+            data.zip,
+            context.signal,
+            data.base,
+          );
+          return {
+            output: `Подготовлено обновление ${data.manifest.id}. Настройки → Расширения → Обновить из файла. Проверьте ZIP и подтвердите новый SHA-256. Текущая версия и настройки сохранены.\n${path}\nDigest: ${digest}`,
+          };
         }
-        candidate = await packages.prepareInstall(directory, {
+        candidate = await packages.prepareInstall(archive, {
           signal: context.signal,
         });
         const result = await packages.commitCandidate(candidate, {

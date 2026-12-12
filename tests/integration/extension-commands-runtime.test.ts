@@ -643,3 +643,69 @@ test("disabling an activation cancels its running and queued background work, pr
     owner.abort();
   }
 }, 20000);
+
+test("public MCP capability uses the real server, scheduler and permission checks", async () => {
+  const { McpConfigStore } = await import("../../src/mcp/storage.js");
+  const { DEFAULT_MCP_PERMISSIONS } = await import("../../src/mcp/schema.js");
+  const config = new McpConfigStore(join(directory, "workspace"), {
+    globalPath: join(directory, "config.json"),
+  });
+  await config.save("project", {
+    transport: {
+      type: "stdio",
+      command: process.execPath,
+      args: [join(process.cwd(), "tests/fixtures/mcp-server.ts")],
+    },
+    permissions: DEFAULT_MCP_PERMISSIONS,
+  });
+  const { adaptDefinition, createHostSdk } = await import(
+    "../../src/extensions/external/adapter.js"
+  );
+  const manifest = {
+    schemaVersion: 1,
+    apiVersion: 1,
+    id: "test.client",
+    version: "1.0.0",
+    displayName: "MCP",
+    entry: "index.mjs",
+    requires: ["mcp.tools"],
+  } as const;
+  const commands = adaptDefinition(
+    {
+      ...manifest,
+      activate(ctx) {
+        ctx.commands.register({
+          name: "action",
+          description: "Заметки",
+          parse: (text) => text,
+          async execute({ tools }, input) {
+            const listing = await tools.execute("discover_mcp_tools", {
+              server: "project",
+            });
+            if (!listing.output.includes("project.get_note")) return listing;
+            return input === "read"
+              ? tools.execute("project.get_note", { id: "18" })
+              : tools.execute("project.create_note", { title: "private" });
+          },
+        });
+      },
+    },
+    { ...manifest, requires: [...manifest.requires] },
+    createHostSdk({ ...manifest, requires: [...manifest.requires] }),
+  );
+  const approvals: ApprovalRequest[] = [];
+  const runtime = await fixture([commands], {
+    decision: async (request) => {
+      approvals.push(request);
+      return "denied";
+    },
+  });
+  expect((await runtime.run("action", "read")).result.output).toBe("note 18");
+  expect((await runtime.run("action", "write")).result.errorCode).toBe(
+    "PERMISSION_DENIED",
+  );
+  expect(approvals).toHaveLength(1);
+  expect(approvals[0]?.mcp?.fields).toEqual([
+    { label: "Заголовок", value: "private" },
+  ]);
+}, 15000);

@@ -311,6 +311,7 @@ export function OpenTuiTranscript({
                       : "SystemMessage";
         const problem =
           entry.tone === "error" ||
+          entry.tone === "warn" ||
           entry.actionGroup?.items.some((action) =>
             ["failed", "denied", "cancelled", "interrupted"].includes(
               action.state,

@@ -70,6 +70,30 @@ export async function smokeExternalCli(
   );
   let modelServer: ReturnType<typeof Bun.serve> | undefined;
   try {
+    const overview = await invoke(["extensions", "sdk"]);
+    assert.equal(overview.exitCode, 0, overview.stderr);
+    assert.ok(
+      JSON.parse(overview.stdout).capabilities.includes("themes.appearance"),
+    );
+    const contract = await invoke(["extensions", "sdk", "themes"]);
+    assert.match(contract.stdout, /interface ThemeAnimation/);
+    const examplePath = join(temp, "Аврора");
+    const generated = await invoke([
+      "extensions",
+      "init",
+      examplePath,
+      "--id",
+      "sample.aurora",
+    ]);
+    assert.equal(generated.exitCode, 0, generated.stderr);
+    const packed = await invoke([
+      "extensions",
+      "pack",
+      examplePath,
+      join(temp, "aurora.zip"),
+    ]);
+    assert.equal(packed.exitCode, 0, packed.stderr);
+    assert.match(packed.stdout, /sample.aurora/);
     // Only the installed public entry and declarations; no neighboring checkout src.
     await mkdir(join(author, "node_modules/chiselcode/dist/extension-sdk"), {
       recursive: true,

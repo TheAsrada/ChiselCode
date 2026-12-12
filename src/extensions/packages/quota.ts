@@ -94,7 +94,7 @@ export async function packageUsageBytes(): Promise<number> {
         "Хранилище расширений превышает 1 GiB; unknown/used bytes не удаляются автоматически.",
       );
   };
-  for (const part of ["packages", ".runtime", ".staging"])
+  for (const part of ["packages", ".runtime", ".staging", ".authoring"])
     await walk(join(home, part), part === ".staging");
   return total;
 }

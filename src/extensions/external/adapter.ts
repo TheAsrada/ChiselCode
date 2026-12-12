@@ -496,6 +496,9 @@ export function adaptDefinition(
         return value as unknown as import("../services.js").ServiceToken<T>;
       };
       const context: Public.ActivationContext = Object.freeze({
+        ...(core.exchange && (manifest.dependencies || manifest.exports)
+          ? { exchange: core.exchange }
+          : {}),
         ...(manifest.kind !== "ui" && manifest.requires?.includes("automations")
           ? { automations: core.automations }
           : {}),
@@ -575,8 +578,15 @@ export function adaptDefinition(
                         ) => {
                           assertLive(signal);
                           const parts = name.split(":");
+                          const mcp =
+                            manifest.requires?.includes("mcp.tools") &&
+                            parts.length === 1 &&
+                            name.includes(".");
                           if (
                             !(
+                              mcp ||
+                              (manifest.requires?.includes("mcp.tools") &&
+                                name === "discover_mcp_tools") ||
                               nativeTools.has(name) ||
                               builtinTools.has(name) ||
                               (parts.length === 3 &&
@@ -591,6 +601,7 @@ export function adaptDefinition(
                             await internal.tools.execute(
                               name,
                               frozenClone(args),
+                              mcp ? "mcp" : undefined,
                             ),
                           );
                         },

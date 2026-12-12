@@ -1,3 +1,4 @@
+import { registerPackagePresets } from "../extensions/external/provider-presets.js";
 import {
   builtinProviderExtensions,
   registerExtensionProviders,
@@ -11,6 +12,7 @@ import { ProviderRegistry } from "./registry.js";
 export async function createProviderCatalog(
   options: {
     root?: string;
+    packagePresets?: boolean;
     drivers?: DriverRegistry;
     extensions?: readonly import("../extensions/contracts.js").ChiselExtension[];
   } = {},
@@ -50,10 +52,15 @@ export async function createProviderCatalog(
     const entry = entries[0];
     if (entry) registry.register(entry.definition, entry.source);
   }
+  if (options.packagePresets) await registerPackagePresets(registry);
   return { registry, drivers, diagnostics, root };
 }
 let startupCatalog: ReturnType<typeof createProviderCatalog> | undefined;
+let packagePresets = false;
+export function configurePackagePresets(enabled: boolean) {
+  packagePresets = enabled;
+}
 export function getProviderCatalog(): ReturnType<typeof createProviderCatalog> {
-  startupCatalog ??= createProviderCatalog();
+  startupCatalog ??= createProviderCatalog({ packagePresets });
   return startupCatalog;
 }

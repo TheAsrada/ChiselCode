@@ -198,6 +198,13 @@ async function capture(
   }
   return { files, digest: hash.digest("hex"), bytes: total };
 }
+/** Read a ready local project with the same per-file checks and byte limits as installation. */
+export async function readAuthorSource(path: string) {
+  const info = await lstat(path);
+  if (!info.isDirectory() || info.isSymbolicLink())
+    throw new Error("Укажите папку пакета без ссылок.");
+  return (await capture(await realpath(path))).files;
+}
 function inspectCaptured(
   location: string,
   captured: Awaited<ReturnType<typeof capture>>,
@@ -235,6 +242,37 @@ export async function inspectPackage(
 ): Promise<InspectedPackage> {
   const location = await safeRoot(path, await extensionsDirectory());
   return inspectCaptured(location, await capture(location, signal));
+}
+/** Read only exact installed sources. Never follow a path supplied by a caller. */
+export async function installedSource(
+  identity: { id: string; location: string; digest: string },
+  name: string,
+  signal?: AbortSignal,
+) {
+  const root = await safeRoot(identity.location, await extensionsDirectory());
+  const captured = await capture(root, signal);
+  const candidate = inspectCaptured(root, captured);
+  if (
+    candidate.digest !== identity.digest ||
+    candidate.manifest.id !== identity.id
+  )
+    throw new Error("Содержимое пакета изменилось.");
+  const bytes = captured.files.get(name);
+  if (
+    !bytes ||
+    (name !== EXTENSION_MANIFEST && !name.endsWith(".mjs")) ||
+    bytes.length > 65536
+  )
+    throw new Error(
+      "Доступны только manifest и модули .mjs размером до 64 КиБ.",
+    );
+  return {
+    id: identity.id,
+    digest: identity.digest,
+    files: candidate.contents.map((item) => item.path),
+    path: name,
+    source: new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+  };
 }
 /** Recheck bytes, publish a private content-addressed snapshot, then recheck it. No import here. */
 export async function runtimeSnapshot(

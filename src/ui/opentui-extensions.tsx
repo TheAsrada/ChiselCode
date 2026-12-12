@@ -22,6 +22,7 @@ import type {
   ExtensionManagementService,
   ManagedExtension,
 } from "../extensions/management.js";
+import { suggestedUpdate } from "../extensions/packages/authoring.js";
 import type { Palette } from "./appearance.js";
 import { DialogAction } from "./opentui-dialog.js";
 import {
@@ -492,9 +493,14 @@ export function OpenTuiExtensions({
           openView("settings");
         });
     } else if (name === "update") {
-      setSourceKind("update");
-      setSource("");
-      openView("source");
+      run(async () => {
+        const suggestion = selected.digest
+          ? await suggestedUpdate(selected.id, selected.digest)
+          : "";
+        setSourceKind("update");
+        setSource(suggestion);
+        openView("source");
+      });
     } else if (name === "versions") {
       openView("versions");
     } else if (name === "remove" || name === "trust")

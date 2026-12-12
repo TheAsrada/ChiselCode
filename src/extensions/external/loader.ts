@@ -164,17 +164,18 @@ async function loadModule(
   signal: AbortSignal,
   lease: PackageUseLease,
 ): Promise<ChiselExtension> {
-  const uiRevision =
-    candidate.manifest.kind === "ui"
+  const settingsKey =
+    candidate.manifest.kind === "ui" ||
+    candidate.manifest.requires?.includes("settings.live")
       ? (await new ExtensionSettingsStore(candidate.manifest).read()).revision
       : undefined;
   const key = JSON.stringify([
     record.id,
     canonicalPath(record.location),
     record.digest,
-    ...(uiRevision === undefined ? [] : [uiRevision]),
+    ...(settingsKey === undefined ? [] : [settingsKey]),
   ]);
-  if (uiRevision !== undefined) {
+  if (settingsKey !== undefined) {
     for (const [oldKey, entry] of modules) {
       const identity = JSON.parse(oldKey) as unknown[];
       if (
@@ -286,6 +287,7 @@ export class ExternalExtensionLoader {
     private readonly records: readonly ExtensionRecord[],
     private readonly notify: (message: string) => void,
     private readonly prepareOnly = false,
+    private readonly dependencies = new Map<string, readonly string[]>(),
   ) {}
   static async create(
     notify: (message: string) => void = (message) =>
@@ -320,10 +322,22 @@ export class ExternalExtensionLoader {
             )
           ).filter((record): record is ExtensionRecord => !!record)
         : records;
+      const dependencies = new Map<string, readonly string[]>();
+      for (const record of selected) {
+        if (record.enabled && record.approvedAt && kind !== "ui") {
+          const { candidate, diagnostic } = await inspectRecord(record);
+          if (diagnostic.trusted)
+            dependencies.set(
+              record.id,
+              Object.keys(candidate?.manifest.dependencies ?? {}),
+            );
+        }
+      }
       return new ExternalExtensionLoader(
         frozenClone(selected),
         notify,
         prepareOnly,
+        dependencies,
       );
     } catch {
       const loader = new ExternalExtensionLoader([], notify);
@@ -358,6 +372,12 @@ export class ExternalExtensionLoader {
       (await inspectPackage(record.location).catch(() => undefined))?.manifest
         .kind;
     if (kind === "ui") return;
+    const { candidate, diagnostic } = await inspectRecord(record);
+    if (!diagnostic.trusted || !candidate || candidate.incompatible) return;
+    this.dependencies.set(
+      id,
+      Object.keys(candidate.manifest.dependencies ?? {}),
+    );
     return this.definitions([], [record])[0];
   }
   private async use(
@@ -440,7 +460,9 @@ export class ExternalExtensionLoader {
         byRoot.set(root, detail);
         this.diagnostics.set(`${record.id}/${root}`, detail);
       };
+      let dependencies = this.dependencies.get(record.id) ?? [];
       const wrapper: ChiselExtension = {
+        packageDependencies: () => dependencies,
         id: record.id,
         activate: async (context) => {
           const selected = record;
@@ -490,6 +512,14 @@ export class ExternalExtensionLoader {
             return;
           }
           report(context.workspaceRoot, { ...diagnostic, state: "loading" });
+          dependencies = Object.keys(candidate.manifest.dependencies ?? {});
+          // A temporarily missing dependency is not a failed build of the consumer.
+          plans.delete(context.workspaceRoot);
+          const binding =
+            candidate.manifest.kind === "ui"
+              ? undefined
+              : context.bindPackage?.(candidate.manifest);
+          plans.set(context.workspaceRoot, plan);
           let definition: ChiselExtension;
           try {
             const lease = await this.use(selected, candidate);
@@ -548,7 +578,12 @@ export class ExternalExtensionLoader {
                 contextProviders: Object.freeze({ register: unsupported }),
               }),
             );
-          } else await definition.activate(context);
+          } else {
+            await definition.activate(
+              Object.freeze({ ...context, exchange: binding?.exchange }),
+            );
+            binding?.finish();
+          }
         },
       };
       setThemeSource(wrapper, () =>

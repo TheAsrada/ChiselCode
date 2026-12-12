@@ -4,6 +4,8 @@
 
 PackageManagementService — общий core service для CLI и OpenTUI. Loader сохраняет Home-only inspectPackage; новый source reader захватывает явно выбранную external directory/ZIP в private staging. Manifest и digest вычисляет прежний inspector, без второго алгоритма и import.
 
+[Разработка и обновление](../extensions/platform.md) используют тот же путь. После пассивной проверки агент и наблюдатель могут подготовить ZIP в `.authoring/<id>/<исходный digest>.zip`. Под блокировкой реестра проверяются ревизия и квота. ZIP остаётся отдельным предложением. Смена выбранной версии делает предыдущее предложение неактуальным. Для установки или обновления нужны новый захват байтов менеджером и обычное подтверждение доверия перед запуском.
+
 ## Контракты
 
 prepareInstall(source, options) / prepareUpdate(id, source, options) возвращают frozen PreparedPackage.preview. Commit authority — private WeakMap identity этого service instance, не operationId/JSON preview. commitCandidate(handle, {digest, acknowledgeProcessAccess, enabled, signal}) принимает captured bytes, exact trust acknowledgement и expected prior. abortCandidate освобождает только собственный staging до publication.

@@ -5,6 +5,7 @@ import { easeOut, mixColor } from "./motion.js";
 import type { RequestActivity } from "./request-activity.js";
 import { elapsedSeconds } from "./request-timing.js";
 import { terminalLine } from "./terminal-text.js";
+import { animationFrames } from "./theme-animation.js";
 
 export const ACTIVITY_MORPH_MS = 180;
 const dots = [
@@ -165,6 +166,16 @@ export function activityFrame({
     animate ? morph : 1,
     animate ? previousIcon : undefined,
   );
+  const animation = palette.appearance?.generation;
+  if (animation && activity.moving) {
+    const frames = animationFrames(animation);
+    cells[2] = {
+      text: frames[
+        animate ? Math.floor(age / animation.intervalMs) % frames.length : 0
+      ]!,
+      color: palette[animation.ink ?? "accent"],
+    };
+  }
   if (minimal) {
     cells.splice(3, 2);
     cells.splice(0, 2);

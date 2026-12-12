@@ -184,7 +184,11 @@ export function formatToolSummary(
     case "create_skill":
       return `create_skill ${singleLine(input.name, 70)}`;
     case "create_extension":
-      return "Создание расширения · установка выключенным";
+      return input.operation === "source"
+        ? "Просмотр кода расширения"
+        : input.operation === "update"
+          ? "Подготовка обновления расширения"
+          : "Создание расширения · установка выключенным";
     case "git_commit": {
       const message = typeof input.message === "string" ? input.message : "";
       return `git commit -m '${singleLine(message, 100)}'`;

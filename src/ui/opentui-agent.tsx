@@ -226,10 +226,13 @@ async function runApplication(
     },
     applyStandard:
       liveStandard &&
-      (async (id, digest) => {
+      (async (id, digest, settingsChanged) => {
         try {
-          return await extensionHost.applyExternalOwner(id, digest, () =>
-            liveStandard.standardDefinition(id, digest),
+          return await extensionHost.applyExternalOwner(
+            id,
+            digest,
+            () => liveStandard.standardDefinition(id, digest),
+            settingsChanged,
           );
         } finally {
           uiRuntime.publish();

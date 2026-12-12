@@ -449,6 +449,7 @@ async function runExtensionCommandOwned(
       execute: (
         name: string,
         input: import("../types/domain.js").JsonObject,
+        expectedSource?: "mcp",
       ) => {
         if (finished || callbackClosed)
           return Promise.resolve(
@@ -465,6 +466,14 @@ async function runExtensionCommandOwned(
             cancelled(signal);
             scope.assertUsable();
             await tools.refresh();
+            if (
+              expectedSource &&
+              tools.catalog.get(name).spec.source?.type !== expectedSource
+            )
+              throw new RuntimeError(
+                "PERMISSION_DENIED",
+                "Источник инструмента не соответствует запросу расширения.",
+              );
             result =
               (await tools.scheduler.execute([call], signal))[0] ??
               failure(

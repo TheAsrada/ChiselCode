@@ -16,6 +16,7 @@ import {
 } from "./home-backdrops.js";
 import { LOGO_TERM_ROWS, LOGO_WIDTH, renderLogoRows } from "./logo.js";
 import { mixColor } from "./motion.js";
+import { animationFrames } from "./theme-animation.js";
 
 const TAU = Math.PI * 2;
 const SHADES = 24;
@@ -111,10 +112,23 @@ function append(chunks: TextChunk[], text: string, fg?: RGBA, bg?: RGBA) {
 export function createHomeScene(
   width: number,
   height: number,
-  palette: Pick<Palette, "bg" | "accent" | "text">,
+  palette: Pick<Palette, "bg" | "accent" | "text" | "appearance">,
   theme: ThemeName,
 ) {
-  const profile = profileFor(theme);
+  const profile = { ...profileFor(theme) };
+  const custom = palette.appearance?.backdrop;
+  const frames =
+    typeof custom === "object"
+      ? animationFrames(custom).map((frame) => frame.split("\n"))
+      : undefined;
+  if (typeof custom === "string" && custom !== "none")
+    profile.backdrop = {
+      orbit: monochromeSolarSystem,
+      waves: obsidianWaves,
+      signals: graphiteSignals,
+      sparks: emberSparks,
+      ink: paperInk,
+    }[custom];
   const fieldInk = ramp(palette.bg, palette.accent);
   const paper = RGBA.fromHex(palette.bg).toInts();
   const baseInk = mixColor(
@@ -192,8 +206,42 @@ export function createHomeScene(
       seconds: number,
       logoX: number,
       logoY: number,
-      controls?: { left: number; right: number; bottom: number },
+      controls?: { left: number; right: number; top?: number; bottom: number },
     ) {
+      if (frames && typeof custom === "object") {
+        const index =
+          Math.floor((seconds * 1000) / custom.intervalMs) % frames.length;
+        const frame = frames[index]!;
+        const offset = Math.floor((width - frame[0]!.length) / 2);
+        const lines: string[] = [];
+        for (let y = 0; y < Math.min(frame.length, height); y++) {
+          const line = frame[y]!;
+          let visible =
+            offset < 0
+              ? line.slice(-offset, -offset + width)
+              : " ".repeat(offset) + line;
+          const top = controls?.top ?? logoY;
+          if (
+            y >= top - 1 &&
+            y < (controls?.bottom ?? logoY + LOGO_TERM_ROWS)
+          ) {
+            const left = Math.max(0, controls?.left ?? logoX);
+            const right = Math.min(
+              width,
+              controls?.right ?? logoX + LOGO_WIDTH,
+            );
+            if (left < right && left < visible.length)
+              visible =
+                visible.slice(0, left) +
+                " ".repeat(right - left) +
+                visible.slice(right);
+          }
+          lines.push(visible);
+        }
+        return new StyledText([
+          { __isChunk: true, text: lines.join("\n"), fg: fieldInk[13] },
+        ]);
+      }
       masks.fill(0);
       shades.fill(0);
       const time = seconds * profile.flow + (profile.offset ?? 0);

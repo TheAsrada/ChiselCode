@@ -45,6 +45,7 @@ import {
 } from "../security/approval-mode.js";
 import { invocableSkills } from "../skills/skills.js";
 import type { ThemeCatalog } from "../themes/catalog.js";
+import { VERSION } from "../version.js";
 import { AgentsSidebar } from "./agents-sidebar.js";
 import { DEFAULT_THEME, type ThemeName, themePalette } from "./appearance.js";
 import {
@@ -896,6 +897,10 @@ function OpenTuiScreen({
     ? Math.max(1, Math.min(86, textWidth - 4))
     : Math.max(1, textWidth - 2);
   const homeHeight = panelHeight;
+  const identity =
+    textWidth >= 50 && homeHeight >= 10
+      ? `ChiselCode ${VERSION}`
+      : "ChiselCode";
   const fullHomeLogo = home && textWidth >= LOGO_WIDTH + 4 && homeHeight >= 18;
   const homeCompact = homeHeight < 12;
   const notice = homeHeight >= 12 ? updateNotice(update) : undefined;
@@ -2770,6 +2775,7 @@ function OpenTuiScreen({
                         preserveNative={view.transcript.some(
                           (entry) =>
                             entry.tone === "error" ||
+                            entry.tone === "warn" ||
                             (entry.toolAction &&
                               [
                                 "failed",
@@ -3071,7 +3077,47 @@ function OpenTuiScreen({
             </box>
           </UiSurface>
         </UiSurface>
-        <UiCompositionNotices notices={notices} width={width} />
+        {home &&
+          !contextOnly &&
+          !sidebarDrawer &&
+          !approval &&
+          !otherOverlay &&
+          (view.uiContributions ?? []).some(
+            (item) =>
+              item.snapshot.state === "ready" &&
+              ["render", "pane"].includes(item.descriptor.slot),
+          ) && (
+            <text
+              id="home-identity"
+              position="absolute"
+              zIndex={1}
+              left={Math.max(0, textWidth - 1 - identity.length)}
+              top={
+                textWidth >= 50 && panelHeight >= 10
+                  ? tabRows + panelHeight - 1
+                  : tabRows
+              }
+              width={identity.length}
+              height={1}
+              fg={palette.muted}
+              bg={palette.bg}
+              selectable={false}
+            >
+              {identity}
+            </text>
+          )}
+        {!!notices.length && (
+          <box
+            position="absolute"
+            bottom={0}
+            width={width}
+            height={notices.length}
+            flexDirection="column"
+            backgroundColor={palette.bg}
+          >
+            <UiCompositionNotices notices={notices} width={width} />
+          </box>
+        )}
         {pickerOpen && sessionPicker && !approval && (
           <OpenTuiSessions
             actions={sessionPicker}

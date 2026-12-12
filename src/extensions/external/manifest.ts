@@ -34,6 +34,49 @@ export const ExtensionManifestSchema = z
       .array(z.string().regex(/^[a-z][a-zA-Z0-9.]{0,63}$/))
       .max(32)
       .optional(),
+    providers: z
+      .array(
+        z.strictObject({
+          id: z.string().regex(/^[a-z][a-z0-9-]{0,47}$/),
+          label: z
+            .string()
+            .trim()
+            .min(1)
+            .max(80)
+            .refine((label) => !/[\p{Cc}\p{Cf}]/u.test(label)),
+          driver: z.enum(["openai-chat", "anthropic-messages"]),
+          model: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/),
+          apiKeyRequired: z.boolean(),
+        }),
+      )
+      .min(1)
+      .max(8)
+      .refine(
+        (items) => new Set(items.map((item) => item.id)).size === items.length,
+      )
+      .optional(),
+    dependencies: z
+      .record(
+        ExternalIdSchema,
+        z
+          .string()
+          .max(120)
+          .refine((range) => {
+            try {
+              compatibleRange(range);
+              return true;
+            } catch {
+              return false;
+            }
+          }),
+      )
+      .refine((entries) => Object.keys(entries).length <= 32)
+      .optional(),
+    exports: z
+      .array(z.string().regex(/^[a-z][a-zA-Z0-9._-]{0,63}$/))
+      .max(32)
+      .refine((names) => new Set(names).size === names.length)
+      .optional(),
     kind: z.enum(["standard", "ui"]).optional(),
     entry: z
       .string()
@@ -112,6 +155,22 @@ export function compatibility(manifest: ExtensionManifest): string | undefined {
   const unsupported = manifest.requires?.filter(
     (feature) => !(SDK_CAPABILITIES as readonly string[]).includes(feature),
   );
+  if (manifest.providers && manifest.kind === "ui")
+    return "Для подключения провайдеров используйте пакет без kind.";
+  if (
+    manifest.kind === "ui" &&
+    (manifest.dependencies ||
+      manifest.exports ||
+      manifest.requires?.some(
+        (feature) =>
+          feature === "mcp.tools" ||
+          feature === "providers.presets" ||
+          feature === "packages.exchange" ||
+          feature === "themes.appearance" ||
+          feature === "themes.backdropFrames",
+      ))
+  )
+    return "Для тем и зависимостей используйте единый пакет без kind.";
   if (manifest.kind === "ui" && manifest.requires?.includes("automations"))
     return "Автоматизации доступны стандартным пакетам.";
   if (unsupported?.length)

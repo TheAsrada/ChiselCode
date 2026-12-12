@@ -6,7 +6,7 @@ import { LOGO_TERM_ROWS, LOGO_WIDTH } from "./logo.js";
 import { UiSurface } from "./opentui-composition.js";
 import { DialogAction } from "./opentui-dialog.js";
 import { useHomeScene } from "./opentui-home-scene.js";
-import { ActivityIndicator } from "./opentui-motion.js";
+import { ActivityIndicator, LogoDecoration } from "./opentui-motion.js";
 
 import { terminalLine } from "./terminal-text.js";
 import type { TuiWorkspace } from "./tui-workspace.js";
@@ -276,6 +276,24 @@ export function OpenTuiHome({
         flexDirection="column"
         alignItems="center"
       >
+        {palette.appearance?.logo && fullLogo ? (
+          <box
+            flexDirection="row"
+            height={1}
+            flexShrink={0}
+            gap={1}
+            alignItems="center"
+          >
+            <LogoDecoration
+              animation={palette.appearance.logo}
+              palette={palette}
+              paused={paused}
+            />
+            <text fg={palette.text}>
+              <strong>ChiselCode</strong>
+            </text>
+          </box>
+        ) : null}
         <UiSurface name="HomeLogo">
           {fullLogo ? (
             <image
@@ -300,7 +318,18 @@ export function OpenTuiHome({
             </text>
           )}
         </UiSurface>
-        <box height={height >= 12 ? 1 : 0} flexShrink={0} />
+        {palette.appearance?.logo &&
+        !fullLogo &&
+        width >= 26 &&
+        height >= 12 ? (
+          <LogoDecoration
+            animation={palette.appearance.logo}
+            palette={palette}
+            paused={paused}
+          />
+        ) : (
+          <box height={height >= 12 ? 1 : 0} flexShrink={0} />
+        )}
         {children}
         {width >= 64 && height >= 28 && (
           <box

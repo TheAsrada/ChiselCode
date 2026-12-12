@@ -156,7 +156,11 @@ interface Options {
   builtinRecovery?: (id: string, root?: string) => boolean;
   applyBuiltin?: (id: string) => Promise<void>;
   disableExternal?: (id: string) => Promise<void>;
-  applyStandard?: (id: string, digest: string) => Promise<boolean>;
+  applyStandard?: (
+    id: string,
+    digest: string,
+    settingsChanged?: boolean,
+  ) => Promise<boolean>;
   automations?: (root: string) => ExtensionAutomations | undefined;
   externalNeedsRestart?: (id: string) => boolean;
 }
@@ -1052,6 +1056,7 @@ export class ExtensionManagementService {
     input: RequestMap["extensions/settings/read"]["params"],
     save?: RequestMap["extensions/settings/save"]["params"],
   ): Promise<ExtensionSettings> {
+    let liveStandard = false;
     const result = await withExtensionRegistry(async (registry) => {
       const row = registry.records.find(
           (r) => r.id === ExternalIdSchema.parse(input.id),
@@ -1069,6 +1074,11 @@ export class ExtensionManagementService {
       const candidate = await inspectPackage(version.location);
       if (candidate.digest !== version.digest)
         conflict("Пакет изменён; настройки не сохранены.");
+      liveStandard =
+        candidate.manifest.kind !== "ui" &&
+        !!candidate.manifest.requires?.includes("settings.live") &&
+        !!this.options.applyStandard &&
+        !!version.approvedAt;
       const store = new ExtensionSettingsStore(candidate.manifest);
       const settings = await (save
         ? store.save({
@@ -1079,6 +1089,7 @@ export class ExtensionManagementService {
             reset: save.reset,
           })
         : store.read());
+      if (!save && liveStandard) return { ...settings, restartRequired: false };
       return !save &&
         candidate.manifest.kind === "ui" &&
         this.options.applyUi &&
@@ -1086,6 +1097,13 @@ export class ExtensionManagementService {
         ? { ...settings, restartRequired: false }
         : settings;
     });
+    if (save && liveStandard) {
+      const applied = await this.options
+        .applyStandard?.(input.id, input.digest, true)
+        .catch(() => false);
+      this.notify();
+      return { ...result, restartRequired: !applied };
+    }
     if (save && (await this.options.applyUi?.(input.id).catch(() => false)))
       return { ...result, restartRequired: false };
     return result;

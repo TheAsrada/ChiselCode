@@ -929,3 +929,42 @@ test("home logo switches at its width and height boundaries without losing the d
     workspace.dispose();
   }
 });
+
+test("multiline backgrounds clip at cell boundaries, follow the interval and keep content clear", async () => {
+  const grids = ["abcdef\nghijkl\nmnopqr", "ABCDEF\nGHIJKL\nMNOPQR"];
+  const backdrop = { frames: grids, ascii: grids, intervalMs: 200 };
+  const palette = { ...THEMES.monochrome, appearance: { backdrop } };
+  const theme = "extension:example.aurora:north";
+  const scene = createHomeScene(4, 3, palette, theme);
+  const draw = (seconds: number) =>
+    scene
+      .backdrop(seconds, 0, 3, { top: 2, bottom: 3, left: 1, right: 3 })
+      .chunks.map((chunk) => chunk.text)
+      .join("");
+  expect(draw(0.199)).toBe("bcde\nh  k\nn  q");
+  expect(draw(0.2)).toBe("BCDE\nH  K\nN  Q");
+  expect(draw(0.4)).toBe(draw(0));
+  const setup = await testRender(
+    <OpenTuiMotion preference="reduced">
+      <OpenTuiHome
+        width={100}
+        height={30}
+        palette={palette}
+        theme={theme}
+        paused={false}
+      >
+        <text>Поле ввода</text>
+      </OpenTuiHome>
+    </OpenTuiMotion>,
+    { width: 100, height: 30 },
+  );
+  try {
+    await frame(setup);
+    expect(
+      setup.renderer.root.findDescendantById("home-backdrop"),
+    ).toBeUndefined();
+    expect(setup.captureCharFrame()).toContain("Поле ввода");
+  } finally {
+    act(() => setup.renderer.destroy());
+  }
+});

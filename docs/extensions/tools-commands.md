@@ -2,6 +2,8 @@
 
 [Разработка расширений](README.md) · [Первый пакет](quickstart.md) · [Lifecycle](contributions.md)
 
+В текущих исходниках требование `mcp.tools` открывает в команде поиск и вызов инструментов подключённых MCP-серверов. Ядро повторно проверяет происхождение и разрешения перед запуском. [Пример и ограничения](platform.md#подключения-и-mcp).
+
 `sdk.defineTool` принимает JSON Schema и metadata. Не привозите отдельный Zod instance. Поддерживается bounded object schema: `type/properties/required/additionalProperties/items`, `enum/const`, числовые и строковые пределы, `pattern`, размеры массивов/objects, `uniqueItems`, `anyOf/oneOf/allOf`, `description/title/default`. `$ref`, remote resolution, formats, `$schema` и неизвестные keywords отклоняются. `default` описательный; host не подменяет аргументы.
 
 Host назначает canonical имя `ext:<manifest-id>:<local-name>`, source и permission по effect. `read` использует read, `workspace_write` — edit, `process` — shell. Обычные Plan/Build, запреты, approvals, guards, rechecks, coordinator и checkpoints сохраняются. Доверие к коду не является разрешением tool call.

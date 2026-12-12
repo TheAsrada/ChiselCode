@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 
 test.each([
+  ["aurora", "unified theme, controls, live settings and reviewed update"],
   ["workbench", "workbench settings"],
   ["composer", "Composer live style, native input, submit and disable"],
   [

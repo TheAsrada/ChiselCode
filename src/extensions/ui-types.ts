@@ -517,6 +517,15 @@ export interface UiDetailsView {
   ): UiDetailsPage | Promise<UiDetailsPage>;
   subscribe?(binding: UiBinding, changed: () => void): Disposable;
 }
+type OrderedUi = Pick<OwnedUiContribution, "descriptor" | "extensionId">;
+export function compareUiContributions(a: OrderedUi, b: OrderedUi) {
+  const byId = (l: string, r: string) => (l < r ? -1 : l > r ? 1 : 0);
+  return (
+    (a.descriptor.order ?? 50) - (b.descriptor.order ?? 50) ||
+    byId(a.extensionId, b.extensionId) ||
+    byId(a.descriptor.id, b.descriptor.id)
+  );
+}
 export interface OwnedUiContribution {
   readonly key: string;
   readonly extensionId: string;

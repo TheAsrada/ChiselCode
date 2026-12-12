@@ -2,6 +2,22 @@
 
 [Разработка расширений](README.md) · [Формат пакета](package.md) · [Пользовательское восстановление](../extensions.md#запуск-статусы-и-восстановление)
 
+## Проверка единого пакета
+
+Проверьте [пример «Авроры»](platform.md) в отдельном Home и проекте. До подтверждения код не должен исполняться. После включения проверьте действие панели, тему, движение занавесей, команду, изменение параметров и обновление с новым digest. При выключении должны исчезнуть панель и авторский фон, но сохраниться выбранный ID темы. [Снимки живого интерфейса](platform.md#запуск-авроры).
+
+Из корня исходников запустите подходящие проверки.
+
+```bash
+bun test tests/unit/extension-themes.test.ts tests/unit/opentui-navigation.test.tsx
+bun test tests/unit/external-extension-loader.test.ts tests/unit/extension-authoring.test.ts
+bun test tests/integration/extension-commands-runtime.test.ts tests/integration/extension-creator-runtime.test.ts
+```
+
+В интеграционном сценарии локальный HTTP-сервер воспроизводит ответы модели с вызовами инструментов. Используются настоящий цикл агента, загрузка навыка, менеджер пакетов, OpenTUI и реестр доверия. Это проверяет исполнение сценария, но не оценивает качество генерации произвольной модели. Для снимков в Bash задайте `CHISEL_CAPTURE_DIR=/tmp/aurora-captures bun tests/fixtures/tui-extension-creator.ts aurora`, затем выполните `python scripts/render-terminal-captures.py /tmp/aurora-captures`. Повторите с `TERM=dumb` в другой папке для ASCII.
+
+В installed и compiled CLI сценарий `tests/fixtures/external-extensions-cli.ts` проверяет доступность справки и упаковку шаблона за пределами исходников вместе с загрузкой стороннего SDK и проверками доверия.
+
 Проверяйте package в отдельном TypeScript-проекте с установленным packed ChiselCode. Declarations должны разрешаться через `chiselcode/extension-sdk`; готовый `.mjs` не должен импортировать внутренний `src` или требовать bare runtime SDK.
 
 Затем используйте ordinary CLI inspect/install/approve/status и новый запуск приложения. [Папка и ZIP](package-management.md) должны устанавливаться из внешнего source; удалите его и убедитесь, что installed package самостоятелен. Проверки distribution копируют entry после compilation; injected definition не доказывает внешний loader. Project config не выдаёт trust. Для tools проверьте реальные files/checkpoints, Plan, deny, адресованные approvals, stale revisions и workspace conflicts.

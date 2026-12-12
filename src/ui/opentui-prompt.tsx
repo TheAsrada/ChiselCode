@@ -62,9 +62,13 @@ export function OpenTuiPrompt({
 }) {
   const native = useUiNativePresentation();
   const modeColor = agentMode === "plan" ? palette.yellow : palette.accent;
-  const borderColor = focused
-    ? mixColor(palette.border, modeColor, hasDraft ? 0.83 : 0.56)
-    : palette.border;
+  const appearance = palette.appearance?.composer;
+  const borderColor =
+    appearance && agentMode !== "plan"
+      ? palette[appearance.border]
+      : focused
+        ? mixColor(palette.border, modeColor, hasDraft ? 0.83 : 0.56)
+        : palette.border;
   const surface = useSurfaceReveal({
     shown: reveal && !compact && !native.bg && !native.borderColor,
     surfaceKey: "home-prompt",
@@ -165,7 +169,13 @@ export function OpenTuiPrompt({
             width={2}
             height={1}
             flexShrink={0}
-            fg={focused ? modeColor : palette.muted}
+            fg={
+              appearance?.prompt && agentMode !== "plan"
+                ? palette[appearance.prompt]
+                : focused
+                  ? modeColor
+                  : palette.muted
+            }
             selectable={false}
           >
             ›

@@ -50,12 +50,24 @@ export type SubagentSubmitInput = {
 export interface Disposable {
   dispose(): void | Promise<void>;
 }
+export interface ProviderPreset {
+  readonly id: string;
+  readonly label: string;
+  readonly model: string;
+  readonly driver: "openai-chat" | "anthropic-messages";
+  readonly apiKeyRequired: boolean;
+}
 export interface Manifest {
+  readonly providers?: readonly ProviderPreset[];
   readonly schemaVersion: 1;
   readonly id: string;
   readonly version: string;
   readonly apiVersion: 1;
   readonly requires?: readonly string[];
+  /** Required extension IDs and supported version ranges. */
+  readonly dependencies?: Readonly<Record<string, string>>;
+  /** Public JSON services versioned together with this package. */
+  readonly exports?: readonly string[];
   /** UI extensions are mounted live in an isolated UI lifecycle. */
   readonly kind?: "standard" | "ui";
   readonly entry: string;
@@ -213,6 +225,7 @@ export interface ModelPort {
 export interface CommandContext extends Invocation {
   readonly model: ModelPort;
   readonly tools: {
+    /** With requires: ["mcp.tools"], also accepts discover_mcp_tools and visible server.tool names. */
     execute(name: string, input: JsonObject): Promise<ToolResult>;
   };
 }
@@ -425,6 +438,8 @@ export interface ActivationContext {
     afterPrepare(guard: Guard): void;
     beforeExecute(guard: Guard): void;
   };
+  /** Present when dependencies or exports are declared. */
+  readonly exchange?: PackageExchange;
   readonly services: {
     provide<T>(token: ServiceToken<T>, service: T): void;
     get<T>(token: ServiceToken<T>): T;
@@ -433,23 +448,33 @@ export interface ActivationContext {
   /** Track an activation-owned resource for rollback and shutdown. */
   add(disposable: Disposable): void;
 }
-export type ThemeToken =
-  | "bg"
-  | "surface"
-  | "raised"
-  | "border"
-  | "text"
-  | "muted"
-  | "accent"
-  | "green"
-  | "red"
-  | "yellow";
-export interface ThemeContribution {
-  readonly id: string;
-  readonly name: string;
-  readonly description: string;
-  readonly variant: "light" | "dark";
-  readonly colors: Readonly<Record<ThemeToken, string>>;
+
+import type { ThemeContribution } from "./themes.js";
+
+export {
+  THEME_TOKENS,
+  type ThemeAnimation,
+  type ThemeAppearance,
+  type ThemeBackdrop,
+  type ThemeContribution,
+  type ThemeInk,
+  type ThemeToken,
+} from "./themes.js";
+
+export interface PackageExchange {
+  expose(
+    name: string,
+    handler: (
+      input: Json,
+      context: Readonly<{ caller: string; signal: AbortSignal }>,
+    ) => Json | Promise<Json>,
+  ): void;
+  call(
+    provider: string,
+    name: string,
+    input: Json,
+    signal?: AbortSignal,
+  ): Promise<Json>;
 }
 export interface ExtensionDefinition {
   readonly themes?: readonly ThemeContribution[];

@@ -41,6 +41,9 @@ export function UiSurface({
   instanceId?: string | number;
 }) {
   const context = useContext(Context);
+  // Error rows and their scroll container must not inherit hidden or clipped native wrappers.
+  if (preserveNative && !["Composer", "App", "Main", "Home"].includes(name))
+    return children;
   const props: UiNativeProps = {};
   const collect = (node?: UiNode) => {
     if (node?.type === "native") Object.assign(props, node.props);

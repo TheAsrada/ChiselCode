@@ -12,6 +12,7 @@ import {
 } from "./lifecycle.js";
 import { coreUiTarget } from "./ui-core.js";
 import {
+  compareUiContributions,
   type OwnedUiContribution,
   UI_SURFACES,
   type UiAction,
@@ -451,12 +452,7 @@ export class ExtensionUiRegistry implements Disposable {
     this.assertAvailable();
     return [...this.entries.values()]
       .filter((entry) => this.ownerAvailable(entry.extensionId))
-      .sort(
-        (a, b) =>
-          (a.descriptor.order ?? 50) - (b.descriptor.order ?? 50) ||
-          a.extensionId.localeCompare(b.extensionId) ||
-          a.descriptor.id.localeCompare(b.descriptor.id),
-      );
+      .sort(compareUiContributions);
   }
   bind(
     binding: Omit<UiBinding, "workspaceRoot" | "scopeInstance">,

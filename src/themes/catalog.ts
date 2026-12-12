@@ -1,3 +1,4 @@
+import stringWidth from "string-width";
 import { z } from "zod";
 import { frozenClone } from "../extensions/lifecycle.js";
 import { SecretRedactor } from "../security/redaction.js";
@@ -18,6 +19,94 @@ const plain = (max: number) =>
     .min(1)
     .max(max)
     .refine((value) => !/[\p{Cc}\p{Cf}]/u.test(value));
+const ink = z.enum(["text", "muted", "accent", "green", "red", "yellow"]);
+const intervalMs = z.number().int().min(80).max(5000);
+const grids = z
+  .array(
+    z
+      .string()
+      .min(1)
+      .max(221 * 62 - 1),
+  )
+  .min(1)
+  .max(32);
+const backdropFrames = z
+  .strictObject({ frames: grids, ascii: grids, intervalMs })
+  .refine(({ frames, ascii }) => {
+    if (frames.length !== ascii.length || frames.length > 32) return false;
+    let bytes = 0;
+    let rows = 0;
+    let columns = 0;
+    const checked = new Set<string>();
+    for (const series of [frames, ascii]) {
+      for (const frame of series) {
+        bytes += Buffer.byteLength(frame);
+        if (bytes > 256 * 1024) return false;
+        const lines = frame.split("\n");
+        rows ||= lines.length;
+        columns ||= lines[0]?.length ?? 0;
+        if (!columns || columns > 220 || rows > 62 || lines.length !== rows)
+          return false;
+        for (const line of lines) {
+          if (line.length !== columns) return false;
+          if (series === ascii) {
+            if (!/^[ -~]+$/.test(line)) return false;
+            continue;
+          }
+          // Clipping and masking slice by terminal column. Reject split or ambiguous cells.
+          for (const glyph of line) {
+            if (checked.has(glyph)) continue;
+            if (
+              glyph.length !== 1 ||
+              /[\p{C}\p{M}\p{Zl}\p{Zp}]/u.test(glyph) ||
+              stringWidth(glyph) !== 1
+            )
+              return false;
+            checked.add(glyph);
+          }
+        }
+      }
+    }
+    return true;
+  }, "Фон должен состоять из одинаковых прямоугольников одноклеточных символов и ASCII.");
+function animation(width: number) {
+  const frames = (ascii: boolean) =>
+    z
+      .array(
+        plain(64).refine(
+          (frame) =>
+            !!frame.trim() &&
+            (!ascii || /^[ -~]+$/.test(frame)) &&
+            stringWidth(frame) <= width &&
+            stringWidth(frame) > 0 &&
+            [...frame].every((char) => stringWidth(char) > 0),
+        ),
+      )
+      .min(1)
+      .max(32)
+      .refine((values) =>
+        values.every((value) => stringWidth(value) === stringWidth(values[0]!)),
+      );
+  return z.strictObject({
+    frames: frames(false),
+    ascii: frames(true),
+    intervalMs,
+    ink: ink.optional(),
+  });
+}
+export const AppearanceSchema = z.strictObject({
+  logo: animation(20).optional(),
+  loading: animation(1).optional(),
+  generation: animation(1).optional(),
+  backdrop: z
+    .union([
+      z.enum(["waves", "signals", "sparks", "ink", "orbit", "none"]),
+      backdropFrames,
+    ])
+    .optional(),
+  speed: z.number().min(0.25).max(2).optional(),
+  composer: z.strictObject({ border: ink, prompt: ink.optional() }).optional(),
+});
 export const ThemeContributionSchema = z.strictObject({
   id: z
     .string()
@@ -26,6 +115,7 @@ export const ThemeContributionSchema = z.strictObject({
   name: plain(120),
   description: plain(2000),
   variant: z.enum(["light", "dark"]),
+  appearance: AppearanceSchema.optional(),
   colors: z.strictObject(
     Object.fromEntries(THEME_TOKENS.map((key) => [key, color])) as Record<
       (typeof THEME_TOKENS)[number],
@@ -143,7 +233,7 @@ export class ThemeCatalog {
         changed = true;
       } catch {
         this.diagnostics.push(
-          `Тема ${extensionId} отклонена: некорректная палитра или недостаточный контраст.`,
+          `Тема ${extensionId} отклонена: некорректная палитра, анимация или недостаточный контраст.`,
         );
       }
     }
@@ -170,6 +260,7 @@ export class ThemeCatalog {
       label: theme.name,
       description: theme.description,
       variant: theme.variant,
+      ...(theme.appearance ? { appearance: theme.appearance } : {}),
       ...(accent && /^#[0-9a-fA-F]{6}$/.test(accent) ? { accent } : {}),
     };
   }

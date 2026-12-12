@@ -22,6 +22,8 @@
 
 Начиная с 0.6.33 поле `kind: "ui"` выбирает [live UI lifecycle](ui-composition.md). Отсутствующее поле или `kind: "standard"` сохраняет обычную загрузку. Старый host отклоняет неизвестное поле, поэтому новый UI-пакет не выдаёт частичную совместимость с 0.6.32.
 
+Для нового пакета используйте одну фабрику без `kind`. Она объединяет темы, UI, команды и обработчики агента. Опциональные поля `dependencies` (ID → диапазон версии), `exports` (имена сервисов) и `providers` (варианты подключения) доступны в текущих исходниках для обычных пакетов. Схему показывает `chisel extensions sdk manifest`, список возможностей — `chisel extensions sdk`. [Примеры, зависимости и миграция](platform.md).
+
 Начиная с CLI 0.6.38 опциональный `requires` перечисляет необходимые возможности SDK, например `["ui.controls", "ui.panes"]`. Host проверяет их до импорта; неподдерживаемые возможности отображаются как несовместимость. Старый host отклоняет неизвестное поле. Список `SDK_CAPABILITIES` и `sdk.capabilities` включает UI controls/style/nativeProps/panes/media и agent.events. Текущие исходники также предоставляют `ui.modelSelection` и `ui.visibility` для [данных беседы и видимости блоков](contributions.md#chat-и-ui) и `subagents.modelOverride` для [выбора модели помощника](tools-commands.md#команды-и-capabilities). [Контракт интерактивного UI](interactive-ui.md).
 
 Опциональный `settings` с CLI 0.6.30 описывает общие поля формы. [Контракт параметров и SDK](settings.md). Для пакета только с `settings.fields` задайте минимальную совместимую версию 0.6.30. В текущих исходниках `settings.section` вместе с `requires: ["settings.section"]` добавляет страницу в основное меню OpenTUI.

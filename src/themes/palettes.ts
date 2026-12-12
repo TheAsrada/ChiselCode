@@ -76,6 +76,7 @@ export type BuiltinThemeName = keyof typeof THEMES;
 export type ThemeName = BuiltinThemeName | `extension:${string}:${string}`;
 export type Palette = { [K in keyof (typeof THEMES)["obsidian"]]: string } & {
   variant?: "light" | "dark";
+  appearance?: import("../extension-sdk/themes.js").ThemeAppearance;
 };
 export const DEFAULT_THEME: BuiltinThemeName = "monochrome";
 export const THEME_NAMES = Object.keys(THEMES) as BuiltinThemeName[];

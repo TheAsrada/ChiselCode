@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "example.aurora",
+  "displayName": "Аврора",
+  "description": "Северное сияние, панель помощников и команда /aurora",
+  "version": "1.0.0",
+  "entry": "index.mjs",
+  "requires": ["themes.appearance", "themes.backdropFrames", "ui.controls", "settings.live", "agent.events", "packages.exchange"],
+  "exports": ["activity"],
+  "settings": {
+    "fields": [
+      { "name": "calm", "type": "boolean", "label": "Медленное сияние", "default": false }
+    ]
+  }
+}

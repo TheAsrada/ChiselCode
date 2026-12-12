@@ -33,7 +33,11 @@ import { DialogAction, dialogLayout, OpenTuiDialog } from "./opentui-dialog.js";
 import { OpenTuiExtensions } from "./opentui-extensions.js";
 import { OpenTuiLspSettings } from "./opentui-lsp-settings.js";
 import { OpenTuiMcp } from "./opentui-mcp.js";
-import { useMotion } from "./opentui-motion.js";
+import {
+  ActivityIndicator,
+  LogoDecoration,
+  useMotion,
+} from "./opentui-motion.js";
 import {
   cleanSettingsInput,
   SettingsSecretInput,
@@ -1493,6 +1497,26 @@ export function OpenTuiSettings({
                       <text height={1} flexShrink={0} fg={palette.green}>
                         Завершённые действия
                       </text>
+                      {currentColors.appearance?.logo &&
+                        innerWidth - listWidth >= 38 && (
+                          <box
+                            flexDirection="row"
+                            gap={1}
+                            height={1}
+                            flexShrink={0}
+                            marginTop={1}
+                          >
+                            <LogoDecoration
+                              animation={currentColors.appearance.logo}
+                              palette={currentColors}
+                              paused={false}
+                            />
+                            <text fg={currentColors.text}>
+                              <strong>ChiselCode</strong>
+                            </text>
+                            <ActivityIndicator palette={currentColors} />
+                          </box>
+                        )}
                       <text marginTop={1} fg={palette.muted}>
                         Coder Mini, единые поверхности, мягкое выделение и
                         спокойные переходы. Анимации можно свести к минимуму

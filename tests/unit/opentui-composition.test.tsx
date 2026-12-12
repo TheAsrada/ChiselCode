@@ -96,6 +96,7 @@ test("production surfaces compose ordered wrappers, preserve editor updates, hid
   const controller = new TuiController(root);
   controller.append("Содержательный ответ", "assistant");
   controller.append("HIDDEN INFORMATION", "info");
+  controller.append("VISIBLE WARNING", "warn");
   controller.append("VISIBLE FAILURE", "error");
   const commands = new WorkspaceCommands(host);
   let setup!: Awaited<ReturnType<typeof testRender>>;
@@ -121,6 +122,7 @@ test("production surfaces compose ordered wrappers, preserve editor updates, hid
     expect(frame.indexOf("OUTER:1")).toBeLessThan(frame.indexOf("INNER:1"));
     expect(frame).toContain("Содержательный ответ");
     expect(frame).not.toContain("HIDDEN INFORMATION");
+    expect(frame).toContain("VISIBLE WARNING");
     expect(frame).toContain("VISIBLE FAILURE");
     await act(async () => {
       await setup.mockInput.typeText("Черновик сохраняется");

@@ -24,6 +24,7 @@ import type {
   Disposable,
   ExtensionContext,
 } from "./contracts.js";
+import { consumers, packagePlan, WorkspacePackages } from "./dependencies.js";
 import {
   type ApplicationResource,
   applicationResource,
@@ -68,6 +69,7 @@ export class WorkspaceExtensionScope implements Disposable {
   private readonly lifetime = new AbortController();
   private registering = false;
   private staging = () => this.registering;
+  private readonly packages = new WorkspacePackages();
   readonly services = new ServiceRegistry(undefined, this.staging);
   readonly toolGuards: RuntimeHookPipeline;
   readonly contextProviders: ContextProviderRegistry;
@@ -168,7 +170,7 @@ export class WorkspaceExtensionScope implements Disposable {
     available: (id: string) => boolean | Promise<boolean> = () => true,
   ): Promise<void> {
     this.definitions = definitions;
-    for (const definition of definitions)
+    for (const definition of packagePlan(definitions).ordered)
       if (await available(definition.id)) await this.activateOwner(definition);
     cancelled(this.signal);
     this.services.seal();
@@ -257,6 +259,18 @@ export class WorkspaceExtensionScope implements Disposable {
       }
     };
     const context: ExtensionContext = Object.freeze({
+      bindPackage: (
+        manifest: import("./external/manifest.js").ExtensionManifest,
+      ) => {
+        assertRegistering();
+        const binding = this.packages.bind(
+          frame.owner,
+          manifest,
+          packagePlan(this.definitions).cycles.get(manifest.id),
+        );
+        track(binding);
+        return binding;
+      },
       automations: Object.freeze({
         register: (definition: AutomationDefinition) => {
           assertRegistering();
@@ -675,11 +689,45 @@ export class ExtensionHost implements Disposable {
     });
   }
 
+  private async stopConsumers(id: string) {
+    for (const consumer of consumers(this.definitions, id).reverse()) {
+      this.themes.removeOwner(consumer.id);
+      this.themeOwners.delete(consumer.id);
+      for (const scope of this.readyScopes()) {
+        if (scope.signal.aborted) continue;
+        try {
+          await scope.setOwnerAvailable(consumer.id, false);
+        } catch (error) {
+          if (scope.signal.aborted) continue;
+          this.cleanupBlocked.add(consumer.id);
+          this.restart.add(consumer.id);
+          this.suspended.add(consumer.id);
+        }
+      }
+    }
+  }
+
+  private async restoreConsumers(id: string) {
+    for (const consumer of consumers(this.definitions, id)) {
+      if (this.closed || this.suspended.has(consumer.id)) continue;
+      for (const scope of this.readyScopes()) {
+        if (
+          (await this.ownerAvailable(consumer.id, scope.workspaceRoot)) &&
+          !scope.signal.aborted &&
+          !this.suspended.has(consumer.id)
+        )
+          await scope.setOwnerAvailable(consumer.id, true);
+      }
+      this.publishThemes(consumer);
+    }
+  }
+
   /** Apply a reviewed standard selection in the existing workspace registries. */
   applyExternalOwner(
     id: string,
     digest: string,
     prepare: () => Promise<ChiselExtension | undefined>,
+    settingsChanged = false,
   ): Promise<boolean> {
     this.suspended.delete(id);
     return this.queueOwnerUpdate(async () => {
@@ -694,6 +742,7 @@ export class ExtensionHost implements Disposable {
         .flatMap((scope) => scope.externalDiagnostics())
         .filter((item) => item.id === id && item.state === "active");
       if (
+        !settingsChanged &&
         active.length &&
         active.every((item) => item.packageDigest === digest)
       )
@@ -716,6 +765,7 @@ export class ExtensionHost implements Disposable {
         this.suspended.add(id);
         return false;
       };
+      await this.stopConsumers(id);
       const released = await revoke();
       if (
         released.some((item) => item.status === "rejected") ||
@@ -748,8 +798,10 @@ export class ExtensionHost implements Disposable {
           return blockAfterCleanupFailure();
         }
       }
-      if (!this.closed && !this.suspended.has(id))
+      if (!this.closed && !this.suspended.has(id)) {
         this.publishThemes(definition);
+        await this.restoreConsumers(id);
+      }
       return !this.closed && !this.suspended.has(id);
     });
   }
@@ -780,11 +832,24 @@ export class ExtensionHost implements Disposable {
     this.themes.removeOwner(id);
     this.themeOwners.delete(id);
     for (const { scope } of this.workspaces.values()) scope.abortOwner(id);
-    return this.updateOwner(id, () => false).catch((error) => {
-      this.restart.add(id);
-      this.cleanupBlocked.add(id);
-      throw error;
+    for (const consumer of consumers(this.definitions, id)) {
+      for (const { scope } of this.workspaces.values())
+        scope.abortOwner(consumer.id);
+    }
+    const stopped = this.queueOwnerUpdate(async () => {
+      await Promise.allSettled(
+        [...this.workspaces.values()].map((entry) => entry.pending),
+      );
+      await this.stopConsumers(id);
     });
+    const updated = this.updateOwner(id, () => false);
+    return Promise.all([stopped, updated])
+      .then(() => this.queueOwnerUpdate(() => this.restoreConsumers(id)))
+      .catch((error) => {
+        this.restart.add(id);
+        this.cleanupBlocked.add(id);
+        throw error;
+      });
   }
   private definitions: readonly ChiselExtension[];
   private readonly workspaces = new Map<
@@ -831,6 +896,7 @@ export class ExtensionHost implements Disposable {
       if (resource) this.applicationResources.add(resource);
       const captured = Object.freeze({
         id: definition.id,
+        packageDependencies: definition.packageDependencies,
         activate: definition.activate.bind(definition),
       });
       inheritOptional(definition, captured);

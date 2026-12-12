@@ -26,7 +26,10 @@ import { loadGlobalConfig } from "./config/load.js";
 import { ensureChiselHomeLayout, providersRootDir } from "./paths/home.js";
 import { WorkspaceAdmissionError } from "./projects/admission.js";
 import { resolveLaunchWorkspace } from "./projects/launch.js";
-import { getProviderCatalog } from "./providers/catalog.js";
+import {
+  configurePackagePresets,
+  getProviderCatalog,
+} from "./providers/catalog.js";
 import { formatProviderDiagnostic } from "./providers/custom/diagnostics.js";
 import { resolveEndpoint } from "./providers/endpoint.js";
 import { selectProfile } from "./providers/profiles.js";
@@ -186,6 +189,7 @@ program
         provider,
         profile:
           (raw.profile as string | undefined) ?? argvFlagValue("--profile"),
+        externalExtensions: program.opts().externalExtensions !== false,
       },
       undefined,
       true,
@@ -395,6 +399,14 @@ try {
   registerMcpCommands(program);
   registerExtensionCommands(program);
   registerWebCommands(program);
+  program.hook("preAction", (root, action) => {
+    if (
+      action === program ||
+      ["setup", "doctor"].includes(action.name()) ||
+      action.parent?.name() === "providers"
+    )
+      configurePackagePresets(root.opts().externalExtensions !== false);
+  });
   await program.parseAsync();
 } catch (error: unknown) {
   if (

@@ -1,9 +1,10 @@
 import type { WorkspaceExtensionScope } from "../extensions/host.js";
 import type { UiSubscription } from "../extensions/ui.js";
-import type {
-  OwnedUiContribution,
-  UiActionUse,
-  UiBinding,
+import {
+  compareUiContributions,
+  type OwnedUiContribution,
+  type UiActionUse,
+  type UiBinding,
 } from "../extensions/ui-types.js";
 import type { SecretRedactor } from "../security/redaction.js";
 
@@ -38,12 +39,7 @@ export class UiSubscriptions {
     return this.sources
       .filter((source) => source.subscription.isLive())
       .flatMap((source) => source.subscription.items)
-      .sort(
-        (a, b) =>
-          (a.descriptor.order ?? 50) - (b.descriptor.order ?? 50) ||
-          a.extensionId.localeCompare(b.extensionId) ||
-          a.descriptor.id.localeCompare(b.descriptor.id),
-      );
+      .sort(compareUiContributions);
   }
   private source(key: string) {
     return this.sources.find(

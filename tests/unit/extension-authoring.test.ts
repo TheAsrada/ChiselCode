@@ -186,6 +186,31 @@ test("a real authoring execution installs immutable bytes disabled/untrusted, ne
         })
       ).isError,
     ).toBe(true);
+    const peek = await tools.execute("create_extension", {
+      operation: "source",
+      id: manifest.id,
+      path: "index.mjs",
+    });
+    expect(JSON.parse(peek.output).source).toBe(files["index.mjs"]);
+    for (const path of ["../index.mjs", "credentials.json", "README.md"])
+      expect(
+        (
+          await tools.execute("create_extension", {
+            operation: "source",
+            id: manifest.id,
+            path,
+          })
+        ).isError,
+      ).toBe(true);
+    expect(
+      (
+        await tools.execute("create_extension", {
+          operation: "update",
+          baseDigest: "0".repeat(64),
+          files,
+        })
+      ).isError,
+    ).toBe(true);
     expect(await extensionRecords()).toEqual(records);
   } finally {
     if (previous === undefined) delete process.env[envName];

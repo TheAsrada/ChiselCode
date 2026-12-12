@@ -14,6 +14,7 @@ import type {
   SubagentControlInvocation,
 } from "./contracts.js";
 import {
+  activationError,
   ExtensionLifecycleError,
   frozenClone,
   operationSignal,
@@ -100,14 +101,16 @@ export class ExtensionCommandContributions {
         throw new Error("Invalid command control policy");
       const executeControl = command.executeControl?.bind(command);
       if (BUILTIN_COMMAND_NAMES.has(`/${metadata.name}`))
-        throw new ExtensionLifecycleError(
+        throw activationError(
           `Command /${metadata.name} from extension ${extensionId} conflicts with a built-in command.`,
+          `Команда /${metadata.name} занята ядром.`,
           extensionId,
         );
       const prior = this.commands.get(metadata.name);
       if (prior)
-        throw new ExtensionLifecycleError(
+        throw activationError(
           `Duplicate command /${metadata.name} from extension ${extensionId}; owned by ${prior.source.extensionId}.`,
+          `Команда /${metadata.name} уже принадлежит ${prior.source.extensionId}.`,
           extensionId,
         );
       const parse = command.parse.bind(command);

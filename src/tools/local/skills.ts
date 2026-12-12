@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { lstat, mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import { sdkReference } from "../../extensions/sdk-reference.js";
 import { userSkillsDir } from "../../paths/home.js";
 import { searchSkills } from "../../skills/catalog.js";
 import { withSkillsLibraryLock } from "../../skills/library.js";
@@ -66,11 +67,21 @@ export function skillHandlers(
           skill?.dir === invoked.dir &&
           skill?.source === invoked.source &&
           skill.userInvocable !== false;
+        const creator =
+          skill?.source === "bundled" && skill.name === "extension-creator";
         return skill && (!skill.disableModelInvocation || manuallyReadable)
           ? {
               output: data.path
-                ? await readSkillReference(skill.dir, data.path, context.signal)
-                : skill.instructions,
+                ? creator && data.path.startsWith("references/sdk/")
+                  ? sdkReference(data.path.slice("references/sdk/".length))
+                  : await readSkillReference(
+                      skill.dir,
+                      data.path,
+                      context.signal,
+                    )
+                : creator
+                  ? skill.instructions + "\n\n" + sdkReference()
+                  : skill.instructions,
               details: {
                 skill: {
                   name: skill.name,

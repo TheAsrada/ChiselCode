@@ -121,3 +121,76 @@ test("application themes survive workspace close and selection uses backward com
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("theme frames are bounded, cell-aligned and safely fall back after removal", () => {
+  const catalog = new ThemeCatalog();
+  const logo = { frames: ["·─", "─·"], ascii: [".-", "-."], intervalMs: 160 };
+  const styled = {
+    ...theme,
+    appearance: { logo, backdrop: "waves", composer: { border: "accent" } },
+  };
+  for (const invalid of [
+    { frames: ["a", "界"] },
+    { frames: ["\x1b[2J"] },
+    { ascii: ["☃"] },
+    { frames: [] },
+    { intervalMs: 5 },
+    { frames: Array(33).fill("a") },
+  ]) {
+    expect(() =>
+      validateTheme({
+        ...theme,
+        appearance: { logo: { ...logo, ...invalid } },
+      }),
+    ).toThrow();
+  }
+  expect(() =>
+    validateTheme({ ...theme, appearance: { generation: logo } }),
+  ).toThrow();
+  catalog.accept("author.lights", [styled]);
+  const key = "extension:author.lights:night";
+  const applied = catalog.palette(key);
+  logo.frames[0] = "changed";
+  expect(applied.appearance?.logo?.frames[0]).toBe("·─");
+  catalog.removeOwner("author.lights");
+  expect(catalog.palette(key, "#abcdef")).toEqual({
+    ...THEMES[DEFAULT_THEME],
+    variant: "dark",
+    accent: "#abcdef",
+  });
+});
+
+test("authored backdrops reject control sequences, uneven grids, mismatched fallback and oversized themes", () => {
+  const valid = {
+    frames: ["░▒\n▒░", "▒░\n░▒"],
+    ascii: [".*\n*.", "*.\n.*"],
+    intervalMs: 200,
+  };
+  const parse = (patch: Partial<typeof valid>) =>
+    validateTheme({
+      ...theme,
+      appearance: { backdrop: { ...valid, ...patch } },
+    });
+  expect(parse({}).appearance?.backdrop).toEqual(valid);
+  for (const bad of [
+    { intervalMs: 79 },
+    { ascii: [".*\n*."] },
+    { ascii: [".*\n*.", "*░\n.*"] },
+    { frames: ["a\x1b\nxx", "xx\nxx"] },
+    { frames: ["a\t\nxx", "xx\nxx"] },
+    { frames: ["界a\nxx", "xx\nxx"] },
+    { frames: ["a\u0301\nxx", "xx\nxx"] },
+    { frames: ["ab\ncd", "ef\ng"] },
+    { frames: ["ab\ncd", "ef"] },
+    ...["x".repeat(221), Array(63).fill("a").join("\n")].map((grid) => ({
+      frames: [grid],
+      ascii: [grid],
+    })),
+    { frames: Array(33).fill("a"), ascii: Array(33).fill(".") },
+    {
+      frames: Array(32).fill(Array(60).fill("x".repeat(200)).join("\n")),
+      ascii: Array(32).fill(Array(60).fill("x".repeat(200)).join("\n")),
+    },
+  ])
+    expect(() => parse(bad)).toThrow();
+});

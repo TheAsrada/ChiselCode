@@ -566,3 +566,150 @@ test("project narrowing, disabled and reserved identities reject before top-leve
   );
   await expect(inspectPackage(f.dir)).rejects.toThrow("ссылку");
 });
+
+test("package graph activates exporters first, refuses cycles before import and revokes dependents across workspaces", async () => {
+  const f = await fixture();
+  const packages = new PackageManagementService();
+  async function install(id: string, fields: object, code: string) {
+    const dir = join(f.root, id);
+    await mkdir(dir);
+    await writeFile(
+      join(dir, "chisel-extension.json"),
+      JSON.stringify({
+        ...f.manifest,
+        id,
+        requires: ["packages.exchange"],
+        ...fields,
+      }),
+    );
+    await writeFile(
+      join(dir, "index.mjs"),
+      `
+      import {appendFileSync} from "node:fs";
+      const log=msg=>appendFileSync(${JSON.stringify(f.sentinel)},msg+"\\n");
+      log("${id} imported");
+      export default ({manifest})=>({...manifest, async activate(ctx){${code}}});
+    `,
+    );
+    const candidate = await packages.prepareInstall(dir);
+    const digest = candidate.preview.digest;
+    await packages.commitCandidate(candidate, {
+      enabled: true,
+      digest,
+      acknowledgeProcessAccess: true,
+    });
+    return digest;
+  }
+  await install(
+    "a.reader",
+    { dependencies: { "z.host": "^1.0.0" } },
+    `
+    const result=await ctx.exchange.call("z.host","project",{query:"ready"});
+    if(!Object.isFrozen(result)||result.root!==ctx.workspaceRoot || result.caller!==manifest.id) throw Error();
+    log("reader active");
+    ctx.add({dispose(){log("reader closed")}});
+  `,
+  );
+  await install("b.unknown", { dependencies: { "z.missing": "^1.0.0" } }, "");
+  await install("b.wrong", { dependencies: { "z.host": ">=2.0.0" } }, "");
+  await install("c.first", { dependencies: { "c.last": "1.0.0" } }, "");
+  await install("c.last", { dependencies: { "c.first": "1.0.0" } }, "");
+  await install("d.broken", { exports: ["absent"] }, "");
+  const provider = "z.host";
+  const digest = await install(
+    provider,
+    {
+      exports: ["project"],
+      providers: [
+        {
+          id: "chat",
+          label: "Локальный",
+          driver: "openai-chat",
+          model: "local-chat",
+          apiKeyRequired: false,
+        },
+      ],
+    },
+    `
+    ctx.exchange.expose("project",(input,context)=>{
+      if(!Object.isFrozen(input)||context.signal.aborted)throw Error();
+      return {root:ctx.workspaceRoot,caller:context.caller};
+    });
+    ctx.add({dispose(){log("host closed")}});
+  `,
+  );
+  const loader = await ExternalExtensionLoader.create(() => {}, "standard");
+  const host = new ExtensionHost(loader.definitions([]));
+  hosts.push(host);
+  const scope = await host.open(f.root);
+  const state = (id: string) =>
+    scope.externalDiagnostics().find((item) => item.id === id);
+  expect(state("a.reader")?.state).toBe("active");
+  expect(state("b.unknown")?.reason).toContain("z.missing");
+  expect(state("b.wrong")?.reason).toContain(">=2.0.0");
+  expect(state("c.first")?.reason).toContain("Цикл");
+  expect(state("c.last")?.reason).toContain("Цикл");
+  expect(state("d.broken")?.reason).toContain("absent");
+  const source = await readFile(f.sentinel, "utf8");
+  expect(source).not.toMatch(/(b\.unknown|b\.wrong|c\.first|c\.last) imported/);
+  expect(source.indexOf("z.host imported")).toBeLessThan(
+    source.indexOf("a.reader imported"),
+  );
+  const other = join(f.root, "other");
+  await mkdir(other);
+  const second = await host.open(other);
+  expect(second.activation("a.reader")).toBeDefined();
+  const { createProviderCatalog } = await import(
+    "../../src/providers/catalog.js"
+  );
+  const { registry, drivers } = await createProviderCatalog({
+    packagePresets: true,
+  });
+  const definition = registry.require("z.host/chat");
+  expect(definition.auth.envVars).toEqual([]);
+  const { resolveProviderRuntime } = await import(
+    "../../src/providers/runtime.js"
+  );
+  const runtime = await resolveProviderRuntime({
+    registry,
+    drivers,
+    profile: {
+      providerId: definition.id,
+      baseUrl: "http://127.0.0.1:6789",
+      defaultModel: "local-chat",
+    },
+  });
+  expect(runtime.adapter).toBeDefined();
+  const old = scope.activation("a.reader")!;
+  await packages.setEnabled(provider, false, {
+    digest,
+    revision: (await packages.status(provider)).revision,
+  });
+  await host.suspendOwner(provider);
+  expect(old.signal.aborted).toBe(true);
+  expect(scope.activation("a.reader")).toBeUndefined();
+  expect(second.activation("a.reader")).toBeUndefined();
+  expect(
+    (await createProviderCatalog({ packagePresets: true })).registry.has(
+      "z.host/chat",
+    ),
+  ).toBe(false);
+  expect(
+    (await readFile(f.sentinel, "utf8")).match(/reader closed/g),
+  ).toHaveLength(2);
+  await packages.setEnabled(provider, true, {
+    digest,
+    revision: (await packages.status(provider)).revision,
+  });
+  const live = ExternalExtensionLoader.interactive();
+  await host.applyExternalOwner(provider, digest, () =>
+    live.standardDefinition(provider, digest),
+  );
+  expect(scope.activation("a.reader")?.id).toBeDefined();
+  expect(scope.activation("a.reader")?.id).not.toBe(old.id);
+  expect(second.activation("a.reader")).toBeDefined();
+  await host.dispose();
+  expect(
+    (await readFile(f.sentinel, "utf8")).match(/reader closed/g),
+  ).toHaveLength(4);
+});

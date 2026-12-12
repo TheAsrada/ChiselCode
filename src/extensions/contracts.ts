@@ -93,6 +93,10 @@ export interface ContextCollectionPort {
 }
 
 export interface ExtensionContext {
+  readonly bindPackage?: (
+    manifest: import("./external/manifest.js").ExtensionManifest,
+  ) => ReturnType<import("./dependencies.js").WorkspacePackages["bind"]>;
+  readonly exchange?: import("../extension-sdk/index.js").PackageExchange;
   readonly automations: import("../extension-sdk/automations.js").AutomationRegistrations;
   readonly events: import("../extension-sdk/agent-events.js").AgentEvents;
   readonly workspaceRoot: string;
@@ -174,7 +178,11 @@ export interface ExtensionCommandInvocation {
   readonly signal: AbortSignal;
   readonly model: ModelRequestPort;
   readonly tools: {
-    execute(name: string, input: JsonObject): Promise<ToolExecutionResult>;
+    execute(
+      name: string,
+      input: JsonObject,
+      expectedSource?: "mcp",
+    ): Promise<ToolExecutionResult>;
   };
 }
 export interface SideQueryCommandInvocation {
@@ -219,6 +227,7 @@ export type ExtensionCommandContribution<T = unknown> =
         }
     );
 export interface ChiselExtension {
+  readonly packageDependencies?: () => readonly string[];
   readonly providers?: readonly import("../providers/contracts.js").ProviderContribution[];
   /** Immutable application contributions, captured once; independent of workspace activation. */
   readonly themes?: readonly import("../themes/contracts.js").ThemeContribution[];
