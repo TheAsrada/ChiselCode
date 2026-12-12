@@ -64,6 +64,11 @@ export class OneShotRenderer {
 
   toolResult(name: string, result: ToolExecutionResult): void {
     if (this.options.json) return;
+    const shell = result.details?.shell as { reason?: string } | undefined;
+    if (name === "run_shell" && shell?.reason === "nonzero_exit") {
+      this.stderr.write(`${result.output}\n`);
+      return;
+    }
     const summary = webResultSummary(result);
     const extension = extensionResultLabel(result);
     if (!result.isError) {

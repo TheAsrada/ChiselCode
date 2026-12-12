@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PassThrough } from "node:stream";
 import { DEFAULT_PROJECT_CONFIG } from "../../src/config/load.js";
 import { ContextManager } from "../../src/context/context-manager.js";
 import { AgentEventPipeline } from "../../src/extensions/agent-events.js";
@@ -13,6 +14,7 @@ import { SessionV3Schema } from "../../src/sessions/schema.js";
 import { createSession } from "../../src/sessions/store.js";
 import { createLocalToolRuntime } from "../../src/tools/local-runtime.js";
 import type { ProviderAdapter } from "../../src/types/domain.js";
+import { OneShotRenderer } from "../../src/ui/one-shot.js";
 import { quoteShellArg } from "../helpers/shell.js";
 import {
   shellDiagnosticApproval,
@@ -271,6 +273,13 @@ test("fallback run_shell preserves failing test file, line, assertion and real e
   expect(result.errorCode).toBeUndefined();
   expect(result.details?.exitCode).toBe(1);
   expect(result.output).toContain(traceback);
+  const stderr = new PassThrough();
+  const renderer = new OneShotRenderer({
+    json: false,
+    stderr: stderr as unknown as NodeJS.WriteStream,
+  });
+  renderer.toolResult("run_shell", result);
+  expect(stderr.read()?.toString()).toBe(`${result.output}\n`);
 }, 15000);
 
 test("fallback managed shell retains observed outcomes and partial sanitized logs", async () => {

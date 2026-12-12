@@ -20,7 +20,6 @@ import {
   actionState,
   actionStateLabels,
   mergeToolAction,
-  type ToolAction,
 } from "./tool-actions.js";
 import type { TuiTranscript } from "./tui-contract.js";
 import { webResultSummary } from "./web-result.js";
@@ -40,6 +39,7 @@ export function appendToolResult(
   const extension = extensionResultLabel(result);
   const presentation = resultChatPresentation(result);
   const state = actionState(result);
+  const shell = result.details?.shell as { reason?: string } | undefined;
   if (result.errorCode === "BACKGROUND_RESOURCE_BUSY" && presentation) {
     appendChatPresentation(view, presentation);
   } else if (state === "denied" || state === "cancelled") {
@@ -49,6 +49,8 @@ export function appendToolResult(
     );
   } else if (state === "failed" || result.requiresApproval) {
     view.append(`${FAIL_MARK} ${extension ?? name}: ${result.output}`, "error");
+  } else if (name === "run_shell" && shell?.reason === "nonzero_exit") {
+    view.append(result.output, "tool");
   } else if (result.diffs?.length || result.fileDiff) {
     if (presentation) appendChatPresentation(view, presentation);
     if (extension) view.append(extension, "tool");
