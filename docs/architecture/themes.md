@@ -4,6 +4,18 @@
 
 `src/extension-sdk/themes.ts` определяет публичные типы, а `src/themes/contracts.ts` повторно экспортирует `ThemeContribution/ThemeToken`. `src/themes/palettes.ts` владеет встроенными палитрами; старый UI entry `appearance.ts` сохраняет совместимые exports. `ThemeCatalog` принадлежит application `ExtensionHost`, а не React mount или `WorkspaceExtensionScope`.
 
+## Добавление встроенной темы
+
+Опишите тему одной записью в `THEMES` в [модуле палитр](../../src/themes/palettes.ts). Задайте ключ, название `label`, описание `description`, вариант `variant` (`dark` или `light`), десять токенов и `appearance`. Поле `appearance.backdrop` принимает имя эффекта, объект с `preset` либо прямоугольные кадры. Для статической темы задайте `backdrop: "none"`, чтобы скрыть фон. Пример настройки для будущей темы с нейтральной палитрой и отдельным цветом волн.
+
+```ts
+appearance: {
+  backdrop: { preset: "waves", colors: ["#80dfff"], brightness: 0.7 }
+}
+```
+
+Ключи `THEMES` определяют список тем и допустимые имена в конфигурации. Каталог проверяет оформление встроенной темы той же схемой, что у пакетов. Профили движения в `home-scene.ts` привязаны к эффектам. Новая палитра с готовым эффектом или собственными кадрами не требует ветвления по её имени. Для нового алгоритма рисования добавьте имя в `BACKDROP_PRESETS` и реализацию профиля. [Справка о цветах и яркости](../extensions/themes.md#независимые-цвета-фона).
+
 ## Приём определения
 
 Linked `ChiselExtension.themes` захватывается при создании host. Public `ExtensionDefinition.themes` — optional factory metadata; внешний adapter создаёт frozen copy. Private loader metadata bridge связывает проверенную factory definition с optional wrapper. После successful seal `host.open` принимает её темы один раз. Пакет с failed activation не публикует новые палитры; failed theme validation изолирована конкретным определением.

@@ -1,6 +1,17 @@
+import type { ThemeAppearance, ThemeToken } from "../extension-sdk/themes.js";
+
+export type Palette = Record<ThemeToken, string> & {
+  label: string;
+  description: string;
+  variant?: "light" | "dark";
+  appearance?: ThemeAppearance;
+};
+
 /** Terminal palettes use explicit colors, independent of terminal settings. */
 export const THEMES = {
   monochrome: {
+    variant: "dark",
+    appearance: { backdrop: { preset: "orbit" } },
     label: "Monochrome",
     description: "чёрный | белый акцент",
     bg: "#080808",
@@ -15,6 +26,8 @@ export const THEMES = {
     yellow: "#ead4a1",
   },
   obsidian: {
+    variant: "dark",
+    appearance: { backdrop: { preset: "waves" } },
     label: "Obsidian",
     description: "чёрный | мятный акцент",
     bg: "#080a0b",
@@ -29,6 +42,8 @@ export const THEMES = {
     yellow: "#eac782",
   },
   graphite: {
+    variant: "dark",
+    appearance: { backdrop: { preset: "signals" } },
     label: "Graphite",
     description: "угольный | голубой акцент",
     bg: "#11151c",
@@ -43,6 +58,8 @@ export const THEMES = {
     yellow: "#eac986",
   },
   ember: {
+    variant: "dark",
+    appearance: { backdrop: { preset: "sparks" } },
     label: "Ember",
     description: "тёплый | янтарный акцент",
     bg: "#120e0c",
@@ -57,6 +74,8 @@ export const THEMES = {
     yellow: "#efca79",
   },
   paper: {
+    variant: "light",
+    appearance: { backdrop: { preset: "ink" } },
     label: "Paper",
     description: "светлый | индиго акцент",
     bg: "#f3f1e9",
@@ -70,14 +89,10 @@ export const THEMES = {
     red: "#ae4653",
     yellow: "#9c6e28",
   },
-} as const;
+} as const satisfies Record<string, Required<Palette>>;
 
 export type BuiltinThemeName = keyof typeof THEMES;
 export type ThemeName = BuiltinThemeName | `extension:${string}:${string}`;
-export type Palette = { [K in keyof (typeof THEMES)["obsidian"]]: string } & {
-  variant?: "light" | "dark";
-  appearance?: import("../extension-sdk/themes.js").ThemeAppearance;
-};
 export const DEFAULT_THEME: BuiltinThemeName = "monochrome";
 export const THEME_NAMES = Object.keys(THEMES) as BuiltinThemeName[];
 
@@ -85,10 +100,12 @@ export function isThemeName(value: string): value is BuiltinThemeName {
   return Object.hasOwn(THEMES, value);
 }
 
-export function themePalette(name: ThemeName, accent?: string): Palette {
+export function themePalette(
+  name: ThemeName,
+  accent?: string,
+): Required<Palette> {
   return {
     ...THEMES[isThemeName(name) ? name : DEFAULT_THEME],
-    variant: name === "paper" ? "light" : "dark",
     ...(accent && /^#[0-9a-fA-F]{6}$/.test(accent) ? { accent } : {}),
   };
 }

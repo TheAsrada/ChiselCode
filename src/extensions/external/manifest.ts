@@ -167,7 +167,8 @@ export function compatibility(manifest: ExtensionManifest): string | undefined {
           feature === "providers.presets" ||
           feature === "packages.exchange" ||
           feature === "themes.appearance" ||
-          feature === "themes.backdropFrames",
+          feature === "themes.backdropFrames" ||
+          feature === "themes.backdropColors",
       ))
   )
     return "Для тем и зависимостей используйте единый пакет без kind.";

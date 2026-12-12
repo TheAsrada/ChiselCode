@@ -7,7 +7,7 @@ import { ExtensionHost } from "../../src/extensions/host.js";
 import { ThemeCatalog, validateTheme } from "../../src/themes/catalog.js";
 import { DEFAULT_THEME, THEME_NAMES, THEMES } from "../../src/ui/appearance.js";
 
-const { label, description, ...colors } = THEMES.obsidian;
+const { label, description, appearance, variant, ...colors } = THEMES.obsidian;
 const theme = {
   id: "night",
   name: "Ночь",
@@ -193,4 +193,60 @@ test("authored backdrops reject control sequences, uneven grids, mismatched fall
     },
   ])
     expect(() => parse(bad)).toThrow();
+});
+
+test("the built-in and extension catalogs keep backdrop styles separate from the UI accent", () => {
+  const catalog = new ThemeCatalog();
+  for (const id of THEME_NAMES) {
+    expect(catalog.get(id)?.appearance).toEqual(THEMES[id].appearance);
+    expect(catalog.palette(id, "#abcdef")).toEqual({
+      ...THEMES[id],
+      accent: "#abcdef",
+    });
+  }
+  const backdrop = {
+    preset: "orbit" as const,
+    colors: ["#00ffff", "#ff00ff"],
+    brightness: 0.6,
+    cycleMs: 4000,
+  };
+  catalog.accept("example.color", [{ ...theme, appearance: { backdrop } }]);
+  const palette = catalog.palette("extension:example.color:night", "#112233");
+  expect(palette.accent).toBe("#112233");
+  expect(palette.appearance?.backdrop).toEqual(backdrop);
+  backdrop.colors[0] = "#ffffff";
+  expect(palette.appearance?.backdrop).toMatchObject({
+    colors: ["#00ffff", "#ff00ff"],
+  });
+  for (const invalid of [
+    { preset: "rain" },
+    { brightness: 1.01 },
+    { brightness: -0.1 },
+    { cycleMs: 999 },
+    { cycleMs: 120001 },
+    { colors: ["#aa00ff"] },
+    { colors: [] },
+    { colors: ["red", "#000000"] },
+    { colors: Array(9).fill("#123456") },
+    { frames: ["*"], ascii: ["*"], intervalMs: 200 },
+  ])
+    expect(() =>
+      validateTheme({
+        ...theme,
+        appearance: { backdrop: { ...backdrop, ...invalid } },
+      }),
+    ).toThrow();
+  expect(() =>
+    validateTheme({
+      ...theme,
+      appearance: {
+        backdrop: {
+          frames: ["*"],
+          ascii: ["*"],
+          intervalMs: 200,
+          colors: ["#f00"],
+        },
+      },
+    }),
+  ).toThrow();
 });

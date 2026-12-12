@@ -1,9 +1,10 @@
 import { NativeImage, RGBA, StyledText, type TextChunk } from "@opentui/core";
+import type { BackdropPreset, BackdropStyle } from "../extension-sdk/themes.js";
 import {
-  type BuiltinThemeName,
   isThemeName,
   type Palette,
   type ThemeName,
+  themePalette,
 } from "./appearance.js";
 import {
   emberSparks,
@@ -37,58 +38,55 @@ type MotionProfile = {
 };
 
 const PROFILES = {
-  monochrome: {
+  orbit: {
     flow: 0.6,
     backdrop: monochromeSolarSystem,
     tilt: 0.25,
     lift: 0.08,
     shimmer: 0.76,
   },
-  obsidian: {
+  waves: {
     flow: 0.86,
     backdrop: obsidianWaves,
     tilt: -0.65,
     lift: 0.2,
     shimmer: 0.93,
   },
-  graphite: {
+  signals: {
     flow: 1.16,
     backdrop: graphiteSignals,
     tilt: 0.95,
     lift: 0.03,
     shimmer: 1.2,
   },
-  ember: {
+  sparks: {
     flow: 0.93,
     backdrop: emberSparks,
     tilt: -0.95,
     lift: 0.6,
     shimmer: 1.05,
   },
-  paper: {
+  ink: {
     flow: 0.47,
     backdrop: paperInk,
     tilt: 0.55,
     lift: 0.12,
     shimmer: 0.64,
   },
-} satisfies Record<BuiltinThemeName, MotionProfile>;
+} satisfies Record<BackdropPreset, MotionProfile>;
 
-function profileFor(theme: ThemeName): MotionProfile {
-  if (isThemeName(theme)) return PROFILES[theme];
+function profileFor(theme: ThemeName, preset?: BackdropPreset): MotionProfile {
+  if (isThemeName(theme)) return PROFILES[preset ?? "orbit"];
   let hash = 0;
   for (const glyph of theme) hash = Math.imul(hash, 31) + glyph.charCodeAt(0);
   const fraction = (shift: number) => ((hash >>> shift) & 255) / 255;
-  const effects = [
-    monochromeSolarSystem,
-    obsidianWaves,
-    graphiteSignals,
-    emberSparks,
-    paperInk,
-  ];
+  const effects = Object.values(PROFILES);
   return {
     flow: 0.55 + fraction(0) * 0.65,
-    backdrop: effects[(hash >>> 0) % effects.length] ?? obsidianWaves,
+    backdrop: (preset
+      ? PROFILES[preset]
+      : (effects[(hash >>> 0) % effects.length] ?? PROFILES.waves)
+    ).backdrop,
     offset: fraction(8) * 6,
     tilt: fraction(16) * 1.8 - 0.9,
     lift: 0.08 + fraction(24) * 0.45,
@@ -100,6 +98,51 @@ function ramp(from: string, to: string) {
   return Array.from({ length: SHADES + 1 }, (_, shade) =>
     RGBA.fromHex(mixColor(from, to, shade / SHADES)),
   );
+}
+
+/** Cache the gradient and its intensity levels once. Each frame only looks up colors. */
+function backdropInk(
+  width: number,
+  bg: string,
+  accent: string,
+  style: BackdropStyle | undefined,
+  framed: boolean,
+) {
+  const colors = style?.colors ?? [accent];
+  const brightness = style?.brightness ?? (framed ? 13 / SHADES : 1);
+  const first = colors[0] ?? accent;
+  const levels = (color: string) => ramp(bg, mixColor(bg, color, brightness));
+  const base = levels(first);
+  if (colors.length < 2) {
+    const solid = (_column: number, shade = SHADES) => base[shade];
+    return () => solid;
+  }
+
+  // Include each stop exactly, with at most 71 precomputed ramps for eight colors.
+  const segments = colors.length - 1;
+  const perSegment = Math.ceil(64 / segments);
+  const steps = segments * perSegment;
+  const scale = [base];
+  for (let step = 1; step <= steps; step++) {
+    const i = Math.floor((step - 1) / perSegment);
+    const t = (step - i * perSegment) / perSegment;
+    scale.push(levels(mixColor(colors[i] ?? first, colors[i + 1] ?? first, t)));
+  }
+  const cycleMs = style?.cycleMs;
+  const gradient = (shift: number) => {
+    const inks = Array.from({ length: width }, (_, x) => {
+      // Mirror at the ends so the last stop never jumps to the first.
+      const position = x / Math.max(1, width - 1) + shift;
+      const t = 1 - Math.abs(1 - (position % 2));
+      return scale[Math.round(steps * t)];
+    });
+    return (x: number, shade = SHADES) => (inks[x] ?? base)[shade];
+  };
+  if (cycleMs)
+    return (seconds: number) =>
+      gradient(2 * (((seconds * 1000) / cycleMs) % 1));
+  const still = gradient(0);
+  return () => still;
 }
 
 function append(chunks: TextChunk[], text: string, fg?: RGBA, bg?: RGBA) {
@@ -115,21 +158,27 @@ export function createHomeScene(
   palette: Pick<Palette, "bg" | "accent" | "text" | "appearance">,
   theme: ThemeName,
 ) {
-  const profile = { ...profileFor(theme) };
-  const custom = palette.appearance?.backdrop;
+  const backdrop =
+    palette.appearance?.backdrop ??
+    (isThemeName(theme) ? themePalette(theme).appearance.backdrop : undefined);
+  const style = typeof backdrop === "object" ? backdrop : undefined;
+  const custom = style && "frames" in style ? style : undefined;
+  const preset =
+    style && "preset" in style
+      ? style.preset
+      : typeof backdrop === "string" && backdrop !== "none"
+        ? backdrop
+        : undefined;
+  const profile = profileFor(theme, preset);
   const frames =
-    typeof custom === "object"
-      ? animationFrames(custom).map((frame) => frame.split("\n"))
-      : undefined;
-  if (typeof custom === "string" && custom !== "none")
-    profile.backdrop = {
-      orbit: monochromeSolarSystem,
-      waves: obsidianWaves,
-      signals: graphiteSignals,
-      sparks: emberSparks,
-      ink: paperInk,
-    }[custom];
-  const fieldInk = ramp(palette.bg, palette.accent);
+    custom && animationFrames(custom).map((frame) => frame.split("\n"));
+  const fieldInk = backdropInk(
+    width,
+    palette.bg,
+    palette.accent,
+    style,
+    !!custom,
+  );
   const paper = RGBA.fromHex(palette.bg).toInts();
   const baseInk = mixColor(
     palette.bg,
@@ -208,12 +257,13 @@ export function createHomeScene(
       logoY: number,
       controls?: { left: number; right: number; top?: number; bottom: number },
     ) {
-      if (frames && typeof custom === "object") {
+      const ink = fieldInk(seconds);
+      if (frames && custom) {
         const index =
           Math.floor((seconds * 1000) / custom.intervalMs) % frames.length;
         const frame = frames[index]!;
         const offset = Math.floor((width - frame[0]!.length) / 2);
-        const lines: string[] = [];
+        const chunks: TextChunk[] = [];
         for (let y = 0; y < Math.min(frame.length, height); y++) {
           const line = frame[y]!;
           let visible =
@@ -236,11 +286,17 @@ export function createHomeScene(
                 " ".repeat(right - left) +
                 visible.slice(right);
           }
-          lines.push(visible);
+          if (y) append(chunks, "\n");
+          if ((custom.colors?.length ?? 0) < 2) {
+            append(chunks, visible, ink(0));
+          } else {
+            for (let x = 0; x < visible.length; x++) {
+              const glyph = visible.charAt(x);
+              append(chunks, glyph, glyph === " " ? undefined : ink(x));
+            }
+          }
         }
-        return new StyledText([
-          { __isChunk: true, text: lines.join("\n"), fg: fieldInk[13] },
-        ]);
+        return new StyledText(chunks);
       }
       masks.fill(0);
       shades.fill(0);
@@ -307,7 +363,7 @@ export function createHomeScene(
           append(
             chunks,
             mask ? String.fromCharCode(0x2800 + mask) : " ",
-            mask ? fieldInk[shades[index] ?? 0] : undefined,
+            mask ? ink(col, shades[index] ?? 0) : undefined,
           );
         }
       }

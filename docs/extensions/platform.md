@@ -21,7 +21,7 @@ chisel extensions install ./aurora.zip --json
 
 [Другой кадр анимации](../assets/aurora/aurora-next.png) · [Предпросмотр в каталоге](../assets/aurora/aurora-themes.png)
 
-Шаблон и пример используют одни файлы. [Манифест](../../examples/extensions/aurora/chisel-extension.json) описывает переключатель и сервис. [Фабрика](../../examples/extensions/aurora/index.mjs) подписывается на события модели и изменения числа помощников. [Модуль темы](../../examples/extensions/aurora/lights.mjs) задаёт эффекты. Для пустого проекта используйте `init` с `--minimal`. Для TypeScript см. [сборку с declarations](quickstart.md).
+Шаблон и пример используют одни файлы. [Манифест](../../examples/extensions/aurora/chisel-extension.json) описывает переключатель и сервис. [Фабрика](../../examples/extensions/aurora/index.mjs) подписывается на события модели и изменения числа помощников. [Модуль темы](../../examples/extensions/aurora/lights.mjs) задаёт эффекты и [цвета занавесей](themes.md#независимые-цвета-фона) независимо от акцента интерфейса. Для пустого проекта используйте `init` с `--minimal`. Для TypeScript см. [сборку с declarations](quickstart.md).
 
 ## Справка и разработка
 

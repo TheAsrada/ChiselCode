@@ -452,6 +452,9 @@ export interface ActivationContext {
 import type { ThemeContribution } from "./themes.js";
 
 export {
+  BACKDROP_PRESETS,
+  type BackdropPreset,
+  type BackdropStyle,
   THEME_TOKENS,
   type ThemeAnimation,
   type ThemeAppearance,

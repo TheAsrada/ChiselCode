@@ -2,12 +2,15 @@ import stringWidth from "string-width";
 import { z } from "zod";
 import { frozenClone } from "../extensions/lifecycle.js";
 import { SecretRedactor } from "../security/redaction.js";
-import { THEME_TOKENS, type ThemeContribution } from "./contracts.js";
+import {
+  BACKDROP_PRESETS,
+  THEME_TOKENS,
+  type ThemeContribution,
+} from "./contracts.js";
 import {
   DEFAULT_THEME,
   type Palette,
   THEME_NAMES,
-  THEMES,
   type ThemeName,
   themePalette,
 } from "./palettes.js";
@@ -30,8 +33,14 @@ const grids = z
   )
   .min(1)
   .max(32);
+const preset = z.enum(BACKDROP_PRESETS);
+const backdropStyle = {
+  colors: z.array(color).min(1).max(8).optional(),
+  brightness: z.number().min(0).max(1).optional(),
+  cycleMs: z.number().int().min(1000).max(120000).optional(),
+};
 const backdropFrames = z
-  .strictObject({ frames: grids, ascii: grids, intervalMs })
+  .strictObject({ frames: grids, ascii: grids, intervalMs, ...backdropStyle })
   .refine(({ frames, ascii }) => {
     if (frames.length !== ascii.length || frames.length > 32) return false;
     let bytes = 0;
@@ -100,9 +109,18 @@ export const AppearanceSchema = z.strictObject({
   generation: animation(1).optional(),
   backdrop: z
     .union([
-      z.enum(["waves", "signals", "sparks", "ink", "orbit", "none"]),
+      z.literal("none"),
+      preset,
+      z.strictObject({ preset, ...backdropStyle }),
       backdropFrames,
     ])
+    .refine(
+      (value) =>
+        typeof value === "string" ||
+        value.cycleMs === undefined ||
+        (value.colors?.length ?? 0) >= 2,
+      "Для движения градиента нужны хотя бы два цвета.",
+    )
     .optional(),
   speed: z.number().min(0.25).max(2).optional(),
   composer: z.strictObject({ border: ink, prompt: ink.optional() }).optional(),
@@ -177,18 +195,20 @@ export class ThemeCatalog {
   private readonly listeners = new Set<() => void>();
   readonly diagnostics: string[] = [];
   constructor() {
-    for (const [id, palette] of Object.entries(THEMES)) {
+    for (const id of THEME_NAMES) {
+      const palette = themePalette(id);
       const colors = Object.fromEntries(
         THEME_TOKENS.map((key) => [key, palette[key]]),
       ) as ThemeContribution["colors"];
       this.themes.set(
-        id as ThemeName,
+        id,
         frozenClone({
           id,
-          key: id as ThemeName,
+          key: id,
           name: palette.label,
           description: palette.description,
-          variant: id === "paper" ? "light" : "dark",
+          variant: palette.variant,
+          appearance: AppearanceSchema.parse(palette.appearance),
           colors,
           source: "ChiselCode",
         }),

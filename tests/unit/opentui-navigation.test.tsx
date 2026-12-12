@@ -778,7 +778,12 @@ for (const [width, height] of [
 
 test("built-in themes have distinct moving backdrops even with identical colors", () => {
   const frames = THEME_NAMES.map((theme) => {
-    const scene = createHomeScene(120, 34, THEMES.monochrome, theme);
+    const scene = createHomeScene(
+      120,
+      34,
+      { ...THEMES.monochrome, appearance: THEMES[theme].appearance },
+      theme,
+    );
     const frame = (time: number) =>
       scene
         .backdrop(time, 22, 9)
@@ -967,4 +972,89 @@ test("multiline backgrounds clip at cell boundaries, follow the interval and kee
   } finally {
     act(() => setup.renderer.destroy());
   }
+});
+
+test("a monochrome interface can color an orbit without recoloring the logo or changing the drawing", () => {
+  const mono = THEMES.monochrome;
+  const colored = {
+    ...mono,
+    appearance: { backdrop: { preset: "orbit" as const, colors: ["#00ff00"] } },
+  };
+  const paint = (scene: ReturnType<typeof createHomeScene>) =>
+    scene.backdrop(1.25, 22, 10).chunks;
+  const plain = createHomeScene(120, 34, mono, "monochrome");
+  const scene = createHomeScene(120, 34, colored, "monochrome");
+  const overridden = createHomeScene(
+    120,
+    34,
+    { ...colored, accent: "#ff0000" },
+    "monochrome",
+  );
+  const native = paint(plain),
+    green = paint(scene);
+  expect(green.map((chunk) => chunk.text).join("")).toBe(
+    native.map((chunk) => chunk.text).join(""),
+  );
+  expect(
+    green.some((chunk) => {
+      const fg = chunk.fg?.toInts();
+      return fg && fg[1] > fg[0] && fg[1] > fg[2];
+    }),
+  ).toBe(true);
+  expect(paint(overridden).map((c) => c.fg?.toInts())).toEqual(
+    green.map((c) => c.fg?.toInts()),
+  );
+  const first = plain.wordmark(1.25, true),
+    second = scene.wordmark(1.25, true);
+  try {
+    expect(second.raw().data).toEqual(first.raw().data);
+  } finally {
+    first.dispose();
+    second.dispose();
+  }
+  const legacy = createHomeScene(
+    120,
+    34,
+    { ...mono, appearance: { backdrop: "orbit" } },
+    "monochrome",
+  );
+  expect(paint(legacy)).toEqual(native);
+});
+
+test("a single multiline frame supports gradients, brightness and an independent smooth cycle", () => {
+  const backdrop = {
+    frames: ["xxxxx\nxxxxx"],
+    ascii: ["xxxxx\nxxxxx"],
+    intervalMs: 5000,
+    colors: ["#ff0000", "#00ff00", "#0000ff"],
+    brightness: 1,
+    cycleMs: 4000,
+  };
+  const sample = (seconds: number, brightness = 1) => {
+    const scene = createHomeScene(
+      5,
+      2,
+      {
+        ...THEMES.monochrome,
+        appearance: { backdrop: { ...backdrop, brightness } },
+      },
+      "monochrome",
+    );
+    return scene
+      .backdrop(seconds, 0, 4)
+      .chunks.flatMap((c) => (c.fg ? [c.fg.toInts().slice(0, 3)] : []))
+      .slice(0, 5);
+  };
+  const initial = sample(0);
+  expect(initial).toEqual([
+    [255, 0, 0],
+    [128, 128, 0],
+    [0, 255, 0],
+    [0, 128, 128],
+    [0, 0, 255],
+  ]);
+  expect(sample(1)).toEqual([...initial.slice(2), initial[3], initial[2]]);
+  expect(sample(2)).toEqual(initial.slice().reverse());
+  expect(sample(4)).toEqual(initial);
+  expect(sample(0, 0.5)[0]).toEqual([132, 4, 4]);
 });

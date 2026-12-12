@@ -63,7 +63,8 @@ export function useHomeScene({
     let last = performance.now();
 
     const custom =
-      typeof appearance?.backdrop === "object"
+      typeof appearance?.backdrop === "object" &&
+      "frames" in appearance.backdrop
         ? appearance.backdrop
         : undefined;
     let lastFrame = "";
@@ -77,7 +78,7 @@ export function useHomeScene({
         !box.height
       )
         return;
-      if (custom) {
+      if (custom && !custom.cycleMs) {
         const step =
           Math.floor((elapsed.current * 1000) / custom.intervalMs) %
           custom.frames.length;

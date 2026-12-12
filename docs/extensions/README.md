@@ -20,6 +20,6 @@ SDK v1 предназначен для готового self-contained ESM па�
 | Добавить общие поля настроек и секреты | [Параметры расширения](settings.md) |
 | Проверить сборку и разобраться с отказом | [Проверки и ошибки](testing.md) |
 
-API types: `import type { ExtensionFactory, HostSdk, ActivationContext, ToolDefinition, EffectPlan, ToolResult, Command, ModelPort, UiContribution, UiDetailsView, ServiceToken } from "chiselcode/extension-sdk"`. Полный список public exports находится в declarations этого entrypoint. Runtime exports для tooling — `API_VERSION`, `UI_SURFACES`, `THEME_TOKENS` и `SDK_CAPABILITIES`; исполняемый пакет использует **injected** `sdk.defineTool` и `sdk.createServiceToken`.
+API types: `import type { ExtensionFactory, HostSdk, ActivationContext, ToolDefinition, EffectPlan, ToolResult, Command, ModelPort, UiContribution, UiDetailsView, ServiceToken } from "chiselcode/extension-sdk"`. Полный список public exports находится в declarations этого entrypoint. Runtime exports для tooling — `API_VERSION`, `UI_SURFACES`, `BACKDROP_PRESETS`, `THEME_TOKENS` и `SDK_CAPABILITIES`; исполняемый пакет использует **injected** `sdk.defineTool` и `sdk.createServiceToken`.
 
 Linked internal barrel `src/extensions/index.ts` остаётся интерфейсом встроенных возможностей и проверок. Он не является публичным SDK. Доверенный код работает in-process; cooperative timeouts и typed ports не изолируют произвольный JS от ОС.

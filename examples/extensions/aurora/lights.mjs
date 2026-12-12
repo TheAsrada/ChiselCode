@@ -49,5 +49,9 @@ function curtains(calm) {
   });
   const ascii = frames.map(frame => frame.replaceAll("▓", "#").replaceAll("▒", "+")
     .replaceAll("░", ":").replaceAll("┊", "|").replaceAll("·", ".").replaceAll("✧", "*"));
-  return { frames, ascii, intervalMs: calm ? 280 : 150 };
+  return {
+    frames, ascii, intervalMs: calm ? 280 : 150,
+    colors: ["#9c79ff", "#49c9ff", "#4dffac", "#5bf6ec", "#b487ff"],
+    brightness: 0.78, cycleMs: 18000
+  };
 }

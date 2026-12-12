@@ -430,6 +430,17 @@ async function verifyAurora() {
   const sky = () => frame().split("\n").slice(2, 10).join("\n");
   const curtains = () => (asciiTerminal() ? /[#|+]/ : /[░▒▓┊]/).test(sky());
   await until(curtains, "Нет авторского фона");
+  const skyColors = new Set(
+    ui
+      .captureSpans()
+      .lines.slice(2, 10)
+      .flatMap((line) =>
+        line.spans
+          .filter((span) => /[░▒▓┊#|+:]/.test(span.text))
+          .map((span) => span.fg.toInts().join(",")),
+      ),
+  );
+  assert.ok(skyColors.size > 3, "Занавеси должны содержать градиент");
   const before = phase(),
     initialSky = sky();
   await capture("aurora-home");

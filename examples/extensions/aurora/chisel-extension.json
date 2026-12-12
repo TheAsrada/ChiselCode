@@ -6,7 +6,7 @@
   "description": "Северное сияние, панель помощников и команда /aurora",
   "version": "1.0.0",
   "entry": "index.mjs",
-  "requires": ["themes.appearance", "themes.backdropFrames", "ui.controls", "settings.live", "agent.events", "packages.exchange"],
+  "requires": ["themes.appearance", "themes.backdropFrames", "themes.backdropColors", "ui.controls", "settings.live", "agent.events", "packages.exchange"],
   "exports": ["activity"],
   "settings": {
     "fields": [
