@@ -1,18 +1,21 @@
 import type { ChatMessage, ToolImage } from "../types/domain.js";
 
+/** Only a native extension draft can offer an image of its own model-supplied data. */
+export const THEME_PREVIEW = Symbol("extension-preview");
+export type ImageOrigin = string | typeof THEME_PREVIEW;
 const maxBytes = 256 * 1024;
 const pngMagic = Buffer.of(137, 80, 78, 71, 13, 10, 26, 10);
 
 /** A single request-local image. History, checkpoints and extension model hooks
  * receive only the original text result. */
 export class ToolImageOutput {
-  private pending?: { id: string; origin: string; image: ToolImage };
+  private pending?: { id: string; origin: ImageOrigin; image: ToolImage };
 
   constructor(
-    private readonly permitted: (origin: string) => Promise<boolean>,
+    private readonly permitted: (origin: ImageOrigin) => Promise<boolean>,
   ) {}
 
-  async offer(id: string, origin: string, image: ToolImage) {
+  async offer(id: string, origin: ImageOrigin, image: ToolImage) {
     if (
       image.mimeType !== "image/png" ||
       image.bytes.length < 24 ||

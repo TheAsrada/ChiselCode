@@ -21,6 +21,7 @@ import {
 import { executionAccess, preparationAccess } from "./access.js";
 import type { ToolCatalog } from "./catalog.js";
 import { changesWorkspace } from "./effects.js";
+import { type ImageOrigin, THEME_PREVIEW } from "./image-output.js";
 import { parseToolInput } from "./input.js";
 import { canonicalInput, type ToolInvocationRecord } from "./invocation.js";
 import { failure, normalizeResult } from "./result.js";
@@ -92,9 +93,14 @@ export class ToolExecutor {
       ...this.context,
       invocationId: call.id,
       offerToolImage: this.imageOutput
-        ? (origin: string, image: import("../types/domain.js").ToolImage) =>
-            this.imageOutput?.offer(call.id, origin, image) ??
-            Promise.resolve(false)
+        ? (
+            origin: ImageOrigin,
+            image: import("../types/domain.js").ToolImage,
+          ) =>
+            origin === THEME_PREVIEW && call.name !== "create_extension"
+              ? Promise.resolve(false)
+              : (this.imageOutput?.offer(call.id, origin, image) ??
+                Promise.resolve(false))
         : undefined,
       signal:
         signal && this.context.signal

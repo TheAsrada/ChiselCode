@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inspectPackage } from "../../src/extensions/external/package.js";
 import { extensionRecords } from "../../src/extensions/external/registry.js";
+import { suggestedUpdate } from "../../src/extensions/packages/authoring.js";
 import {
   ApprovalGate,
   type ApprovalRequest,
@@ -27,6 +28,7 @@ const manifest = {
   displayName: "Моя панель",
 };
 const files = {
+  "README.md": "# Моя панель",
   "chisel-extension.json": JSON.stringify(manifest),
   "index.mjs":
     "globalThis.__chiselUnapprovedImport = true; export default ({manifest}) => ({id:manifest.id,version:manifest.version,apiVersion:1,entry:manifest.entry,activate(){}});",
@@ -121,11 +123,16 @@ test("authoring rejects escapes, missing modules, syntax errors and reserved IDs
     expect(requests).toHaveLength(1);
     expect(requests[0]?.preview).toContain("без доверия");
     expect(await extensionRecords()).toEqual([]);
+    expect(
+      (await tools.execute("create_extension", { operation: "preview", files }))
+        .isError,
+    ).toBe(true);
+    expect(requests[1]?.preview).toContain("без установки");
     session.mode = "plan";
     expect((await tools.execute("create_extension", { files })).isError).toBe(
       true,
     );
-    expect(requests).toHaveLength(1);
+    expect(requests).toHaveLength(2);
     expect(await extensionRecords()).toEqual([]);
   } finally {
     if (previous === undefined) delete process.env[envName];
@@ -192,7 +199,15 @@ test("a real authoring execution installs immutable bytes disabled/untrusted, ne
       path: "index.mjs",
     });
     expect(JSON.parse(peek.output).source).toBe(files["index.mjs"]);
-    for (const path of ["../index.mjs", "credentials.json", "README.md"])
+    const baseDigest = records[0]!.digest;
+    const readme = await tools.execute("create_extension", {
+      operation: "source",
+      id: manifest.id,
+      baseDigest,
+      path: "README.md",
+    });
+    expect(JSON.parse(readme.output).source).toBe(files["README.md"]);
+    for (const path of ["../index.mjs", "credentials.json", "other/README.md"])
       expect(
         (
           await tools.execute("create_extension", {
@@ -211,7 +226,64 @@ test("a real authoring execution installs immutable bytes disabled/untrusted, ne
         })
       ).isError,
     ).toBe(true);
+    const updated = { ...files, "README.md": "Новое описание" };
+    const update = { operation: "update", id: manifest.id, baseDigest };
+    for (const input of [
+      { ...update, files: updated, id: "personal.other" },
+      { ...update, draftDigest: "0".repeat(64) },
+      {
+        ...update,
+        files: updated,
+        operation: "preview",
+        baseDigest: "0".repeat(64),
+      },
+    ])
+      expect((await tools.execute("create_extension", input)).isError).toBe(
+        true,
+      );
+    expect(await suggestedUpdate(manifest.id, baseDigest)).toBe("");
+    const preview = await tools.execute("create_extension", {
+      ...update,
+      operation: "preview",
+      files: updated,
+    });
+    expect(preview.output).toContain("Проверены только");
+    const draftDigest = preview.output.match(
+      /draftDigest: ([0-9a-f]{64})/,
+    )?.[1];
+    expect(draftDigest).toBeDefined();
+    expect(
+      (
+        await tools.execute("create_extension", {
+          ...update,
+          draftDigest,
+          files,
+        })
+      ).isError,
+    ).toBe(true);
+    for (const before of ["нет совпадения", "о"]) {
+      const bad = await tools.execute("create_extension", {
+        operation: "preview",
+        draftDigest,
+        edits: [{ path: "README.md", before, after: "x" }],
+      });
+      expect(bad.output).toContain("единственное точное совпадение");
+    }
+    const staged = await tools.execute("create_extension", {
+      ...update,
+      draftDigest,
+    });
+    expect(staged.output).toContain("Digest: " + draftDigest);
+    expect(await suggestedUpdate(manifest.id, baseDigest)).toBeTruthy();
+    const direct = await tools.execute("create_extension", {
+      ...update,
+      files: updated,
+    });
+    expect(direct.output).toContain("Digest: " + draftDigest);
     expect(await extensionRecords()).toEqual(records);
+    expect(
+      (globalThis as Record<string, unknown>).__chiselUnapprovedImport,
+    ).toBeUndefined();
   } finally {
     if (previous === undefined) delete process.env[envName];
     else process.env[envName] = previous;

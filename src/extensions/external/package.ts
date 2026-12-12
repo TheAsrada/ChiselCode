@@ -185,6 +185,9 @@ async function capture(
     }
   }
   await walk(root, "", 0);
+  return { files, digest: packageDigest(files), bytes: total };
+}
+export function packageDigest(files: ReadonlyMap<string, Uint8Array>) {
   const hash = createHash("sha256").update("ChiselCode extension package v1\0");
   for (const name of [...files.keys()].sort((a, b) =>
     Buffer.compare(Buffer.from(a), Buffer.from(b)),
@@ -196,7 +199,7 @@ async function capture(
     header.writeBigUInt64BE(BigInt(bytes.length), 4);
     hash.update(header).update(path).update(bytes);
   }
-  return { files, digest: hash.digest("hex"), bytes: total };
+  return hash.digest("hex");
 }
 /** Read a ready local project with the same per-file checks and byte limits as installation. */
 export async function readAuthorSource(path: string) {
@@ -243,6 +246,15 @@ export async function inspectPackage(
   const location = await safeRoot(path, await extensionsDirectory());
   return inspectCaptured(location, await capture(location, signal));
 }
+export function readableAuthorFile(name: string) {
+  return (
+    name === EXTENSION_MANIFEST ||
+    name === "README.md" ||
+    name === "theme.json" ||
+    name === "panel.json" ||
+    name.endsWith(".mjs")
+  );
+}
 /** Read only exact installed sources. Never follow a path supplied by a caller. */
 export async function installedSource(
   identity: { id: string; location: string; digest: string },
@@ -258,13 +270,9 @@ export async function installedSource(
   )
     throw new Error("Содержимое пакета изменилось.");
   const bytes = captured.files.get(name);
-  if (
-    !bytes ||
-    (name !== EXTENSION_MANIFEST && !name.endsWith(".mjs")) ||
-    bytes.length > 65536
-  )
+  if (!bytes || !readableAuthorFile(name) || bytes.length > 65536)
     throw new Error(
-      "Доступны только manifest и модули .mjs размером до 64 КиБ.",
+      "Доступны только manifest, README.md, theme.json, panel.json и модули .mjs размером до 64 КиБ.",
     );
   return {
     id: identity.id,

@@ -17,17 +17,20 @@ export function useHomeScene({
   height,
   palette,
   theme,
+  objectColors,
   paused,
 }: {
   width: number;
   height: number;
   palette: Palette;
   theme: ThemeName;
+  objectColors?: Record<string, string>;
   paused: boolean;
 }) {
   const { clock, enabled } = useMotion();
   const [logo, setWordmark] = useState<ImageRenderable | null>(null);
   const backdrop = useRef<TextRenderable>(null);
+  const home = useRef<BoxRenderable>(null);
   const content = useRef<BoxRenderable>(null);
   const elapsed = useRef(0);
   const { bg, accent, text, appearance } = palette;
@@ -49,6 +52,7 @@ export function useHomeScene({
       height,
       { bg, accent, text, appearance },
       theme,
+      objectColors,
     );
     const paintWordmark = () => {
       const frame = scene.wordmark(elapsed.current, enabled);
@@ -60,7 +64,7 @@ export function useHomeScene({
     };
     paintWordmark();
     if (!clock || !enabled || paused) return;
-    let last = performance.now();
+    let last = clock.now();
 
     const custom =
       typeof appearance?.backdrop === "object" &&
@@ -78,20 +82,22 @@ export function useHomeScene({
         !box.height
       )
         return;
-      if (custom && !custom.cycleMs) {
-        const step =
-          Math.floor((elapsed.current * 1000) / custom.intervalMs) %
-          custom.frames.length;
-        const key = [
-          step,
-          box.x - field.x,
-          box.y - field.y,
-          box.width,
-          box.height,
-        ].join("/");
-        if (lastFrame === key) return;
-        lastFrame = key;
-      }
+      const step =
+        custom && !custom.cycleMs
+          ? Math.floor((elapsed.current * 1000) / custom.intervalMs) %
+            custom.frames.length
+          : elapsed.current;
+      const key = [
+        step,
+        logo.x - field.x,
+        logo.y - field.y,
+        box.x - field.x,
+        box.y - field.y,
+        box.width,
+        box.height,
+      ].join("/");
+      if (lastFrame === key) return;
+      lastFrame = key;
       field.content = scene.backdrop(
         elapsed.current,
         logo.x - field.x,
@@ -104,17 +110,22 @@ export function useHomeScene({
         },
       );
     };
-    paint();
-
-    return clock.add((now) => {
+    // React effects may see the previous layout for a frame after resize.
+    // Read the final geometry just before OpenTUI paints the field.
+    const container = home.current;
+    if (container && field) container.renderBefore = paint;
+    const stop = clock.add((now) => {
       if (logo.isDestroyed || field?.isDestroyed) return false;
-      if (now - last < HOME_FRAME_MS) return true;
+      if (!clock.manual && now - last < HOME_FRAME_MS) return true;
       elapsed.current += ((now - last) * (appearance?.speed ?? 1)) / 1000;
       last = now;
       paintWordmark();
-      paint();
       return true;
     });
+    return () => {
+      stop();
+      if (container?.renderBefore === paint) container.renderBefore = undefined;
+    };
   }, [
     logo,
     width,
@@ -124,6 +135,7 @@ export function useHomeScene({
     text,
     appearance,
     theme,
+    objectColors,
     paused,
     clock,
     enabled,
@@ -131,6 +143,7 @@ export function useHomeScene({
 
   return {
     setWordmark,
+    home,
     backdrop,
     content,
     showBackdrop:

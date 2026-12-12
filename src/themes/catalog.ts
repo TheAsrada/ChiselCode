@@ -15,7 +15,13 @@ import {
   themePalette,
 } from "./palettes.js";
 
-const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+import {
+  rgb as color,
+  objectColors,
+  sceneLayers,
+  validateLayers,
+} from "./scene-schema.js";
+
 const plain = (max: number) =>
   z
     .string()
@@ -35,19 +41,33 @@ const grids = z
   .max(32);
 const preset = z.enum(BACKDROP_PRESETS);
 const backdropStyle = {
+  objectColors: objectColors.optional(),
   colors: z.array(color).min(1).max(8).optional(),
   brightness: z.number().min(0).max(1).optional(),
   cycleMs: z.number().int().min(1000).max(120000).optional(),
 };
 const backdropFrames = z
-  .strictObject({ frames: grids, ascii: grids, intervalMs, ...backdropStyle })
-  .refine(({ frames, ascii }) => {
+  .strictObject({
+    frames: grids,
+    ascii: grids,
+    intervalMs,
+    colorFrames: grids.optional(),
+    ...backdropStyle,
+  })
+  .refine(({ frames, ascii, colorFrames, objectColors }) => {
+    if (
+      colorFrames &&
+      colorFrames.length !== 1 &&
+      colorFrames.length !== frames.length
+    )
+      return false;
     if (frames.length !== ascii.length || frames.length > 32) return false;
     let bytes = 0;
     let rows = 0;
     let columns = 0;
     const checked = new Set<string>();
-    for (const series of [frames, ascii]) {
+    for (const series of [frames, ascii, colorFrames]) {
+      if (!series) continue;
       for (const frame of series) {
         bytes += Buffer.byteLength(frame);
         if (bytes > 256 * 1024) return false;
@@ -58,6 +78,12 @@ const backdropFrames = z
           return false;
         for (const line of lines) {
           if (line.length !== columns) return false;
+          if (series === colorFrames) {
+            for (const key of line)
+              if (key !== " " && !Object.hasOwn(objectColors ?? {}, key))
+                return false;
+            continue;
+          }
           if (series === ascii) {
             if (!/^[ -~]+$/.test(line)) return false;
             continue;
@@ -103,6 +129,16 @@ function animation(width: number) {
     ink: ink.optional(),
   });
 }
+const styledPreset = z.strictObject({ preset, ...backdropStyle });
+const layeredBackdrop = z
+  .strictObject({
+    ...backdropStyle,
+    preset: preset.optional(),
+    layers: sceneLayers,
+    raster: z.enum(["braille", "blocks"]).optional(),
+  })
+  .superRefine(validateLayers);
+
 export const AppearanceSchema = z.strictObject({
   logo: animation(20).optional(),
   loading: animation(1).optional(),
@@ -111,8 +147,9 @@ export const AppearanceSchema = z.strictObject({
     .union([
       z.literal("none"),
       preset,
-      z.strictObject({ preset, ...backdropStyle }),
+      styledPreset,
       backdropFrames,
+      layeredBackdrop,
     ])
     .refine(
       (value) =>
@@ -154,7 +191,32 @@ export function contrast(first: string, second: string): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 export function validateTheme(value: unknown): ThemeContribution {
-  const theme = ThemeContributionSchema.parse(value);
+  const parsed = ThemeContributionSchema.safeParse(value);
+  if (!parsed.success) {
+    // A union error can fill the entire tool result with diagnostics for unrelated variants.
+    // Narrow the diagnostic only, never accept data that failed the full schema.
+    const backdrop = (value as Partial<ThemeContribution> | null)?.appearance
+      ?.backdrop;
+    if (
+      backdrop &&
+      typeof backdrop === "object" &&
+      parsed.error.issues.some((issue) => issue.code === "invalid_union")
+    ) {
+      const schema =
+        "layers" in backdrop
+          ? layeredBackdrop
+          : "frames" in backdrop || "ascii" in backdrop
+            ? backdropFrames
+            : styledPreset;
+      const specific = schema.safeParse(backdrop);
+      if (!specific.success)
+        throw new Error(
+          "Поле appearance.backdrop. " + z.prettifyError(specific.error),
+        );
+    }
+    throw new Error(z.prettifyError(parsed.error));
+  }
+  const theme = parsed.data;
   for (const background of ["bg", "surface", "raised"] as const) {
     for (const [foreground, minimum] of [
       ["text", 4.5],

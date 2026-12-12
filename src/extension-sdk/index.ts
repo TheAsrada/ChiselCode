@@ -454,7 +454,12 @@ import type { ThemeContribution } from "./themes.js";
 export {
   BACKDROP_PRESETS,
   type BackdropPreset,
+  type BackdropScene,
   type BackdropStyle,
+  type SceneLayer,
+  type SceneMotion,
+  type ScenePoint,
+  type SceneShape,
   THEME_TOKENS,
   type ThemeAnimation,
   type ThemeAppearance,

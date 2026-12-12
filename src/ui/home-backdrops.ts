@@ -2,7 +2,7 @@ const TAU = Math.PI * 2;
 
 export type HomeBackdrop = (
   field: { width: number; height: number; logoY: number; time: number },
-  dot: (x: number, y: number, shade: number) => void,
+  dot: (x: number, y: number, shade: number, object: string) => void,
 ) => void;
 
 export function sceneNoise(index: number, salt: number) {
@@ -31,12 +31,12 @@ export const monochromeSolarSystem: HomeBackdrop = (
     const twinkle =
       0.5 + 0.5 * Math.sin(time * (1.7 + seed * 2.8) + seed * TAU);
     const shade = 3 + twinkle ** 3 * (4 + seed * 15);
-    dot(x, y, shade);
+    dot(x, y, shade, "stars");
     if (seed > 0.93) {
-      dot(x - 1, y, shade * 0.64);
-      dot(x + 1, y, shade * 0.64);
-      dot(x, y - 1, shade * 0.64);
-      dot(x, y + 1, shade * 0.64);
+      dot(x - 1, y, shade * 0.64, "stars");
+      dot(x + 1, y, shade * 0.64, "stars");
+      dot(x, y - 1, shade * 0.64, "stars");
+      dot(x, y + 1, shade * 0.64, "stars");
     }
   }
 
@@ -48,7 +48,13 @@ export const monochromeSolarSystem: HomeBackdrop = (
       centerY +
       radius * height * (Math.sin(angle) * 1.34 - Math.cos(angle) * 0.2),
   });
-  const glow = (x: number, y: number, radius: number, light: number) => {
+  const glow = (
+    x: number,
+    y: number,
+    radius: number,
+    light: number,
+    object: string,
+  ) => {
     const halo = Math.ceil(radius + 2.5);
     for (let dy = -halo; dy <= halo; dy++) {
       for (let dx = -halo; dx <= halo; dx++) {
@@ -57,27 +63,32 @@ export const monochromeSolarSystem: HomeBackdrop = (
           d <= radius
             ? light * (1 - (0.28 * d) / radius)
             : Math.max(0, 1 - (d - radius) / 2.5) * light * 0.4;
-        dot(x + dx, y + dy, intensity);
+        dot(x + dx, y + dy, intensity, object);
       }
     }
   };
 
-  glow(centerX, centerY, 5, 23);
+  glow(centerX, centerY, 5, 23, "sun");
   for (const [index, { orbit, size, speed, phase }] of PLANETS.entries()) {
     const angle = time * speed + phase;
     for (let sample = 0; sample < width * 2; sample++) {
       const along = (sample / (width * 2)) * TAU;
       const { x, y } = orbitPoint(orbit, along);
       const reflection = (0.5 + 0.5 * Math.cos(along - angle + 0.45)) ** 9;
-      dot(x, y, 3.2 + reflection * 10);
+      dot(x, y, 3.2 + reflection * 10, "orbits");
     }
 
     const { x, y } = orbitPoint(orbit, angle);
-    glow(x, y, size, 22);
+    glow(x, y, size, 22, `planet${index + 1}`);
     if (index === 3) {
       for (let sample = 0; sample < 30; sample++) {
         const a = (sample / 30) * TAU;
-        dot(x + Math.cos(a) * 7.7, y + Math.sin(a) * 2.7 - Math.cos(a) * 2, 16);
+        dot(
+          x + Math.cos(a) * 7.7,
+          y + Math.sin(a) * 2.7 - Math.cos(a) * 2,
+          16,
+          "rings",
+        );
       }
     }
   }
@@ -105,8 +116,8 @@ export const obsidianWaves: HomeBackdrop = (
             u * 0.091);
       const ridge = (0.5 + 0.5 * Math.cos(u * 6 - time * 1.27 + band * 9)) ** 3;
       const shade = 3.2 + ridge * 8.6;
-      dot(x, y, shade);
-      if (line % 4 === 1) dot(x, y + 1, shade - 2);
+      dot(x, y, shade, "waves");
+      if (line % 4 === 1) dot(x, y + 1, shade - 2, "crests");
     }
   }
 };
@@ -123,8 +134,8 @@ export const graphiteSignals: HomeBackdrop = ({ width, height, time }, dot) => {
       const packet = progress - Math.floor(progress);
       const y = offset + (1 - u) * height * 0.72;
       const shade = packet < 0.3 ? 5 + 13 * (1 - packet / 0.3) ** 2 : 2.7;
-      dot(x, y, shade);
-      if (packet < 0.025 && lane % 3 === 0) dot(x, y + 1, shade - 3);
+      dot(x, y, shade, packet < 0.3 ? "signals" : "tracks");
+      if (packet < 0.025 && lane % 3 === 0) dot(x, y + 1, shade - 3, "signals");
     }
   }
 };
@@ -142,10 +153,10 @@ export const emberSparks: HomeBackdrop = ({ width, height, time }, dot) => {
     const y = height * (1 - age);
     const opacity = Math.sin(age * Math.PI) ** 0.65;
     const tip = (7 + seed * 15) * opacity;
-    dot(x, y, tip);
+    dot(x, y, tip, "sparks");
     if (seed > 0.35) {
-      dot(x - 1, y + 2, tip * 0.57);
-      if (seed > 0.71) dot(x - 1, y + 4, tip * 0.32);
+      dot(x - 1, y + 2, tip * 0.57, "trails");
+      if (seed > 0.71) dot(x - 1, y + 4, tip * 0.32, "trails");
     }
   }
 };
@@ -165,8 +176,8 @@ export const paperInk: HomeBackdrop = ({ width, height, time }, dot) => {
         const warp = 1 + Math.sin(angle * 5 + arc) * 0.055;
         const x = centerX + Math.cos(angle) * width * spread * warp;
         const y = centerY + Math.sin(angle) * height * spread * warp;
-        if (grain > 0.13) dot(x, y, (4 + grain * 12) * opacity);
-        if (grain > 0.78) dot(x + 1, y + 1, 7 * opacity);
+        if (grain > 0.13) dot(x, y, (4 + grain * 12) * opacity, "arcs");
+        if (grain > 0.78) dot(x + 1, y + 1, 7 * opacity, "drops");
       }
     }
   }

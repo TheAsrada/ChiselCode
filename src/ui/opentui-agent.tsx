@@ -2513,6 +2513,7 @@ async function runApplication(
         },
         themeCatalog: extensionHost.themes,
         accent: preferences.config.ui?.accent,
+        backdropColors: preferences.config.ui?.backdropColors,
         onThemeChange: (theme) => {
           const saved = saves.pending.then(async () => {
             await updateGlobalConfig(options.configPath, (current) => ({

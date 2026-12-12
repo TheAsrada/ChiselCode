@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "example.winter",
+  "version": "1.0.0",
+  "displayName": "Зимний вечер",
+  "description": "Снег за окном, гирлянды на ёлке и живой огонь в камине.",
+  "requires": ["themes.appearance", "themes.scene"],
+  "entry": "index.mjs"
+}

@@ -250,3 +250,104 @@ test("the built-in and extension catalogs keep backdrop styles separate from the
     }),
   ).toThrow();
 });
+
+test("scene budgets, color references and frame masks are checked before catalog publication", () => {
+  const shape = {
+    kind: "ellipse",
+    center: [4, 3],
+    radius: [1, 1],
+    color: "lamp",
+    motion: { periodMs: 1800, pulse: 0.6 },
+  } as const;
+  const layer = { area: "above", size: [32, 12], shapes: [shape] } as const;
+  const scene = {
+    objectColors: { lamp: "#ff9922" },
+    raster: "blocks",
+    layers: [layer],
+  } as const;
+  const parse = (backdrop: unknown) =>
+    validateTheme({ ...theme, appearance: { backdrop } });
+  expect(parse(scene).appearance?.backdrop).toEqual(scene);
+  expect(() => parse({ ...scene, raster: "invalid" })).toThrow(
+    /appearance.backdrop[\s\S]*raster/,
+  );
+  for (const invalid of [
+    { ...scene, objectColors: {} },
+    { ...scene, objectColors: { lamp: "yellow" } },
+    {
+      ...scene,
+      objectColors: Object.fromEntries(
+        Array.from({ length: 65 }, (_, i) => [`lamp${i}`, "#ffff00"]).concat([
+          ["lamp", "#ffffff"],
+        ]),
+      ),
+    },
+    { ...scene, layers: [{ ...layer, area: "editor" }] },
+    ...[
+      { ...shape, color: "constructor" },
+      { ...shape, radius: [0, 1] },
+      { ...shape, center: [Number.NaN, 1] },
+      { ...shape, motion: { periodMs: 0 } },
+      { ...shape, motion: { periodMs: 800, pulse: 1.1 } },
+      { ...shape, callback: () => {} },
+    ].map((item) => ({ ...scene, layers: [{ ...layer, shapes: [item] }] })),
+    { ...scene, layers: Array(13).fill(layer) },
+    {
+      ...scene,
+      layers: [
+        { ...layer, shapes: Array(17).fill({ ...shape, radius: [32, 12] }) },
+      ],
+    },
+    {
+      ...scene,
+      layers: [
+        {
+          ...layer,
+          shapes: Array(3).fill({
+            kind: "particles",
+            from: [0, 0],
+            size: [16, 1],
+            travel: [0, 8],
+            lifetimeMs: 3000,
+            count: 180,
+          }),
+        },
+      ],
+    },
+  ])
+    expect(() => parse(invalid)).toThrow();
+  const frames = {
+    frames: ["..", "::"],
+    ascii: ["..", "::"],
+    colorFrames: ["a "],
+    objectColors: { a: "#fcdf10" },
+    intervalMs: 160,
+  };
+  expect(parse(frames).appearance?.backdrop).toEqual(frames);
+  for (const colorFrames of [["b "], ["a"], ["a\n "], ["aa", "aa", "aa"]])
+    expect(() => parse({ ...frames, colorFrames })).toThrow();
+});
+
+test("user backdrop overrides are scoped by theme and validate RGB even for inactive extensions", () => {
+  const config = { schemaVersion: 2, profiles: {} };
+  const backdropColors = {
+    monochrome: { planet3: "#30aadd" },
+    "extension:example.winter:hearth": { moon: "#ffeeaa" },
+  };
+  expect(
+    GlobalConfigV2Schema.parse({ ...config, ui: { backdropColors } }).ui
+      ?.backdropColors,
+  ).toEqual(backdropColors);
+  for (const invalid of [
+    { unknown: { a: "#ffffff" } },
+    { ember: { sparks: "orange" } },
+    { paper: { "": "#ffaaff" } },
+  ]) {
+    expect(
+      GlobalConfigV2Schema.safeParse({
+        ...config,
+        ui: { backdropColors: invalid },
+      }).success,
+    ).toBe(false);
+  }
+});

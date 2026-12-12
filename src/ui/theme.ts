@@ -188,7 +188,9 @@ export function formatToolSummary(
         ? "Просмотр кода расширения"
         : input.operation === "update"
           ? "Подготовка обновления расширения"
-          : "Создание расширения · установка выключенным";
+          : input.operation === "preview"
+            ? "Проверка черновика расширения"
+            : "Создание расширения · установка выключенным";
     case "git_commit": {
       const message = typeof input.message === "string" ? input.message : "";
       return `git commit -m '${singleLine(message, 100)}'`;

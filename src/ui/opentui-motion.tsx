@@ -33,13 +33,15 @@ const MotionContext = createContext<{
 export function OpenTuiMotion({
   children,
   preference = "full",
+  frameClock,
   onChange,
 }: {
   children: ReactNode;
   preference?: MotionPreference;
+  frameClock?: MotionClock;
   onChange?(preference: MotionPreference): void | Promise<void>;
 }) {
-  const clock = useMemo(() => new MotionClock(), []);
+  const clock = useMemo(() => frameClock ?? new MotionClock(), [frameClock]);
   const [current, setCurrent] = useState(preference);
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
@@ -252,7 +254,7 @@ function MotionText({
     if (node.current && !node.current.isDestroyed)
       node.current.content = still ?? frames[0]!;
     if (!clock || !enabled || still || frames.length < 2) return;
-    const start = performance.now();
+    const start = clock.now();
     let previous = -1;
     return clock.add((now) => {
       const next = Math.floor((now - start) / interval) % frames.length;

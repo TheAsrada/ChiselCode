@@ -12,6 +12,14 @@ export function sdkSources() {
     core: read("index"),
     ui: read("ui-composition"),
     themes: read("themes"),
+    "scene-example": JSON.stringify(
+      JSON.parse(
+        readFileSync(
+          join(import.meta.dir, "../../examples/extensions/winter/theme.json"),
+          "utf8",
+        ),
+      ),
+    ),
     settings: read("settings"),
     events: read("agent-events"),
     automations: read("automations"),

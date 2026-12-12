@@ -7,7 +7,10 @@ export class MotionClock {
   private tasks = new Set<MotionTask>();
   private timer?: ReturnType<typeof setInterval>;
   private disposed = false;
-  constructor(private now: () => number = () => performance.now()) {}
+  constructor(
+    readonly now: () => number = () => performance.now(),
+    readonly manual = false,
+  ) {}
   get activeTasks(): number {
     return this.tasks.size;
   }
@@ -17,7 +20,8 @@ export class MotionClock {
   add(task: MotionTask): () => void {
     if (this.disposed) return () => {};
     this.tasks.add(task);
-    this.timer ??= setInterval(() => this.step(this.now()), MOTION_FRAME_MS);
+    if (!this.manual)
+      this.timer ??= setInterval(() => this.step(this.now()), MOTION_FRAME_MS);
     return () => {
       this.tasks.delete(task);
       this.stopIfIdle();

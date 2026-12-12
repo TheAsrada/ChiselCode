@@ -74,7 +74,7 @@ export interface ConversationToolOwner {
 export interface ToolContext {
   readonly conversationOwner?: ConversationToolOwner;
   readonly offerToolImage?: (
-    origin: string,
+    origin: import("./image-output.js").ImageOrigin,
     image: import("../types/domain.js").ToolImage,
   ) => Promise<boolean>;
   readonly extensionActivation?: import("../extensions/activation.js").ExtensionActivation;

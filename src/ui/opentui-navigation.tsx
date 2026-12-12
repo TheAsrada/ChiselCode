@@ -204,6 +204,7 @@ export function OpenTuiHome({
   height,
   palette,
   theme,
+  objectColors,
   paused,
   children,
   updateNotice,
@@ -218,6 +219,7 @@ export function OpenTuiHome({
   height: number;
   palette: Palette;
   theme: ThemeName;
+  objectColors?: Record<string, string>;
   paused: boolean;
   children: ReactNode;
   updateNotice?: string;
@@ -230,11 +232,12 @@ export function OpenTuiHome({
   const fullLogo = width >= LOGO_WIDTH + 4 && height >= 18;
   const sceneWidth = Math.min(220, width);
   const sceneHeight = Math.min(62, Math.max(1, height - 2));
-  const { setWordmark, backdrop, content, showBackdrop } = useHomeScene({
+  const { setWordmark, home, backdrop, content, showBackdrop } = useHomeScene({
     width: sceneWidth,
     height: sceneHeight,
     palette,
     theme,
+    objectColors,
     paused,
   });
   const contentWidth = Math.max(1, Math.min(86, width - (width >= 40 ? 4 : 0)));
@@ -247,6 +250,7 @@ export function OpenTuiHome({
   return (
     <box
       id="welcome"
+      ref={home}
       width={width}
       height={height}
       flexDirection="column"
@@ -270,6 +274,7 @@ export function OpenTuiHome({
       )}
       <box flexGrow={1} minHeight={0} />
       <box
+        id="home-content"
         ref={content}
         width={contentWidth}
         flexShrink={0}
@@ -277,22 +282,11 @@ export function OpenTuiHome({
         alignItems="center"
       >
         {palette.appearance?.logo && fullLogo ? (
-          <box
-            flexDirection="row"
-            height={1}
-            flexShrink={0}
-            gap={1}
-            alignItems="center"
-          >
-            <LogoDecoration
-              animation={palette.appearance.logo}
-              palette={palette}
-              paused={paused}
-            />
-            <text fg={palette.text}>
-              <strong>ChiselCode</strong>
-            </text>
-          </box>
+          <LogoDecoration
+            animation={palette.appearance.logo}
+            palette={palette}
+            paused={paused}
+          />
         ) : null}
         <UiSurface name="HomeLogo">
           {fullLogo ? (

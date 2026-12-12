@@ -77,6 +77,23 @@ export async function smokeExternalCli(
     );
     const contract = await invoke(["extensions", "sdk", "themes"]);
     assert.match(contract.stdout, /interface ThemeAnimation/);
+    const preview = await invoke([
+      "extensions",
+      "preview",
+      resolve(example, "../winter/theme.json"),
+      "--id",
+      "example.winter",
+      "--json",
+    ]);
+    assert.equal(
+      preview.exitCode,
+      0,
+      preview.stdout.slice(0, 500) + preview.stderr,
+    );
+    const shot = JSON.parse(preview.stdout);
+    assert.ok(shot.metrics.changed512 > 0 && shot.metrics.colors > 10);
+    assert.match(shot.text, /Опишите задачу/);
+    assert.ok(shot.png.startsWith("iVBOR"));
     const examplePath = join(temp, "Аврора");
     const generated = await invoke([
       "extensions",
@@ -333,7 +350,27 @@ export async function smokeExternalCli(
     );
     let requests = 0,
       metadataRequests = 0,
-      scenario: "side" | "child" = "side";
+      scenario: "side" | "child" | "preview" = "side";
+    const previewInput = {
+      operation: "preview",
+      files: {
+        "chisel-extension.json": JSON.stringify({
+          schemaVersion: 1,
+          apiVersion: 1,
+          id: "example.panel",
+          version: "1.0.0",
+          displayName: "Панель",
+          entry: "index.mjs",
+        }),
+        "index.mjs":
+          "export default () => { throw Error('unapproved import'); };",
+        "panel.json": JSON.stringify({
+          type: "text",
+          text: "SDK preview panel",
+        }),
+      },
+    };
+    let frameReport = "";
     modelServer = Bun.serve({
       hostname: "127.0.0.1",
       port: 0,
@@ -361,7 +398,7 @@ export async function smokeExternalCli(
           tools?: unknown[];
           max_tokens?: number;
           max_completion_tokens?: number;
-          messages?: { role: string }[];
+          messages?: { role: string; content?: string }[];
         };
         assert.equal(
           body.model,
@@ -379,9 +416,12 @@ export async function smokeExternalCli(
           assert.ok((body.tools?.length ?? 0) > 0);
           assert.equal(body.max_tokens ?? body.max_completion_tokens, 4096);
         }
-        const writing =
-          scenario === "child" &&
-          !body.messages?.some((message) => message.role === "tool");
+        const toolResponse = body.messages?.find(
+          (message) => message.role === "tool",
+        );
+        const writing = scenario !== "side" && !toolResponse;
+        if (scenario === "preview" && toolResponse)
+          frameReport = toolResponse.content ?? "";
         return new Response(
           [
             {
@@ -396,13 +436,19 @@ export async function smokeExternalCli(
                             index: 0,
                             id: "sdk-child-write",
                             type: "function",
-                            function: {
-                              name: "write_file",
-                              arguments: JSON.stringify({
-                                path: "child-proof.txt",
-                                content: "Настоящий child loop SDK\n",
-                              }),
-                            },
+                            function:
+                              scenario === "preview"
+                                ? {
+                                    name: "create_extension",
+                                    arguments: JSON.stringify(previewInput),
+                                  }
+                                : {
+                                    name: "write_file",
+                                    arguments: JSON.stringify({
+                                      path: "child-proof.txt",
+                                      content: "Настоящий child loop SDK\n",
+                                    }),
+                                  },
                           },
                         ],
                       }
@@ -563,6 +609,21 @@ export async function smokeExternalCli(
       1,
       "Child uses actual provider limits from the metadata endpoint",
     );
+    // Check CLI re-entry in a private directory from both installed and compiled agent runs.
+    scenario = "preview";
+    const draft = await invoke([
+      "--cwd",
+      project,
+      "--json",
+      "--profile",
+      "fixture",
+      "--allow",
+      "create_extension",
+      "Проверь вид панели",
+    ]);
+    assert.equal(draft.exitCode, 0, draft.stdout + draft.stderr);
+    assert.match(frameReport, /draftDigest: [a-f0-9]{64}/);
+    assert.match(frameReport, /SDK preview panel/);
     const expectedRequests = requests;
     const before = await readFile(sentinel, "utf8");
     await writeFile(join(packageDir, "asset.txt"), "изменён");

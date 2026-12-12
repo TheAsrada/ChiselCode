@@ -17,7 +17,9 @@ import {
 } from "./home-backdrops.js";
 import { LOGO_TERM_ROWS, LOGO_WIDTH, renderLogoRows } from "./logo.js";
 import { mixColor } from "./motion.js";
-import { animationFrames } from "./theme-animation.js";
+import { blockRaster } from "./scene-blocks.js";
+import { type ControlBounds, drawLayers } from "./scene-layers.js";
+import { animationFrames, asciiTerminal } from "./theme-animation.js";
 
 const TAU = Math.PI * 2;
 const SHADES = 24;
@@ -157,12 +159,36 @@ export function createHomeScene(
   height: number,
   palette: Pick<Palette, "bg" | "accent" | "text" | "appearance">,
   theme: ThemeName,
+  overrides?: Readonly<Record<string, string>>,
 ) {
   const backdrop =
     palette.appearance?.backdrop ??
     (isThemeName(theme) ? themePalette(theme).appearance.backdrop : undefined);
   const style = typeof backdrop === "object" ? backdrop : undefined;
   const custom = style && "frames" in style ? style : undefined;
+  const layers = style && "layers" in style ? style : undefined;
+  const ascii = asciiTerminal();
+  const blocks =
+    layers?.raster === "blocks"
+      ? blockRaster(width, height, palette.bg)
+      : undefined;
+  const colorFrames = custom?.colorFrames?.map((mask) => mask.split("\n"));
+  const objectInk = new Map<string, RGBA[]>();
+  const register = (name: string, color: string) => {
+    const brightness = style?.brightness ?? (custom ? 13 / SHADES : 1);
+    objectInk.set(
+      name,
+      ramp(palette.bg, mixColor(palette.bg, color, brightness)),
+    );
+  };
+  for (const [name, color] of Object.entries(style?.objectColors ?? {}))
+    register(name, color);
+  for (const [name, color] of Object.entries(overrides ?? {}))
+    register(name, color);
+  for (const layer of layers?.layers ?? [])
+    for (const shape of layer.shapes)
+      if (shape.color?.startsWith("#") && !objectInk.has(shape.color))
+        register(shape.color, shape.color);
   const preset =
     style && "preset" in style
       ? style.preset
@@ -200,6 +226,7 @@ export function createHomeScene(
   });
   const masks = new Uint8Array(width * height);
   const shades = new Uint8Array(masks.length);
+  const objects = Array<string | undefined>(masks.length);
   const particles = Array.from({ length: 48 }, (_, index) => {
     const origin = STROKES[Math.floor(sceneNoise(index, 71) * STROKES.length)];
     const angle = sceneNoise(index, 91) * TAU;
@@ -213,13 +240,16 @@ export function createHomeScene(
     };
   });
 
-  function dot(x: number, y: number, shade: number) {
+  function dot(x: number, y: number, shade: number, object?: string) {
     if (shade < 2 || x < 0 || y < 0 || x >= 2 * width || y >= 4 * height)
       return;
     const index = (x >> 1) + (y >> 2) * width;
     const column = x & 1 ? BRAILLE_RIGHT : BRAILLE_LEFT;
     masks[index] = (masks[index] ?? 0) | (column[y & 3] ?? 0);
-    shades[index] = Math.max(shades[index] ?? 0, shade);
+    if (shade >= shades[index]!) {
+      shades[index] = shade;
+      objects[index] = object;
+    }
   }
 
   return {
@@ -255,9 +285,11 @@ export function createHomeScene(
       seconds: number,
       logoX: number,
       logoY: number,
-      controls?: { left: number; right: number; top?: number; bottom: number },
+      controls?: ControlBounds,
     ) {
-      const ink = fieldInk(seconds);
+      const gradient = fieldInk(seconds);
+      const ink = (x: number, shade = SHADES, object?: string) =>
+        (object && objectInk.get(object)?.[shade]) || gradient(x, shade);
       if (frames && custom) {
         const index =
           Math.floor((seconds * 1000) / custom.intervalMs) % frames.length;
@@ -287,12 +319,24 @@ export function createHomeScene(
                 visible.slice(right);
           }
           if (y) append(chunks, "\n");
-          if ((custom.colors?.length ?? 0) < 2) {
+          if (!colorFrames && (custom.colors?.length ?? 0) < 2) {
             append(chunks, visible, ink(0));
           } else {
             for (let x = 0; x < visible.length; x++) {
               const glyph = visible.charAt(x);
-              append(chunks, glyph, glyph === " " ? undefined : ink(x));
+              append(
+                chunks,
+                glyph,
+                glyph === " "
+                  ? undefined
+                  : ink(
+                      x,
+                      SHADES,
+                      (colorFrames?.[index] ?? colorFrames?.[0])?.[y]?.[
+                        x - offset
+                      ],
+                    ),
+              );
             }
           }
         }
@@ -302,7 +346,7 @@ export function createHomeScene(
       shades.fill(0);
       const time = seconds * profile.flow + (profile.offset ?? 0);
       const centerY = (logoY + LOGO_TERM_ROWS * 0.5) * 4;
-      const plot = (x: number, y: number, shade: number) => {
+      const plot = (x: number, y: number, shade: number, object: string) => {
         if (
           controls &&
           x >= controls.left * 2 &&
@@ -311,47 +355,89 @@ export function createHomeScene(
           y < controls.bottom * 4
         )
           return;
-        dot(x, y, shade);
+        dot(x, y, shade, object);
       };
-      profile.backdrop(
-        { width: fieldWidth, height: fieldHeight, logoY: centerY, time },
-        (px, py, strength) => {
-          const x = Math.round(px);
-          const y = Math.round(py);
-          if (
-            x >= logoX * 2 &&
-            x < (logoX + LOGO_WIDTH) * 2 &&
-            y >= logoY * 4 - 2 &&
-            y < (logoY + LOGO_TERM_ROWS) * 4 + 2
-          )
-            return;
-          const fade = Math.max(
-            0,
-            Math.min(
-              1,
-              x / 10,
-              (fieldWidth - x) / 10,
-              y / 12,
-              (fieldHeight - y) / 16,
-            ),
-          );
-          const foreground =
-            1 - (quiet[x] ?? 0) * (y >= centerY - 12 ? 0.86 : 0.42);
-          plot(x, y, Math.round(fade * foreground * strength));
-        },
-      );
-      for (const { origin, dx, dy, period, offset } of particles) {
-        if (!origin) continue;
-        const age = (time / period + offset) % 1;
-        const drift = age * (2 - age);
-        const x = (logoX + origin.x + 0.5 + dx * drift) * 2;
-        const y =
-          (logoY + origin.y + 0.5 + dy * drift - profile.lift * 10 * age ** 2) *
-          4;
-        const shade = Math.round(
-          Math.sin(Math.PI * age) ** 1.5 * (1 - age * 0.5) * 22,
+      if (!layers || preset)
+        profile.backdrop(
+          { width: fieldWidth, height: fieldHeight, logoY: centerY, time },
+          (px, py, strength, object) => {
+            const x = Math.round(px);
+            const y = Math.round(py);
+            if (
+              x >= logoX * 2 &&
+              x < (logoX + LOGO_WIDTH) * 2 &&
+              y >= logoY * 4 - 2 &&
+              y < (logoY + LOGO_TERM_ROWS) * 4 + 2
+            )
+              return;
+            const fade = Math.max(
+              0,
+              Math.min(
+                1,
+                x / 10,
+                (fieldWidth - x) / 10,
+                y / 12,
+                (fieldHeight - y) / 16,
+              ),
+            );
+            const foreground =
+              1 - (quiet[x] ?? 0) * (y >= centerY - 12 ? 0.86 : 0.42);
+            plot(x, y, Math.round(fade * foreground * strength), object);
+          },
         );
-        plot(Math.floor(x), Math.floor(y), shade);
+      if (!layers || preset)
+        for (const { origin, dx, dy, period, offset } of particles) {
+          if (!origin) continue;
+          const age = (time / period + offset) % 1;
+          const drift = age * (2 - age);
+          const x = (logoX + origin.x + 0.5 + dx * drift) * 2;
+          const y =
+            (logoY +
+              origin.y +
+              0.5 +
+              dy * drift -
+              profile.lift * 10 * age ** 2) *
+            4;
+          const shade = Math.round(
+            Math.sin(Math.PI * age) ** 1.5 * (1 - age * 0.5) * 22,
+          );
+          plot(Math.floor(x), Math.floor(y), shade, "dust");
+        }
+      if (layers) {
+        const bounds = {
+          left: Math.max(0, Math.min(width, controls?.left ?? logoX)) * 2,
+          right:
+            Math.max(
+              0,
+              Math.min(width, controls?.right ?? logoX + LOGO_WIDTH),
+            ) * 2,
+          top: Math.max(0, Math.min(height, (controls?.top ?? logoY) - 1)) * 4,
+          bottom:
+            Math.max(
+              0,
+              Math.min(height, controls?.bottom ?? logoY + LOGO_TERM_ROWS),
+            ) * 4,
+        };
+        blocks?.clear();
+        const rgb = new Map<RGBA, number>();
+        drawLayers(
+          layers.layers,
+          seconds,
+          fieldWidth,
+          fieldHeight,
+          bounds,
+          (x, y, alpha, object) => {
+            if (!blocks) return dot(x, y, Math.round(alpha * SHADES), object);
+            const paint = ink(x >> 1, SHADES, object)!;
+            let value = rgb.get(paint);
+            if (value === undefined) {
+              const [r, g, b] = paint.toInts();
+              value = (r << 16) | (g << 8) | b;
+              rgb.set(paint, value);
+            }
+            blocks.plot(x, y, alpha, value);
+          },
+        );
       }
       const chunks: TextChunk[] = [];
       for (let row = 0; row < height; row++) {
@@ -359,11 +445,22 @@ export function createHomeScene(
         const start = row * width;
         for (let col = 0; col < width; col++) {
           const index = start + col;
+          const cell = blocks?.cell(col, row, ascii);
+          if (cell) {
+            append(chunks, cell.glyph, cell.fg, cell.bg);
+            continue;
+          }
           const mask = masks[index] ?? 0;
           append(
             chunks,
-            mask ? String.fromCharCode(0x2800 + mask) : " ",
-            mask ? ink(col, shades[index] ?? 0) : undefined,
+            mask
+              ? layers && ascii
+                ? shades[index]! > 12
+                  ? "*"
+                  : "."
+                : String.fromCharCode(0x2800 + mask)
+              : " ",
+            mask ? ink(col, shades[index] ?? 0, objects[index]) : undefined,
           );
         }
       }

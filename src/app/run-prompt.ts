@@ -40,7 +40,7 @@ import {
   type parseMcpSkillCommand,
 } from "../skills/mcp.js";
 import type { Skill } from "../skills/skills.js";
-import { ToolImageOutput } from "../tools/image-output.js";
+import { THEME_PREVIEW, ToolImageOutput } from "../tools/image-output.js";
 import type { GlobalConfig } from "../types/domain.js";
 import {
   type CapturedModelConfiguration,
@@ -647,12 +647,19 @@ async function runPromptInWorkspace(
     : undefined;
   if (subagents)
     events.onSubagentControls?.(subagentControls(subagents, childOwner));
+  let supportsImages: boolean | undefined;
   const imageOutput =
-    provider.providerId === "chatgpt" &&
-    global.browser?.imageProfiles.includes(selected.profileId) &&
-    (await provider.getCapabilities?.(model))?.toolImages
+    provider.providerId === "chatgpt"
       ? new ToolImageOutput(async (origin) => {
-          if (signal.aborted || !extensionScope.activation("builtin.browser"))
+          if (signal.aborted) return false;
+          supportsImages ??=
+            (await provider.getCapabilities?.(model))?.toolImages === true;
+          if (!supportsImages || signal.aborted) return false;
+          if (origin === THEME_PREVIEW) return true;
+          if (
+            !global.browser?.imageProfiles.includes(selected.profileId) ||
+            !extensionScope.activation("builtin.browser")
+          )
             return false;
           try {
             const [current, policy] = await Promise.all([

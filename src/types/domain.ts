@@ -272,6 +272,7 @@ export interface GlobalConfig {
     sidebarMode?: "auto" | "show" | "hide";
     theme?: import("../themes/palettes.js").ThemeName;
     accent?: string;
+    backdropColors?: Record<string, Record<string, string>>;
   };
 }
 

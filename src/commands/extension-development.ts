@@ -59,8 +59,49 @@ async function develop(path: string) {
 
 export function registerDevelopment(program: Command, extensions: Command) {
   extensions
+    .command("preview [file]")
+    .description(
+      "Кадр главной OpenTUI из theme.json или stdin без запуска расширения",
+    )
+    .option("--id <id>", "ID пакета", "preview.theme")
+    .option("--width <columns>", "Ширина терминала", "120")
+    .option("--height <rows>", "Высота терминала", "40")
+    .option("--at <ms>", "Время от начала анимации", "0")
+    .option("--reduced", "Минимум движения")
+    .option("--ascii", "Запасные кадры ASCII")
+    .option("--panel", "UiNode над редактором на палитре Monochrome")
+    .option("--png <path>", "Записать новый PNG")
+    .option("--json", "Вернуть кадр, PNG и измерения в JSON")
+    .action(
+      packageAction(
+        program,
+        async (
+          file: string | undefined,
+          options: {
+            id: string;
+            width: string;
+            height: string;
+            at: string;
+            reduced?: boolean;
+            ascii?: boolean;
+            panel?: boolean;
+            png?: string;
+            json?: boolean;
+          },
+        ) => {
+          const { previewTheme } = await import("./theme-preview.js");
+          await previewTheme(file, {
+            ...options,
+            json: options.json || program.opts().json,
+          });
+        },
+      ),
+    );
+  extensions
     .command("source <id> [file]")
-    .description("Показать manifest или модуль выбранного пакета без запуска")
+    .description(
+      "Показать манифест, модуль, README.md, theme.json или panel.json без запуска",
+    )
     .action(
       packageAction(program, async (id: string, path?: string) => {
         console.log(await authorReference(id, path));

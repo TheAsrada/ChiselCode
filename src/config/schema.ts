@@ -5,6 +5,7 @@ import { LspConfigSchema } from "../lsp/config.js";
 import { McpConfigSchema } from "../mcp/schema.js";
 import { SubagentConfigSchema } from "../subagents/config.js";
 import { THEME_NAMES } from "../themes/palettes.js";
+import { objectColors } from "../themes/scene-schema.js";
 import { WebConfigSchema } from "../web/schema.js";
 export const ProfileIdSchema = z
   .string()
@@ -19,6 +20,15 @@ export const ProviderProfileSchema = z.looseObject({
   baseUrl: z.url().optional(),
   defaultModel: z.string().min(1).optional(),
 });
+const themeName = z.union([
+  z.enum(THEME_NAMES),
+  z
+    .string()
+    .max(220)
+    .regex(
+      /^extension:[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}:[a-z][a-z0-9_-]{0,63}$/,
+    ),
+]);
 export const GlobalConfigV2Schema = z.looseObject({
   subagents: SubagentConfigSchema.optional(),
   browser: z.lazy(() => BrowserConfigSchema).optional(),
@@ -54,17 +64,8 @@ export const GlobalConfigV2Schema = z.looseObject({
       startupIntroSeen: z.boolean().optional(),
       pendingSetupProfileId: ProfileIdSchema.optional(),
       motion: z.enum(["full", "reduced"]).optional(),
-      theme: z
-        .union([
-          z.enum(THEME_NAMES),
-          z
-            .string()
-            .max(220)
-            .regex(
-              /^extension:[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}:[a-z][a-z0-9_-]{0,63}$/,
-            ),
-        ])
-        .optional(),
+      theme: themeName.optional(),
+      backdropColors: z.record(themeName, objectColors).optional(),
       accent: z
         .string()
         .regex(/^#[0-9a-fA-F]{6}$/)

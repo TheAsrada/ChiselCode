@@ -30,7 +30,11 @@ export const BACKDROP_PRESETS = [
   "orbit",
 ] as const;
 export type BackdropPreset = (typeof BACKDROP_PRESETS)[number];
+/** Object names in presets: stars, sun, orbits, planet1..planet5, rings,
+ * waves, crests, tracks, signals, sparks, trails, arcs, drops, dust (logo particles). */
 export interface BackdropStyle {
+  /** Name → #RRGGBB, independent of the accent and horizontal gradient. */
+  readonly objectColors?: Readonly<Record<string, string>>;
   /** One to eight #RRGGBB stops from left to right. Defaults to the UI accent. */
   readonly colors?: readonly string[];
   /** Mix with the theme background, from 0 (invisible) to 1 (full color). */
@@ -43,14 +47,76 @@ export type ThemeBackdrop = Pick<
   ThemeAnimation,
   "frames" | "ascii" | "intervalMs"
 > &
-  BackdropStyle;
+  BackdropStyle & {
+    /** One shared mask or one per frame. A space uses the gradient, other cells name a color. */
+    readonly colorFrames?: readonly string[];
+  };
+
+export type ScenePoint = readonly [number, number];
+export interface SceneMotion {
+  readonly periodMs: number;
+  /** Phase in turns, 0..1. */
+  readonly phase?: number;
+  /** Peak displacement from the resting position, in layer units. */
+  readonly shift?: ScenePoint;
+  /** Fraction of light lost at the dimmest point (0..1). */
+  readonly pulse?: number;
+}
+export type SceneShape = {
+  /** #RRGGBB or key in objectColors. Omit for the backdrop gradient. */
+  readonly color?: string;
+  readonly opacity?: number;
+  readonly motion?: SceneMotion;
+} & (
+  | { readonly kind: "polygon"; readonly points: readonly ScenePoint[] }
+  | {
+      readonly kind: "line";
+      readonly points: readonly ScenePoint[];
+      readonly width?: number;
+    }
+  | {
+      readonly kind: "ellipse";
+      readonly center: ScenePoint;
+      readonly radius: ScenePoint;
+      readonly soft?: boolean;
+    }
+  | {
+      /** A seeded stream. Each particle travels from a random point in the box by travel units. */
+      readonly kind: "particles";
+      readonly from: ScenePoint;
+      readonly size: ScenePoint;
+      readonly travel: ScenePoint;
+      readonly count: number;
+      readonly lifetimeMs: number;
+      readonly radius?: number;
+      readonly seed?: number;
+    }
+);
+export interface SceneLayer {
+  /** The layer fits the actual space left by the editor and logo. Default: full. */
+  readonly area?: "full" | "above" | "below" | "left" | "right";
+  /** Logical width and height in square dots. Origin at top left, y grows down. */
+  readonly size: ScenePoint;
+  readonly fit?: "contain" | "stretch";
+  /** Alignment within the area, [0,0] top left, [1,1] bottom right. Default: center. */
+  readonly align?: ScenePoint;
+  readonly shapes: readonly SceneShape[];
+}
+export interface BackdropScene extends BackdropStyle {
+  /** Optional built-in effect behind the layers. */
+  readonly preset?: BackdropPreset;
+  /** Braille for line art or two-color quadrants per cell for solid art. */
+  readonly raster?: "braille" | "blocks";
+  readonly layers: readonly SceneLayer[];
+}
 
 export interface ThemeAppearance {
-  /** Decorative band beside the immutable ChiselCode wordmark. */
+  /** Decorative band above the immutable ChiselCode wordmark. */
   readonly logo?: ThemeAnimation;
   readonly loading?: ThemeAnimation;
   readonly generation?: ThemeAnimation;
   readonly backdrop?:
+    | BackdropScene
     | ThemeBackdrop
     | BackdropPreset
     | (BackdropStyle & { readonly preset: BackdropPreset })

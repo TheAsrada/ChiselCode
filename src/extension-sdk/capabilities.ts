@@ -3,6 +3,7 @@ export const SDK_CAPABILITIES = Object.freeze([
   "themes.appearance",
   "themes.backdropFrames",
   "themes.backdropColors",
+  "themes.scene",
   "packages.exchange",
   "providers.presets",
   "mcp.tools",

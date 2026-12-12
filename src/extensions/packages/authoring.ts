@@ -8,6 +8,7 @@ import { replaceSessionFile } from "../../sessions/atomic.js";
 import {
   compatibility,
   EXTENSION_MANIFEST,
+  EXTERNAL_LIMITS,
   ExtensionManifestSchema,
   ExternalIdSchema,
 } from "../external/manifest.js";
@@ -26,6 +27,9 @@ import { packageDirectory } from "./storage.js";
 export function validateSource(files: Map<string, Uint8Array>) {
   const decode = (name: string) =>
     new TextDecoder("utf-8", { fatal: true }).decode(files.get(name));
+  const raw = files.get(EXTENSION_MANIFEST);
+  if (!raw || raw.length > EXTERNAL_LIMITS.manifest)
+    throw new Error("Нужен chisel-extension.json размером до 64 КиБ.");
   const manifest = ExtensionManifestSchema.parse(
     JSON.parse(decode(EXTENSION_MANIFEST)),
   );

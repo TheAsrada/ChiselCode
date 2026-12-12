@@ -164,6 +164,7 @@ export function OpenTuiSpike(
   props: Parameters<typeof OpenTuiScreen>[0] & {
     clipboard?: ClipboardService;
     motion?: MotionPreference;
+    frameClock?: import("./motion.js").MotionClock;
     onMotionChange?(preference: MotionPreference): void | Promise<void>;
   },
 ) {
@@ -190,7 +191,11 @@ export function OpenTuiSpike(
     props.initialSettingsOpen ? currentScreenKey : undefined,
   );
   return (
-    <OpenTuiMotion preference={props.motion} onChange={props.onMotionChange}>
+    <OpenTuiMotion
+      frameClock={props.frameClock}
+      preference={props.motion}
+      onChange={props.onMotionChange}
+    >
       <OpenTuiClipboard
         palette={
           props.themeCatalog?.palette(previewTheme ?? theme, props.accent) ??
@@ -276,6 +281,7 @@ function OpenTuiScreen({
   initialTheme = DEFAULT_THEME,
   themeCatalog,
   accent,
+  backdropColors,
   onThemeChange,
   onThemePreview,
 }: {
@@ -324,6 +330,7 @@ function OpenTuiScreen({
   initialTheme?: ThemeName;
   themeCatalog?: ThemeCatalog;
   accent?: string;
+  backdropColors?: Record<string, Record<string, string>>;
   onThemeChange?: (theme: ThemeName) => void | Promise<void>;
   onThemePreview?: (theme: ThemeName) => void;
 }) {
@@ -2701,6 +2708,7 @@ function OpenTuiScreen({
                       height={panelHeight}
                       palette={palette}
                       theme={theme}
+                      objectColors={backdropColors?.[theme]}
                       paused={!!approval || otherOverlay || sidebarDrawer}
                       updateNotice={notice}
                       onUpdate={openUpdate}

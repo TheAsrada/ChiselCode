@@ -1058,3 +1058,183 @@ test("a single multiline frame supports gradients, brightness and an independent
   expect(sample(4)).toEqual(initial);
   expect(sample(0, 0.5)[0]).toEqual([132, 4, 4]);
 });
+
+test("user colors override named objects without mutating theme defaults", () => {
+  for (const key of ["monochrome", "extension:example.orbit:stars"] as const) {
+    const palette = {
+      ...THEMES.monochrome,
+      appearance: {
+        backdrop: {
+          preset: "orbit" as const,
+          colors: ["#0000ff"],
+          objectColors: { sun: "#ff0000" },
+        },
+      },
+    };
+    const sample = (overrides?: Record<string, string>) =>
+      createHomeScene(140, 46, palette, key, overrides).backdrop(0, 32, 14)
+        .chunks;
+    const updated = sample({ sun: "#00ff00" });
+    expect(
+      updated.some((c) => c.fg && c.fg.g > c.fg.r && c.fg.g > c.fg.b),
+    ).toBe(true);
+    expect(updated.some((c) => c.fg && c.fg.r > c.fg.g)).toBe(false);
+    expect(sample().some((c) => c.fg && c.fg.r > c.fg.g)).toBe(true);
+  }
+});
+
+test("each preset routes named objects independently of position, gradient and UI accent", () => {
+  for (const [preset, keys] of [
+    [
+      "orbit",
+      [
+        "stars",
+        "sun",
+        "orbits",
+        "planet1",
+        "planet2",
+        "planet3",
+        "planet4",
+        "planet5",
+        "rings",
+        "dust",
+      ],
+    ],
+    ["signals", ["signals", "tracks"]],
+    ["sparks", ["sparks", "trails"]],
+    ["waves", ["waves", "crests"]],
+    ["ink", ["arcs", "drops"]],
+  ] as const) {
+    const sample = (object?: string) => {
+      const backdrop = {
+        preset,
+        colors: ["#0000ff"],
+        objectColors: object ? { [object]: "#ff0000" } : undefined,
+      };
+      const scene = createHomeScene(
+        140,
+        46,
+        { ...THEMES.monochrome, appearance: { backdrop } },
+        "monochrome",
+      );
+      return [0, 1, 3, 6].map((t) => scene.backdrop(t, 32, 14).chunks);
+    };
+    const baseline = sample().map((chunks) =>
+      chunks.map((c) => c.text).join(""),
+    );
+    for (const key of keys) {
+      const samples = sample(key);
+      expect(
+        samples.map((chunks) => chunks.map((c) => c.text).join("")),
+      ).toEqual(baseline);
+      expect(
+        samples.flat().some((c) => c.fg && c.fg.r > c.fg.b),
+        key,
+      ).toBe(true);
+      expect(
+        samples.flat().some((c) => c.fg && c.fg.b > c.fg.r),
+        key,
+      ).toBe(true);
+    }
+  }
+});
+
+test("indexed frame masks follow the same glyph through cropping and a loop", () => {
+  const backdrop = {
+    frames: ["....", "...."],
+    ascii: ["....", "...."],
+    colorFrames: ["rgbr", "rbgr"],
+    intervalMs: 200,
+    brightness: 1,
+    objectColors: { r: "#ff0000", g: "#00ff00", b: "#0000ff" },
+  };
+  const scene = createHomeScene(
+    2,
+    1,
+    { ...THEMES.paper, appearance: { backdrop } },
+    "extension:sample.scene:test",
+  );
+  const colors = (t: number) =>
+    scene.backdrop(t, 0, 4).chunks.map((c) => c.fg?.toInts().slice(0, 3));
+  expect(colors(0)).toEqual([
+    [0, 255, 0],
+    [0, 0, 255],
+  ]);
+  expect(colors(0.2)).toEqual(colors(0).reverse());
+  expect(colors(0.4)).toEqual(colors(0));
+});
+
+test("scene layers follow the free area, keep controls clear, and animate color with stable geometry", () => {
+  const shape = {
+    kind: "polygon",
+    points: [
+      [0, 0],
+      [10, 0],
+      [10, 8],
+      [0, 8],
+    ],
+    color: "a",
+    motion: { periodMs: 2000, pulse: 0.75 },
+  } as const;
+  const above = {
+    area: "above",
+    size: [10, 8],
+    fit: "stretch",
+    shapes: [shape],
+  } as const;
+  for (const raster of ["blocks", "braille"] as const) {
+    const backdrop = {
+      raster,
+      objectColors: { a: "#ff0000", b: "#00ff00" },
+      layers: [
+        above,
+        {
+          ...above,
+          area: "below" as const,
+          shapes: [{ ...shape, color: "b", motion: undefined }],
+        },
+      ],
+    };
+    const scene = createHomeScene(
+      10,
+      8,
+      { ...THEMES.monochrome, appearance: { backdrop } },
+      "extension:sample.scene:test",
+    );
+    const render = (seconds: number, top = 3) =>
+      scene.backdrop(seconds, 0, 3, { left: 0, right: 10, top, bottom: 6 })
+        .chunks;
+    const rows = (top: number) =>
+      render(0, top)
+        .map((c) => c.text)
+        .join("")
+        .split("\n")
+        .map((row) => !!row.trim());
+    expect(rows(3)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(rows(2)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+    ]);
+    const ink = (t: number) =>
+      render(t).flatMap((c) => (c.fg ? [c.fg.toInts()] : []));
+    expect(ink(0)[0]).toEqual([255, 0, 0, 255]);
+    expect(ink(1)[0]![0]).toBeLessThan(80);
+    expect(ink(1).at(-1)).toEqual([0, 255, 0, 255]);
+    expect(ink(2)).toEqual(ink(0));
+  }
+});

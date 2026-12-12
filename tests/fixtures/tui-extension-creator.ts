@@ -30,13 +30,20 @@ process.env.OPENAI_API_KEY = "ui-creator-fixture";
 process.env.CHISEL_UI_IMPORTS = join(directory, "imports.txt");
 const root = join(directory, "workspace");
 await mkdir(root);
+const winter = process.argv[2] === "winter";
 const aurora = process.argv[2] === "aurora";
 const composer = process.argv[2] === "composer";
 const diagnostics = process.argv[2] === "diagnostics";
 const originalPackage = composer
   ? process.env.CHISEL_ORIGINAL_COMPOSER
   : undefined;
-const example = aurora ? "aurora" : composer ? "refined-composer" : "workbench";
+const example = winter
+  ? "winter"
+  : aurora
+    ? "aurora"
+    : composer
+      ? "refined-composer"
+      : "workbench";
 const archivedFiles = originalPackage
   ? ((await Bun.file(originalPackage).json()) as Record<string, string>)
   : undefined;
@@ -102,6 +109,13 @@ if (aurora)
   );
 const composerDraft = "Привет, Composer!";
 const diagnosticsDraft = "Черновик после отключения";
+let firstDraft = "",
+  finalDraft = "";
+if (winter)
+  files["theme.json"] = await readFile(
+    resolve("examples/extensions/winter/theme.json"),
+    "utf8",
+  );
 let adviceModule = "";
 let calls = 0,
   failure: unknown;
@@ -118,7 +132,11 @@ const server = Bun.serve({
     if (new URL(request.url).pathname.endsWith("/models"))
       return Response.json({
         data: [
-          { id: "creator", context_window: 65536, max_output_tokens: 8192 },
+          {
+            id: "creator",
+            context_window: winter ? 196608 : 65536,
+            max_output_tokens: winter ? 32768 : 8192,
+          },
         ],
       });
     try {
@@ -138,6 +156,62 @@ const server = Bun.serve({
           tool_calls: [
             tool("load-creator", "load_skill", { name: "extension-creator" }),
           ],
+        };
+      } else if (winter && step === 2) {
+        const skill = body.messages.at(-1)?.content ?? "";
+        assert.match(skill, /draftDigest/);
+        delta = {
+          tool_calls: [
+            tool("winter-draft", "create_extension", {
+              operation: "preview",
+              files,
+              frame: { width: 130, height: 58 },
+            }),
+          ],
+        };
+      } else if (winter && (step === 3 || step === 4)) {
+        const output = body.messages.at(-1)?.content ?? "";
+        assert.match(output, /OpenTUI · theme.json/, output.slice(0, 300));
+        assert.match(output, /через 512 мс: [1-9]/);
+        assert.match(output, /Опишите задачу/);
+        const draftDigest = output.match(/draftDigest: ([a-f0-9]{64})/)?.[1];
+        assert.ok(draftDigest);
+        assert.equal(
+          await Bun.file(process.env.CHISEL_UI_IMPORTS!).exists(),
+          false,
+        );
+        assert.equal((await extensionRecords()).length, 0);
+        if (step === 3) {
+          firstDraft = draftDigest;
+          delta = {
+            tool_calls: [
+              tool("winter-revision", "create_extension", {
+                operation: "preview",
+                draftDigest,
+                edits: [
+                  { path: "theme.json", before: "#ff6788", after: "#ff4585" },
+                ],
+                frame: { width: 100, height: 32, atMs: 900 },
+              }),
+            ],
+          };
+        } else {
+          finalDraft = draftDigest;
+          assert.notEqual(finalDraft, firstDraft);
+          assert.match(output, /100×32 · 900 мс/);
+          delta = {
+            tool_calls: [
+              tool("create-extension", "create_extension", {
+                operation: "install",
+                draftDigest,
+              }),
+            ],
+          };
+        }
+      } else if (winter && step === 5) {
+        assert.ok(body.messages.at(-1)?.content?.includes(finalDraft));
+        delta = {
+          content: "Расширение готово. Откройте Настройки → Расширения.",
         };
       } else if (aurora && calls === 3) {
         assert.match(
@@ -194,6 +268,10 @@ const server = Bun.serve({
           tool_calls: [
             tool("update-extension", "create_extension", {
               operation: "update",
+              id: manifest.id,
+              baseDigest: (await extensionRecords()).find(
+                (row) => row.id === manifest.id,
+              )!.digest,
               files: {
                 ...files,
                 "chisel-extension.json": JSON.stringify({
@@ -399,6 +477,62 @@ async function action(index: number) {
   for (let i = 0; i < index; i++) await key("ARROW_DOWN");
   await key("RETURN");
 }
+async function verifyWinter() {
+  await key("t", { ctrl: true });
+  await click("settings-theme-extension:example.winter:hearth");
+  await until(
+    () => ui.captureCharFrame().includes("Тема сохранена"),
+    "Тема не применена",
+  );
+  await closeSettings();
+  await key("g", { ctrl: true });
+  await act(async () => ui.renderer.resize(130, 58));
+  const sky = () => ui.captureCharFrame().split("\n").slice(3, 12).join("");
+  const ready = () =>
+    !!ui.renderer.currentFocusedEditor &&
+    !!ui.renderer.root.findDescendantById("home-backdrop") &&
+    (asciiTerminal() ? /[#_^]/ : /[▘▝▀▖▌▞▛]/).test(sky());
+  await until(ready, "Сцена не появилась после активации");
+  assert.doesNotMatch(sky(), /ChiselCode/);
+  function checkMask() {
+    const field = ui.renderer.root.findDescendantById("home-backdrop")!;
+    const content = ui.renderer.root.findDescendantById("home-content")!;
+    const lines = (
+      field as import("@opentui/core").TextRenderable
+    ).plainText.split("\n");
+    for (
+      let row = content.y - field.y;
+      row < content.y - field.y + content.height;
+      row++
+    ) {
+      const left = content.x - field.x;
+      assert.equal(
+        lines[row]?.slice(left, left + content.width).trim(),
+        "",
+        "Сцена пересекает основное содержимое",
+      );
+    }
+  }
+  checkMask();
+  const before = sky();
+  await capture("winter-home");
+  await until(() => ready() && before !== sky(), "Зимняя сцена не движется");
+  await capture("winter-next");
+  await act(async () => ui.mockInput.pasteBracketedText("Зимний черновик"));
+  await act(async () => ui.renderer.resize(48, 22));
+  await until(
+    () =>
+      !ui.renderer.root.findDescendantById("home-backdrop") &&
+      ui.captureCharFrame().includes("<i> ChiselCode") &&
+      ui.renderer.currentFocusedEditor?.plainText === "Зимний черновик",
+    "Нет компактной главной с черновиком",
+  );
+  await act(async () => ui.renderer.resize(120, 40));
+  await until(ready, "Фон не восстановился");
+  assert.equal(ui.renderer.currentFocusedEditor?.plainText, "Зимний черновик");
+  checkMask();
+  await capture("winter-compact");
+}
 async function verifyAurora() {
   const frame = ui.captureCharFrame;
   const theme = "extension:" + manifest.id + ":north";
@@ -419,13 +553,19 @@ async function verifyAurora() {
   const decoration = () =>
     ui.renderer.root.findDescendantById("theme-decoration");
   await until(
-    () => !!decoration() && frame().includes("ChiselCode"),
+    () =>
+      !!decoration() && !!ui.renderer.root.findDescendantById("welcome-logo"),
     "Логотип не отрисован",
   );
-  const phase = () =>
+  const phase = () => frame().split("\n")[decoration()?.y ?? -1]?.trim();
+  assert.equal(
     frame()
       .split("\n")
-      .find((line) => line.includes("ChiselCode") && /[◆*]/.test(line));
+      .filter((line) => line.includes("ChiselCode")).length,
+    1,
+    "Повтор названия над логотипом",
+  );
+  assert.doesNotMatch(phase() ?? "", /ChiselCode/);
   await until(() => !!phase(), "Нет первого кадра");
   const sky = () => frame().split("\n").slice(2, 10).join("\n");
   const curtains = () => (asciiTerminal() ? /[#|+]/ : /[░▒▓┊]/).test(sky());
@@ -1157,17 +1297,19 @@ try {
     });
   });
   await send(
-    aurora
-      ? "Создай тему с анимированным логотипом, панелью помощников и командой /aurora"
-      : diagnostics
-        ? "Сделай расширение с кнопкой в беседе."
-        : composer
-          ? "Оформи строку ввода и сохрани её штатное поведение."
-          : "Создай расширение: панель над вводом, мой логотип и компактные ответы, с кнопкой сохранения заметки.",
+    winter
+      ? "Создай зимнюю тему и проверь её"
+      : aurora
+        ? "Создай тему с анимированным логотипом, панелью помощников и командой /aurora"
+        : diagnostics
+          ? "Сделай расширение с кнопкой в беседе."
+          : composer
+            ? "Оформи строку ввода и сохрани её штатное поведение."
+            : "Создай расширение: панель над вводом, мой логотип и компактные ответы, с кнопкой сохранения заметки.",
   );
   await until(
     () =>
-      calls === (aurora ? 4 : 3) &&
+      calls === (winter ? 5 : aurora ? 4 : 3) &&
       ui.captureCharFrame().includes("Расширение готово") &&
       !ui.renderer.root.findDescendantById("request-status"),
     "Creation did not finish",
@@ -1176,6 +1318,7 @@ try {
     (record) => record.id === manifest.id,
   );
   assert.ok(record);
+  if (winter) assert.equal(record.digest, finalDraft);
   assert.equal(record.enabled, false);
   assert.equal(record.approvedAt, undefined);
   assert.equal(await Bun.file(process.env.CHISEL_UI_IMPORTS!).exists(), false);
@@ -1199,7 +1342,8 @@ try {
       );
     await capture("enabled-settings");
     await closeSettings();
-    if (aurora) await verifyAurora();
+    if (winter) await verifyWinter();
+    else if (aurora) await verifyAurora();
     else if (composer) await verifyComposer();
     else await verifyWorkbench();
   }
@@ -1215,15 +1359,17 @@ try {
   );
   console.log(
     `Extension creator OpenTUI: ${
-      aurora
-        ? "unified theme, controls, live settings and reviewed update verified"
-        : diagnostics
-          ? "activation diagnostics, live UI and standard update, rollback, theme, command and draft verified"
-          : originalPackage
-            ? "original Composer fallback verified"
-            : composer
-              ? "Composer live style, native input, submit and disable verified"
-              : "workbench settings, approved and denied UI writes, narrow layout and disable verified"
+      winter
+        ? "draft previews, revision and confirmed theme activation verified"
+        : aurora
+          ? "unified theme, controls, live settings and reviewed update verified"
+          : diagnostics
+            ? "activation diagnostics, live UI and standard update, rollback, theme, command and draft verified"
+            : originalPackage
+              ? "original Composer fallback verified"
+              : composer
+                ? "Composer live style, native input, submit and disable verified"
+                : "workbench settings, approved and denied UI writes, narrow layout and disable verified"
     }`,
   );
 } finally {
