@@ -112,7 +112,9 @@ export async function verifyShellDiagnostics(
   for (const code of [0, 7]) {
     const result = await run(`console.log('итог'); process.exitCode=${code}`);
     assert.equal(shell(result).exitCode, code);
-    assert.equal(result.isError, code !== 0);
+    assert.equal(shell(result).reason, code === 0 ? "exited" : "nonzero_exit");
+    assert.equal(result.isError, false);
+    assert.equal(result.errorCode, undefined);
     assert.equal(shell(result).captureComplete, true);
   }
   if (process.platform !== "win32") {
@@ -198,6 +200,7 @@ export async function verifyShellDiagnostics(
     "console.log('я€🙂'.repeat(40000));process.exitCode=7",
   );
   assert.equal(shell(large).reason, "nonzero_exit");
+  assert.equal(large.isError, false);
   assert.equal(shell(large).captureComplete, true);
   assert.ok(large.artifact, large.output);
   assert.ok(large.output.includes("Полный захваченный лог"));

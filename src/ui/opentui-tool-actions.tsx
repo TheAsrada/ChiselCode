@@ -42,6 +42,11 @@ export function ToolActions({
   const running = group.items.filter(actionRunning);
   const errors = group.items.filter(actionFailed);
   const lastError = errors.at(-1);
+  const notice =
+    lastError ??
+    group.items
+      .filter((item) => item.state === "denied" || item.state === "cancelled")
+      .at(-1);
   const current = running.at(-1);
   const skill = group.kind === "skills";
   const categories = new Map<string, number>();
@@ -53,13 +58,6 @@ export function ToolActions({
   const summary = [...categories]
     .map(([name, count]) => `${name} ${count}`)
     .join(" · ");
-  const status = errors.length
-    ? `Ошибки ${errors.length}`
-    : current
-      ? actionStateLabels[current.state]
-      : skill
-        ? `Загружено ${group.items.length}`
-        : `Готово ${group.items.length}`;
   const names = group.items
     .map((item) => String(item.input.name ?? item.name))
     .join(", ");
@@ -110,10 +108,19 @@ export function ToolActions({
           />
         ))}
       </box>
-      {lastError && (
-        <text height={1} fg={palette.red} paddingLeft={2} selectable={false}>
+      {notice && (
+        <text
+          height={1}
+          fg={lastError ? palette.red : palette.text}
+          paddingLeft={2}
+          selectable={false}
+        >
           {terminalLine(
-            `${status} · ${actionReason(lastError)}`,
+            lastError
+              ? `Ошибки ${errors.length} · ${actionReason(lastError)}`
+              : notice.result
+                ? `${actionStateLabels[notice.state]} · ${actionReason(notice)}`
+                : actionStateLabels[notice.state],
             Math.max(1, width - 2),
           )}
         </text>
@@ -141,6 +148,15 @@ export function ToolActions({
             const output = state.pages.get(item.id);
             const content = output?.text ?? item.result?.output ?? "";
             const chunk = output?.chunk ?? 0;
+            const shell = item.result?.details?.shell as
+              | { reason?: string; exitCode?: number | null }
+              | undefined;
+            const exitLabel =
+              item.state === "succeeded" &&
+              shell?.reason === "nonzero_exit" &&
+              typeof shell.exitCode === "number"
+                ? ` · код ${shell.exitCode}`
+                : "";
             return (
               <box
                 key={item.id}
@@ -161,7 +177,7 @@ export function ToolActions({
                   }
                 >
                   {terminalSafeText(
-                    `${actionStateLabels[item.state]} · ${skill ? String(item.input.name ?? item.name) : actionLabel(item)}`,
+                    `${actionStateLabels[item.state]}${exitLabel} · ${skill ? String(item.input.name ?? item.name) : actionLabel(item)}`,
                     4000,
                   )}
                 </text>

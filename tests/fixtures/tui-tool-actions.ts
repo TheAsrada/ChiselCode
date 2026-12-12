@@ -325,6 +325,11 @@ try {
   assert.ok(ui.renderer.root.findDescendantById("action-item:read-two"));
   assert.ok(ui.renderer.root.findDescendantById("action-item:find-one"));
   assert.equal(calls, 2);
+  const readLabel = ui
+    .captureSpans()
+    .lines.flatMap((line) => line.spans)
+    .find((span) => span.text.includes("Готово · read_file · a.ts"));
+  assert.ok(readLabel);
   await capture("actions-open");
   await click(`${group}-toggle`);
   await key("TAB");
@@ -379,19 +384,30 @@ try {
   );
   await click(`${group}-toggle`);
   await reveal("action-group:actions:check-one-toggle");
-  assert.match(ui.captureCharFrame(), /AssertionError/);
+  assert.match(ui.captureCharFrame(), /Действия агента · 1 · Команды 1/);
+  assert.doesNotMatch(ui.captureCharFrame(), /Ошибки|AssertionError/);
   assert.doesNotMatch(ui.captureCharFrame(), /PRIVATE SKILL/);
   assert.equal(
     ui.renderer.currentFocusedEditor?.plainText,
     "Черновик сохранён",
     "Обновления сохраняют фокус и черновик",
   );
-  await capture("error-closed");
+  await capture("nonzero-closed");
   await click("action-group:skills:skill-one-toggle");
   assert.match(ui.captureCharFrame(), /Библиотека пользователя/);
   await capture("skills-open");
   await click("action-group:skills:skill-one-toggle");
   await click("action-group:actions:check-one-toggle");
+  await reveal("action-item:check-one");
+  assert.match(ui.captureCharFrame(), /Готово · код 1 · run_shell/);
+  assert.doesNotMatch(ui.captureCharFrame(), /Ошибки|Ошибка · run_shell/);
+  const shellLabel = ui
+    .captureSpans()
+    .lines.flatMap((line) => line.spans)
+    .find((span) => span.text.includes("Готово · код 1 · run_shell"));
+  assert.ok(shellLabel);
+  assert.deepEqual(shellLabel.fg.toInts(), readLabel.fg.toInts());
+  await capture("nonzero-open");
   await click("action-output:check-one");
   await reveal("action-content:check-one");
   await until(
@@ -466,10 +482,11 @@ try {
   await until(
     () =>
       ui.captureCharFrame().includes("Действия агента") &&
-      ui.captureCharFrame().includes("AssertionError"),
+      ui.captureCharFrame().includes("Команды 1"),
     "Восстановление изменило сводки",
   );
   assert.match(ui.captureCharFrame(), /Чтение 2.*Поиск 1/);
+  assert.doesNotMatch(ui.captureCharFrame(), /Ошибки|AssertionError/);
   assert.equal(calls, 4);
   assert.equal(await readFile(join(root, "launches.txt"), "utf8"), "one\n");
   assert.ok(
@@ -477,9 +494,12 @@ try {
     "Восстановленные группы свёрнуты",
   );
   await capture("restored");
+  await click("action-group:actions:check-one-toggle");
+  await reveal("action-item:check-one");
+  assert.match(ui.captureCharFrame(), /Готово · код 1 · run_shell/);
   await exit();
   console.log(
-    "Tool actions OpenTUI: real executor, parallel reads, skills, failure, artifact pages, keyboard, narrow layouts and restored history",
+    "Tool actions OpenTUI: real executor, parallel reads, skills, nonzero exit, artifact pages, keyboard, narrow layouts and restored history",
   );
 } finally {
   await writeFile(releaseCheck, "");

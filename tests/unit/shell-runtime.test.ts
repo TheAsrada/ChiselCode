@@ -125,8 +125,8 @@ console.log('following-${index}');
     const first = batch[0];
     if (!first) throw new Error("Missing first shell result");
     expect(first.details?.exitCode).toBe(index === 0 ? 7 : 3);
-    expect(first.isError).toBe(true);
-    expect(first.errorCode).toBe("TOOL_EXECUTION_FAILURE");
+    expect(first.isError).toBe(false);
+    expect(first.errorCode).toBeUndefined();
     expect(first.output).toContain(
       JSON.stringify({ cwd: commands[index]?.cwd, project: index }),
     );
@@ -267,8 +267,8 @@ test("fallback run_shell preserves failing test file, line, assertion and real e
       command: `${quoteShellArg(process.execPath)} ${quoteShellArg(script)}`,
     },
   });
-  expect(result.isError).toBe(true);
-  expect(result.errorCode).toBe("TOOL_EXECUTION_FAILURE");
+  expect(result.isError).toBe(false);
+  expect(result.errorCode).toBeUndefined();
   expect(result.details?.exitCode).toBe(1);
   expect(result.output).toContain(traceback);
 }, 15000);
@@ -323,7 +323,8 @@ test("foreground managed shell uses the same diagnostics through the application
   expect(output).toContain("Foreground shell diagnostics: passed");
 }, 60000);
 
-test("model receives shell failure after offload and saved sessions accept optional diagnostics", async () => {
+test("nine nonzero shell rounds reach the model and retain an offloaded log", async () => {
+  const rounds = 9;
   const cwd = await root();
   const session = createSession(cwd, "anthropic", "fixture");
   session.mode = "build";
@@ -350,41 +351,43 @@ test("model receives shell failure after offload and saved sessions accept optio
   const script = join(cwd, "model.cjs");
   await writeFile(
     script,
-    "console.log('я€🙂'.repeat(40000));process.exitCode=7",
+    "console.log('я€🙂'.repeat(process.argv.includes('large') ? 40000 : 1));process.exitCode=7",
   );
   let requests = 0;
   const provider: ProviderAdapter = {
     providerId: "anthropic",
     async *streamChat(request) {
       requests++;
-      if (requests === 2) {
+      if (requests > 1) {
         const block = request.messages
           .flatMap((message) => message.content)
-          .find((block) => block.type === "tool_result");
+          .filter((block) => block.type === "tool_result")
+          .at(-1);
         expect(block?.type).toBe("tool_result");
         if (block?.type !== "tool_result")
           throw new Error("Missing model tool result");
-        expect(block.isError).toBe(true);
+        expect(block.isError).toBe(false);
         expect(block.content).toContain("Ненулевой выход");
         expect(block.content).toContain("Exit code: 7");
-        expect(block.content).toContain("tool-result://");
+        if (requests === rounds + 1)
+          expect(block.content).toContain("tool-result://");
         expect(block.content).not.toContain("�");
       }
       yield {
         type: "turn_complete",
-        stopReason: requests === 1 ? "tool_use" : "end_turn",
+        stopReason: requests <= rounds ? "tool_use" : "end_turn",
         usage: { inputTokens: 1, outputTokens: 1 },
         message: {
           role: "assistant",
           content:
-            requests === 1
+            requests <= rounds
               ? [
                   {
                     type: "tool_use",
-                    id: "model-shell",
+                    id: `model-shell-${requests}`,
                     name: "run_shell",
                     input: {
-                      command: `${quoteShellArg(process.execPath)} ${quoteShellArg(script)}`,
+                      command: `${quoteShellArg(process.execPath)} ${quoteShellArg(script)}${requests === rounds ? " large" : ""}`,
                     },
                   },
                 ]
@@ -403,9 +406,15 @@ test("model receives shell failure after offload and saved sessions accept optio
     "system",
     runtime.context.events,
   );
+  const toolEvents: string[] = [];
+  runtime.context.events.subscribe((event) => {
+    if (event.type === "tool_failed" || event.type === "tool_completed")
+      toolEvents.push(event.type);
+  });
   const answer = await agent.run(session, "проверь", { mode: "build" });
   expect(answer.status, answer.error).toBe("completed");
-  expect(requests).toBe(2);
+  expect(requests).toBe(rounds + 1);
+  expect(toolEvents).toEqual(Array(rounds).fill("tool_completed"));
   const persisted = SessionV3Schema.parse(
     JSON.parse(JSON.stringify({ ...session, schemaVersion: 3 })),
   );
@@ -419,9 +428,13 @@ test("model receives shell failure after offload and saved sessions accept optio
   expect(SessionV3Schema.safeParse(legacy).success).toBe(true);
 }, 15000);
 
-test.each([false, true])(
-  "tool.result hooks preserve confirmed shell status (abort=%s)",
-  async (cancelHook) => {
+test.each([
+  [0, false],
+  [0, true],
+  [7, false],
+] as const)(
+  "tool.result hooks preserve confirmed shell status (exit=%i, abort=%s)",
+  async (exitCode, cancelHook) => {
     const cwd = await root();
     const abort = new AbortController();
     const hooks = new AgentEventPipeline(cwd, new AbortController().signal);
@@ -463,14 +476,15 @@ test.each([false, true])(
     const result = await runtime.executor.execute({
       id: "hook-shell",
       name: "run_shell",
-      input: { command: "echo confirmed" },
+      input: { command: `echo confirmed && exit ${exitCode}` },
     });
     expect(result.isError).toBe(false);
-    expect(result.details?.exitCode).toBe(0);
-    expect(result.output).toContain("Exit code: 0");
+    expect(result.details?.exitCode).toBe(exitCode);
+    expect(result.output).toContain(`Exit code: ${exitCode}`);
+    if (!cancelHook) expect(result.output).toContain("formatted");
     expect(
       (result.details?.shell as { reason: string } | undefined)?.reason,
-    ).toBe("exited");
+    ).toBe(exitCode === 0 ? "exited" : "nonzero_exit");
   },
   15000,
 );

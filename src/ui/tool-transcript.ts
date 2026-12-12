@@ -17,6 +17,8 @@ import { FAIL_MARK, formatToolSummary } from "./theme.js";
 import {
   actionIsSeparate,
   actionLabel,
+  actionState,
+  actionStateLabels,
   mergeToolAction,
   type ToolAction,
 } from "./tool-actions.js";
@@ -37,9 +39,15 @@ export function appendToolResult(
 ): void {
   const extension = extensionResultLabel(result);
   const presentation = resultChatPresentation(result);
+  const state = actionState(result);
   if (result.errorCode === "BACKGROUND_RESOURCE_BUSY" && presentation) {
     appendChatPresentation(view, presentation);
-  } else if (result.isError || result.requiresApproval) {
+  } else if (state === "denied" || state === "cancelled") {
+    view.append(
+      `${actionStateLabels[state]} · ${extension ?? name}: ${result.output}`,
+      "tool",
+    );
+  } else if (state === "failed" || result.requiresApproval) {
     view.append(`${FAIL_MARK} ${extension ?? name}: ${result.output}`, "error");
   } else if (result.diffs?.length || result.fileDiff) {
     if (presentation) appendChatPresentation(view, presentation);

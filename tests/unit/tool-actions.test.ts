@@ -7,6 +7,7 @@ import {
   actionTargets,
   activateActionTarget,
   groupToolActions,
+  mergeToolAction,
   type ToolAction,
 } from "../../src/ui/tool-actions.js";
 import {
@@ -68,7 +69,7 @@ test("parallel starts/results count once, preserve order and stay attached acros
   view.dispose();
 });
 
-test("live and JSON-restored conversations share grouping, skill metadata and failed results", () => {
+test("live and JSON-restored conversations share grouping, skill metadata and policy denials", () => {
   const view = new TuiController("/project");
   const tools = toolTranscriptHandlers(() => view);
   const session = createSession("/project", "fixture", "model");
@@ -157,11 +158,43 @@ test("live and JSON-restored conversations share grouping, skill metadata and fa
     ),
   ).toHaveLength(2);
   expect(rows.some((row) => row.actionGroup?.items.some(actionFailed))).toBe(
-    true,
+    false,
   );
   expect(session.messages[1]?.content[1]?.type).toBe("tool_use");
   restored.dispose();
   view.dispose();
+});
+
+test("only tool failures count in groups with shell exits, cancellations and policy denials", () => {
+  const actions = [
+    {
+      errorCode: "TOOL_EXECUTION_FAILURE",
+      details: { shell: { reason: "nonzero_exit", exitCode: 1 } },
+    },
+    { errorCode: "CANCELLED" },
+    { errorCode: "MCP_CANCELLED" },
+    { errorCode: "PERMISSION_DENIED" },
+    { errorCode: "TOOL_TIMEOUT" },
+    {
+      errorCode: "BACKGROUND_RECOVERY_REQUIRED",
+      details: { shell: { reason: "cleanup_unknown", exitCode: 1 } },
+    },
+  ].map((details, index) =>
+    mergeToolAction(undefined, {
+      id: String(index),
+      name: "run_shell",
+      result: { output: "Диагностика", isError: true, ...details },
+    }),
+  );
+  expect(actions.map(({ state }) => state)).toEqual([
+    "succeeded",
+    "cancelled",
+    "cancelled",
+    "denied",
+    "failed",
+    "failed",
+  ]);
+  expect(actions.filter(actionFailed).map(({ id }) => id)).toEqual(["4", "5"]);
 });
 
 test("diffs and meaningful cards leave the group and form boundaries; unknown tools retain their result", () => {

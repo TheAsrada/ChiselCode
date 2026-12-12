@@ -87,12 +87,16 @@ export function actionIsSeparate(
 }
 export function actionState(result: ToolExecutionResult): ToolAction["state"] {
   if (result.requiresApproval) return "awaiting_approval";
-  if (result.errorCode === "CANCELLED") return "cancelled";
+  if (result.errorCode === "CANCELLED" || result.errorCode === "MCP_CANCELLED")
+    return "cancelled";
   if (
     result.isError &&
     /DENIED|PERMISSION|MODE_RESTRICTION/.test(result.errorCode ?? "")
   )
     return "denied";
+  const shell = result.details?.shell as { reason?: string } | undefined;
+  // Saved sessions may still mark a nonzero exit as a tool error.
+  if (shell?.reason === "nonzero_exit") return "succeeded";
   return result.isError ? "failed" : "succeeded";
 }
 export function actionRunning(action: ToolAction): boolean {
@@ -101,9 +105,7 @@ export function actionRunning(action: ToolAction): boolean {
   );
 }
 export function actionFailed(action: ToolAction): boolean {
-  return ["failed", "denied", "cancelled", "interrupted"].includes(
-    action.state,
-  );
+  return action.state === "failed" || action.state === "interrupted";
 }
 export const actionStateLabels: Record<ToolAction["state"], string> = {
   queued: "В очереди",

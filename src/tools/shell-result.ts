@@ -43,10 +43,11 @@ export function shellResult(input: {
   const captureComplete = input.captureComplete && !outcome.captureFailed;
   const timing = outcome.timing;
   const summary = `${labels[reason]}${!outcome.cleanup && outcome.reason ? ` (${labels[outcome.reason]})` : ""}. Exit code: ${outcome.exitCode ?? "null"}; сигнал: ${outcome.signal ?? "null"}.${timing ? ` Ожидание: ${timing.waitMs} мс; лимит: ${input.timeoutMs} мс; cleanup: ${timing.cleanupMs} мс.` : ""} Захват ${captureComplete ? "полный" : "неполный"}.`;
-  const isError = reason !== "exited";
-  const hint = isError
-    ? shellFailureHint(input.command, input.output)
-    : undefined;
+  const isError = reason !== "exited" && reason !== "nonzero_exit";
+  const hint =
+    reason !== "exited"
+      ? shellFailureHint(input.command, input.output)
+      : undefined;
   return {
     output: `${summary}${input.diagnostic ? `\n${input.diagnostic}` : ""}\n${input.output}${hint ? `\n${hint}` : ""}`,
     rawOutput: input.output,
