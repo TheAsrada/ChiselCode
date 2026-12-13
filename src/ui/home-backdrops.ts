@@ -1,7 +1,22 @@
 const TAU = Math.PI * 2;
 
+export type Illuminate = (
+  x: number,
+  y: number,
+  radius: number,
+  brightness: number,
+  object: string,
+) => void;
+
 export type HomeBackdrop = (
-  field: { width: number; height: number; logoY: number; time: number },
+  field: {
+    width: number;
+    height: number;
+    logoY: number;
+    time: number;
+    illuminate?: Illuminate;
+    controls: { left: number; right: number; top: number; bottom: number };
+  },
   dot: (x: number, y: number, shade: number, object: string) => void,
 ) => void;
 

@@ -17,6 +17,7 @@ import {
 } from "./home-backdrops.js";
 import { LOGO_TERM_ROWS, LOGO_WIDTH, renderLogoRows } from "./logo.js";
 import { mixColor } from "./motion.js";
+import { createGlow, newYear } from "./new-year.js";
 import { blockRaster } from "./scene-blocks.js";
 import { type ControlBounds, drawLayers } from "./scene-layers.js";
 import { animationFrames, asciiTerminal } from "./theme-animation.js";
@@ -75,6 +76,13 @@ const PROFILES = {
     lift: 0.12,
     shimmer: 0.64,
   },
+  "new-year": {
+    flow: 1,
+    backdrop: newYear,
+    tilt: -0.5,
+    lift: -0.2,
+    shimmer: 0.62,
+  },
 } satisfies Record<BackdropPreset, MotionProfile>;
 
 function profileFor(theme: ThemeName, preset?: BackdropPreset): MotionProfile {
@@ -82,7 +90,14 @@ function profileFor(theme: ThemeName, preset?: BackdropPreset): MotionProfile {
   let hash = 0;
   for (const glyph of theme) hash = Math.imul(hash, 31) + glyph.charCodeAt(0);
   const fraction = (shift: number) => ((hash >>> shift) & 255) / 255;
-  const effects = Object.values(PROFILES);
+  // Keep the original ID-to-effect mapping stable when adding opt-in presets.
+  const effects = [
+    PROFILES.orbit,
+    PROFILES.waves,
+    PROFILES.signals,
+    PROFILES.sparks,
+    PROFILES.ink,
+  ];
   return {
     flow: 0.55 + fraction(0) * 0.65,
     backdrop: (preset
@@ -196,6 +211,7 @@ export function createHomeScene(
         ? backdrop
         : undefined;
   const profile = profileFor(theme, preset);
+  const glow = preset === "new-year" ? createGlow(width, height) : undefined;
   const frames =
     custom && animationFrames(custom).map((frame) => frame.split("\n"));
   const fieldInk = backdropInk(
@@ -344,6 +360,7 @@ export function createHomeScene(
       }
       masks.fill(0);
       shades.fill(0);
+      glow?.levels.fill(0);
       const time = seconds * profile.flow + (profile.offset ?? 0);
       const centerY = (logoY + LOGO_TERM_ROWS * 0.5) * 4;
       const plot = (x: number, y: number, shade: number, object: string) => {
@@ -357,9 +374,33 @@ export function createHomeScene(
           return;
         dot(x, y, shade, object);
       };
+      const bounds = {
+        left: Math.max(0, Math.min(width, controls?.left ?? logoX)) * 2,
+        right:
+          Math.max(0, Math.min(width, controls?.right ?? logoX + LOGO_WIDTH)) *
+          2,
+        top: Math.max(0, Math.min(height, (controls?.top ?? logoY) - 1)) * 4,
+        bottom:
+          Math.max(
+            0,
+            Math.min(height, controls?.bottom ?? logoY + LOGO_TERM_ROWS),
+          ) * 4,
+      };
+      const outside = (x: number, y: number) =>
+        x < bounds.left ||
+        x >= bounds.right ||
+        y < bounds.top ||
+        y >= bounds.bottom;
       if (!layers || preset)
         profile.backdrop(
-          { width: fieldWidth, height: fieldHeight, logoY: centerY, time },
+          {
+            width: fieldWidth,
+            height: fieldHeight,
+            logoY: centerY,
+            time,
+            controls: bounds,
+            illuminate: glow?.illuminate,
+          },
           (px, py, strength, object) => {
             const x = Math.round(px);
             const y = Math.round(py);
@@ -370,6 +411,10 @@ export function createHomeScene(
               y < (logoY + LOGO_TERM_ROWS) * 4 + 2
             )
               return;
+            if (preset === "new-year") {
+              if (outside(x, y)) dot(x, y, Math.round(strength), object);
+              return;
+            }
             const fade = Math.max(
               0,
               Math.min(
@@ -404,20 +449,6 @@ export function createHomeScene(
           plot(Math.floor(x), Math.floor(y), shade, "dust");
         }
       if (layers) {
-        const bounds = {
-          left: Math.max(0, Math.min(width, controls?.left ?? logoX)) * 2,
-          right:
-            Math.max(
-              0,
-              Math.min(width, controls?.right ?? logoX + LOGO_WIDTH),
-            ) * 2,
-          top: Math.max(0, Math.min(height, (controls?.top ?? logoY) - 1)) * 4,
-          bottom:
-            Math.max(
-              0,
-              Math.min(height, controls?.bottom ?? logoY + LOGO_TERM_ROWS),
-            ) * 4,
-        };
         blocks?.clear();
         const rgb = new Map<RGBA, number>();
         drawLayers(
@@ -451,16 +482,22 @@ export function createHomeScene(
             continue;
           }
           const mask = masks[index] ?? 0;
+          const object = objects[index];
+          const shade = shades[index] ?? 0;
+          const light = glow?.levels[index];
           append(
             chunks,
             mask
               ? layers && ascii
-                ? shades[index]! > 12
+                ? shade > 12
                   ? "*"
                   : "."
                 : String.fromCharCode(0x2800 + mask)
               : " ",
-            mask ? ink(col, shades[index] ?? 0, objects[index]) : undefined,
+            mask ? ink(col, shade, object) : undefined,
+            light && outside(col * 2, row * 4)
+              ? ink(col, light, glow?.names[index])
+              : undefined,
           );
         }
       }

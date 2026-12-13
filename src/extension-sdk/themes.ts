@@ -28,10 +28,12 @@ export const BACKDROP_PRESETS = [
   "sparks",
   "ink",
   "orbit",
+  "new-year",
 ] as const;
 export type BackdropPreset = (typeof BACKDROP_PRESETS)[number];
 /** Object names in presets: stars, sun, orbits, planet1..planet5, rings,
- * waves, crests, tracks, signals, sparks, trails, arcs, drops, dust (logo particles). */
+ * waves, crests, tracks, signals, sparks, trails, arcs, drops, dust (logo particles),
+ * fir, frost, star, gold, ruby, ice, snow, drift, forest, cabin, windows, moon, aurora, violet. */
 export interface BackdropStyle {
   /** Name → #RRGGBB, independent of the accent and horizontal gradient. */
   readonly objectColors?: Readonly<Record<string, string>>;

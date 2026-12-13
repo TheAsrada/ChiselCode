@@ -12,7 +12,7 @@ import {
   LOGO_WIDTH,
   renderLogoRows,
 } from "../../src/ui/logo.js";
-import type { MotionClock } from "../../src/ui/motion.js";
+import { MotionClock } from "../../src/ui/motion.js";
 import { OpenTuiMotion, useMotion } from "../../src/ui/opentui-motion.js";
 import { OpenTuiHome } from "../../src/ui/opentui-navigation.js";
 import { OpenTuiSpike } from "../../src/ui/opentui-spike.js";
@@ -797,6 +797,61 @@ test("built-in themes have distinct moving backdrops even with identical colors"
   expect(new Set(frames).size).toBe(THEME_NAMES.length);
 });
 
+test("New Year keeps the colored garland moving below or beside the live editor", async () => {
+  const workspace = new TuiWorkspace(process.cwd());
+  const clock = new MotionClock(() => 0, true);
+  const setup = await testRender(
+    <OpenTuiSpike
+      workspace={workspace}
+      onExit={() => {}}
+      initialTheme="new-year"
+      backdropColors={{
+        "new-year": { ruby: "#ff00ff", ice: "#ff00ff", gold: "#ff00ff" },
+      }}
+      frameClock={clock}
+    />,
+    { width: 160, height: 50 },
+  );
+  try {
+    await frame(setup);
+    await act(async () => setup.mockInput.pasteBracketedText("черновик"));
+    const editor = setup.renderer.currentFocusedEditor;
+    const lights = () => {
+      const content = setup.renderer.root.findDescendantById("home-content");
+      if (!content) throw new Error("Missing editor bounds");
+      const levels: number[] = [];
+      for (const [row, line] of setup.captureSpans().lines.entries()) {
+        let col = 0;
+        for (const span of line.spans) {
+          const { r, g, b } = span.fg;
+          if (col < content.x + content.width / 2 && r > 4 * g && b > 4 * g) {
+            expect(
+              col + span.width <= content.x ||
+                row >= content.y + content.height,
+            ).toBe(true);
+            levels.push(r);
+          }
+          col += span.width;
+        }
+      }
+      expect(levels.length).toBeGreaterThan(0);
+      return levels;
+    };
+    const start = lights();
+    await act(async () => clock.step(800));
+    await frame(setup);
+    expect(lights()).not.toEqual(start);
+    await act(async () => setup.resize(80, 24));
+    await frame(setup);
+    lights();
+    expect(setup.renderer.currentFocusedEditor).toBe(editor);
+    expect(editor?.plainText).toBe("черновик");
+  } finally {
+    act(() => setup.renderer.destroy());
+    workspace.dispose();
+  }
+});
+
 for (const [theme, palette] of Object.entries(THEMES)) {
   test(`reduced motion keeps the ${theme} wordmark and prompt in the selected palette`, async () => {
     const workspace = new TuiWorkspace(process.cwd());
@@ -1104,6 +1159,10 @@ test("each preset routes named objects independently of position, gradient and U
     ["sparks", ["sparks", "trails"]],
     ["waves", ["waves", "crests"]],
     ["ink", ["arcs", "drops"]],
+    [
+      "new-year",
+      Object.keys(THEMES["new-year"].appearance.backdrop.objectColors),
+    ],
   ] as const) {
     const sample = (object?: string) => {
       const backdrop = {
