@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { paneKey } from "../browser/ui.js";
 import type {
   UiInputEvent,
   UiPresentationContext,
@@ -27,6 +28,7 @@ import type {
   UiSurface as UiSurfaceName,
 } from "../extensions/ui-types.js";
 import type { Palette } from "./appearance.js";
+import { BrowserEvidence, BrowserViewport } from "./browser-viewport.js";
 import {
   type Composition,
   UiCompositionContext as Context,
@@ -76,6 +78,7 @@ export function UiElement({
   // Legacy button keys are sibling-local; their action already identifies the callback.
   const nodeKey = node.type === "button" ? generated : (node.key ?? generated);
   const focused =
+    node.key !== "browser-frame" &&
     !!context.interactive &&
     context.focus?.key === item.key &&
     context.focus.nodeKey === nodeKey &&
@@ -210,6 +213,23 @@ export function UiElement({
     case "native":
       return native;
     case "text":
+      if (
+        item.key === paneKey &&
+        (node.key === "browser-evidence" || node.key === "browser-before") &&
+        context.browser
+      )
+        return (
+          <BrowserEvidence
+            key={`${context.browser.id}/${node.text}`}
+            capture={node.text}
+          />
+        );
+      if (
+        item.key === paneKey &&
+        node.key === "browser-frame" &&
+        context.browser
+      )
+        return <BrowserViewport instance={instance} />;
       return (
         <text fg={fg} {...uiTextStyle(context.palette, node.style)}>
           {node.bold ? <strong>{node.text}</strong> : node.text}

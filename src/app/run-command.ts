@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { attestBrowserPanel } from "../browser/capability.js";
 import { composeCommandProjection } from "../commands/slash.js";
 import {
   loadGlobalConfig,
@@ -258,6 +259,12 @@ async function runExtensionCommandOwned(
     signal,
     sanitizeExtra: (value) => redactor.value(value),
   });
+  if (
+    uiInvocation &&
+    prepared.command.source.extensionId === "builtin.browser" &&
+    tools.executor.context.conversationOwner
+  )
+    attestBrowserPanel(tools.executor.context.conversationOwner);
   const detachRecorder = attachSessionRecorder(session, bus);
   const detach = bus.subscribe(async (event) => {
     await handlers.onEvent?.(event);

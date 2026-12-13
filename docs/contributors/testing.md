@@ -171,12 +171,34 @@ Native LSP catalog probe повторяет только начальную по
 
 ## Браузер для frontend QA
 
-Запустите `bun test tests/unit/browser-contract.test.ts`. Живые сценарии требуют Linux x64 с sandbox, кэш Playwright/Chromium и обычные зависимости OpenTUI. Подготовьте отдельные `XDG_DATA_HOME` и `XDG_CONFIG_HOME`, создайте временный проект и выполните `chisel --cwd <проект> --mode build --allow ext:builtin.browser:install '/browser install'`.
+Запустите `bun test tests/unit/browser-contract.test.ts tests/unit/browser-images.test.ts tests/integration/browser-egress.test.ts`. Проверки адаптеров используют контролируемый транспорт SDK. Для проверки распознавания нужен отдельный разрешённый профиль. Покажите модели снимок с новой случайной меткой, которой нет в тексте, и сверьте ответ. Зафиксируйте профиль без ключа, модель и результат. Получение запроса сервером не подтверждает распознавание.
+
+Живые сценарии требуют [Linux x64 с sandbox](../installation.md#браузер-для-frontend-qa) и изолированных каталогов. Из корня проекта после установки зависимостей выполните в одной оболочке
 
 ```bash
+fixture=$(mktemp -d)
+export XDG_DATA_HOME="$fixture/data" XDG_CONFIG_HOME="$fixture/config"
+export CHISEL_BROWSER_CAPTURES="$fixture/frames"
+mkdir -p "$fixture/project"
+bun src/cli.ts --cwd "$fixture/project" --mode build --allow ext:builtin.browser:install '/browser install'
 bun tests/fixtures/browser-runtime.ts
-CHISEL_BROWSER_CAPTURES=/tmp/chisel-browser-frames bun tests/fixtures/browser-opentui.ts
-python scripts/render-terminal-captures.py /tmp/chisel-browser-frames
+bun tests/fixtures/browser-workflow.ts
+bun tests/fixtures/browser-opentui.ts
+python scripts/render-terminal-captures.py "$CHISEL_BROWSER_CAPTURES"
 ```
 
-Первый fixture проверяет ToolExecutor с настоящим Chromium и локальными серверами. Второй использует настоящий OpenTUI renderer с клавиатурой, мышью и resize. Он проверяет отказ доступа внутри панели, подтверждения для разрешённой страницы, снимок и чистую ленту чата. В installed и compiled smoke достаточно проверить запуск `/browser open <разрешённый URL>` с тем же кэшем и завершение браузерных процессов. Скачивание и Chromium fixtures вынесены из fast.
+- `browser-runtime.ts` проверяет настоящий Chromium через ToolExecutor, вкладки и владельцев, отмену, сбой, адреса, WebSocket, недоверенный сертификат, отзыв доступа, форму и исправление CSS. Сверьте [десктоп](../assets/browser/desktop-page.png) и [телефон до и после](../browser.md#разобрать-результаты-проверки).
+- `browser-workflow.ts` запускает службу через `run_shell`, получает предложение адреса, подтверждает доступ на границе панели, проверяет форму и передачу настоящего PNG в порт результата. Останавливает сервер, редактирует исходник, запускает сервер снова и проверяет исправление.
+- `browser-opentui.ts` работает с настоящим renderer OpenTUI и тестовым вводом. Проверяет разрешения, настройки, ручной ввод по событиям страницы, паузу, фокус, изменение размеров, выбор протокола и сохранение кадров. Проверьте также вывод в физическом терминале с Kitty Graphics и Sixel. Кадры тестового renderer используют мозаику.
+
+[146 × 42](../assets/browser/wide.png) · [120 × 40](../assets/browser/120x40.png) · [100 × 30](../assets/browser/100x30.png) · [80 × 24](../assets/browser/80x24.png) · [72 × 34](../assets/browser/narrow.png) · [60 × 20](../assets/browser/60x20.png) · [40 × 12](../assets/browser/40x12.png)
+
+Для проверки публичного профиля в отключённом от сети пространстве имён Linux нужны `unshare` и `ip`. Выполните в той же оболочке
+
+```bash
+unshare --user --map-current-user --net --keep-caps sh -c 'ip link set lo up && ip addr add 93.184.216.34/32 dev lo && bun tests/fixtures/browser-public.ts'
+```
+
+Адрес существует только внутри временного пространства имён. Fixture измеряет запросы к разрешённому серверу и отдельному запрещённому loopback. Он не подтверждает подключение к интернету.
+
+После сборки проверьте `/browser open <разрешённый URL>` на сервере со счётчиком из установленного npm-пакета и compiled CLI с тем же кэшем. Сверьте заголовок, обращения к серверу и завершение процессов. Не добавляйте скачивание или живые браузерные сценарии в fast.

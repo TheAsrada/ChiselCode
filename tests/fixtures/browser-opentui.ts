@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  type ImageRenderable,
+  resolveImageRenderProtocol,
+  type TerminalCapabilities,
+} from "@opentui/core";
 import { createTestRenderer } from "@opentui/core/testing";
 import { act } from "react";
 import { browserInstallState } from "../../src/browser/install.js";
@@ -9,6 +15,15 @@ import { createSession } from "../../src/sessions/store.js";
 import { runOpenTuiAgent } from "../../src/ui/opentui-agent.js";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+const selectProtocol = (caps: Partial<TerminalCapabilities>, pixels = true) =>
+  resolveImageRenderProtocol("auto", caps as TerminalCapabilities, pixels);
+assert.equal(selectProtocol({ kitty_graphics: true }), "kitty");
+assert.equal(selectProtocol({ sixel: true }), "sixel");
+assert.equal(selectProtocol({ sixel: true }, false), "blocks");
+assert.equal(
+  selectProtocol({ kitty_graphics: true, multiplexer: "tmux" }),
+  "blocks",
+);
 assert.equal(
   await browserInstallState(),
   "ready",
@@ -18,15 +33,39 @@ const directory = await mkdtemp("/tmp/chisel-browser-ui-");
 const root = join(directory, "frontend"),
   configPath = join(directory, "config.json");
 await mkdir(root);
+let tapped = 0,
+  typed = 0;
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
-  fetch() {
+  fetch(request) {
+    if (new URL(request.url).pathname === "/tap") {
+      tapped++;
+      return new Response("OK");
+    }
+    if (new URL(request.url).pathname === "/type") {
+      typed++;
+      return new Response("OK");
+    }
     return new Response(
       `<!doctype html><title>Заказ · QA</title>
-      <style>body{margin:0;background:#edf3ff;color:#162344;font:22px sans-serif}main{max-width:320px;margin:24px auto}button{color:white;background:#2445ba;padding:8px 24px;border:0;border-radius:5px}</style>
-      <main><h1>Заказ</h1><form><label>Контакт <input autocomplete="off" aria-label="Контакт"></label> <button>Сохранить</button></form>
-      <p>Черновик заказа</p></main>`,
+      <meta name="viewport" content="width=device-width">
+      <style>
+      *{box-sizing:border-box}body{margin:0;background:#e6edf9;color:#162344;font:18px sans-serif}
+      header{height:96px;background:#152b58;color:white;padding:32px;text-align:center;font-size:26px}
+      main{max-width:620px;margin:24px auto;padding:24px;background:white;border-radius:20px}
+      h1{font-size:30px;margin:0 0 24px}label,button,input{display:block;width:100%}
+      input{height:48px;margin:8px 0 16px}
+      button{color:white;background:#2352c7;font:bold 20px sans-serif;height:72px;border:0;border-radius:12px}
+      p{background:#88edce;padding:22px;border-radius:12px;margin:0 0 18px}
+      </style>
+      <header>Мастерская · заказ</header><main><h1>Доставка</h1>
+      <p>Самовывоз · бесплатно</p>
+      <form><label>Контакт <input autocomplete="off" aria-label="Контакт"></label>
+      <button>Сохранить</button></form>
+      <script>const field=document.querySelector('input');
+      document.forms[0].onsubmit=e=>{e.preventDefault();field.focus();fetch('/tap')};
+      field.oninput=()=>fetch('/type')</script></main>`,
       { headers: { "content-type": "text/html; charset=utf-8" } },
     );
   },
@@ -36,7 +75,7 @@ await writeFile(
   JSON.stringify({
     schemaVersion: 2,
     profiles: {},
-    browser: { origins: [server.url.origin] },
+    browser: { origins: [] },
     ui: { theme: "obsidian", motion: "reduced" },
     lsp: { mode: "off", servers: {} },
   }),
@@ -99,7 +138,19 @@ async function command(value: string) {
   await act(async () => {
     const editor = prompt();
     if (editor) await ui.mockMouse.click(editor.x + 1, editor.y);
-    ui.mockInput.pasteBracketedText(value);
+  });
+  await until(
+    () => ui.renderer.currentFocusedEditor?.id === "prompt-editor",
+    "Ввод команды не готов",
+  );
+  await act(async () => {
+    await ui.mockInput.pasteBracketedText(value);
+  });
+  await until(
+    () => ui.captureCharFrame().includes(value),
+    "Черновик команды не показан",
+  );
+  await act(async () => {
     ui.mockInput.pressEnter();
   });
   await frame();
@@ -179,10 +230,12 @@ try {
     );
   });
   await until(
-    () => !!prompt() && ui.captureCharFrame().includes("Проверь форму заказа"),
+    () =>
+      ui.renderer.currentFocusedEditor?.id === "prompt-editor" &&
+      ui.captureCharFrame().includes("Проверь форму заказа"),
     "Чат не готов",
   );
-  await key("b", true);
+  if (ui.captureCharFrame().includes("ПАНЕЛЬ СЕАНСА")) await key("b", true);
   await until(
     () => !ui.captureCharFrame().includes("ПАНЕЛЬ СЕАНСА"),
     "Штатная панель не закрылась",
@@ -224,6 +277,9 @@ try {
     () => ui.captureCharFrame().includes(server.url.origin),
     "Адрес не введён",
   );
+  await until(() => !!label("Разрешить адрес"), "Нет настройки origin");
+  await choose("Разрешить адрес");
+  await until(() => !label("Разрешить адрес"), "Разрешение не сохранено");
   await choose("Открыть");
   await until(
     () => !!node("approval-popup"),
@@ -235,11 +291,23 @@ try {
     "Страница не открылась",
   );
   await until(() => !!label("Обновить"), "Открытие страницы не завершилось");
+  await until(
+    () => !!node("browser-live") && ui.captureCharFrame().includes("мозаика"),
+    "Нет местной трансляции",
+  );
+  await until(
+    () => ui.captureCharFrame().includes("Открытие страницы · Выполнено"),
+    "Страница ещё загружается",
+  );
+  await capture("desktop");
   await choose("Телефон");
   await until(() => !!node("approval-popup"), "Нет подтверждения viewport");
   await key("y");
   await until(
-    () => (label("390 × 844")?.x ?? 0) > 55,
+    () =>
+      (label("390 × 844")?.x ?? 0) > 55 &&
+      ui.captureCharFrame().includes("Размер страницы · Выполнено") &&
+      ui.captureCharFrame().includes("мозаика"),
     "Панель не показала новый viewport",
   );
   const captureButton = present(label("Снимок"));
@@ -258,7 +326,147 @@ try {
     /> \/browser|Завершено за|Действие интерфейса/,
   );
   assert.ok(!node("command-feedback-popup"));
+  const liveReady = () =>
+    !!node("browser-live") && ui.captureCharFrame().includes("мозаика");
+  await until(
+    () => liveReady() && ui.captureCharFrame().includes("Снимок · Выполнено"),
+    "Нет кадра телефона",
+  );
+  const phone = present(node("browser-live")) as ImageRenderable;
+  assert.equal(phone.image?.width, 390);
+  if (process.env.CHISEL_BROWSER_CAPTURES && phone.source instanceof Uint8Array)
+    await writeFile(
+      join(process.env.CHISEL_BROWSER_CAPTURES, "phone.jpg"),
+      phone.source,
+    );
   await capture("wide");
+  const direct = async (value: string) => {
+    const target = present(label(value));
+    await act(async () => ui.mockMouse.click(target.x + 1, target.y));
+    await frame();
+  };
+  await direct("Снимки");
+  const evidence = () => {
+    const find = (item: RenderNode): RenderNode | undefined => {
+      if (item.id.startsWith("browser-evidence-")) return item;
+      for (const child of item.getChildren()) {
+        const found = find(child as RenderNode);
+        if (found) return found;
+      }
+    };
+    return find(ui.renderer.root) as ImageRenderable | undefined;
+  };
+  await until(
+    () => evidence()?.image?.width === 390,
+    "Нет сохранённого снимка",
+  );
+  assert.ok(!node("browser-live"));
+  await capture("captures");
+  await direct("Страница");
+  await until(liveReady, "Нет эфира после просмотра снимков");
+  await direct("Настройки");
+  await until(() => !!label("Проверить зависимости"), "Не открылись настройки");
+  await direct("Проверить зависимости");
+  await until(
+    () => ui.captureCharFrame().includes("пространства имён доступны"),
+    "Нет диагностики",
+  );
+  const rate = () => JSON.parse(readFileSync(configPath, "utf8")).browser.live;
+  await direct("Пауза");
+  await until(() => rate() === "off", "Пауза не сохранена");
+  await until(() => !!label("Страница"), "Нет возврата на страницу");
+  await capture("settings");
+  await direct("Страница");
+  await until(
+    () =>
+      !!label("Пауза") && !!label("Копировать адрес") && !node("browser-live"),
+    "Трансляция не остановлена",
+  );
+  await direct("Настройки");
+  await until(() => !!label("Авто"), "Нет режима трансляции");
+  await direct("Авто");
+  await until(() => rate() === "auto", "Режим не сохранён");
+  await direct("Страница");
+  await until(liveReady, "Нет трансляции после паузы");
+  await direct("Во весь экран");
+  await until(
+    () => !!label("К чату") && present(address()).x < 10 && liveReady(),
+    "Нет полноэкранного кадра",
+  );
+  await capture("full");
+  await direct("К чату");
+  await until(
+    () => !!address() && present(address()).x > 55 && liveReady(),
+    "Панель не вернулась вправо",
+  );
+  await direct("Управлять");
+  await until(() => !!node("approval-popup"), "Нет запроса управления");
+  await key("y");
+  await until(
+    () =>
+      !!label("Вернуть агенту") &&
+      liveReady() &&
+      ui.captureCharFrame().includes("Ручное управление · Выполнено"),
+    "Нет управления",
+  );
+  await direct("Снимок");
+  await until(
+    () => !!node("approval-popup"),
+    "Нет подтверждения снимка в ручном режиме",
+  );
+  await key("y");
+  await until(
+    () =>
+      ui.captureCharFrame().includes("Снимок · Выполнено") &&
+      !!label("Вернуть агенту") &&
+      liveReady(),
+    "Не выполнен снимок в ручном режиме",
+  );
+  const live = present(node("browser-live")) as ImageRenderable;
+  await until(() => !!live.image && !live.loading, "Кадр ещё не декодирован");
+  const fitted = live.getFittedSize(live.width, live.height);
+  await act(async () =>
+    ui.mockMouse.click(
+      live.x + Math.floor(live.width / 2),
+      live.y +
+        Math.floor((live.height - fitted.height) / 2) +
+        Math.floor((420 * fitted.height) / 844),
+    ),
+  );
+  await until(() => tapped === 1, "Клик не попал в кнопку формы");
+  await frame();
+  await key("t");
+  await until(
+    () => typed === 1 && ui.captureCharFrame().includes("Личный ввод"),
+    "Клавиша не передана",
+  );
+  await capture("manual");
+  await direct("Вернуть агенту");
+  await until(
+    () => !node("browser-live") && !!label("Открыть"),
+    "Личный профиль не закрыт",
+  );
+  await command("/browser open " + server.url.href);
+  await until(
+    () => !!node("approval-popup"),
+    "Нужен запрос повторного открытия",
+  );
+  await key("y");
+  await until(liveReady, "Страница не открылась повторно");
+  for (const [w, h] of [
+    [120, 40],
+    [100, 30],
+    [80, 24],
+    [60, 20],
+    [40, 12],
+  ] as const) {
+    await act(async () => ui.renderer.resize(w, h));
+    await until(
+      () => !!address() && liveReady(),
+      "Нет кадра при изменении размера " + w,
+    );
+    await capture(w + "x" + h);
+  }
   await act(async () => ui.renderer.resize(72, 34));
   await until(
     () =>
@@ -268,6 +476,7 @@ try {
     "Панель не перенеслась над вводом",
   );
   assert.ok(ui.captureCharFrame().includes(server.url.origin));
+  await until(liveReady, "Нет кадра в узком терминале");
   await capture("narrow");
   await act(async () => ui.renderer.resize(146, 42));
   await until(

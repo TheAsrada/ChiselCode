@@ -7,12 +7,16 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
+import { createServer } from "node:https";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createSessionToolRuntime } from "../../src/app/tool-runtime.js";
 import { browserInstallState } from "../../src/browser/install.js";
 import { loadGlobalConfig, loadProjectConfig } from "../../src/config/load.js";
-import { createBrowserExtension } from "../../src/extensions/builtins/browser.js";
+import {
+  browserServiceToken,
+  createBrowserExtension,
+} from "../../src/extensions/builtins/browser.js";
 import { ExtensionHost } from "../../src/extensions/host.js";
 import { ExtensionManagementService } from "../../src/extensions/management.js";
 import { RuntimeEventBus } from "../../src/runtime/events.js";
@@ -23,6 +27,7 @@ import type {
   JsonObject,
   ToolExecutionResult,
 } from "../../src/types/domain.js";
+import { listen, networkCertificates } from "./network-proxy.js";
 
 assert.equal(
   await browserInstallState(),
@@ -35,6 +40,25 @@ const otherRoot = join(directory, "other-project");
 await Promise.all([mkdir(root), mkdir(otherRoot)]);
 const configPath = join(directory, "config.json");
 let forbiddenHits = 0;
+let connected = 0;
+let permittedHits = 0;
+let tlsConnections = 0;
+const tlsServer = createServer(await networkCertificates(), (_req, res) => {
+  forbiddenHits++;
+  res.end("Never trust test CA");
+});
+tlsServer.on("connection", () => tlsConnections++);
+const invalidCertificate = `https://127.0.0.1:${await listen(tlsServer)}`;
+const resources = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  fetch() {
+    permittedHits++;
+    return new Response("<!doctype html><title>Allowed</title><p>Allowed</p>", {
+      headers: { "content-type": "text/html" },
+    });
+  },
+});
 let slowReached: () => void = () => {};
 const outside = Bun.serve({
   hostname: "127.0.0.1",
@@ -45,7 +69,7 @@ const outside = Bun.serve({
   },
 });
 const initialCss =
-  "body{margin:0;font:16px sans-serif}main{width:560px;background:#e5efff}button{background:#283576;color:white}";
+  "body{margin:0;font:16px sans-serif}main{width:560px;background:#e5efff;border-right:40px solid #ed4250;box-sizing:border-box}button{background:#283576;color:white}";
 await writeFile(join(root, "style.css"), initialCss);
 const app = Bun.serve({
   hostname: "127.0.0.1",
@@ -58,6 +82,11 @@ const app = Bun.serve({
         headers: { "content-type": "text/css", "cache-control": "no-cache" },
       });
     if (path === "/bad") return new Response("fixture error", { status: 500 });
+    if (path === "/allowed") return Response.redirect(resources.url.href);
+    if (path === "/child")
+      return new Response("<!doctype html><button>Nested</button>", {
+        headers: { "content-type": "text/html" },
+      });
     if (path === "/redirect") return Response.redirect(outside.url.href);
     if (path === "/slow") {
       slowReached();
@@ -77,6 +106,8 @@ const app = Bun.serve({
       <link rel="stylesheet" href="/style.css">
       <main><h1>Order form</h1><form><label>Contact <input placeholder="Contact"></label>
       <button type="submit">Send</button></form><p id="status">Ready</p></main>
+      <input type=checkbox id=accept aria-label="Accept">
+      <iframe src="/child" id="child"></iframe>
       <img src="${outside.url}image"><iframe src="${outside.url}frame" hidden></iframe>
       <script>
         const status = document.querySelector('#status');
@@ -93,12 +124,19 @@ const app = Bun.serve({
   },
   websocket: {
     open(socket) {
+      connected++;
       socket.send("connected");
     },
     message() {},
+    close() {
+      connected--;
+    },
   },
 });
-const settings = (enabled = true, origins = [app.url.origin]) =>
+const settings = (
+  enabled = true,
+  origins = [app.url.origin, resources.url.origin, invalidCertificate],
+) =>
   writeFile(
     configPath,
     JSON.stringify({
@@ -192,6 +230,7 @@ type Page = {
 };
 type Capture = {
   screenshot: {
+    id: string;
     uri: string;
     width: number;
     height: number;
@@ -255,12 +294,100 @@ try {
   const page = result<Page>(await call(tools, "open", { url: app.url.href }));
   assert.equal(page.viewport.width, 1280);
   assert.equal(page.snapshot.overflow, 0);
+  const service = scope.services.lookup(browserServiceToken);
+  const identity = tools.executor.context.conversationOwner;
+  assert.ok(service && identity);
+  await checkEventually(async () => service.presentation(identity.id).visible);
+  let frame: import("../../src/browser/live.js").Frame | undefined;
+  const detach = service.watch(identity.id, (f) => {
+    frame = f;
+  });
+  await checkEventually(async () => frame?.width === 1280);
+  assert.ok(frame && frame.bytes.length > 0);
+  assert.ok(
+    !JSON.stringify(await call(tools, "status")).includes(
+      frame.bytes.toString("base64").slice(0, 40),
+    ),
+  );
+  result(
+    await call(tools, "wait", {
+      waitFor: "element",
+      role: "button",
+      name: "Send",
+      state: "visible",
+    }),
+  );
+  const release = service.requestControl(identity.id);
+  assert.equal(
+    (await call(tools, "interact", { operation: "click", selector: "button" }))
+      .errorCode,
+    "BROWSER_STALE",
+  );
+  release?.();
+  result(await call(tools, "navigate", { action: "handoff" }));
+  assert.equal((await call(tools, "screenshot")).errorCode, "BROWSER_STALE");
+  await service.resume(identity.id);
+  assert.equal(
+    (await call(tools, "interact", { operation: "click", selector: "button" }))
+      .errorCode,
+    "BROWSER_STALE",
+  );
+  result(await call(tools, "navigate", { action: "refresh" }));
+  const child = result<{ text: string }>(
+    await call(tools, "inspect", { frame: "#child", text: "Nested" }),
+  );
+  assert.equal(child.text, "Nested");
+  result(
+    await call(tools, "interact", { operation: "check", label: "Accept" }),
+  );
+  const report = result<{ checks: { name: string; status: string }[] }>(
+    await call(tools, "check", {
+      role: "checkbox",
+      name: "Accept",
+      state: "checked",
+    }),
+  );
+  for (const name of ["Сеть", "JavaScript"])
+    assert.ok(
+      report.checks.some((c) => c.name === name && c.status === "failed"),
+      JSON.stringify(report),
+    );
+  assert.equal(report.checks.at(-1)?.status, "passed");
+  result(
+    await call(tools, "interact", {
+      operation: "uncheck",
+      selector: "#accept",
+    }),
+  );
   const beforeDesktop = result<Capture>(await call(tools, "screenshot"));
   assert.equal(beforeDesktop.screenshot.width, 1280);
   const mobile = result<Page>(
     await call(tools, "navigate", { action: "viewport", preset: "phone" }),
   );
   assert.equal(mobile.snapshot.overflow, 170);
+  await checkEventually(async () => frame?.width === 390);
+  for (const [preset, width, overflow] of [
+    ["desktop", 1280, 0],
+    ["phone", 390, 170],
+    ["tablet", 768, 0],
+    ["phone", 390, 170],
+  ] as const) {
+    const resized = result<Page>(
+      await call(tools, "navigate", { action: "viewport", preset }),
+    );
+    assert.equal(resized.snapshot.overflow, overflow);
+    await checkEventually(async () => frame?.width === width);
+  }
+  const defect = result<{ checks: { name: string; status: string }[] }>(
+    await call(tools, "check"),
+  );
+  assert.equal(defect.checks[0]?.status, "failed", JSON.stringify(defect));
+  service.setPanel(identity, false);
+  assert.equal(frame, undefined);
+  service.setPanel(identity, true);
+  await checkEventually(async () => frame?.width === 390);
+  assert.ok(detach);
+  detach();
   assert.equal(
     (
       await call(tools, "interact", {
@@ -273,7 +400,7 @@ try {
   result(
     await call(tools, "interact", {
       operation: "fill",
-      selector: "input",
+      selector: "form input",
       value: "fixture private field",
     }),
   );
@@ -332,10 +459,46 @@ try {
     await call(tools, "navigate", { action: "reload" }),
   );
   assert.equal(fixed.snapshot.overflow, 0);
+  const rechecked = result<{ checks: { status: string }[] }>(
+    await call(tools, "check"),
+  );
+  assert.equal(rechecked.checks[0]?.status, "passed");
   result(
     await call(tools, "interact", {
       operation: "fill",
-      selector: "input",
+      selector: "form input",
+      value: "fixture private field",
+    }),
+  );
+  const retested = result<Page>(
+    await call(tools, "interact", { operation: "click", selector: "button" }),
+  );
+  assert.match(retested.snapshot.accessibility, /Submitted/);
+  const after = result<Capture & { comparison: { status: string } }>(
+    await call(tools, "screenshot", { compare: phone.screenshot.id }),
+  );
+  assert.equal(after.comparison.status, "uncertain");
+  const repeated = result<{ comparison: { status: string } }>(
+    await call(tools, "screenshot", { compare: after.screenshot.id }),
+  );
+  assert.equal(repeated.comparison.status, "passed");
+  const captures = process.env.CHISEL_BROWSER_CAPTURES;
+  if (captures) {
+    await mkdir(captures, { recursive: true });
+    for (const [name, item] of [
+      ["before", phone],
+      ["after", after],
+      ["desktop-page", beforeDesktop],
+    ] as const)
+      await writeFile(
+        join(captures, name + ".png"),
+        await readFile(fileURLToPath(item.screenshot.uri)),
+      );
+  }
+  result(
+    await call(tools, "interact", {
+      operation: "fill",
+      selector: "form input",
       value: "repeat",
     }),
   );
@@ -353,6 +516,21 @@ try {
     [desktop.screenshot.width, desktop.screenshot.height],
     [1280, 800],
   );
+  const area = result<Capture>(
+    await call(tools, "screenshot", {
+      region: { x: 4, y: 4, width: 180, height: 60 },
+      compare: desktop.screenshot.id,
+    }),
+  );
+  assert.deepEqual([area.screenshot.width, area.screenshot.height], [180, 60]);
+  const elementCapture = result<Capture>(
+    await call(tools, "screenshot", { role: "button", name: "Send" }),
+  );
+  assert.ok(elementCapture.screenshot.width < 180);
+  const full = result<Capture>(
+    await call(tools, "screenshot", { fullPage: true }),
+  );
+  assert.equal(full.screenshot.width, 1280);
   assert.equal(
     (await call(tools, "open", { url: new URL("/redirect", app.url).href }))
       .errorCode,
@@ -362,6 +540,32 @@ try {
     forbiddenHits,
     0,
     "Cross-origin redirect, frame, image, popup and socket must never reach the server",
+  );
+  const redirected = result<Page>(
+    await call(tools, "open", { url: new URL("/allowed", app.url).href }),
+  );
+  assert.ok(permittedHits > 0);
+  result(await call(tools, "navigate", { action: "select", tab: page.id }));
+  result(
+    await call(tools, "navigate", { action: "close", tab: redirected.id }),
+  );
+  result(await call(tools, "navigate", { action: "handoff" }));
+  assert.equal(
+    (await call(tools, "interact", { operation: "click", selector: "button" }))
+      .errorCode,
+    "BROWSER_STALE",
+  );
+  await service.resume(identity.id);
+  assert.equal(
+    (await call(tools, "interact", { operation: "click", selector: "button" }))
+      .errorCode,
+    "BROWSER_STALE",
+  );
+  result(await call(tools, "navigate", { action: "refresh" }));
+  assert.ok(
+    service
+      .activity(identity.id)
+      .some((row) => row.operation === "handoff" && row.status === "done"),
   );
   const sisterTools = await runtime(sibling, approve);
   assert.equal(
@@ -481,11 +685,19 @@ try {
     async () => result<Status>(await call(tools, "status")).tabs.length === 0,
   );
   result(await call(tools, "open", { url: app.url.href }));
+  await checkEventually(async () => connected > 0);
   await settings(true, []);
-  await checkEventually(async () => browserChildren().length === 0);
+  await checkEventually(
+    async () => browserChildren().length === 0 && connected === 0,
+  );
   assert.equal(result<Status>(await call(tools, "status")).tabs.length, 0);
   await settings();
   result(await call(tools, "open", { url: app.url.href }));
+  assert.equal(
+    (await call(tools, "open", { url: invalidCertificate })).errorCode,
+    "BROWSER_NAVIGATION_FAILED",
+  );
+  assert.ok(tlsConnections > 0, "Chromium did not reach the TLS test endpoint");
   assert.equal(forbiddenHits, 0);
   console.log(
     "Browser QA: approvals, viewport 170px → 0px, form, PNG, diagnostics, egress, isolation, cancellation, timeout, disable/enable, crash and revocation.",
@@ -496,6 +708,9 @@ try {
   other.abort();
   await Promise.allSettled(runtimes.map((tools) => tools.dispose()));
   await host.dispose();
+  tlsServer.closeAllConnections();
+  tlsServer.close();
+  resources.stop(true);
   outside.stop(true);
   app.stop(true);
   await rm(directory, { recursive: true, force: true });

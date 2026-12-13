@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { imageLabel } from "../../../media/image-attachment.js";
 import { isGpt62Model } from "../../../models/gpt-6.2.js";
 import type { ReasoningEffortCapability } from "../../../providers/capabilities.js";
 import {
@@ -8,6 +7,7 @@ import {
   providerErrorEvent,
 } from "../../../providers/errors.js";
 import { loadImageInputs } from "../../../providers/image-input.js";
+import { responsesInput } from "../../../providers/responses-input.js";
 import { parseToolArguments } from "../../../providers/tool-arguments.js";
 import { ProviderToolNames } from "../../../providers/tool-names.js";
 import type {
@@ -135,69 +135,9 @@ function catalogEffort(
 // The subscription backend gates its catalog by Codex client version.
 // Use the verified protocol baseline, independent of ChiselCode's release number.
 const CODEX_CATALOG_VERSION = "0.166.0";
-export function responsesInput(
-  request: ProviderRequest,
-  names: ProviderToolNames,
-  images?: ReadonlyMap<string, string>,
-) {
-  return request.messages.flatMap((message) => {
-    const items: Record<string, unknown>[] = [];
-    let parts: Record<string, unknown>[] = [];
-    const flush = () => {
-      if (parts.length) items.push({ role: message.role, content: parts });
-      parts = [];
-    };
-    for (const block of message.content) {
-      if (block.type === "text")
-        parts.push({
-          type: message.role === "assistant" ? "output_text" : "input_text",
-          text: block.text,
-        });
-      else if (block.type === "image") {
-        const data = images?.get(block.image.id);
-        if (message.role === "user")
-          parts.push(
-            data
-              ? {
-                  type: "input_image",
-                  image_url: `data:${block.image.mimeType};base64,${data}`,
-                }
-              : {
-                  type: "input_text",
-                  text: `[Фото недоступно в запросе: ${imageLabel(block.image)}]`,
-                },
-          );
-      } else {
-        flush();
-        if (block.type === "tool_use")
-          items.push({
-            type: "function_call",
-            call_id: block.id,
-            name: names.wire(block.name),
-            arguments: JSON.stringify(block.input),
-          });
-        else {
-          const image = request.toolImages?.get(block.toolUseId);
-          items.push({
-            type: "function_call_output",
-            call_id: block.toolUseId,
-            output: image
-              ? [
-                  { type: "input_text", text: block.content },
-                  {
-                    type: "input_image",
-                    image_url: `data:${image.mimeType};base64,${Buffer.from(image.bytes).toString("base64")}`,
-                  },
-                ]
-              : block.content,
-          });
-        }
-      }
-    }
-    flush();
-    return items;
-  });
-}
+
+export { responsesInput } from "../../../providers/responses-input.js";
+
 export class ChatGptAdapter implements ProviderAdapter {
   readonly providerId = "chatgpt";
   private metadata?: Promise<AccountModel[]>;

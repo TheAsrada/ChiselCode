@@ -1,7 +1,8 @@
 import { isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
-import { crc32, deflateSync, gunzipSync } from "node:zlib";
+import { gunzipSync } from "node:zlib";
 import type { CapturedFrame } from "@opentui/core";
+import { encodedRgb } from "../media/png.js";
 import font from "./preview-font.json.gz" with { type: "file" };
 
 /** RGB PNG from the actual OpenTUI spans. No terminal, display server or host fonts required. */
@@ -49,23 +50,5 @@ export async function framePng(frame: CapturedFrame) {
       left += span.width;
     }
   }
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width);
-  header.writeUInt32BE(height, 4);
-  header[8] = 8;
-  header[9] = 2;
-  return Buffer.concat([
-    Buffer.of(137, 80, 78, 71, 13, 10, 26, 10),
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(bytes)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
-function chunk(type: string, data: Buffer) {
-  const block = Buffer.alloc(12 + data.length);
-  block.writeUInt32BE(data.length);
-  block.write(type, 4);
-  data.copy(block, 8);
-  block.writeUInt32BE(crc32(block.subarray(4, -4)), block.length - 4);
-  return block;
+  return encodedRgb(width, height, bytes);
 }

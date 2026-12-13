@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import {
   BrowserConfigSchema,
+  browserUrl,
+  destinations,
   localUrl,
   ProjectBrowserConfigSchema,
 } from "../../src/browser/config.js";
@@ -38,13 +40,13 @@ test("browser defaults on, keeps explicit disable on upgrade, and permits only a
   ).toEqual({ enabled: true, effective: true });
 });
 
-test("browser targets resolve only numeric loopback and diagnostics omit query and terminal controls", () => {
+test("local targets normalize to numeric loopback and diagnostics omit query and terminal controls", () => {
   expect(localUrl("http://localhost:5173/form?q=private").origin).toBe(
     "http://127.0.0.1:5173",
   );
   expect(localUrl("http://[::1]:5173/").hostname).toBe("[::1]");
   for (const url of [
-    "https://127.0.0.1:5173/",
+    "ftp://127.0.0.1:5173/",
     "http://localhost/",
     "http://localhost.evil:5173/",
     "http://10.0.0.1:5173/",
@@ -162,4 +164,32 @@ test("opt-in browser pane reserves no layout before the first snapshot", async (
   } finally {
     registry.dispose();
   }
+});
+
+test("HTTP(S) trust domains have disjoint ceilings and cannot opt each other in", () => {
+  const local = "https://127.0.0.1:4173",
+    remote = "https://public.example";
+  expect(localUrl("https://localhost:4173/").origin).toBe(local);
+  expect(destinations([local, remote], remote)).toEqual([remote]);
+  expect(destinations([local, remote], local)).toEqual([local]);
+  expect(BrowserConfigSchema.safeParse({ origins: [remote] }).success).toBe(
+    false,
+  );
+  expect(
+    BrowserConfigSchema.safeParse({ publicOrigins: [local] }).success,
+  ).toBe(false);
+  expect(
+    ProjectBrowserConfigSchema.safeParse({ publicOrigins: [remote] }).success,
+  ).toBe(false);
+  for (const url of [
+    "https://[::ffff:127.0.0.1]",
+    "http://169.254.169.254",
+    "http://[fe80::1]",
+    "https://10.2.3.4",
+    "https://internal.local",
+    "https://example.com:4443",
+    "file:///tmp/cache",
+    "https://id:secret@public.example",
+  ])
+    expect(() => browserUrl(url)).toThrow();
 });

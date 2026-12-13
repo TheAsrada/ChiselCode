@@ -103,6 +103,7 @@ export class AnthropicProtocolAdapter implements ProviderAdapter {
           messages: toAnthropicMessages(
             wireRequest.messages,
             await loadImageInputs(wireRequest.messages, request.signal),
+            request.toolImages,
           ),
           tools: toAnthropicTools(wireRequest.tools),
           ...(adaptive ? { thinking: { type: "adaptive" } } : {}),
@@ -343,6 +344,7 @@ export class AnthropicProtocolAdapter implements ProviderAdapter {
           ? ("provider" as const)
           : ("local_estimate" as const),
       };
+      fallback.toolImages = fallback.imageInput === true;
       if (this.options.allowModelMetadata === false) return fallback;
       try {
         const raw = await this.client.models.retrieve(model, undefined, {
@@ -358,6 +360,7 @@ export class AnthropicProtocolAdapter implements ProviderAdapter {
         return {
           ...fallback,
           ...info,
+          toolImages: (info?.imageInput ?? fallback.imageInput) === true,
           reasoningEffort: levels.length
             ? { levels }
             : effort?.supported === false
@@ -428,16 +431,20 @@ function toAnthropicTools(tools: ToolDefinition[]): Anthropic.Tool[] {
 function toAnthropicMessages(
   messages: ChatMessage[],
   images: ReadonlyMap<string, string>,
+  toolImages?: ProviderRequest["toolImages"],
 ): Anthropic.MessageParam[] {
   return messages.map((message) => ({
     role: message.role,
-    content: message.content.map((block) => toAnthropicContent(block, images)),
+    content: message.content.map((block) =>
+      toAnthropicContent(block, images, toolImages),
+    ),
   })) as unknown as Anthropic.MessageParam[];
 }
 
 function toAnthropicContent(
   content: ChatContent,
   images: ReadonlyMap<string, string>,
+  toolImages?: ProviderRequest["toolImages"],
 ): Anthropic.ContentBlockParam {
   switch (content.type) {
     case "text":
@@ -465,13 +472,28 @@ function toAnthropicContent(
         name: content.name,
         input: content.input,
       };
-    case "tool_result":
+    case "tool_result": {
+      const image = toolImages?.get(content.toolUseId);
       return {
         type: "tool_result",
         tool_use_id: content.toolUseId,
-        content: content.content,
+        content:
+          image && !content.isError
+            ? [
+                { type: "text", text: content.content },
+                {
+                  type: "image",
+                  source: {
+                    type: "base64",
+                    media_type: image.mimeType,
+                    data: Buffer.from(image.bytes).toString("base64"),
+                  },
+                },
+              ]
+            : content.content,
         is_error: content.isError ?? false,
       };
+    }
   }
 }
 

@@ -4,6 +4,7 @@ import {
   isNativeShell,
   shellPlanAccess,
 } from "../background/capability.js";
+import { isolatedBrowser } from "../browser/capability.js";
 import {
   commonGitResource,
   gitIdentity,
@@ -53,6 +54,7 @@ export async function preparationAccess(
   scope: readonly string[],
 ): Promise<readonly WorkspaceAccess[]> {
   if (
+    isolatedBrowser(handler) ||
     isBackgroundControl(handler) ||
     isNativeDownload(handler) ||
     isNativeSkillSource(handler)
@@ -123,6 +125,7 @@ export async function executionAccess(
   plan: ToolPlan,
   scope: readonly string[],
 ): Promise<readonly WorkspaceAccess[]> {
+  if (isolatedBrowser(handler)) return [];
   if (isNativeDownload(handler) || isNativeSkillSource(handler)) return []; // Network transfer has no workspace-wide lease. The native writer locks only publication.
   const shell = shellPlanAccess(handler, plan);
   if (shell) return shell;

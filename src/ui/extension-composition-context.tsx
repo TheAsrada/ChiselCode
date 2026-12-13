@@ -19,6 +19,12 @@ import { DEFAULT_THEME, type Palette, THEMES } from "./appearance.js";
 import type { ExtensionFeedback } from "./tui-controller.js";
 
 export type Composition = {
+  browser?: {
+    service: import("../browser/service.js").BrowserService;
+    id: string;
+    build: boolean;
+    full: boolean;
+  };
   binding?: string;
   items: readonly OwnedUiContribution[];
   feedback?: Readonly<Record<string, ExtensionFeedback>>;

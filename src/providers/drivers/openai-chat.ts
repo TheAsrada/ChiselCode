@@ -25,6 +25,7 @@ import {
 } from "../errors.js";
 import { loadImageInputs } from "../image-input.js";
 import { catalogModelLimits, modelInfo } from "../model-metadata.js";
+import { responsesInput } from "../responses-input.js";
 import {
   normalizeStreamError,
   type OpenAIStreamUsage,
@@ -224,6 +225,13 @@ export class OpenAIProtocolAdapter implements ProviderAdapter {
     };
     let observedUsage: TokenUsage | undefined;
     try {
+      if (
+        request.toolImages?.size &&
+        (await this.getCapabilities(request.model)).toolImages
+      ) {
+        yield* this.streamImageResponse(request, names);
+        return;
+      }
       const stream = await this.createCompletionStream(wireRequest, false);
       const toolCalls = new Map<
         number,
@@ -358,6 +366,126 @@ export class OpenAIProtocolAdapter implements ProviderAdapter {
     }
   }
 
+  // Chat Completions tool messages are text-only. Use native Responses for
+  // the single turn containing an opted-in image, preserving tool call IDs.
+  private async *streamImageResponse(
+    request: ProviderRequest,
+    names: ProviderToolNames,
+  ): AsyncIterable<StreamEvent> {
+    const input = responsesInput(
+      request,
+      names,
+      await loadImageInputs(request.messages, request.signal),
+      true,
+    );
+    const stream = await this.client.responses.create(
+      {
+        stream: true,
+        store: false,
+        instructions: request.system,
+        model: request.model,
+        input: input as unknown as OpenAI.Responses.ResponseInput,
+        ...(request.maxTokens ? { max_output_tokens: request.maxTokens } : {}),
+        ...(request.reasoningEffort
+          ? { reasoning: { effort: request.reasoningEffort as Effort } }
+          : {}),
+        tools: names.tools(request.tools).map((tool) => ({
+          type: "function" as const,
+          name: tool.name,
+          description: tool.description,
+          parameters: tool.inputSchema,
+          strict: false,
+        })),
+      },
+      {
+        signal: request.signal,
+        maxRetries: request.transport?.maxRetries ?? 0,
+        timeout:
+          request.transport?.timeoutMs ?? this.options.timeoutMs ?? 600000,
+      },
+    );
+    let text = "";
+    for await (const event of stream) {
+      if (event.type === "response.output_text.delta") {
+        text += event.delta;
+        yield { type: "text_delta", text: event.delta };
+      }
+      if (event.type === "response.incomplete")
+        throw new ProviderError(
+          "output_truncated",
+          "Ответ OpenAI не завершён.",
+        );
+      if (event.type === "error" || event.type === "response.failed")
+        throw new ProviderError("transport", "Ошибка обработки снимка OpenAI.");
+      if (event.type !== "response.completed") continue;
+      const response = event.response;
+      const content: ChatContent[] = [];
+      const ids = new Set<string>();
+      let finalText = "";
+      for (const item of response.output) {
+        if (item.type === "message") {
+          for (const part of item.content) {
+            if (part.type === "refusal")
+              throw new ProviderError("refusal", "Модель отклонила запрос.");
+            finalText += part.text;
+          }
+        }
+        if (item.type === "function_call") {
+          const name = ToolNameSchema.parse(names.domain(item.name));
+          if (
+            !item.call_id ||
+            ids.has(item.call_id) ||
+            item.arguments.length > 1048576
+          )
+            throw new ProviderError(
+              "invalid_tool_arguments",
+              "Некорректный вызов инструмента.",
+            );
+          ids.add(item.call_id);
+          content.push({
+            type: "tool_use",
+            id: item.call_id,
+            name,
+            input: parseToolArguments(item.arguments, name),
+          });
+        }
+      }
+      if (
+        response.status !== "completed" ||
+        !finalText.startsWith(text) ||
+        (!finalText && !ids.size)
+      )
+        throw new ProviderError("transport", "Неполный ответ OpenAI.");
+      if (finalText !== text)
+        yield { type: "text_delta", text: finalText.slice(text.length) };
+      if (finalText) content.unshift({ type: "text", text: finalText });
+      for (const block of content)
+        if (block.type === "tool_use")
+          yield {
+            type: "tool_call",
+            call: { id: block.id, name: block.name, input: block.input },
+          };
+      const usage = response.usage;
+      yield {
+        type: "turn_complete",
+        message: { role: "assistant", content },
+        stopReason: ids.size ? "tool_use" : "end_turn",
+        usage: {
+          inputTokens: usage?.input_tokens ?? 0,
+          contextInputTokens: usage?.input_tokens ?? 0,
+          outputTokens: usage?.output_tokens ?? 0,
+          cacheReadTokens: usage?.input_tokens_details?.cached_tokens,
+        },
+        usageObserved: !!usage,
+      };
+      return;
+    }
+    throw new ProviderError(
+      "transport",
+      "Поток OpenAI завершился преждевременно.",
+    );
+  }
+
   async listModels(): Promise<ModelInfo[]> {
     try {
       const models = await this.client.models.list();
@@ -392,13 +520,13 @@ export class OpenAIProtocolAdapter implements ProviderAdapter {
         process.env.OPENAI_BASE_URL ??
         "https://api.openai.com/v1"
       ).replace(/\/$/, "") === "https://api.openai.com/v1";
-    return {
+    const capability: ModelCapabilities = {
       ...limits,
       imageInput:
         limits.imageInput ??
         (this.options.imageInputModels?.includes(model) ||
         (native &&
-          (nativeEffort.has(model) ||
+          ((nativeEffort.has(model) && model !== "o3-mini") ||
             /^(gpt-4o(?:-mini)?|gpt-4\.1(?:-mini|-nano)?)(?:-\d{4}-\d{2}-\d{2})?$/.test(
               model,
             )))
@@ -416,6 +544,10 @@ export class OpenAIProtocolAdapter implements ProviderAdapter {
               reason:
                 "Для этой модели на шлюзе уровни не объявлены в provider.json.",
             },
+    };
+    return {
+      ...capability,
+      toolImages: native && capability.imageInput === true,
     };
   }
   async countTokens(): Promise<undefined> {

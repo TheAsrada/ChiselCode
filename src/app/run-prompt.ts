@@ -648,40 +648,37 @@ async function runPromptInWorkspace(
   if (subagents)
     events.onSubagentControls?.(subagentControls(subagents, childOwner));
   let supportsImages: boolean | undefined;
-  const imageOutput =
-    provider.providerId === "chatgpt"
-      ? new ToolImageOutput(async (origin) => {
-          if (signal.aborted) return false;
-          supportsImages ??=
-            (await provider.getCapabilities?.(model))?.toolImages === true;
-          if (!supportsImages || signal.aborted) return false;
-          if (origin === THEME_PREVIEW) return true;
-          if (
-            !global.browser?.imageProfiles.includes(selected.profileId) ||
-            !extensionScope.activation("builtin.browser")
-          )
-            return false;
-          try {
-            const [current, policy] = await Promise.all([
-              loadGlobalConfig(options.configPath),
-              readBrowserPolicy(
-                extensionScope.workspaceRoot,
-                options.configPath,
-              ),
-            ]);
-            return (
-              !signal.aborted &&
-              !!extensionScope.activation("builtin.browser") &&
-              policy.enabled &&
-              policy.origins.includes(origin) &&
-              current.browser?.imageProfiles.includes(selected.profileId) ===
-                true
-            );
-          } catch {
-            return false;
-          }
-        })
-      : undefined;
+  const imageOutput = new ToolImageOutput(async (origin) => {
+    if (signal.aborted) return false;
+    try {
+      supportsImages ??=
+        (await provider.getCapabilities?.(model))?.toolImages === true;
+    } catch {
+      return false;
+    }
+    if (!supportsImages || signal.aborted) return false;
+    if (origin === THEME_PREVIEW) return provider.providerId === "chatgpt";
+    if (
+      !global.browser?.imageProfiles.includes(selected.profileId) ||
+      !extensionScope.activation("builtin.browser")
+    )
+      return false;
+    try {
+      const [current, policy] = await Promise.all([
+        loadGlobalConfig(options.configPath),
+        readBrowserPolicy(extensionScope.workspaceRoot, options.configPath),
+      ]);
+      return (
+        !signal.aborted &&
+        !!extensionScope.activation("builtin.browser") &&
+        policy.enabled &&
+        policy.origins.includes(origin) &&
+        current.browser?.imageProfiles.includes(selected.profileId) === true
+      );
+    } catch {
+      return false;
+    }
+  });
   const remoteCommand = options.mcpSkillCommand;
   const historicalSkill = session.messages
     .slice()

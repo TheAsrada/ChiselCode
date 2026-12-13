@@ -16,11 +16,14 @@ import React, {
   useState,
 } from "react";
 import { backgroundActive } from "../background/contracts.js";
+import { serverOrigins } from "../browser/servers.js";
+import { paneKey } from "../browser/ui.js";
 import {
   type CommandProjection,
   composeCommandProjection,
   splitSlashCommand,
 } from "../commands/slash.js";
+import { browserServiceToken } from "../extensions/builtins/browser.js";
 import type { OpenTuiMcpActions } from "../mcp/controller.js";
 import {
   discardImage,
@@ -627,6 +630,19 @@ function OpenTuiScreen({
       : queueOpen
         ? "queue"
         : "dialog";
+  const browserService = uiBinding?.subscription
+    .scopeFor(paneKey)
+    ?.services.lookup(browserServiceToken);
+  const browserId = controller?.conversationId;
+  const browserPanel = browserService?.presentation(browserId);
+  const browserFull = browserPanel?.visible && browserPanel.fullscreen;
+  useEffect(() => {
+    if (!browserService || !browserId || !browserPanel?.visible) return;
+    browserService.suggestions(
+      browserId,
+      serverOrigins(view.backgroundTasks ?? [], browserId),
+    );
+  }, [browserService, browserId, browserPanel?.visible, view.backgroundTasks]);
   const inputOwner = approval
     ? "approval"
     : commandFeedbackActive
@@ -649,7 +665,7 @@ function OpenTuiScreen({
                       ? sideOwner
                       : sidebarFocused
                         ? sidebarOwner
-                        : uiFocus
+                        : uiFocus || browserFull
                           ? `ui-widget:${controller?.conversationId}:${controller?.currentGeneration}`
                           : "main";
   const cancelApprovalChild = approval?.owner?.childId
@@ -858,7 +874,7 @@ function OpenTuiScreen({
     width,
     view.agentTree?.temporary
       ? "show"
-      : home && mode === "auto"
+      : browserFull || ((home || browserPanel?.visible) && mode === "auto")
         ? "hide"
         : mode,
     overlayDismissed,
@@ -886,16 +902,21 @@ function OpenTuiScreen({
       item.snapshot.render?.mode !== "hide",
   );
   const dockExtensionPane =
-    !home &&
-    !contextOnly &&
-    !sidebarDrawer &&
-    width >= 100 &&
-    layout.feedWidth - extensionPaneWidth(layout.feedWidth) >= 42 &&
-    hasExtensionPane;
+    browserFull ||
+    (!home &&
+      !contextOnly &&
+      !sidebarDrawer &&
+      width >= 100 &&
+      layout.feedWidth -
+        extensionPaneWidth(layout.feedWidth, browserPanel?.visible) >=
+        42 &&
+      hasExtensionPane);
   const textWidth = Math.max(
     1,
     layout.feedWidth -
-      (dockExtensionPane ? extensionPaneWidth(layout.feedWidth) : 0),
+      (dockExtensionPane && !browserFull
+        ? extensionPaneWidth(layout.feedWidth, browserPanel?.visible)
+        : 0),
   );
   const openQueue = () => {
     if (pending?.length && inputOwner === "main") setQueueOpen(true);
@@ -1361,6 +1382,18 @@ function OpenTuiScreen({
 
   useUiKeyboard((key) => {
     if (capturedInputOwner(key) !== inputOwner || commandFeedbackActive) return;
+    if (
+      browserFull &&
+      !approval &&
+      inputOwner.startsWith("ui-widget:") &&
+      key.name === "escape"
+    ) {
+      key.preventDefault();
+      key.stopPropagation();
+      setUiFocus(undefined);
+      browserService?.setPresentation(browserId, { fullscreen: false });
+      return;
+    }
     if (inputOwner === "queue") {
       if (key.ctrl && key.name === "tab" && workspace) {
         key.preventDefault();
@@ -2533,6 +2566,7 @@ function OpenTuiScreen({
         !agentActive &&
         !backgroundPanelActive &&
         !backgroundActiveView &&
+        !browserFull &&
         !uiFocus
       }
       editorFocused={
@@ -2555,6 +2589,7 @@ function OpenTuiScreen({
         !extensionActive &&
         !uiOverflow &&
         !uiControls &&
+        !browserFull &&
         !uiFocus
       }
       draft={draft}
@@ -2664,6 +2699,15 @@ function OpenTuiScreen({
         binding: `${controller?.conversationId}/${controller?.currentGeneration}`,
         drafts: controller?.uiFormDrafts,
         paneState: controller?.uiCollapsedPanes,
+        browser:
+          browserService && browserId
+            ? {
+                service: browserService,
+                id: browserId,
+                build: view.agentMode === "build",
+                full: !!browserFull,
+              }
+            : undefined,
         items: view.uiContributions ?? [],
         feedback: view.extensionFeedback,
         palette,

@@ -888,6 +888,14 @@ async function runApplication(
         ? workspace.projectOperation(controller)
         : undefined;
     const operationController = projectOperation?.controller ?? controller;
+    const releaseControl =
+      extensionId === browserId &&
+      tool === "navigate" &&
+      args?.action === "handoff"
+        ? (toolScope ?? scope).services
+            .lookup(browserServiceToken)
+            ?.requestControl(controller.conversationId)
+        : undefined;
     try {
       return await new Promise((resolve) => {
         const item: QueuedTabOperation = {
@@ -907,6 +915,7 @@ async function runApplication(
         else void executeOperation(operationController, item);
       });
     } finally {
+      releaseControl?.();
       projectOperation?.release();
     }
   };

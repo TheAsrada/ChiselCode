@@ -6,7 +6,12 @@ import { WorkspacePolicy } from "../security/workspace-policy.js";
 import { withLock } from "../sessions/lock.js";
 import type { GlobalConfig } from "../types/domain.js";
 import { replaceAtomicFile } from "../utils/atomic-file.js";
-import { ProjectBrowserConfigSchema } from "./config.js";
+import {
+  BrowserConfigSchema,
+  browserUrl,
+  isLocal,
+  ProjectBrowserConfigSchema,
+} from "./config.js";
 
 export async function toggleBrowser(
   root: string | undefined,
@@ -48,5 +53,42 @@ export async function toggleBrowser(
     } finally {
       await rm(temporary, { force: true });
     }
+  });
+}
+
+export type BrowserPreference =
+  | { origin: string; grant: boolean }
+  | { profile: string; grant: boolean }
+  | { live: "auto" | "slow" | "off" }
+  | { autoOpen: boolean };
+
+export async function updateBrowserPreference(
+  configPath: string | undefined,
+  change: BrowserPreference,
+) {
+  await updateGlobalConfig(configPath, (global) => {
+    const browser = BrowserConfigSchema.parse(global.browser ?? {});
+    const changeList = (list: string[], value: string, grant: boolean) =>
+      grant
+        ? [...new Set([...list, value])]
+        : list.filter((item) => item !== value);
+    if ("origin" in change) {
+      const url = browserUrl(change.origin);
+      const key = isLocal(url) ? "origins" : "publicOrigins";
+      browser[key] = changeList(
+        (browser[key] ?? []).map((v) => browserUrl(v).origin),
+        url.origin,
+        change.grant,
+      );
+    } else if ("profile" in change) {
+      if (change.grant && !Object.hasOwn(global.profiles, change.profile))
+        throw new Error("Подключение больше недоступно.");
+      browser.imageProfiles = changeList(
+        browser.imageProfiles,
+        change.profile,
+        change.grant,
+      );
+    } else Object.assign(browser, change);
+    return { ...global, browser: BrowserConfigSchema.parse(browser) };
   });
 }

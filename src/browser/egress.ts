@@ -6,8 +6,11 @@ import {
   type ServerResponse,
   validateHeaderValue,
 } from "node:http";
-import type { Socket } from "node:net";
+import { connect, type Socket } from "node:net";
 import type { Duplex } from "node:stream";
+
+import { UrlPolicy, urlHostname } from "../web/url-policy.js";
+import { isLocal } from "./config.js";
 
 const hopHeaders = [
   "connection",
@@ -40,15 +43,30 @@ function socketFailure(socket: Duplex, status: number) {
   );
 }
 
-/** Chromium cannot reach host IP sockets directly. Only this Unix HTTP bridge
- * can dial the one approved numeric loopback address; DNS is never involved. */
+/** Freeze a single trust domain for the lifetime of the network namespace.
+ * Resolve once per connection, validate every answer, then dial a numeric IP. */
 export async function startEgress(
   path: string,
-  origin: string,
+  origins: string[],
   allowed: () => Promise<boolean>,
+  resolver = new UrlPolicy(),
 ) {
-  const target = new URL(origin);
-  const address = target.hostname.replace(/^\[|\]$/g, "");
+  const targets = origins.map((value) => new URL(value));
+  const first = targets[0];
+  if (!first || targets.some((url) => isLocal(url) !== isLocal(first)))
+    throw new Error("Смешение сетевых профилей запрещено.");
+  const resolve = async (target: URL) => {
+    const address = isLocal(target)
+      ? urlHostname(target)
+      : (await resolver.resolve(target.origin, AbortSignal.timeout(6500)))
+          .addresses[0]?.address;
+    if (!address || closed || !(await allowed()) || closed)
+      throw new Error("Адрес недоступен.");
+    return {
+      address,
+      port: Number(target.port || (target.protocol === "https:" ? 443 : 80)),
+    };
+  };
   const active = new Set<Duplex>();
   let closed = false;
   const track = (socket: Duplex) => {
@@ -64,8 +82,8 @@ export async function startEgress(
       const url = new URL(message.url ?? "");
       if (
         url.protocol !== (webSocket ? "ws:" : "http:") ||
-        url.host !== target.host ||
-        message.headers.host !== target.host ||
+        !targets.some((t) => t.protocol === "http:" && t.host === url.host) ||
+        message.headers.host !== url.host ||
         url.username ||
         url.password ||
         closed ||
@@ -79,14 +97,16 @@ export async function startEgress(
     }
   };
 
-  const forward = (
+  const forward = async (
     incoming: { method?: string; headers: IncomingHttpHeaders },
     url: URL,
     upgrades: boolean,
   ) => {
+    const target = new URL("http://" + url.host);
+    const { address, port } = await resolve(target);
     const outgoing = request({
       hostname: address,
-      port: Number(target.port),
+      port: port,
       path: url.pathname + url.search,
       method: incoming.method,
       headers: {
@@ -100,10 +120,7 @@ export async function startEgress(
     outgoing.on("socket", (socket: Socket) => {
       track(socket);
       socket.once("connect", () => {
-        if (
-          socket.remoteAddress !== address ||
-          socket.remotePort !== Number(target.port)
-        )
+        if (socket.remoteAddress !== address || socket.remotePort !== port)
           socket.destroy();
       });
     });
@@ -118,7 +135,11 @@ export async function startEgress(
       return;
     }
     if (response.destroyed) return;
-    const outgoing = forward(incoming, url, false);
+    const outgoing = await forward(incoming, url, false);
+    if (response.destroyed || closed) {
+      outgoing.destroy();
+      return;
+    }
     response.once("close", () => outgoing.destroy());
     outgoing.on("error", () => {
       if (!response.headersSent) response.writeHead(502);
@@ -128,7 +149,13 @@ export async function startEgress(
       const responseHeaders = headers(upstream.headers);
       // Disallow alternative transports and host-triggered downloads.
       delete responseHeaders["alt-svc"];
-      delete responseHeaders["content-disposition"];
+      if (
+        /^\s*attachment/i.test(responseHeaders["content-disposition"] ?? "")
+      ) {
+        upstream.destroy();
+        response.writeHead(403, { connection: "close" }).end();
+        return;
+      }
       response.writeHead(upstream.statusCode ?? 502, responseHeaders);
       upstream.on("error", () => response.destroy());
       upstream.pipe(response);
@@ -160,7 +187,11 @@ export async function startEgress(
       return;
     }
     if (downstream.destroyed) return;
-    const outgoing = forward(incoming, url, true);
+    const outgoing = await forward(incoming, url, true);
+    if (downstream.destroyed || closed) {
+      outgoing.destroy();
+      return;
+    }
     downstream.once("close", () => outgoing.destroy());
     outgoing.on("error", () => socketFailure(downstream, 502));
     outgoing.on("response", (response) => {
@@ -189,8 +220,41 @@ export async function startEgress(
   // Chromium uses CONNECT even for ws://. Admit only a bounded cleartext
   // WebSocket handshake for the same origin before opening an upstream socket.
   server.on("connect", (incoming, downstream, head) => {
-    if (incoming.url !== target.host || incoming.headers.host !== target.host) {
+    const target = targets.find(
+      (t) =>
+        incoming.url ===
+        t.hostname + ":" + (t.port || (t.protocol === "https:" ? "443" : "80")),
+    );
+    if (!target || incoming.headers.host !== incoming.url || closed) {
       socketFailure(downstream, 403);
+      return;
+    }
+    if (target.protocol === "https:") {
+      // Chromium performs end-to-end TLS validation. No MITM and no upstream
+      // proxy. Only an explicitly admitted HTTPS authority can create a tunnel.
+      downstream.pause();
+      void resolve(target)
+        .then(({ address, port }) => {
+          if (closed || downstream.destroyed) return;
+          const upstream = connect({ host: address, port });
+          track(upstream);
+          upstream.setTimeout(10000, () => upstream.destroy());
+          downstream.once("close", () => upstream.destroy());
+          upstream.once("close", () => downstream.destroy());
+          upstream.once("connect", () => {
+            if (
+              closed ||
+              upstream.remoteAddress !== address ||
+              upstream.remotePort !== port
+            )
+              return upstream.destroy();
+            upstream.setTimeout(0);
+            downstream.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+            if (head.length) upstream.write(head);
+            upstream.pipe(downstream).pipe(upstream);
+          });
+        })
+        .catch(() => socketFailure(downstream, 403));
       return;
     }
     let pending = Buffer.alloc(0);

@@ -1,5 +1,8 @@
 /** @jsxImportSource @opentui/react */
+
+import { useTerminalDimensions } from "@opentui/react";
 import React, { type ReactNode, useContext, useEffect, useState } from "react";
+import { paneKey } from "../browser/ui.js";
 import type { UiNativeProps } from "../extension-sdk/ui-composition.js";
 import type {
   UiActionUse,
@@ -161,8 +164,10 @@ export function UiCompositionNotices({
 }
 
 /** Independent panes remain available even when the built-in sidebar is closed. */
-export const extensionPaneWidth = (width: number) =>
-  Math.min(44, Math.max(24, Math.floor(width / 3)));
+export const extensionPaneWidth = (width: number, browser = false) =>
+  browser
+    ? Math.min(width - 42, Math.floor(width * 0.57))
+    : Math.min(44, Math.max(24, Math.floor(width / 3)));
 export function UiPaneRegion({
   placement,
   width,
@@ -173,6 +178,7 @@ export function UiPaneRegion({
   narrow?: boolean;
 }) {
   const context = useContext(Context);
+  const { height: terminalHeight } = useTerminalDimensions();
   const items = context.items.filter(
     (item) =>
       item.descriptor.slot === "pane" &&
@@ -182,11 +188,22 @@ export function UiPaneRegion({
           item.descriptor.placement === "sidebar")) &&
       item.snapshot.render?.mode !== "hide",
   );
+  const full = context.browser?.full && placement === "sidebar";
+  const compact = terminalHeight < 27;
   const collapsed = context.collapsed ?? new Set<string>();
   if (!items.length) return null;
   return (
     <box
-      width={placement === "sidebar" ? extensionPaneWidth(width) : "100%"}
+      width={
+        placement === "sidebar" && !full
+          ? extensionPaneWidth(width, !!context.browser)
+          : "100%"
+      }
+      position={full ? "absolute" : "relative"}
+      top={full ? 0 : undefined}
+      left={full ? 0 : undefined}
+      height={full ? "100%" : undefined}
+      backgroundColor={full ? context.palette.bg : undefined}
       minWidth={0}
       minHeight={0}
       flexShrink={0}
@@ -204,22 +221,40 @@ export function UiPaneRegion({
           borderStyle="rounded"
           flexDirection="column"
         >
-          <DialogAction
-            label={`${collapsed.has(item.key) ? ">" : "v"} ${item.descriptor.title}`}
-            palette={context.palette}
-            onSelect={() => context.togglePane?.(item.key)}
-          />
+          {(!compact || item.key !== paneKey || collapsed.has(item.key)) && (
+            <DialogAction
+              label={`${collapsed.has(item.key) ? ">" : "v"} ${item.descriptor.title}`}
+              palette={context.palette}
+              onSelect={() => context.togglePane?.(item.key)}
+            />
+          )}
           {!collapsed.has(item.key) && (
             <TerminalScrollbox
-              maxHeight={placement === "sidebar" ? undefined : 10}
+              maxHeight={
+                placement === "sidebar"
+                  ? undefined
+                  : context.browser
+                    ? Math.max(4, terminalHeight - 12)
+                    : 10
+              }
               minHeight={0}
             >
-              <PaneFeedback itemKey={item.key} />
+              {(item.key !== paneKey ||
+                context.feedback?.[item.key]?.tone !== "info") && (
+                <PaneFeedback itemKey={item.key} />
+              )}
               {item.snapshot.state === "ready" &&
               item.snapshot.render?.content ? (
                 <Element
                   instance={`pane:${item.key}`}
-                  node={item.snapshot.render.content}
+                  node={
+                    item.key === paneKey && compact
+                      ? compactBrowser(
+                          item.snapshot.render.content,
+                          terminalHeight,
+                        )
+                      : item.snapshot.render.content
+                  }
                   item={item}
                   native={null}
                   values={{}}
@@ -231,6 +266,11 @@ export function UiPaneRegion({
                     : "Данные недоступны"}
                 </text>
               )}
+              {item.key === paneKey &&
+                context.feedback?.[item.key]?.tone === "info" &&
+                context.feedback[item.key]?.message?.includes(
+                  "capture.png",
+                ) && <PaneFeedback itemKey={item.key} />}
             </TerminalScrollbox>
           )}
         </box>
@@ -406,4 +446,13 @@ export function UiCompositionControls({
       />
     </OpenTuiDialog>
   );
+}
+
+function compactBrowser(node: UiNode, height: number): UiNode {
+  if (node.type !== "box") return node;
+  const live = node.children.find((child) => child.key === "browser-frame");
+  if (!live) return node;
+  const rest = node.children.filter((child) => child !== live);
+  rest.splice(height < 16 ? 0 : 1, 0, live);
+  return { ...node, children: rest };
 }

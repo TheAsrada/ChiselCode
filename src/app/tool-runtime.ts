@@ -1,5 +1,6 @@
 import type { BackgroundOwnerBinding } from "../background/service.js";
 import { backgroundServiceToken } from "../extensions/builtins/background.js";
+import { browserServiceToken } from "../extensions/builtins/browser.js";
 import { worktreeServiceToken } from "../extensions/builtins/worktrees.js";
 import type { WorkspaceExtensionScope } from "../extensions/host.js";
 import { attachExtensionTools } from "../extensions/tools.js";
@@ -126,9 +127,11 @@ export async function createSessionToolRuntime(input: {
   let extensionBinding:
     | import("../extensions/contracts.js").Disposable
     | undefined;
+  let detachBrowser: (() => void) | undefined;
   let disposal: Promise<void> | undefined;
   const dispose = () =>
     (disposal ??= (async () => {
+      detachBrowser?.();
       invocationLifetime.abort();
       const failures: unknown[] = [];
       for (const cleanup of [
@@ -268,6 +271,14 @@ export async function createSessionToolRuntime(input: {
         unavailable: (handler) => git.reason(handler),
       },
     );
+    const browserOwner = tools.executor.context.conversationOwner;
+    if (browserOwner)
+      detachBrowser = events.subscribe((event) => {
+        if (!event.name?.startsWith("ext:builtin.browser:")) return;
+        scope.services
+          .lookup(browserServiceToken)
+          ?.observe(browserOwner, event);
+      });
     await tools.catalog.addProvider(web);
     mcpBinding = mcp ? new McpRuntimeBinding(mcp, tools.catalog) : undefined;
     extensionBinding = await attachExtensionTools(scope, tools.catalog);

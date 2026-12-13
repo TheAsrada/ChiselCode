@@ -1,5 +1,6 @@
 import type { ElementHandle, Locator, Page, Request } from "playwright-core";
 import { RuntimeError } from "../runtime/errors.js";
+import { type Check, check, layoutChecks } from "./qa.js";
 
 export const viewports = {
   phone: { width: 390, height: 844 },
@@ -38,6 +39,15 @@ type Entry = {
   status?: number;
   durationMs?: number;
 };
+export type Query = {
+  ref?: string;
+  selector?: string;
+  role?: Parameters<Page["getByRole"]>[0];
+  name?: string;
+  text?: string;
+  label?: string;
+  frame?: string;
+};
 type Target = Locator | ElementHandle;
 type Ref = { id: string; label: string; element: ElementHandle };
 const candidates =
@@ -46,6 +56,65 @@ const secretControls = "input,textarea,select,[contenteditable],[data-private]";
 
 export class BrowserPage {
   private sequence = 0;
+  get cursor() {
+    return this.sequence;
+  }
+  private sinceNavigation = 0;
+  private confidential = false;
+  private navigation = 0;
+  get revision() {
+    return this.navigation;
+  }
+  protect() {
+    this.confidential = true;
+    this.invalidate(false);
+    this.url = "[скрыто]";
+    this.title = "Личный ввод";
+    this.console.length = 0;
+    this.network.length = 0;
+  }
+  async checks(): Promise<Check[]> {
+    const diagnostics = (
+      entries: Entry[],
+      kind: string,
+      predicate: (entry: Entry) => boolean,
+    ) => {
+      const failures = entries.filter(
+        (row) => row.cursor > this.sinceNavigation && predicate(row),
+      ).length;
+      if (
+        !failures &&
+        entries.length === 96 &&
+        (entries[0]?.cursor ?? 0) > this.sinceNavigation
+      )
+        return {
+          name: kind,
+          status: "uncertain" as const,
+          detail: "Журнал усечён",
+        };
+      return check(kind, failures, "ошибок");
+    };
+    return [
+      ...(await layoutChecks(this.page)),
+      diagnostics(this.console, "JavaScript", (e) => e.type === "pageerror"),
+      diagnostics(
+        this.network,
+        "Сеть",
+        (e) => e.type === "failed" || (e.status ?? 0) >= 400,
+      ),
+    ];
+  }
+  async frame() {
+    return this.page.screenshot({
+      type: "jpeg",
+      quality: 72,
+      scale: "css",
+      caret: "initial",
+      timeout: 1800,
+      mask: [this.page.locator(secretControls + ",iframe,frame")],
+      maskColor: "#68768d",
+    });
+  }
   private documentRevision = 0;
   private readonly refs = new Map<string, Ref>();
   private readonly console: Entry[] = [];
@@ -65,13 +134,14 @@ export class BrowserPage {
   constructor(
     readonly id: string,
     readonly page: Page,
-    changed: () => void,
+    changed: (diagnostic?: boolean) => void,
   ) {
     page.setDefaultTimeout(4_000);
     page.setDefaultNavigationTimeout(8_000);
     page.on("framenavigated", (frame) => {
       if (frame !== page.mainFrame()) return;
-      this.url = cleanUrl(frame.url());
+      this.sinceNavigation = this.sequence;
+      this.url = this.confidential ? "[скрыто]" : cleanUrl(frame.url());
       this.title = "";
       this.invalidate();
       changed();
@@ -144,7 +214,17 @@ export class BrowserPage {
         }),
       );
     });
-    this.notify = changed;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    page.once("close", () => clearTimeout(timer));
+    this.notify = () => {
+      if (!timer && !page.isClosed()) {
+        timer = setTimeout(() => {
+          timer = undefined;
+          changed(true);
+        }, 80);
+        timer.unref();
+      }
+    };
   }
 
   private readonly notify: () => void;
@@ -160,6 +240,7 @@ export class BrowserPage {
   }
 
   private push(target: Entry[], entry: Omit<Entry, "cursor">) {
+    if (this.confidential) return;
     target.push({ cursor: ++this.sequence, ...entry });
     if (target.length > 96) target.shift();
     this.notify();
@@ -177,8 +258,9 @@ export class BrowserPage {
     };
   }
 
-  invalidate() {
+  invalidate(navigation = true) {
     this.documentRevision++;
+    if (navigation) this.navigation++;
     this.snapshot = undefined;
     this.preview = undefined;
     for (const { element } of this.refs.values())
@@ -187,8 +269,10 @@ export class BrowserPage {
   }
 
   async capture() {
+    if (this.confidential)
+      throw new RuntimeError("BROWSER_ACCESS_DENIED", "Личный ввод защищён.");
     const page = this.page;
-    this.invalidate();
+    this.invalidate(false);
     const revision = this.documentRevision;
     const [title, accessibility, overflow] = await Promise.all([
       page.title(),
@@ -239,7 +323,7 @@ export class BrowserPage {
       for (const { element } of refs) void element.dispose().catch(() => {});
       throw new RuntimeError(
         "BROWSER_STALE",
-        "Page changed during capture. Refresh the snapshot.",
+        "Документ изменился. Получите новый снимок.",
       );
     }
     for (const ref of refs) {
@@ -266,7 +350,17 @@ export class BrowserPage {
     };
   }
 
-  async target(input: { ref?: string; selector?: string }): Promise<Target> {
+  locator(input: Query) {
+    const scope = input.frame
+      ? this.page.frameLocator("css=" + input.frame)
+      : this.page;
+    if (input.role)
+      return scope.getByRole(input.role, { name: input.name, exact: true });
+    if (input.label) return scope.getByLabel(input.label, { exact: true });
+    if (input.text) return scope.getByText(input.text, { exact: true });
+    return scope.locator("css=" + input.selector);
+  }
+  async target(input: Query): Promise<Target> {
     if (input.ref) {
       const ref = this.refs.get(input.ref);
       if (
@@ -278,14 +372,14 @@ export class BrowserPage {
         return ref.element;
       throw new RuntimeError(
         "BROWSER_STALE",
-        "Element reference expired or belongs to another tab. Refresh the snapshot.",
+        "Ссылка устарела. Обновите снимок доступности.",
       );
     }
-    const locator = this.page.locator(`css=${input.selector}`);
+    const locator = this.locator(input);
     if ((await locator.count()) !== 1)
       throw new RuntimeError(
         "BROWSER_STALE",
-        "CSS selector must match exactly one element. Refresh the snapshot.",
+        "Уточните цель до одного элемента или обновите снимок доступности.",
       );
     return locator;
   }
@@ -297,6 +391,15 @@ export class BrowserPage {
       return {
         tag: node.tagName.toLowerCase(),
         role: node.getAttribute("role"),
+        checked:
+          node instanceof HTMLInputElement &&
+          ["radio", "checkbox"].includes(node.type)
+            ? node.checked
+            : undefined,
+        disabled: node.matches(":disabled"),
+        invalid: node.matches(":invalid"),
+        overflowX: Math.max(0, node.scrollWidth - node.clientWidth),
+        overflowY: Math.max(0, node.scrollHeight - node.clientHeight),
         text:
           node.matches(
             "input,textarea,select,[contenteditable],[data-private]",
@@ -345,9 +448,14 @@ export class BrowserPage {
     return (kind === "console" ? this.console : this.network).slice(-3);
   }
 
-  async screenshot(target?: Target, maskSelector?: string, fullPage = false) {
+  async screenshot(
+    target?: Target,
+    maskSelector?: string,
+    fullPage = false,
+    region?: { x: number; y: number; width: number; height: number },
+  ) {
     const mask = [
-      this.page.locator(secretControls),
+      this.page.locator(secretControls + ",iframe,frame"),
       ...(maskSelector ? [this.page.locator(`css=${maskSelector}`)] : []),
     ];
     const options = {
@@ -365,7 +473,7 @@ export class BrowserPage {
       if (!bounds || bounds.width > 1600 || bounds.height > 1200)
         throw new RuntimeError(
           "BROWSER_LIMIT",
-          "Element is hidden or exceeds 1600 × 1200 pixels. Capture the viewport instead.",
+          "Элемент скрыт или больше 1600 × 1200. Снимите видимую область.",
         );
       const [x, y] = await this.page.evaluate(() => [
         window.scrollX,
@@ -386,24 +494,21 @@ export class BrowserPage {
       if (tooLarge)
         throw new RuntimeError(
           "BROWSER_LIMIT",
-          "Full page exceeds 1600 × 1200 pixels. Capture the viewport instead.",
+          "Страница больше 1600 × 1200. Снимите видимую область.",
         );
       clip = { x: 0, y: 0, width: 1600, height: 1200 };
     }
     const png = await this.page.screenshot({
       ...options,
       fullPage: fullPage || !!target,
-      clip,
+      clip: region ?? clip,
     });
     const width = png.readUInt32BE(16);
     const height = png.readUInt32BE(20);
     if (width > 1600 || height > 1200)
-      throw new RuntimeError(
-        "BROWSER_LIMIT",
-        "Screenshot exceeds 1600 × 1200 pixels.",
-      );
+      throw new RuntimeError("BROWSER_LIMIT", "Снимок больше 1600 × 1200.");
     if (png.length > 2 * 1024 * 1024)
-      throw new RuntimeError("BROWSER_LIMIT", "Screenshot exceeds 2 MiB.");
+      throw new RuntimeError("BROWSER_LIMIT", "Снимок превышает 2 МиБ.");
     if (width * height <= 1_048_576 && png.length <= 28_000)
       this.preview = png.toString("base64");
     else this.preview = undefined;
