@@ -185,7 +185,13 @@ test("LSP card explains Plan and disables explicit launch without asking the run
   }
 });
 
-test("explicit LSP trust waits for the pending autosave acknowledgement", async () => {
+test("explicit LSP trust waits for the pending autosave acknowledgement", () =>
+  checkPendingAutosave("trust"));
+
+test("a server toggle uses the revision acknowledged by manual LSP autosave", () =>
+  checkPendingAutosave("toggle"));
+
+async function checkPendingAutosave(action: "trust" | "toggle") {
   const directory = await mkdtemp(join(tmpdir(), "chisel-lsp-trust-barrier-"));
   const configPath = join(directory, "config.json");
   await saveGlobalConfig(
@@ -237,6 +243,9 @@ test("explicit LSP trust waits for the pending autosave acknowledgement", async 
     trustCalls++;
     return originalTrust(...args);
   };
+  const controls: { current: SettingsPanelControl | undefined } = {
+    current: undefined,
+  };
   const ui = await testRender(
     <OpenTuiLspSettings
       actions={actions}
@@ -245,7 +254,7 @@ test("explicit LSP trust waits for the pending autosave acknowledgement", async 
       height={40}
       active
       focused
-      controls={{ current: undefined }}
+      controls={controls}
       onDirty={() => {}}
       fieldTarget="node"
     />,
@@ -253,7 +262,7 @@ test("explicit LSP trust waits for the pending autosave acknowledgement", async 
   );
   const frame = async () =>
     act(async () => {
-      await new Promise((done) => setTimeout(done, 5));
+      await new Promise<void>((done) => setImmediate(done));
       await ui.renderOnce();
     });
   const until = async (ready: () => boolean) => {
@@ -265,7 +274,8 @@ test("explicit LSP trust waits for the pending autosave acknowledgement", async 
   };
   const click = async (id: string) => {
     await until(() => !!ui.renderer.root.findDescendantById(id));
-    const row = ui.renderer.root.findDescendantById(id)!;
+    const row = ui.renderer.root.findDescendantById(id);
+    if (!row) throw new Error(ui.captureCharFrame());
     await act(async () => ui.mockMouse.click(row.x + 1, row.y));
     await frame();
   };
@@ -277,6 +287,33 @@ test("explicit LSP trust waits for the pending autosave acknowledgement", async 
     );
     await click("lsp-row-enabled");
     await until(() => saving);
+    if (action === "toggle") {
+      await click("lsp-global");
+      await act(async () => controls.current?.search?.());
+      await until(() => !!ui.renderer.currentFocusedEditor);
+      await act(async () => ui.mockInput.pasteBracketedText("python"));
+      await until(
+        () =>
+          !!ui.renderer.root.findDescendantById("lsp-row-server-auto-python"),
+      );
+      await act(async () => ui.mockInput.pressKey("RETURN"));
+      await until(
+        () =>
+          !ui.renderer.currentFocusedEditor &&
+          ui.captureCharFrame().includes("Python · Pyright"),
+      );
+      await frame();
+      await click("lsp-toggle-server-auto-python");
+      await until(() => !!ui.renderer.root.findDescendantById("lsp-applying"));
+      await act(async () => release?.());
+      await until(() =>
+        ui.captureCharFrame().includes("Сохранено. Включённый сервер"),
+      );
+      const saved = JSON.parse(await readFile(configPath, "utf8")).lsp;
+      expect(saved.servers.fixture.enabled).toBe(false);
+      expect(saved.serverOverrides["auto-python"].enabled).toBe(false);
+      return;
+    }
     await click("lsp-row-trust");
     expect(trustCalls).toBe(0);
     expect(
@@ -295,4 +332,4 @@ test("explicit LSP trust waits for the pending autosave acknowledgement", async 
     act(() => ui.renderer.destroy());
     await rm(directory, { recursive: true, force: true });
   }
-});
+}

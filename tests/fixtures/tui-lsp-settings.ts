@@ -542,7 +542,7 @@ export async function runLspTuiScenario(
     await choose("lsp-row-server-auto-python");
     await choose("lsp-row-server-enabled");
     await wait(
-      () => setup.captureCharFrame().includes("Сохранено"),
+      () => setup.captureCharFrame().includes("Сохранено. Включённый сервер"),
       "Individual quick patch failed",
     );
     assert.equal(

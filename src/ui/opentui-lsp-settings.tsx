@@ -282,9 +282,15 @@ export function OpenTuiLspSettings({
     setEditing(undefined);
     return next;
   };
-  const quick = (operation: () => Promise<LspSettingsState>) => {
+  const quick = (
+    operation: (current: LspSettingsState) => Promise<LspSettingsState>,
+  ) => {
     run(async (signal) => {
-      const next = await operation();
+      // Search can expose toggles while the manual form is still saving.
+      if (!(await autosave.flush()) || !alive.current || signal.aborted) return;
+      const current = stateRef.current;
+      if (!current) return;
+      const next = await operation(current);
       if (!alive.current || signal.aborted) return;
       // Quick patches own no executable/argv fields. Keep the independent form intact.
       apply(next);
@@ -532,8 +538,8 @@ export function OpenTuiLspSettings({
   const card = view?.servers.find((server) => server.id === cardId);
   const toggleServer = (server: LspManagedServer) => {
     if (!state) return;
-    quick(() =>
-      actions.setServerEnabled(scope, server.id, !server.enabled, state),
+    quick((latest) =>
+      actions.setServerEnabled(scope, server.id, !server.enabled, latest),
     );
   };
   const overallToggle = () => {
@@ -544,7 +550,7 @@ export function OpenTuiLspSettings({
       setNotice("Анализ выключен для всех проектов. Измените общую настройку.");
       return;
     }
-    quick(() => actions.setEnabled(scope, !view.enabled, state));
+    quick((latest) => actions.setEnabled(scope, !view.enabled, latest));
   };
   const refreshBaseline = () =>
     run(async (signal) => {
@@ -713,7 +719,9 @@ export function OpenTuiLspSettings({
               value: "Общий выбор; отдельные переключатели сохраняются",
               activate: () =>
                 state &&
-                quick(() => actions.setStrategy(scope, undefined, state)),
+                quick((latest) =>
+                  actions.setStrategy(scope, undefined, latest),
+                ),
             },
           ]
         : []),
@@ -725,7 +733,7 @@ export function OpenTuiLspSettings({
             ? "Выбор по языку файла; запуск по запросу"
             : "Установленный вручную stdio LSP; точное доверие",
         activate: () =>
-          state && quick(() => actions.setStrategy(scope, mode, state)),
+          state && quick((latest) => actions.setStrategy(scope, mode, latest)),
       })),
       ...(scope === "project"
         ? Object.keys(global.servers).map((id) => ({
@@ -734,10 +742,10 @@ export function OpenTuiLspSettings({
             value: "Ручной сервер этого проекта; не выдаёт доверие",
             activate: () =>
               state &&
-              quick(() =>
+              quick((latest) =>
                 actions.saveProject(
-                  { ...state.project, mode: "custom", serverId: id },
-                  state.projectRevision,
+                  { ...latest.project, mode: "custom", serverId: id },
+                  latest.projectRevision,
                 ),
               ),
           }))
@@ -761,8 +769,8 @@ export function OpenTuiLspSettings({
         value: "Удаляет только выбранное исключение",
         activate: () =>
           state &&
-          quick(() =>
-            actions.setServerEnabled(scope, card.id, undefined, state),
+          quick((latest) =>
+            actions.setServerEnabled(scope, card.id, undefined, latest),
           ),
       },
       {
@@ -903,7 +911,7 @@ export function OpenTuiLspSettings({
               value: "Сохраняет стратегию, serverId и исключения серверов",
               activate: () =>
                 state &&
-                quick(() => actions.setEnabled(scope, undefined, state)),
+                quick((latest) => actions.setEnabled(scope, undefined, latest)),
             },
           ]
         : []),
