@@ -60,6 +60,19 @@ CHISEL_CAPTURE_DIR=dist/background-owner-captures bun tests/fixtures/tui-backgro
 
 Диагностика shell проверяется отдельно командой `bun test tests/unit/shell-runtime.test.ts`. Файл запускает настоящий fallback executor с упавшей проверкой и сверяет полный traceback и exit code; pure-проверки CMD воспроизводят `;`, Unix pipeline и нечитаемый текст ошибки без подмены оболочки. Windows-only сценарии CMD/Python и UTF-8 выполняются только на Windows и уже входят в её Native validation.
 
+## Проверка уточнений
+
+`bun test tests/integration/ask-user.test.ts` проверяет [уточнение](../ask-user.md) через CLI и OpenTUI с локальным провайдером. Сценарий продолжает сохранённый ход, отклоняет повторный ответ, проверяет отключение вопросов и показывает отдельное подтверждение записи. Он также проверяет ответ readonly-помощнику через F7 и отмену вопроса после `/resume`.
+
+Для [кадров OpenTUI](../ask-user.md#узкий-терминал) в размерах 120×40 и 64×20 выполните следующие команды.
+
+```bash
+CHISEL_CAPTURE_DIR=dist/question-captures bun tests/fixtures/ask-user.ts
+python scripts/render-terminal-captures.py dist/question-captures
+```
+
+Чтобы проверить CLI после `bun run compile`, задайте `CHISEL_ASK_BINARY` с путём к `dist/chisel` или `dist/chisel.exe` при запуске сценария. Интерфейс в этом сценарии загружается из исходников.
+
 ## Проверка помощников
 
 [Внутренний контракт помощников](../architecture/subagents.md) описывает привязанные к владельцу порты, дочерний runtime, ограничения и независимые записи расходов. Это внутренний linked-code API, а не внешний SDK.
@@ -85,7 +98,7 @@ bun tests/fixtures/command-packaging.ts
 
 `lsp-runtime.test.ts` проверяет и bundled Auto без paths/trust/Node setup, и custom backend через ordinary composition/executor/permissions/EditingService/store: TS error → read observation → valid edit → observed update, navigation, shared generation, Plan/deny/restart/revocation. Protocol peer используется отдельно для byte framing, old/versionless pushes, provisional empty, Full/Incremental, cancellation/EOF/crash/caps/cache и process-tree cleanup. Его metadata fixture и installation не попадают в release.
 
-`lsp-tui.test.ts` проходит вход через F9, боковую панель и Settings в одно меню: lazy Auto, два restart с approval и checkpoints на главной, общий Off/cleanup, individual override без сохранения ручного draft, native ввод/resize/поиск, custom check/save/trust/start, diagnostics/edit/revoke, реальная ошибка сервера и конфликт revisions. Model chat/key не нужен. Native captures можно получить test-only переменной, без production autoload/flags:
+`lsp-tui.test.ts` открывает меню через F9, боковую панель и Settings. Сценарий проверяет отложенный запуск Auto, два перезапуска с подтверждениями и checkpoints, выключение и остановку процессов. В ручной форме он проверяет ввод, изменение размера, поиск, переключение сервера при автосохранении, проверку путей, доверие и запуск. После диагностики и правки тест отзывает доверие, дожидается подтверждения сохранения на экране, проверяет список доверенных проектов на диске и завершение процессов. Отдельно проверяет ошибку сервера и конфликт ревизий. Модель и ключ не нужны. Для сохранения кадров OpenTUI задайте переменную тестового окружения `CHISEL_TEST_LSP_CAPTURES`.
 
 ```bash
 CHISEL_TEST_LSP_CAPTURES=/absolute/capture-directory bun tests/fixtures/tui-lsp-settings.ts

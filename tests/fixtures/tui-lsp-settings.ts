@@ -678,17 +678,17 @@ export async function runLspTuiScenario(
     await choose("lsp-row-settings");
     const descendants = await lspProcessTree();
     await choose("lsp-row-trusted-root-0");
-    assert.equal(
-      JSON.parse(await readFile(configPath, "utf8")).lsp.servers.typescript
-        .trustedWorkspaces.length,
-      0,
-      "Explicit trust revocation was not persisted",
-    );
     await wait(
-      async () =>
-        JSON.parse(await readFile(configPath, "utf8")).lsp.servers.typescript
-          .trustedWorkspaces.length === 0,
+      () =>
+        !setup.renderer.root.findDescendantById("lsp-row-trusted-root-0") &&
+        setup.captureCharFrame().includes("Сохранено · доверие"),
       "Trust revocation autosave failed",
+    );
+    assert.deepEqual(
+      JSON.parse(await readFile(configPath, "utf8")).lsp.servers.typescript
+        .trustedWorkspaces,
+      [],
+      "Explicit trust revocation was not persisted",
     );
     await waitForLspProcessExit(descendants);
     await key("ESCAPE");
