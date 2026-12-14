@@ -48,6 +48,7 @@ export const TOOL_DISPLAY: Record<string, ToolDisplay> = {
   web_search: { icon: "web", label: "Поиск в интернете" },
   web_fetch: { icon: "web", label: "Открыть страницу" },
   web_download: { icon: "web", label: "Скачать файл" },
+  ask_user: { icon: "?", label: "Уточнение" },
   read_file: { icon: "o", label: "Чтение файла" },
   list_dir: { icon: "=", label: "Список файлов" },
   glob: { icon: "*", label: "Поиск файлов" },

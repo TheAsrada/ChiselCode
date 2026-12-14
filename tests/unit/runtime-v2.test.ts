@@ -55,6 +55,7 @@ function setup(
   root: string,
   session = createSession(root, "anthropic", "mock"),
   approve = true,
+  askUser?: import("../../src/tools/ask-user.js").AskUser,
 ) {
   const events = new RuntimeEventBus(session.id);
   const gate = new ApprovalGate(
@@ -76,6 +77,7 @@ function setup(
     [],
     {
       events,
+      askUser,
       artifactDirectory: join(root, ".artifacts"),
     },
   );
@@ -1063,4 +1065,101 @@ test("large tool exceptions are offloaded just like successful outputs", async (
   expect(result.errorCode).toBe("TOOL_EXECUTION_FAILURE");
   expect(result.artifact?.uri).toMatch(/^tool-result:\/\//);
   expect(Buffer.byteLength(result.output)).toBeLessThanOrEqual(128 * 3);
+});
+
+const questionCall = {
+  type: "tool_use" as const,
+  id: "choose",
+  name: "ask_user",
+  input: { question: "Формат?", options: ["CSV", "JSON"], recommended: 2 },
+};
+const writeAfter = {
+  type: "tool_use" as const,
+  id: "after",
+  name: "write_file",
+  input: { path: "answer.txt", content: "changed" },
+};
+test("ответ не разрешает следующую запись, Plan отклоняет её и после resume", async () => {
+  const root = await fixture();
+  const first = setup(root, undefined, false, async () => undefined);
+  const pending = await first
+    .run(adapter([{ role: "assistant", content: [questionCall, writeAfter] }]))
+    .run(first.session, "export");
+  expect(pending.status).toBe("question_required");
+  expect(first.session.runtime?.invocations.after).toBeUndefined();
+  for (const mode of ["build", "plan"] as const) {
+    const resumed = setup(
+      root,
+      structuredClone(first.session),
+      false,
+      async () => "approved_always",
+    );
+    const result = await resumed
+      .run(
+        adapter([
+          { role: "assistant", content: [{ type: "text", text: "done" }] },
+        ]),
+      )
+      .run(resumed.session, "", { mode });
+    expect(result.status).toBe(
+      mode === "build" ? "approval_required" : "completed",
+    );
+    expect(result.session.runtime?.invocations.after?.state).toBe(
+      mode === "build" ? "awaiting_approval" : "denied",
+    );
+    expect(await Bun.file(join(root, "answer.txt")).exists()).toBe(false);
+  }
+});
+test("отмена вопроса закрывает пакет без записи и повторного запуска", async () => {
+  const root = await fixture();
+  const first = setup(root, undefined, true, async () => null);
+  const result = await first
+    .run(adapter([{ role: "assistant", content: [questionCall, writeAfter] }]))
+    .run(first.session, "export");
+  expect(result.status).toBe("cancelled");
+  expect(
+    partitionTranscript(result.session.messages).some((unit) => unit.pending),
+  ).toBe(false);
+  const resumed = setup(
+    root,
+    structuredClone(first.session),
+    true,
+    async () => "CSV",
+  );
+  expect(
+    (
+      await resumed
+        .run(
+          adapter([
+            { role: "assistant", content: [{ type: "text", text: "done" }] },
+          ]),
+        )
+        .run(resumed.session, "другая задача")
+    ).status,
+  ).toBe("completed");
+  expect(await Bun.file(join(root, "answer.txt")).exists()).toBe(false);
+});
+test("лимит и неверные варианты не создают лишних запросов", async () => {
+  const root = await fixture();
+  let asked = 0;
+  const { tools } = setup(root, undefined, false, async () => {
+    asked++;
+    return "CSV";
+  });
+  for (const options of [["a"], ["a", "a"], ["a", "b", "c", "d", "e"]]) {
+    expect(
+      (
+        await tools.executor.execute({
+          ...questionCall,
+          id: crypto.randomUUID(),
+          input: { ...questionCall.input, options },
+        })
+      ).isError,
+    ).toBe(true);
+  }
+  const outcomes = await tools.scheduler.execute(
+    Array.from({ length: 4 }, (_, i) => ({ ...questionCall, id: `call${i}` })),
+  );
+  expect(asked).toBe(3);
+  expect(outcomes[3]?.isError).toBe(true);
 });

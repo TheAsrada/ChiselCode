@@ -98,6 +98,13 @@ program
     "--no-external-extensions",
     "восстановление: запустить встроенные возможности без внешнего кода",
   )
+  .addOption(
+    new Option("--questions <mode>", "уточнения во время задачи").choices([
+      "ask",
+      "assume",
+    ]),
+  )
+  .option("--answer <id:text>", "ответить на ожидающий вопрос с --resume")
   .option("--resume <session-id>", "продолжить предыдущую сессию")
   .option("--cwd <path>", "папка проекта")
   .option("--launcher", "открыть главную без проекта")
@@ -123,6 +130,16 @@ program
       !(await getProviderCatalog()).registry.has(options.provider)
     ) {
       throw new Error(`Неизвестный сервис: ${options.provider}`);
+    }
+    if (options.answer !== undefined) {
+      if (prompt || !options.resume)
+        throw new Error(
+          "Используйте --answer ID:текст с --resume без новой задачи.",
+        );
+      process.exitCode = (
+        await runPrompt("", options, nonInteractiveResolver)
+      ).exitCode;
+      return;
     }
     if (!prompt) {
       if (options.json) {
@@ -446,6 +463,8 @@ function toOptions(raw: Record<string, unknown>): RunOptions {
     yes: Boolean(raw.yes),
     allow: raw.allow as string | undefined,
     json: Boolean(raw.json),
+    questions: raw.questions as RunOptions["questions"],
+    answer: raw.answer as string | undefined,
     resume: raw.resume as string | undefined,
     cwd: raw.cwd as string | undefined,
     launcher: Boolean(raw.launcher),

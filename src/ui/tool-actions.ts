@@ -100,9 +100,13 @@ export function actionState(result: ToolExecutionResult): ToolAction["state"] {
   return result.isError ? "failed" : "succeeded";
 }
 export function actionRunning(action: ToolAction): boolean {
-  return ["queued", "prepared", "awaiting_approval", "running"].includes(
-    action.state,
-  );
+  return [
+    "queued",
+    "prepared",
+    "awaiting_question",
+    "awaiting_approval",
+    "running",
+  ].includes(action.state);
 }
 export function actionFailed(action: ToolAction): boolean {
   return action.state === "failed" || action.state === "interrupted";
@@ -110,6 +114,7 @@ export function actionFailed(action: ToolAction): boolean {
 export const actionStateLabels: Record<ToolAction["state"], string> = {
   queued: "В очереди",
   prepared: "Подготовлено",
+  awaiting_question: "Ждёт уточнения",
   awaiting_approval: "Ожидает ответа",
   running: "Выполняется",
   succeeded: "Готово",
@@ -193,7 +198,10 @@ export function groupToolActions(
       previous = undefined;
       continue;
     }
-    if (entry.toolAction.state === "awaiting_approval") {
+    if (
+      entry.toolAction.state === "awaiting_approval" ||
+      entry.toolAction.state === "awaiting_question"
+    ) {
       rows.push({
         ...entry,
         text: `${actionStateLabels[entry.toolAction.state]} · ${actionLabel(entry.toolAction)}`,

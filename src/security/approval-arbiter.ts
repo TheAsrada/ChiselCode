@@ -20,6 +20,7 @@ export class ApprovalArbiter {
   private disposed = false;
   wrap(resolver: ApprovalResolver, child = false): ApprovalResolver {
     return {
+      requestQuestion: resolver.requestQuestion,
       requestApproval: (request, signal) => {
         if (this.disposed || signal?.aborted)
           return Promise.resolve("unavailable");

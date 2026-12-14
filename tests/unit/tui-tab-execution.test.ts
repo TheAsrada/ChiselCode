@@ -131,3 +131,23 @@ test("a checkpoint identifies a running session before completion, preventing du
     workspace.dispose();
   }
 });
+
+test("закрытие вкладки при вопросе отменяет ожидание и ждёт завершения работы", async () => {
+  const workspace = new TuiWorkspace(process.cwd());
+  const tab = workspace.newTab();
+  const execution = workspace.execution(tab);
+  execution.abort = new AbortController();
+  const answer = execution.approvalResolver.requestQuestion(
+    { question: { id: "a", question: "Формат", options: ["CSV", "XML"] } },
+    execution.abort.signal,
+  );
+  execution.activeRun = answer.then(() => {
+    execution.activeRun = undefined;
+    tab.setBusy(false);
+  });
+  expect(workspace.close()).toBe(true);
+  expect(await answer).toBeNull();
+  await workspace.waitForRuns();
+  expect(workspace.tabs.length).toBe(0);
+  workspace.dispose();
+});

@@ -37,7 +37,13 @@ export class ToolScheduler {
             ? AbortSignal.any([lifetime, signal])
             : (lifetime ?? signal);
         results[index] = await this.executor.execute(call, invocation);
-        if (results[index]?.requiresApproval) paused = true;
+        if (
+          results[index]?.requiresApproval ||
+          results[index]?.pendingQuestion ||
+          (call.name === "ask_user" &&
+            results[index]?.errorCode === "CANCELLED")
+        )
+          paused = true;
       }
     };
     await Promise.all(

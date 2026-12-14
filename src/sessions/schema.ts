@@ -69,6 +69,7 @@ export const SessionRuntimeSchema = z.object({
     .enum(APPROVAL_MODE_INPUTS)
     .transform(normalizeApprovalMode)
     .optional(),
+  questionCount: z.number().int().nonnegative().optional(),
   turnId: z.string().optional(),
   state: z
     .enum([
@@ -76,6 +77,7 @@ export const SessionRuntimeSchema = z.object({
       "calling_provider",
       "processing_response",
       "executing_tools",
+      "awaiting_question",
       "awaiting_approval",
       "completed",
       "failed",
@@ -125,6 +127,7 @@ export const SessionRuntimeSchema = z.object({
       state: z.enum([
         "queued",
         "prepared",
+        "awaiting_question",
         "awaiting_approval",
         "running",
         "succeeded",
@@ -136,6 +139,7 @@ export const SessionRuntimeSchema = z.object({
       updatedAt: z.string(),
       result: ToolResultSchema.optional(),
       originalResult: ToolResultSchema.optional(),
+      questionId: z.string().optional(),
       approvalPreview: z.string().optional(),
     }),
   ),
@@ -327,6 +331,7 @@ export const SessionV3Schema = z.looseObject({
         elapsedMs: z.number().finite().nonnegative(),
         status: z.enum([
           "completed",
+          "question_required",
           "approval_required",
           "failed",
           "cancelled",

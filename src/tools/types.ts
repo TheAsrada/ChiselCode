@@ -72,6 +72,7 @@ export interface ConversationToolOwner {
   readonly signal: AbortSignal;
 }
 export interface ToolContext {
+  askUser?: import("./ask-user.js").AskUser;
   readonly conversationOwner?: ConversationToolOwner;
   readonly offerToolImage?: (
     origin: import("./image-output.js").ImageOrigin,

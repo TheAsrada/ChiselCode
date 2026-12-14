@@ -4,11 +4,19 @@ import type {
   ApprovalRequest,
   ApprovalResolver,
 } from "../security/approval.js";
+import type { AskUser, QuestionRequest } from "../tools/ask-user.js";
 import type { ChatCard, OwnedChatCard } from "../types/chat-presentation.js";
 import type { FileDiff } from "../types/domain.js";
 
 export interface TuiApprovalResolver extends ApprovalResolver {
-  bind(setter?: (request: ApprovalRequest | undefined) => void): void;
+  requestQuestion: AskUser;
+  bind(
+    setter?: (request: ApprovalRequest | undefined) => void,
+    questionSetter?: (request: QuestionRequest | undefined) => void,
+  ): void;
+  openQuestion(childId: string): boolean;
+  answer(request: QuestionRequest, text: string | null): void;
+  readonly hasQuestions: boolean;
   resolve(decision: ApprovalDecision, request?: ApprovalRequest): void;
   cancel(scope?: "foreground" | "all"): void;
   dispose(): void;
@@ -63,60 +71,138 @@ export interface TuiTranscript {
 export function createTuiApprovalResolver(
   options: {
     allowUnbound?: boolean;
-    onChange?: (request: ApprovalRequest | undefined) => void;
+    onChange?: (request: ApprovalRequest | QuestionRequest | undefined) => void;
   } = {},
 ): TuiApprovalResolver {
-  let resolvePending: ((decision: ApprovalDecision) => void) | undefined;
-  let pendingRequest: ApprovalRequest | undefined;
-  let setRequest: ((request: ApprovalRequest | undefined) => void) | undefined;
+  type Item = {
+    hidden: boolean;
+    detach(): void;
+  } & (
+    | {
+        kind: "approval";
+        request: ApprovalRequest;
+        resolve(value: ApprovalDecision): void;
+      }
+    | {
+        kind: "question";
+        request: QuestionRequest;
+        resolve(value: string | null): void;
+      }
+  );
+  const queue: Item[] = [];
+  let active: Item | undefined;
+  let showApproval: Parameters<TuiApprovalResolver["bind"]>[0];
+  let showQuestion: Parameters<TuiApprovalResolver["bind"]>[1];
   let disposed = false;
-  let removeAbort = () => {};
-  const settle = (decision: ApprovalDecision) => {
-    removeAbort();
-    removeAbort = () => {};
-    resolvePending?.(decision);
-    resolvePending = undefined;
-    pendingRequest = undefined;
-    setRequest?.(undefined);
-    options.onChange?.(undefined);
+  const display = () => {
+    showApproval?.(active?.kind === "approval" ? active.request : undefined);
+    showQuestion?.(active?.kind === "question" ? active.request : undefined);
+  };
+  const pump = () => {
+    if (active) return;
+    active = queue.find((item) => !item.hidden);
+    display();
+    options.onChange?.(
+      active?.request.owner?.childId ? undefined : active?.request,
+    );
+  };
+  const remove = (item: Item) => {
+    const index = queue.indexOf(item);
+    if (index < 0) return;
+    item.detach();
+    queue.splice(index, 1);
+    if (active === item) active = undefined;
+    pump();
+  };
+  const cancel = (item: Item) => {
+    if (item.kind === "approval") item.resolve("unavailable");
+    else item.resolve(null);
+    remove(item);
+  };
+  const enqueue = (item: Item, signal?: AbortSignal) => {
+    const abort = () => cancel(item);
+    signal?.addEventListener("abort", abort, { once: true });
+    item.detach = () => signal?.removeEventListener("abort", abort);
+    queue.push(item);
+    pump();
   };
   return {
-    async requestApproval(request, signal) {
-      if (signal?.aborted) return "unavailable";
-      if (disposed || (!setRequest && !options.allowUnbound) || resolvePending)
-        return "unavailable";
-      return new Promise((resolve) => {
-        resolvePending = resolve;
-        pendingRequest = request;
-        if (signal) {
-          const abort = () => settle("unavailable");
-          signal.addEventListener("abort", abort, { once: true });
-          removeAbort = () => signal.removeEventListener("abort", abort);
-          if (signal.aborted) {
-            abort();
-            return;
-          }
-        }
-        setRequest?.(request);
-        options.onChange?.(request);
-      });
+    get hasQuestions() {
+      return queue.some((item) => item.kind === "question");
     },
-    bind(setter) {
-      setRequest = setter;
-      setter?.(pendingRequest);
+    async requestApproval(request, signal) {
+      if (
+        disposed ||
+        signal?.aborted ||
+        (!showApproval && !options.allowUnbound) ||
+        queue.some((item) => item.request === request)
+      )
+        return "unavailable";
+      return new Promise<ApprovalDecision>((resolve) =>
+        enqueue(
+          { kind: "approval", request, resolve, hidden: false, detach() {} },
+          signal,
+        ),
+      );
+    },
+    async requestQuestion(request, signal) {
+      if (
+        disposed ||
+        signal?.aborted ||
+        (!showQuestion && !options.allowUnbound)
+      )
+        return null;
+      return new Promise<string | null>((resolve) =>
+        enqueue(
+          {
+            kind: "question",
+            request,
+            resolve,
+            hidden: !!request.owner?.childId,
+            detach() {},
+          },
+          signal,
+        ),
+      );
+    },
+    openQuestion(childId) {
+      const item = queue.find(
+        (item) =>
+          item.kind === "question" && item.request.owner?.childId === childId,
+      );
+      if (!item) return false;
+      item.hidden = false;
+      pump();
+      return true;
+    },
+    bind(setter, questionSetter) {
+      showApproval = setter;
+      showQuestion = questionSetter;
+      display();
     },
     resolve(decision, request) {
-      if (request && request !== pendingRequest) return;
-      settle(decision);
+      if (
+        active?.kind !== "approval" ||
+        (request && request !== active.request)
+      )
+        return;
+      active.resolve(decision);
+      remove(active);
+    },
+    answer(request, text) {
+      if (active?.kind !== "question" || active.request !== request) return;
+      active.resolve(text);
+      remove(active);
     },
     cancel(scope = "all") {
-      if (scope === "foreground" && pendingRequest?.owner?.childId) return;
-      settle("unavailable");
+      for (const item of [...queue])
+        if (scope === "all" || !item.request.owner?.childId) cancel(item);
     },
     dispose() {
       disposed = true;
-      settle("unavailable");
-      setRequest = undefined;
+      for (const item of [...queue]) cancel(item);
+      showApproval = undefined;
+      showQuestion = undefined;
     },
-  } as TuiApprovalResolver;
+  };
 }

@@ -2,6 +2,7 @@ import type { JsonObject, ToolExecutionResult } from "../types/domain.js";
 export type ToolInvocationState =
   | "queued"
   | "prepared"
+  | "awaiting_question"
   | "awaiting_approval"
   | "running"
   | "succeeded"
@@ -20,6 +21,7 @@ export interface ToolInvocationRecord {
   result?: ToolExecutionResult;
   /** Actual effect outcome, saved before an extension transforms its presentation. */
   originalResult?: ToolExecutionResult;
+  questionId?: string;
   approvalPreview?: string;
 }
 export function canonicalInput(value: unknown): string {

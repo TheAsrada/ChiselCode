@@ -261,6 +261,19 @@ export class TuiWorkspace {
   close(key = this.activeKey): boolean {
     const index = this.tabs.findIndex((tab) => tab.key === key);
     const tab = this.tabs[index];
+    if (tab) {
+      const execution = this.execution(tab.controller);
+      if (execution.approvalResolver.hasQuestions) {
+        execution.cancel();
+        execution.cancelSides();
+        void Promise.allSettled([
+          execution.activeRun,
+          execution.subagentControls?.wait(),
+          ...[...execution.sideRuns.values()].map((run) => run.promise),
+        ]).then(() => this.close(tab.key));
+        return true;
+      }
+    }
     if (
       !tab ||
       tab.controller.snapshot.busy ||

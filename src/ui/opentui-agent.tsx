@@ -1,6 +1,7 @@
 import { automationDispatcher } from "../app/run-automation.js";
 import { type ImageAttachment, readImage } from "../media/image-attachment.js";
 import { parseMcpSkillCommand } from "../skills/mcp.js";
+import { waitingQuestion } from "../tools/ask-user.js";
 /** @jsxImportSource @opentui/react */
 
 import { randomUUID } from "node:crypto";
@@ -852,7 +853,10 @@ async function runApplication(
       appPaths,
       isBypassAvailable: () => bypassAvailable,
       persistExecutionModes,
-      restoreSubagentControls,
+      restoreSubagentControls: async (controller, session) => {
+        await restoreSubagentControls(controller, session);
+        resumeQuestion(controller, session);
+      },
       warmModelCapabilities,
       options,
     });
@@ -1688,12 +1692,13 @@ async function runApplication(
       controller.startRequest(item.kind === "prompt" ? "waiting" : "tool");
       controller.setRunningMode(turnMode);
       controller.setRunningApprovalMode(turnApprovalMode);
-      controller.append(
-        input ? `> ${input}` : "",
-        "user",
-        undefined,
-        item.kind === "prompt" ? item.images : undefined,
-      );
+      if (input || (item.kind === "prompt" && item.images?.length))
+        controller.append(
+          input ? `> ${input}` : "",
+          "user",
+          undefined,
+          item.kind === "prompt" ? item.images : undefined,
+        );
     }
     if (
       item.kind === "prompt" &&
@@ -1709,8 +1714,7 @@ async function runApplication(
     const tools = toolTranscriptHandlers(() => controller);
     // Install the owner before any provider callback can complete the request.
     const work = Promise.resolve().then(async () => {
-      let status: "completed" | "failed" | "cancelled" | "approval_required" =
-        "failed";
+      let status: import("../types/domain.js").AgentResult["status"] = "failed";
       let elapsedMs: number | undefined;
       try {
         const pendingSession = controller.conversation.pendingSession();
@@ -2303,8 +2307,28 @@ async function runApplication(
     await work;
   };
   process.on("SIGINT", cancel);
-  if (initialSession)
+  function resumeQuestion(controller: TuiController, session: Session) {
+    if (
+      !waitingQuestion(session) ||
+      workspace.execution(controller).foregroundBusy ||
+      controller.snapshot.sessionId !== session.id ||
+      controller.ownerSignal.aborted
+    )
+      return;
+    void executeOperation(controller, {
+      kind: "prompt",
+      input: "",
+      root: session.projectPath,
+      generation: controller.currentGeneration,
+      mode: controller.snapshot.agentMode,
+      approvalMode: controller.snapshot.approvalMode,
+      modelOptions: modelOptions(controller),
+    });
+  }
+  if (initialSession) {
     await restoreSubagentControls(workspace.controller, initialSession);
+    resumeQuestion(workspace.controller, initialSession);
+  }
   process.once("SIGTERM", shutdown);
   let reconcile: Promise<void> | undefined;
   const packageWatch = setInterval(() => {

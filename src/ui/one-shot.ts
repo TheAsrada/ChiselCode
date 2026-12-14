@@ -101,6 +101,7 @@ export class OneShotRenderer {
           costEstimate: result.session.costEstimate,
           error: result.error,
           errorCode: result.errorCode,
+          pendingQuestion: result.pendingQuestion,
           pendingApproval: result.pendingApproval,
         })}\n`,
       );
@@ -116,6 +117,14 @@ export class OneShotRenderer {
         `${paint(`+ Готово | ${tokens} токенов | сессия ${result.session.id.slice(0, 8)}`, "green", this.color)}\n`,
       );
     }
+    if (result.pendingQuestion) {
+      const q = result.pendingQuestion;
+      this.stderr.write(`
+${q.question}
+${q.options.map((option, i) => `  ${i + 1}. ${option}${q.recommended === i + 1 ? " (рекомендуется)" : ""}`).join("\n")}
+chisel --resume ${result.session.id} --answer "${q.id}:ваш ответ"
+`);
+    }
     if (result.status === "approval_required") {
       this.stderr.write(
         `${paint(`${WARN_MARK} Нужно подтверждение. Предпросмотр изменений:`, "yellow", this.color)}\n${result.pendingApproval?.preview ?? "(нет preview)"}\n`,
@@ -130,6 +139,7 @@ export class OneShotRenderer {
 
 export function exitCodeFor(result: AgentResult): number {
   if (result.status === "completed") return 0;
+  if (result.status === "question_required") return 3;
   if (result.status === "approval_required") return 2;
   if (result.status === "cancelled") return 130;
   return 1;

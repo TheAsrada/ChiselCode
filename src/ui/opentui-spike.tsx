@@ -47,6 +47,7 @@ import {
   resolveApprovalMode,
 } from "../security/approval-mode.js";
 import { invocableSkills } from "../skills/skills.js";
+import { subagentActive, subagentWaiting } from "../subagents/contracts.js";
 import type { ThemeCatalog } from "../themes/catalog.js";
 import { VERSION } from "../version.js";
 import { AgentsSidebar } from "./agents-sidebar.js";
@@ -97,6 +98,7 @@ import {
   OpenTuiProjects,
   type OpenTuiProjectsActions,
 } from "./opentui-projects.js";
+import { OpenTuiQuestion } from "./opentui-question.js";
 import { OpenTuiQueue, QueueSummary } from "./opentui-queue.js";
 import { OpenTuiRequestStatus } from "./opentui-request-status.js";
 import {
@@ -385,7 +387,10 @@ function OpenTuiScreen({
       (workspace ? "hide" : "auto"),
   );
   const [overlayDismissed, setOverlayDismissed] = useState(false);
-  const [approval, setApproval] = useState<ApprovalRequest>();
+  const [permission, setApproval] = useState<ApprovalRequest>();
+  const [question, setQuestion] =
+    useState<import("../tools/ask-user.js").QuestionRequest>();
+  const approval = question ?? permission;
   const [queueOpen, setQueueOpen] = useState(false);
   const execution =
     workspace?.activeKey && controller === workspace.controller
@@ -492,7 +497,7 @@ function OpenTuiScreen({
     "connection" | "appearance" | "permissions" | "web" | "builtin.lsp"
   >("connection");
   useEffect(() => {
-    approvalResolver?.bind(setApproval);
+    approvalResolver?.bind(setApproval, setQuestion);
     return () => approvalResolver?.bind(undefined);
   }, [approvalResolver]);
   const { view, setView, uiBinding } = useConversationBindings({
@@ -644,7 +649,9 @@ function OpenTuiScreen({
     );
   }, [browserService, browserId, browserPanel?.visible, view.backgroundTasks]);
   const inputOwner = approval
-    ? "approval"
+    ? question
+      ? "question"
+      : "approval"
     : commandFeedbackActive
       ? feedbackOwner
       : uiControls
@@ -1468,6 +1475,7 @@ function OpenTuiScreen({
       setUiControls(true);
       return;
     }
+    if (question && isCtrlC(key)) return;
     if (isCtrlC(key) && !key.shift) {
       key.preventDefault();
       if (
@@ -1618,7 +1626,8 @@ function OpenTuiScreen({
         return;
       }
     }
-    if (approval) {
+    if (question) return;
+    if (approval && "tool" in approval) {
       if (key.ctrl || key.meta || key.option) return;
       const answer = key.name.toLowerCase();
       if (answer === "s" && cancelApprovalChild) {
@@ -2283,6 +2292,7 @@ function OpenTuiScreen({
     });
   };
   const openAgent = (id: string) => {
+    if (approvalResolver?.openQuestion(id)) return;
     controller?.openAgent(id);
     loadAgent(id, "history");
   };
@@ -2526,17 +2536,8 @@ function OpenTuiScreen({
     (a, b) => groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group),
   );
   const activeChildren = (view.children ?? []).filter((child) =>
-    [
-      "queued",
-      "preparing",
-      "running",
-      "awaiting_approval",
-      "cancelling",
-    ].includes(child.status),
+    subagentActive(child.status),
   ).length;
-  const childApproval = (view.children ?? []).some(
-    (child) => child.status === "awaiting_approval",
-  );
   const composer = (
     <OpenTuiComposer
       width={width}
@@ -3047,8 +3048,8 @@ function OpenTuiScreen({
                       showHints={showSidebarHints}
                       running={activeChildren}
                       approvals={
-                        (view.children ?? []).filter(
-                          (child) => child.status === "awaiting_approval",
+                        (view.children ?? []).filter((child) =>
+                          subagentWaiting(child.status),
                         ).length
                       }
                       busy={
@@ -3311,13 +3312,7 @@ function OpenTuiScreen({
                     origin.snapshot.agentView?.id !== id ||
                     !child.worktree ||
                     !child.cleanup.quiescent ||
-                    [
-                      "queued",
-                      "preparing",
-                      "running",
-                      "awaiting_approval",
-                      "cancelling",
-                    ].includes(child.status)
+                    subagentActive(child.status)
                   )
                     return;
                   return onSubmit?.(
@@ -3415,7 +3410,17 @@ function OpenTuiScreen({
             }}
           />
         )}
-        {approval && (
+        {question && (
+          <OpenTuiQuestion
+            key={question.question.id}
+            request={question}
+            width={width}
+            height={height}
+            palette={palette}
+            onAnswer={(answer) => approvalResolver?.answer(question, answer)}
+          />
+        )}
+        {approval && "tool" in approval && (
           <OpenTuiApproval
             request={approval}
             width={width}

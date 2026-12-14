@@ -69,6 +69,7 @@ export interface ApprovalRequest {
 }
 
 export interface ApprovalResolver {
+  requestQuestion?: import("../tools/ask-user.js").AskUser;
   requestApproval(
     request: ApprovalRequest,
     signal?: AbortSignal,

@@ -323,6 +323,7 @@ export async function runChildAgent(input: ChildRunInput): Promise<void> {
       () => accounting.tool(),
     );
     const events = new RuntimeEventBus(session.id);
+    const ask = owner.resolver.requestQuestion;
     tools = await createSessionToolRuntime({
       root,
       session,
@@ -342,6 +343,22 @@ export async function runChildAgent(input: ChildRunInput): Promise<void> {
       scope,
       agentEvents,
       events,
+      askUser:
+        ask && (owner.options.questions ?? owner.config.questions) !== "assume"
+          ? async (request, signal) => {
+              const response = ask(request, signal);
+              await input.transition(
+                "awaiting_question",
+                request.question.question,
+              );
+              try {
+                return await response;
+              } finally {
+                if (!input.abort.signal.aborted)
+                  await input.transition("running", "Продолжает работу");
+              }
+            }
+          : undefined,
       resolver: addressedResolver(input),
       signal,
       sanitizeExtra: (value) => redactor.value(value),

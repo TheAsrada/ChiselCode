@@ -29,7 +29,7 @@ import { sessionProjectsDir, sessionsRootDir } from "../paths/home.js";
 import type { AgentMode } from "../runtime/agent-mode.js";
 import { ScratchWorkspace } from "../scratch/workspace.js";
 import type { ApprovalMode } from "../security/approval-mode.js";
-import type { ChildReceipt } from "../subagents/contracts.js";
+import { type ChildReceipt, subagentActive } from "../subagents/contracts.js";
 import { ChildReceiptSchema } from "../subagents/schema.js";
 import { isUserRequest, type Session } from "../types/domain.js";
 import { clipText } from "../utils/text.js";
@@ -685,13 +685,7 @@ export class ProjectSessionStore {
       const existing = await this.load(id);
       if (
         Object.values(existing.children ?? {}).some(({ child }) =>
-          [
-            "queued",
-            "preparing",
-            "running",
-            "awaiting_approval",
-            "cancelling",
-          ].includes(child.status),
+          subagentActive(child.status),
         )
       )
         throw new Error("Сначала остановите активных помощников разговора.");

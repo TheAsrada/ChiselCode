@@ -15,6 +15,7 @@ import { initializeSessionState } from "../sessions/migrations.js";
 import type { RemoteSkills } from "../skills/remote.js";
 import type { Skill } from "../skills/skills.js";
 import type { Session, ToolExecutionResult } from "../types/domain.js";
+import { askUserTool, QUESTION_LIMIT } from "./ask-user.js";
 import { ToolCatalog } from "./catalog.js";
 import { EditingService } from "./editing/service.js";
 import { ToolExecutor } from "./executor.js";
@@ -29,6 +30,7 @@ export function createLocalToolRuntime(
   session: Session,
   skills: readonly Skill[] = [],
   options: {
+    askUser?: ToolContext["askUser"];
     extensionActivation?: ToolContext["extensionActivation"];
     mode?: AgentMode;
     approvalMode?: ApprovalMode;
@@ -68,11 +70,14 @@ export function createLocalToolRuntime(
       session.mode ??
       DEFAULT_AGENT_MODE,
     (handler) =>
+      (handler !== askUserTool ||
+        (session.runtime?.questionCount ?? 0) < QUESTION_LIMIT) &&
       (options.executionConstraint?.allows(handler) ?? true) &&
       (options.modelVisible?.(handler) ?? true),
     options.unavailable,
   );
   for (const handler of [
+    ...(options.askUser ? [askUserTool] : []),
     ...new LocalToolProvider().handlers,
     ...new SkillsToolProvider(
       options.skillsCatalog ?? skills,
@@ -82,6 +87,7 @@ export function createLocalToolRuntime(
   ])
     catalog.register(handler);
   const context: ToolContext = {
+    askUser: options.askUser,
     extensionActivation: options.extensionActivation,
     background: options.background,
     executionConstraint: options.executionConstraint,

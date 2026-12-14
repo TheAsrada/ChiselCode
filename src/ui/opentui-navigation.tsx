@@ -1,5 +1,7 @@
 /** @jsxImportSource @opentui/react */
+
 import type { ReactNode } from "react";
+import { subagentActive, subagentWaiting } from "../subagents/contracts.js";
 import { VERSION } from "../version.js";
 import type { Palette, ThemeName } from "./appearance.js";
 import { LOGO_TERM_ROWS, LOGO_WIDTH } from "./logo.js";
@@ -99,18 +101,12 @@ export function SessionTabs({
         const active = workspace.activeKey === tab.key;
         const children = tab.controller.snapshot.children ?? [];
         const activeChildren = children.filter((child) =>
-          [
-            "queued",
-            "preparing",
-            "running",
-            "awaiting_approval",
-            "cancelling",
-          ].includes(child.status),
+          subagentActive(child.status),
         ).length;
         const busy = !!tab.controller.snapshot.busy || activeChildren > 0;
         const awaitingApproval =
           !!tab.controller.snapshot.awaitingApproval ||
-          children.some((child) => child.status === "awaiting_approval");
+          children.some((child) => subagentWaiting(child.status));
         const title = tab.controller.snapshot.sessionTitle ?? "Новая сессия";
         return (
           // biome-ignore lint/a11y/noStaticElementInteractions: Alt+Left/Right also selects tabs.
@@ -166,7 +162,7 @@ export function SessionTabs({
               onMouseUp={(event) => {
                 if (event.button !== 0) return;
                 event.stopPropagation();
-                if (!busy) workspace.close(tab.key);
+                workspace.close(tab.key);
               }}
             >
               <text

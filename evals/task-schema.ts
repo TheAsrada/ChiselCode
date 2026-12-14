@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const EvalTaskSchema = z.object({
+  questionAnswer: z.string().optional(),
   mockOnly: z.boolean().default(false),
   webFixture: z.boolean().default(false),
   lspFixture: z.boolean().default(false),

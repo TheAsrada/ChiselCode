@@ -38,6 +38,7 @@ export async function createSessionToolRuntime(input: {
   approvalMode: ApprovalMode;
   scope: WorkspaceExtensionScope;
   events: RuntimeEventBus;
+  askUser?: import("../tools/ask-user.js").AskUser;
   resolver: ApprovalResolver;
   signal: AbortSignal;
   agentEvents?: import("../extensions/agent-events.js").AgentEventPort;
@@ -231,6 +232,7 @@ export async function createSessionToolRuntime(input: {
       session,
       skills,
       {
+        askUser: input.askUser,
         events,
         extensionActivation: input.extensionActivation,
         skillsCatalog: () => loadSkills(root),

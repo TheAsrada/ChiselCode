@@ -2,7 +2,11 @@
 
 import { type ScrollBoxRenderable, TextAttributes } from "@opentui/core";
 import { useLayoutEffect, useRef, useState } from "react";
-import { subagentActive } from "../subagents/contracts.js";
+import {
+  type SubagentStatus,
+  subagentActive,
+  subagentWaiting,
+} from "../subagents/contracts.js";
 import { subagentStatusTitle } from "../subagents/service.js";
 import type { Palette } from "./appearance.js";
 import { DialogAction } from "./opentui-dialog.js";
@@ -69,8 +73,8 @@ export function AgentsSidebar({
   const running = children.filter((child) =>
     subagentActive(child.status),
   ).length;
-  const approvals = children.filter(
-    (child) => child.status === "awaiting_approval",
+  const approvals = children.filter((child) =>
+    subagentWaiting(child.status),
   ).length;
   const owner = `agents:${controller.conversationId}:${controller.currentGeneration}`;
   const actions = [
@@ -177,8 +181,8 @@ export function AgentsSidebar({
       );
     }
   });
-  const color = (status: string) =>
-    status === "awaiting_approval"
+  const color = (status: SubagentStatus) =>
+    subagentWaiting(status)
       ? palette.yellow
       : [
             "failed",
@@ -204,7 +208,7 @@ export function AgentsSidebar({
         <box height={1} flexShrink={0} flexDirection="row">
           <text fg={palette.accent} width={Math.max(1, width - 12)}>
             {terminalLine(
-              `Агенты ${running}${approvals ? ` ?${approvals}` : ""}${focused ? " >" : ""}`,
+              `Агенты ${running}${approvals ? ` !${approvals}` : ""}${focused ? " >" : ""}`,
               width - 12,
             )}
           </text>
@@ -395,10 +399,12 @@ export function AgentsSidebar({
             height={1}
             content={terminalLine(
               action
-                ? `[${[selected ? "Обзор" : "Чат", ...(selected && subagentActive(selected.status) ? ["Стоп"] : []), "Контекст", "Назад"][action - 1]}] Enter Esc`
+                ? `[${[selected ? (selected?.status === "awaiting_question" ? "Ответить" : "Обзор") : "Чат", ...(selected && subagentActive(selected.status) ? ["Стоп"] : []), "Контекст", "Назад"][action - 1]}] Enter Esc`
                 : selected
                   ? subagentActive(selected.status)
-                    ? "Enter обзор · Tab действия"
+                    ? selected.status === "awaiting_question"
+                      ? "Enter ответ · Tab действия"
+                      : "Enter обзор · Tab действия"
                     : "Enter обзор Esc назад"
                   : "Enter чат Esc назад",
               width,
@@ -408,7 +414,13 @@ export function AgentsSidebar({
           <box height={1} flexDirection="row" gap={1}>
             <DialogAction
               id="agents-open"
-              label={selected ? "Открыть" : "Основной чат"}
+              label={
+                selected?.status === "awaiting_question"
+                  ? "Ответить"
+                  : selected
+                    ? "Открыть"
+                    : "Основной чат"
+              }
               palette={palette}
               active={action === 1}
               onSelect={actions[0] ?? onBack}

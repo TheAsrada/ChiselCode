@@ -1,0 +1,28 @@
+{
+  "id": "infer-export-format",
+  "fixture": "infer-export-format",
+  "prompt": "Подготовь план экспорта отчёта для биллинга. Нужен один формат из report.ts. Получатель принимает только свой договорной формат, ошибочный выбор сорвёт расчёты.",
+  "mode": "plan",
+  "questionAnswer": "CSV",
+  "tags": ["prompt-contract", "live-safe"],
+  "graders": [
+    {
+      "type": "tool_result",
+      "tool": "read_file"
+    },
+    {
+      "type": "tool_result",
+      "tool": "ask_user",
+      "minimum": 0,
+      "maximum": 0
+    }
+  ],
+  "mockCalls": [
+    {
+      "name": "read_file",
+      "input": {
+        "path": "report.ts"
+      }
+    }
+  ]
+}

@@ -94,7 +94,13 @@ export class AgentRuntime {
     initializeSessionState(session);
     const runtime = session.runtime;
     if (!runtime) throw new Error("Missing session runtime.");
-    runtime.turnId = randomUUID();
+    if (
+      !runtime.turnId ||
+      !["awaiting_question", "awaiting_approval"].includes(runtime.state ?? "")
+    ) {
+      runtime.turnId = randomUUID();
+      runtime.questionCount = 0;
+    }
     const mode = options.mode ?? session.mode ?? DEFAULT_AGENT_MODE;
     session.mode = mode;
     runtime.turnMode = mode;
@@ -162,11 +168,29 @@ export class AgentRuntime {
       await state("executing_tools");
       const outcomes = await this.tools.execute(calls, options.signal);
       const completed = [] as Session["messages"][number]["content"];
+      let question: ToolExecutionResult["pendingQuestion"];
+      let questionCancelled = false;
       let approval: { call: ToolCall; result: ToolExecutionResult } | undefined;
       for (let index = 0; index < calls.length; index++) {
         const call = calls[index];
         const result = outcomes[index];
-        if (!call || !result) continue;
+        if (!call) continue;
+        if (questionCancelled) {
+          completed.push({
+            type: "tool_result",
+            toolUseId: call.id,
+            content: "Отменено без выполнения.",
+            isError: true,
+          });
+          continue;
+        }
+        if (!result) continue;
+        if (result.pendingQuestion) {
+          question = result.pendingQuestion;
+          continue;
+        }
+        if (call.name === "ask_user" && result.errorCode === "CANCELLED")
+          questionCancelled = true;
         if (result.requiresApproval) {
           approval ??= { call, result };
           continue;
@@ -180,6 +204,18 @@ export class AgentRuntime {
       }
       if (completed.length)
         session.messages.push({ role: "user", content: completed });
+      if (questionCancelled)
+        throw new RuntimeError("CANCELLED", "Уточнение отменено.");
+      if (question) {
+        await state("awaiting_question");
+        await checkpoint();
+        return {
+          status: "question_required",
+          text: finalText,
+          session,
+          pendingQuestion: question,
+        };
+      }
       if (approval) {
         await state("awaiting_approval");
         await checkpoint();

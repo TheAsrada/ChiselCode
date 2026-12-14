@@ -119,6 +119,10 @@ export async function runTrial(
       });
     const before = await snapshot(root);
     report.tests_before = await grade(task, root, abort.signal);
+    const askUser =
+      task.questionAnswer === undefined
+        ? undefined
+        : async () => task.questionAnswer;
     let result: AgentResult;
     if (mode === "live") {
       const { runPrompt } = await import("../src/commands/run.js");
@@ -134,12 +138,13 @@ export async function runTrial(
             provider: provider,
             profile: "eval-trial",
             configPath,
+            questions: askUser ? "ask" : "assume",
             yes: true,
             // Live evals explicitly authorize shell inside disposable fixtures,
             // just as mock trials do. Accept edits alone cannot run verification.
             allow: "run_shell",
           },
-          { requestApproval: async () => "approved" },
+          { requestApproval: async () => "approved", requestQuestion: askUser },
           {
             onEvent: record,
             onText: () => {},
@@ -235,6 +240,7 @@ export async function runTrial(
         session,
         [],
         {
+          askUser,
           events,
           signal: abort.signal,
           mode: task.mode,

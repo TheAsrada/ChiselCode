@@ -1,6 +1,7 @@
 import type { AgentEventHandlers } from "../core/agent-loop.js";
 import { MCP_SKILL_INPUT_HEADER, mcpSkillFromPrompt } from "../skills/mcp.js";
 import { stripActiveSkillsBlock } from "../skills/skills.js";
+import { waitingQuestion } from "../tools/ask-user.js";
 import type { ChatPresentationPort } from "../types/chat-presentation.js";
 import type { Session, ToolExecutionResult } from "../types/domain.js";
 import {
@@ -195,6 +196,8 @@ export function replaySessionIntoTranscript(
       `... показаны последние ${tail.length} из ${session.messages.length} сообщений сессии.`,
       "info",
     );
+  const question = waitingQuestion(session);
+  let afterQuestion = false;
   const names = new Map(
     session.messages.flatMap((message) =>
       message.content.flatMap((block) =>
@@ -293,6 +296,8 @@ export function replaySessionIntoTranscript(
       } else if (block.type === "tool_use") {
         const legacy = /^ext:(.+):([^:]+)$/.exec(block.name);
         const invocation = session.runtime?.invocations[block.id];
+        if (afterQuestion && !invocation) continue;
+        if (question?.id === block.id) afterQuestion = true;
         const source =
           invocation?.toolSource ??
           (legacy
@@ -328,9 +333,13 @@ export function replaySessionIntoTranscript(
             source,
             state:
               invocation &&
-              ["succeeded", "failed", "denied", "cancelled"].includes(
-                invocation.state,
-              )
+              [
+                "succeeded",
+                "failed",
+                "denied",
+                "cancelled",
+                "awaiting_question",
+              ].includes(invocation.state)
                 ? invocation.state
                 : "interrupted",
           })

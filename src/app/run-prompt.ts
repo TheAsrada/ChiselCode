@@ -40,6 +40,7 @@ import {
   type parseMcpSkillCommand,
 } from "../skills/mcp.js";
 import type { Skill } from "../skills/skills.js";
+import { cleanAnswer, waitingQuestion } from "../tools/ask-user.js";
 import { THEME_PREVIEW, ToolImageOutput } from "../tools/image-output.js";
 import type { GlobalConfig } from "../types/domain.js";
 import {
@@ -167,6 +168,8 @@ export interface RunOptions {
   yes?: boolean;
   allow?: string;
   json?: boolean;
+  questions?: "ask" | "assume";
+  answer?: string;
   resume?: string;
   cwd?: string;
   /** Explicit launcher intent; absence of cwd is a real application-only home. */
@@ -527,6 +530,20 @@ async function runPromptInWorkspace(
   const previous = options.resume
     ? await sessionStore.load((await sessionStore.resolve(options.resume)).id)
     : undefined;
+  const waiting = waitingQuestion(previous);
+  let answer: string | undefined;
+  if (options.answer !== undefined) {
+    const prefix = waiting?.questionId && `${waiting.questionId}:`;
+    answer =
+      prefix && options.answer.startsWith(prefix)
+        ? cleanAnswer(options.answer.slice(prefix.length))
+        : undefined;
+    if (!answer || prompt.trim())
+      throw new Error(
+        "Укажите --resume и --answer ID:текст для текущего вопроса без новой задачи.",
+      );
+  }
+  const questions = options.questions ?? config.questions ?? "ask";
   if (options.compactOnly && !previous)
     throw new RuntimeError(
       "CONTEXT_COMPACTION_UNAVAILABLE",
@@ -549,7 +566,10 @@ async function runPromptInWorkspace(
   const model = capturedModel.model;
   const session =
     previous ?? createSession(projectRoot, selected.profile.providerId, model);
-  const mode = options.mode ?? session.mode ?? DEFAULT_AGENT_MODE;
+  const mode =
+    waiting && session.runtime?.turnMode === "plan"
+      ? "plan"
+      : (options.mode ?? session.mode ?? DEFAULT_AGENT_MODE);
   session.mode = mode;
   const approvalMode = resolveApprovalMode({
     ...options,
@@ -688,6 +708,16 @@ async function runPromptInWorkspace(
     .find((block) => block.type === "text" && mcpSkillFromPrompt(block.text));
   let invokedSkill: Skill | undefined;
   const tools = await createSessionToolRuntime({
+    askUser:
+      waiting ||
+      (questions === "ask" &&
+        (!options.interactive || resolver.requestQuestion))
+        ? async (request, signal) => {
+            if (answer && request.question.id === waiting?.questionId)
+              return answer;
+            return resolver.requestQuestion?.(request, signal);
+          }
+        : undefined,
     invokedSkill: () => invokedSkill,
     mcpSkillName: remoteCommand?.name,
     mcpSkillApproval:
@@ -839,7 +869,10 @@ async function runPromptInWorkspace(
             await tools.refresh();
             // AgentRuntime processes the previous request's pending calls before selection.
             invokedSkill = options.invokedSkill;
-            return tools.catalog.selectForTurn(input);
+            const selected = tools.catalog.selectForTurn(input);
+            return questions === "assume"
+              ? selected.filter((tool) => tool.name !== "ask_user")
+              : selected;
           },
           execute: (calls, signal) =>
             tools.scheduler.execute(sanitize(calls), signal),
@@ -970,6 +1003,8 @@ async function runPromptInWorkspace(
   result.elapsedMs = foregroundElapsedMs;
   result.text = sanitize(result.text);
   if (result.error) result.error = sanitize(result.error);
+  if (result.pendingQuestion)
+    result.pendingQuestion = sanitize(result.pendingQuestion);
   if (result.pendingApproval)
     result.pendingApproval = sanitize(result.pendingApproval);
   result.session.requestTimings ??= [];

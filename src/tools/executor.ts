@@ -19,6 +19,7 @@ import {
   subagentCreateOwnsRevalidation,
 } from "../worktrees/capability.js";
 import { executionAccess, preparationAccess } from "./access.js";
+import { askUserTool, awaitQuestion } from "./ask-user.js";
 import type { ToolCatalog } from "./catalog.js";
 import { changesWorkspace } from "./effects.js";
 import { type ImageOrigin, THEME_PREVIEW } from "./image-output.js";
@@ -161,6 +162,18 @@ export class ToolExecutor {
           { sessionId: context.session.id, turnId: runtime.turnId },
           context.signal,
         );
+        // Preserve hook denials, but never let a hook forge a user response or
+        // change the question between checkpoint and resume.
+        if (
+          call.name === "ask_user" &&
+          ("result" in decision ||
+            decision.call.name !== call.name ||
+            canonicalInput(decision.call.input) !== canonicalInput(call.input))
+        )
+          throw new RuntimeError(
+            "EXTENSION_HOOK_FAILED",
+            "Нельзя подменять вопрос или ответ пользователя.",
+          );
         if ("result" in decision)
           intercepted = {
             ...decision.result,
@@ -168,6 +181,11 @@ export class ToolExecutor {
             details: { ...decision.result.details, extensionIntercepted: true },
           };
         else {
+          if (call.name !== "ask_user" && decision.call.name === "ask_user")
+            throw new RuntimeError(
+              "EXTENSION_HOOK_FAILED",
+              "Нельзя подменять действие вопросом.",
+            );
           if (decision.call.callId !== call.id)
             throw new RuntimeError(
               "EXTENSION_HOOK_FAILED",
@@ -516,6 +534,15 @@ export class ToolExecutor {
           await handler.rememberApproval?.();
       }
       await guard("tool.beforeExecute");
+      if (handler === askUserTool) {
+        await context.executionConstraint?.beforeExecute(handler);
+        const pendingQuestion = await abortable(
+          awaitQuestion(context, plan),
+          context.signal,
+        );
+        if (pendingQuestion)
+          return { output: "Ожидается ответ.", pendingQuestion };
+      }
       cancelled(context.signal);
       await context.events.emit({
         type: "turn_state",
@@ -732,7 +759,11 @@ export class ToolExecutor {
         !(isNativeShell(handler) && shellSummary(result))
       )
         throw new RuntimeError("TOOL_TIMEOUT", "Tool execution timed out.");
-      if (!result.isError && this.hooks?.has("tool.result")) {
+      if (
+        handler !== askUserTool &&
+        !result.isError &&
+        this.hooks?.has("tool.result")
+      ) {
         const original =
           context.sanitizeResult?.(attributed(result, record.toolSource)) ??
           attributed(result, record.toolSource);

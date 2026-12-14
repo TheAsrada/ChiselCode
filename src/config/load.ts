@@ -54,6 +54,7 @@ const ProjectConfigSchema = z.object({
   ignorePatterns: z
     .array(z.string())
     .default([".git/**", "node_modules/**", ".chisel/**"]),
+  questions: z.enum(["ask", "assume"]).optional(),
   autoApprove: z.boolean().default(false),
 });
 

@@ -17,6 +17,8 @@ export function requestCompletion(
       return `Завершено с ошибкой · ${duration}`;
     case "cancelled":
       return `Остановлено · ${duration}`;
+    case "question_required":
+      return `Нужен ответ · ${duration}`;
     case "approval_required":
       return `Нужно подтверждение · ${duration}`;
   }

@@ -13,6 +13,7 @@ export const SUBAGENT_STATES = [
   "queued",
   "preparing",
   "running",
+  "awaiting_question",
   "awaiting_approval",
   "cancelling",
   "completed",
@@ -153,11 +154,15 @@ export interface SubagentToolInput extends JsonObject {
   context?: "conversation" | "none";
   model?: string;
 }
+export function subagentWaiting(status: SubagentStatus): boolean {
+  return status === "awaiting_approval" || status === "awaiting_question";
+}
 export function subagentActive(status: SubagentStatus): boolean {
   return [
     "queued",
     "preparing",
     "running",
+    "awaiting_question",
     "awaiting_approval",
     "cancelling",
   ].includes(status);

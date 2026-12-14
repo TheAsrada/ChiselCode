@@ -142,6 +142,7 @@ const titles: Record<SubagentStatus, string> = {
   queued: "В очереди",
   preparing: "Подготовка",
   running: "Работает",
+  awaiting_question: "Нужен ответ",
   awaiting_approval: "Нужно разрешение",
   cancelling: "Останавливается",
   completed: "Готово",

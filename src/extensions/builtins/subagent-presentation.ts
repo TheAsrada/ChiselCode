@@ -27,7 +27,12 @@ export function subagentChatCard(child: SubagentDescriptor): ChatCard {
   const tone =
     status === "completed"
       ? "success"
-      : ["awaiting_approval", "interrupted", "cancelling"].includes(status)
+      : [
+            "awaiting_question",
+            "awaiting_approval",
+            "interrupted",
+            "cancelling",
+          ].includes(status)
         ? "warning"
         : [
               "failed",

@@ -3,6 +3,7 @@ export type TurnState =
   | "calling_provider"
   | "processing_response"
   | "executing_tools"
+  | "awaiting_question"
   | "awaiting_approval"
   | "completed"
   | "failed"

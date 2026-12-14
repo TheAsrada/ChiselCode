@@ -25,6 +25,7 @@ export interface FileRevision {
   size: number;
 }
 export interface SessionRuntimeState {
+  questionCount?: number;
   turnId?: string;
   turnMode?: AgentMode;
   turnApprovalMode?: ApprovalMode;
@@ -216,6 +217,7 @@ export interface ProviderAdapter {
 }
 
 export interface ProjectConfig {
+  questions?: "ask" | "assume";
   externalExtensions?: { disabled?: boolean; disabledIds?: string[] };
   browser?: import("zod").infer<
     typeof import("../browser/config.js").ProjectBrowserConfigSchema
@@ -368,6 +370,7 @@ export interface ToolExecutionResult {
   contentTrust?: "untrusted_external";
   output: string;
   isError?: boolean;
+  pendingQuestion?: import("../tools/ask-user.js").PendingQuestion;
   requiresApproval?: boolean;
   preview?: string;
   fileDiff?: FileDiff;
@@ -380,11 +383,17 @@ export interface ToolExecutionResult {
 }
 
 export interface AgentResult {
-  status: "completed" | "approval_required" | "failed" | "cancelled";
+  status:
+    | "completed"
+    | "question_required"
+    | "approval_required"
+    | "failed"
+    | "cancelled";
   elapsedMs?: number;
   text: string;
   session: Session;
   error?: string;
   errorCode?: string;
+  pendingQuestion?: import("../tools/ask-user.js").PendingQuestion;
   pendingApproval?: { tool: ToolName; preview: string };
 }

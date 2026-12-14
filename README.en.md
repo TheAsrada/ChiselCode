@@ -33,6 +33,8 @@ npm install -g https://github.com/TheAsrada/ChiselCode/releases/download/v0.6.59
 
 Run `chisel` in your project folder. An empty folder works for a new app, and Git is optional at startup. Choose a service and model under Connections («Подключения»). See [providers](docs/providers.md) and [connecting a local API](docs/custom-providers.md#локальный-сервер-без-ключа).
 
+On `main`, the agent can [ask for clarification](docs/ask-user.md) and continue the same task after you select an option or type your own answer.
+
 In Manual mode, ChiselCode shows the diff or command before you confirm. Press **Y** to allow the action, or **N** or **Esc** to decline it. Shell commands run with your user permissions. See [permissions](docs/permissions.md) and [security](docs/security.md).
 
 <a name="что-поручить-chiselcode"></a>
