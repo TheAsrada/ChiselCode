@@ -141,7 +141,15 @@ test("authoring rejects escapes, missing modules, syntax errors and reserved IDs
   }
 });
 
-test("a real authoring execution installs immutable bytes disabled/untrusted, never evaluates code and preserves an existing package", async () => {
+// Installation, source reads and both update paths share one deadline. On
+// Windows the registry locks and atomic file operations can exceed Bun's 5s.
+test(
+  "a real authoring execution installs immutable bytes disabled/untrusted, never evaluates code and preserves an existing package",
+  verifyExtensionAuthoring,
+  process.platform === "win32" ? 20_000 : undefined,
+);
+
+async function verifyExtensionAuthoring() {
   const directory = await mkdtemp(join(tmpdir(), "chisel-extension-author-"));
   const envName =
       process.platform === "win32" ? "LOCALAPPDATA" : "XDG_DATA_HOME",
@@ -289,4 +297,4 @@ test("a real authoring execution installs immutable bytes disabled/untrusted, ne
     else process.env[envName] = previous;
     await rm(directory, { recursive: true, force: true });
   }
-});
+}
