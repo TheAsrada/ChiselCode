@@ -71,6 +71,8 @@ export interface TuiTranscript {
 export function createTuiApprovalResolver(
   options: {
     allowUnbound?: boolean;
+    /** A standalone screen has no durable owner for a second approval. */
+    queueApprovals?: boolean;
     onChange?: (request: ApprovalRequest | QuestionRequest | undefined) => void;
   } = {},
 ): TuiApprovalResolver {
@@ -135,7 +137,11 @@ export function createTuiApprovalResolver(
         disposed ||
         signal?.aborted ||
         (!showApproval && !options.allowUnbound) ||
-        queue.some((item) => item.request === request)
+        queue.some(
+          (item) =>
+            item.kind === "approval" &&
+            (!options.queueApprovals || item.request === request),
+        )
       )
         return "unavailable";
       return new Promise<ApprovalDecision>((resolve) =>

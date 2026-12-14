@@ -72,6 +72,7 @@ export class TuiTabExecution {
   constructor(private readonly controller: TuiController) {
     this.approvalResolver = createTuiApprovalResolver({
       allowUnbound: true,
+      queueApprovals: true,
       onChange: (request) => {
         if (!request?.owner?.childId) controller.setAwaitingApproval(!!request);
       },

@@ -138,6 +138,10 @@ test("вопросы и подтверждения разделяют очере
       preview: "npm test",
     });
     const next = a.requestQuestion(request("Следующий вопрос"));
+    const last = a.requestApproval({
+      tool: "write_file",
+      preview: "Итоговый файл",
+    });
     const other = b.requestQuestion(request("Вторая вкладка"));
     await visible("Вторая вкладка");
     expect(ui.captureCharFrame()).not.toContain("Первая вкладка");
@@ -154,6 +158,9 @@ test("вопросы и подтверждения разделяют очере
     await visible("Следующий вопрос");
     await act(async () => ui.mockInput.pressCtrlC());
     expect(await next).toBeNull();
+    await visible("Итоговый файл");
+    await key("n");
+    expect(await last).toBe("denied");
     await act(async () => workspace.cycle(1));
     await visible("Вторая вкладка");
     await act(async () => ui.mockInput.pressEscape());
