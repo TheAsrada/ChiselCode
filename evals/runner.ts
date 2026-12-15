@@ -11,6 +11,9 @@ const value = (name: string, fallback: string) => {
   return index >= 0 ? (args[index + 1] ?? fallback) : fallback;
 };
 const reports: TrialReport[] = [];
+const taskId = value("--task", "").trim();
+if (args.includes("--task") && (!taskId || taskId.startsWith("--")))
+  throw new Error("--task requires an exact task ID");
 const category = value("--category", "coding");
 if (
   !["all", "coding", "context", "editing", "execution", "web"].includes(
@@ -34,6 +37,7 @@ for (const selected of category === "all"
     const task = EvalTaskSchema.parse(
       JSON.parse(await readFile(join(directory, name), "utf8")),
     );
+    if (taskId && task.id !== taskId) continue;
     if (args.includes("--live") && task.mockOnly) continue;
     for (let trial = 1; trial <= trials; trial++)
       reports.push(
@@ -48,6 +52,7 @@ for (const selected of category === "all"
       );
   }
 }
+if (taskId && !reports.length) throw new Error("No matching runnable task");
 const output = value("--output", "evals/results/latest.json");
 await mkdir(dirname(output), { recursive: true });
 await writeFile(output, JSON.stringify(reports, null, 2));

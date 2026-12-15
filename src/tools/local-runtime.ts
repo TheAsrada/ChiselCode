@@ -72,6 +72,10 @@ export function createLocalToolRuntime(
     (handler) =>
       (handler !== askUserTool ||
         (session.runtime?.questionCount ?? 0) < QUESTION_LIMIT) &&
+      (handler.spec.source?.type !== "extension" ||
+        handler.spec.source.extensionId !== "builtin.subagents" ||
+        !handler.spec.source.originalName.startsWith("submit_") ||
+        options.subagentTools?.canSubmit === true) &&
       (options.executionConstraint?.allows(handler) ?? true) &&
       (options.modelVisible?.(handler) ?? true),
     options.unavailable,

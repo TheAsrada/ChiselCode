@@ -151,6 +151,15 @@ export class TurnRunner {
           "output_truncated",
           "Ответ провайдера обрезан по лимиту токенов; неполные вызовы инструментов не выполнены.",
         );
+      // Commentary preceding a missing call is not a finished task.
+      if (
+        ["tool_use", "tool_calls"].includes(completed.stopReason) &&
+        !completed.message.content.some((block) => block.type === "tool_use")
+      )
+        throw new ProviderError(
+          "invalid_tool_arguments",
+          "Провайдер сообщил о вызове инструмента, но не передал сам вызов.",
+        );
       completed = await finishAgentModelResponse(
         completed,
         this.hooks,

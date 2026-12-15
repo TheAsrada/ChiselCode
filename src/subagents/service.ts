@@ -100,6 +100,7 @@ export interface ChildRunInput {
   transition(state: SubagentStatus, step: string): Promise<void>;
 }
 export interface SubagentToolBinding {
+  readonly canSubmit: boolean;
   prepare(
     action:
       | "submit_readonly"
@@ -265,6 +266,9 @@ export class SubagentService {
     const generation = input.generation;
     const assert = () => this.assertOwner(bound, generation);
     return Object.freeze<SubagentToolBinding>({
+      get canSubmit() {
+        return !bound.closed && bound.config.enabled;
+      },
       prepare: async (action, values, context) => {
         assert();
         cancelled(context.signal);

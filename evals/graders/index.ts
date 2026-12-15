@@ -1,8 +1,10 @@
 import { readFile } from "node:fs/promises";
+import { isDeepStrictEqual } from "node:util";
 import { execa } from "execa";
 import type { RuntimeEvent } from "../../src/runtime/events.js";
 import { resolveProjectPath } from "../../src/utils/paths.js";
 import type { EvalTask } from "../task-schema.js";
+import { shellCheck } from "./shell-check.js";
 
 export async function grade(
   task: EvalTask,
@@ -26,6 +28,35 @@ export async function grade(
           output: result.all?.slice(-12000),
         };
       }
+      if (grader.type === "answer_json") {
+        // A preview, an earlier progress message or a tool log is not the final answer.
+        const last = (trace as RuntimeEvent[])
+          .filter((event) => event.type === "provider_turn_completed")
+          .at(-1)?.message;
+        const text =
+          last?.role === "assistant" &&
+          last.content.every((b) => b.type === "text")
+            ? last.content.map((block) => block.text).join("\n")
+            : "";
+        try {
+          return {
+            grader,
+            pass: isDeepStrictEqual(JSON.parse(text), grader.expected),
+          };
+        } catch {
+          return { grader, pass: false };
+        }
+      }
+      if (grader.type === "shell_check")
+        return {
+          grader,
+          ...shellCheck(
+            trace as RuntimeEvent[],
+            grader.command,
+            grader.reproduce,
+            root,
+          ),
+        };
       if (grader.type === "trajectory") {
         const count = trace.filter(
           (event) => (event as { type?: string }).type === grader.event,

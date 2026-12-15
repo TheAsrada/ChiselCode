@@ -33,7 +33,14 @@ export function attachSessionRecorder(
       event.message &&
       event.usage
     ) {
-      session.messages.push(event.message);
+      // Bill even an empty completion, but do not send an invalid empty
+      // assistant message to the next provider or persist it on resume.
+      if (
+        event.message.content.some(
+          (block) => block.type !== "text" || block.text.trim(),
+        )
+      )
+        session.messages.push(event.message);
       addUsage(session, event.usage, event.model);
       if (!event.model || event.model === session.model) {
         const prior = session.contextSnapshot;

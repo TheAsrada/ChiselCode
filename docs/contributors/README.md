@@ -88,6 +88,7 @@
 
 - [ChiselCode и Codex CLI на Omarchy, 26 ноября 2026](../benchmarks/chiselcode-vs-codex-omarchy-20261126T134028Z/README.md) — парный замер GPT-6.2 Sol High, тесты и журналы.
 - [ChiselCode и Codex в Codex Cloud: предварительная проверка GPT-6.2 Sol](../benchmarks/chiselcode-vs-codex-2026-11-17.md).
+- [Аудит поведения агента, инженерные источники и сравнение на локальной модели](reports/agent-behavior.md).
 - [Live A/B общего системного промпта: результаты и ограничения квоты](reports/system-prompt-live.md).
 
 - [Устойчивость цикла инструментов: аргументы, повторы и завершение](reports/tool-cycle-reliability.md).
@@ -101,7 +102,7 @@
 
 ## Планы
 
-- [Системный промпт: аудит и план переработки](plans/system-prompt.md) — проблемы текущей сборки, сравнение публичных harnesses, кандидат общего текста и матрица проверки на моделях; [реализованный контракт](../architecture/system-prompt.md) описывает текущие исходники.
+- [Системный промпт: аудит и план переработки](plans/system-prompt.md) — исторический план первого этапа. [Реализованный контракт](../architecture/system-prompt.md) описывает текущие исходники.
 - [Упрощение горячих клавиш в меню](plans/menu-keybindings.md) — исходный план; [отчёт реализации](reports/menu-keybindings.md) содержит изменения навигации, кадры и проверки текущих исходников.
 - [Единое меню LSP и управление серверами](plans/lsp-menu.md) — исходные требования; [принятое решение](../architecture/lsp-menu.md) и [проверки реализации](reports/lsp-menu.md) описывают текущие исходники.
 - [Контекст агента и Markdown](plans/agent-environment.md) — исходный план identity запроса, снимка OpenTUI и переносов в таблицах; реализация выпущена в [CLI 0.6.44](reports/release-0.6.44.md).

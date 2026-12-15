@@ -153,6 +153,17 @@ test("core lifecycle: unbounded admission, queued/running cancel, duplicate oper
           ...(model && { model }),
         },
       });
+    const names = () => tools.catalog.selectForTurn().map((tool) => tool.name);
+    expect(names()).toContain("ext:builtin.subagents:submit_readonly");
+    await service.applyConfiguration(root, { enabled: false });
+    expect(names()).not.toContain("ext:builtin.subagents:submit_readonly");
+    expect(names()).not.toContain("ext:builtin.subagents:submit_coding");
+    expect(names()).toContain("ext:builtin.subagents:result");
+    expect((await submit("disabled", "Отключено")).errorCode).toBe(
+      "SUBAGENT_UNAVAILABLE",
+    );
+    await service.applyConfiguration(root, { enabled: true });
+    expect(names()).toContain("ext:builtin.subagents:submit_readonly");
     const a = JSON.parse((await submit("first", "Первая")).output);
     await waitForStarts(1);
     expect(starts).toHaveLength(1);

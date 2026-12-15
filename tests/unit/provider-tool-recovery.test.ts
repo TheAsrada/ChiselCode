@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_PROJECT_CONFIG } from "../../src/config/load.js";
@@ -246,6 +246,7 @@ for (const failure of ["invalid_tool_arguments", "output_truncated"] as const)
     expect(requests).toHaveLength(3);
     expect(requests[1]?.system).toContain("valid JSON objects");
     expect(requests[1]?.system).toContain("small complete tool calls");
+    expect(requests[2]?.system).toBe(requests[0]?.system);
     expect(requests.every((request) => request.maxTokens === 4096)).toBe(true);
     expect(recoveries).toBe(1);
     expect(JSON.stringify(setup.session.messages)).not.toContain(
@@ -563,10 +564,12 @@ for (const call of [
 
 test("an empty final response after tool commentary is retried rather than reported as completed", async () => {
   const setup = await fixture();
+  const requests: ProviderRequest[] = [];
   let attempts = 0;
   const provider: ProviderAdapter = {
     providerId: "fixture",
-    async *streamChat() {
+    async *streamChat(request) {
+      requests.push(request);
       attempts++;
       if (attempts === 1) {
         yield { type: "text_delta", text: "Сейчас создам файл" };
@@ -593,6 +596,14 @@ test("an empty final response after tool commentary is retried rather than repor
   const result = await setup.run(provider);
   expect(result.status).toBe("completed");
   expect(attempts).toBe(3);
+  // The ephemeral UI observation may be newer on retry.
+  expect(requests[2]?.messages.slice(-3)).toEqual(
+    result.session.messages.slice(0, 3),
+  );
+  expect(requests[2]?.messages.length).toBe(requests[1]?.messages.length);
+  expect(requests[2]?.system).toContain("empty");
+  expect(result.session.messages).toHaveLength(4);
+  expect(result.session.totalTokens.inputTokens).toBe(3);
   expect(result.text).toContain("Файл сохранён и проверен");
   expect(await readFile(join(setup.root, "ok.txt"), "utf8")).toBe("сохранено");
 });
@@ -886,4 +897,80 @@ test("the shared deadline aborts an active retry and preserves the previous prov
     code: "timeout",
     upstreamCode: "server_error",
   });
+});
+
+test("a tool stop without a call cannot complete the task with progress prose", async () => {
+  const setup = await fixture();
+  let attempts = 0;
+  const result = await setup.run({
+    providerId: "fixture",
+    async *streamChat() {
+      if (attempts++ === 0)
+        yield {
+          type: "turn_complete",
+          stopReason: "tool_use",
+          message: {
+            role: "assistant",
+            content: [{ type: "text", text: "Starting" }],
+          },
+          usage: { inputTokens: 2, outputTokens: 1 },
+        };
+      else yield completed();
+    },
+  });
+  expect(result.status).toBe("completed");
+  expect(result.text).toBe("Готово");
+  expect(result.session.totalTokens.inputTokens).toBe(3);
+  expect(JSON.stringify(result.session.messages)).not.toContain("Starting");
+});
+
+test("unchanged reads get one scoped hint and identical edits are not presented as progress", async () => {
+  const setup = await fixture();
+  const path = "source.ts";
+  await writeFile(join(setup.root, path), "first");
+  const requests: ProviderRequest[] = [];
+  const provider: ProviderAdapter = {
+    providerId: "fixture",
+    async *streamChat(request) {
+      requests.push(request);
+      const n = requests.length;
+      if (n === 3) await writeFile(join(setup.root, path), "second");
+      if (n === 7) {
+        yield completed("No file change");
+        return;
+      }
+      const edit = n === 6;
+      yield {
+        type: "turn_complete",
+        message: {
+          role: "assistant",
+          content: [
+            {
+              type: "tool_use",
+              id: `call-${n}`,
+              name: edit ? "edit_file" : "read_file",
+              input: edit
+                ? { path, old_str: "second", new_str: "second" }
+                : { path },
+            },
+          ],
+        },
+        stopReason: "tool_use",
+        usage: { inputTokens: 1, outputTokens: 1 },
+      };
+    },
+  };
+  const result = await setup.run(provider);
+  expect(result.status).toBe("completed");
+  expect(
+    requests.map((request) => request.system.includes("same local read")),
+  ).toEqual([false, false, false, false, false, true, false]);
+  expect(JSON.stringify(result.session.messages)).not.toContain(
+    "same local read",
+  );
+  expect(
+    result.session.runtime?.invocations["call-6"]?.result?.output,
+  ).toContain("already match");
+  expect(result.session.undoStack).toEqual([]);
+  expect(await readFile(join(setup.root, path), "utf8")).toBe("second");
 });

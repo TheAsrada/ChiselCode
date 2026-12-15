@@ -91,6 +91,14 @@ test("Plan exposes external reads and rejects writes/destructive before approval
   expect(names).toContain("github.get_note");
   expect(names).not.toContain("github.create_note");
   expect(names).not.toContain("github.delete_note");
+  const discovery = await tools.executor.execute({
+    id: "discover-in-plan",
+    name: "discover_mcp_tools",
+    input: { server: "github", tools: ["github.create_note"] },
+  });
+  expect(discovery.output).toContain("github.get_note");
+  expect(discovery.output).not.toContain("github.create_note");
+  expect(discovery.output).not.toContain("github.delete_note");
   expect(
     (
       await tools.executor.execute({

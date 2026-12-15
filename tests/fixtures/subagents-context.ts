@@ -107,6 +107,10 @@ const server = Bun.serve({
     assert.ok(system.includes("Use load_skill"));
     assert.ok(!system.includes("use install_skill"));
     assert.ok(!system.includes("Use run_shell"));
+    assert.ok(!system.includes("run_shell выполняется"));
+    assert.ok(system.includes("<agent_mode>Plan</agent_mode>"));
+    assert.ok(!system.includes("Shift+Tab"));
+    assert.ok(system.includes("delegated question"));
     generations++;
     observedInputs.push(Buffer.byteLength(JSON.stringify(body)) / 3);
     assert.equal(body.max_completion_tokens ?? body.max_tokens, 65536);

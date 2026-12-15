@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execa } from "execa";
 import { BASE_SYSTEM_PROMPT } from "../../src/core/prompt.js";
-import { GPT_6_2_SYSTEM_PROMPT } from "../../src/core/prompts/gpt-6.2.js";
+import { ENGINEERING_PROMPT } from "../../src/core/prompts/universal.js";
 import { CredentialStore } from "../../src/security/credentials.js";
 import {
   listen,
@@ -131,7 +131,8 @@ const server = createServer(
       if (specialized) {
         assert.equal(body.instructions, undefined);
         assert.equal(system?.role, "developer");
-        assert.ok(system.content?.startsWith(GPT_6_2_SYSTEM_PROMPT));
+        assert.ok(system.content?.startsWith(ENGINEERING_PROMPT));
+        assert.ok(!system.content?.startsWith(BASE_SYSTEM_PROMPT));
       } else {
         assert.ok(body.instructions?.startsWith(BASE_SYSTEM_PROMPT));
       }

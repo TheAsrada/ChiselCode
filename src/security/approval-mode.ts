@@ -89,5 +89,5 @@ export function approvalModeInstructions(mode: ApprovalMode): string {
     bypassPermissions:
       "The user selected Bypass permissions and enabled its availability in user settings. Ordinary tool actions are approved without prompting. This is not a sandbox: commands run with the application's process privileges. If the user disables Bypass availability, subsequent actions fall back to Manual permissions.",
   };
-  return `<approval_mode>${mode}</approval_mode>\n${instructions[mode]}\nEvery permission mode preserves Plan restrictions, explicit deny rules, workspace boundaries, freshness checks, and input validation. A denial covers the action's outcome; do not work around it. Ask about material task ambiguities when needed.`;
+  return `<approval_mode>${mode}</approval_mode>\n${instructions[mode]}\nEvery permission mode preserves Plan restrictions, explicit deny rules, workspace boundaries, freshness checks, and input validation. A denial covers the action's outcome; do not work around it.`;
 }

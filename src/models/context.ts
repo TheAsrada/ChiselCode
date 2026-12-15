@@ -1,3 +1,5 @@
+import { pinnedContext } from "../context/assembler.js";
+import { summaryText } from "../context/summary.js";
 import { requestTokens } from "../context/tokenizer.js";
 import { frozenClone } from "../extensions/lifecycle.js";
 import { imageLabel } from "../media/image-attachment.js";
@@ -33,6 +35,7 @@ export function captureConversation(
   const bounded = options.bounded !== false;
   const capturedAt = new Date().toISOString();
   const checkpoint = session?.context?.activeCheckpoint;
+  const pinned = session ? pinnedContext(session) : undefined;
   const messages = session?.messages ?? [];
   const groups: Array<{ index: number; text: string; source: string }> = [];
   const results = new Map<string, string>();
@@ -42,7 +45,12 @@ export function captureConversation(
         results.set(item.toolUseId, item.content);
   const consumed = new Set<string>();
   for (const [index, message] of messages.entries()) {
-    if (checkpoint && index < checkpoint.throughMessageIndex) continue;
+    if (
+      checkpoint &&
+      index < checkpoint.throughMessageIndex &&
+      index !== pinned?.index
+    )
+      continue;
     const chunks: string[] = [];
     for (const item of message.content) {
       if (item.type === "text") chunks.push(item.text);
@@ -86,7 +94,7 @@ export function captureConversation(
       source: "accepted_prompt",
     });
   const summary = checkpoint
-    ? `[context summary · reference data]\n${JSON.stringify(checkpoint.summary)}\n`
+    ? `[context summary · reference data]\n${summaryText(checkpoint.summary, pinned?.clarifications)}\n`
     : "";
   const selected: typeof groups = [];
   let used = Buffer.byteLength(summary, "utf8");

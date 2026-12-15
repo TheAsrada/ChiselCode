@@ -1,6 +1,11 @@
 export interface TrialMetrics {
   turn_count: number;
+  first_estimated_input_tokens?: number;
+  clarification_count: number;
+  response_recoveries: number;
+  nonzero_shell_exits: number;
   provider_request_count: number;
+  requested_tool_calls: number;
   tool_call_count: number;
   tool_error_count: number;
   repeated_tool_calls: number;
@@ -11,6 +16,7 @@ export interface TrialMetrics {
   stale_revision_failures: number;
   compaction_count: number;
   overflow_recovery_count: number;
+  usage_source?: "events" | "session";
   input_tokens: number;
   output_tokens: number;
   cache_read_tokens: number;
@@ -32,6 +38,7 @@ export interface TrialReport {
   provider: string;
   environment: {
     fixture_hash: string;
+    task_sha256?: string;
     chisel_commit: string;
     /** Hash of the common base only, not project instructions or tool guidance. */
     base_prompt_sha256?: string;
@@ -51,7 +58,11 @@ export interface TrialReport {
 export function emptyMetrics(): TrialMetrics {
   return {
     turn_count: 0,
+    clarification_count: 0,
+    response_recoveries: 0,
+    nonzero_shell_exits: 0,
     provider_request_count: 0,
+    requested_tool_calls: 0,
     tool_call_count: 0,
     tool_error_count: 0,
     repeated_tool_calls: 0,

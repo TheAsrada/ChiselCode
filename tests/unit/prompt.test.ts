@@ -3,16 +3,18 @@ import {
   BASE_SYSTEM_PROMPT,
   buildSystemPrompt,
 } from "../../src/core/prompt.js";
-import { GPT_6_2_SYSTEM_PROMPT } from "../../src/core/prompts/gpt-6.2.js";
+import { ENGINEERING_PROMPT } from "../../src/core/prompts/universal.js";
 import { hostShell, shellGuidance } from "../../src/processes/shell.js";
 import type { Skill } from "../../src/skills/skills.js";
 
 describe("prompt composition", () => {
-  test("selects the GPT-6.2 base only for known IDs and preserves the shared context", () => {
+  test("selects the concise base only for known IDs and preserves the shared context", () => {
     const context = { os: "test", cwd: "/project", date: "2026-11-27" };
     const universal = buildSystemPrompt("PROJECT_RULE", context);
     const sharedContext = universal.slice(BASE_SYSTEM_PROMPT.length);
     for (const model of [
+      "gpt-6.3-astra",
+      "openai/GPT-6.3-ASTRA-2026-12-01",
       "gpt-6.2",
       "gpt-6.2-sol",
       "gpt-6.2-astra",
@@ -25,10 +27,14 @@ describe("prompt composition", () => {
       "gpt-62-sol",
     ]) {
       expect(buildSystemPrompt("PROJECT_RULE", context, [], model)).toBe(
-        GPT_6_2_SYSTEM_PROMPT + sharedContext,
+        ENGINEERING_PROMPT + sharedContext,
       );
     }
     for (const model of [
+      "gpt-6.3-astra-preview",
+      "gpt-6.3-sol",
+      "gpt-6.30-astra",
+      "custom-gpt-6.3-astra",
       "gpt-6.1-sol",
       "gpt-6.2-terra",
       "gpt-6.20-astra",
@@ -44,13 +50,17 @@ describe("prompt composition", () => {
     }
   });
 
-  test("main and child prompt identify CMD and do not infer PowerShell from Windows", () => {
-    const prompt = buildSystemPrompt("", {
+  test("environment records shell kind while tool guidance explains CMD syntax", () => {
+    const shell = hostShell("win32", {});
+    const system = buildSystemPrompt("", {
       os: "win32 x64",
       cwd: "C:\\Проект",
       date: "2026-10-12",
-      shell: shellGuidance(hostShell("win32", {})),
+      shell: shell.kind,
     });
+    expect(system).toContain('"shell":"cmd"');
+    expect(system).not.toContain("run_shell");
+    const prompt = shellGuidance(shell);
     expect(prompt).toContain("Windows CMD (cmd.exe)");
     expect(prompt).toContain("; не является разделителем");
     expect(prompt).toContain("tail/head/grep/sed/cat");

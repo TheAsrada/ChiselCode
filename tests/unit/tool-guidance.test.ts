@@ -228,6 +228,9 @@ test("native skill and shell guidance follows Build, Plan and the selected reade
     catalog.register(handler);
   const build = catalog.selectForTurn();
   expect(catalog.instructionsForTurn(build)).toContain("use install_skill");
+  expect(
+    build.find((tool) => tool.name === "run_shell")?.description,
+  ).toContain("read_tool_result");
   expect(catalog.instructionsForTurn(build)).toContain(
     "without targetWorktreeId or retryOf",
   );

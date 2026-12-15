@@ -105,18 +105,32 @@ bun build ./src/cli.ts --compile --target=bun-windows-x64 --outfile=dist/chisel.
 
 ## Agent evaluation
 
-Системный промпт использует универсальную основу или профиль GPT‑6.2 по ID модели. Для A/B сравнивайте один и тот же ID до и после изменения. [Архитектура промпта и проверяемые контракты](architecture/system-prompt.md). [Результаты частичного live A/B](contributors/reports/system-prompt-live.md) отделяют успешные задачи от прерываний квотой шлюза. Для воспроизводимости запускайте зафиксированные source commits на одной матрице точных model IDs, fixtures и настроек.
+Сопоставляйте [варианты инструкций](architecture/system-prompt.md) на одинаковой матрице точных ID моделей, параметров и fixtures. Сохраняйте коммиты исходников и указывайте локальные изменения, включая ограничения набора инструментов. См. [аудит и локальный эксперимент](contributors/reports/agent-behavior.md) и [предыдущий частичный live A/B](contributors/reports/system-prompt-live.md).
 
 ```bash
 bun run eval --category all
 bun run eval --category web
+bun run eval --category coding --task checkout-regression --output evals/results/checkout.json
+bun run eval --category coding --task diagnose-null
 bun run eval --category coding --trials 3 --baseline evals/baselines/runtime-v1-mock.json
 bun run eval --live --category coding --model <exact-model-id> --provider anthropic --trials 3
 ```
 
 Fixture копируется в отдельный temporary directory на каждый trial и удаляется после grading. Setup failures, runner timeout и исключения инфраструктуры отмечаются `infra_error`. Команды и filesystem graders измеряют итоговое состояние; trajectory grader использует общий RuntimeEvent stream. Отчёты JSON/Markdown создаются в `evals/results/`, baseline хранится отдельно. Точное содержимое fixture фиксируется hash, окружение — commit/platform/Bun/timeout/resource/network metadata. Host harness не ограничивает CPU/RAM и не является sandbox.
 
-Поле задачи `mode` выбирает Plan или Build (по умолчанию Build) и применяется в mock и live runtime. JSON-отчёт содержит `agent_mode` и `base_prompt_sha256`; hash вычисляется по базовому тексту выбранной модели, без проектных инструкций и guidance инструментов. Сравнение проверяет совпадение режима, платформы и сетевого режима дополнительно к model/provider/fixture/settings. Отсутствующий `agent_mode` старого отчёта означает Build; hashes основы могут различаться при A/B и выводятся в comparison.
+По умолчанию выбран набор `coding`. Параметр `--task` ограничивает прогон одним точным ID в выбранной категории. Отсутствующий ID или недоступное для live задание приводят к ошибке. Поле задания `mode` задаёт Plan или Build (по умолчанию Build) и применяется в обоих режимах прогона.
+
+JSON-отчёт содержит `agent_mode`, `base_prompt_sha256` и `task_sha256`. Первый хеш относится только к базе без правил проекта и подсказок. Второй вычисляется по разобранному заданию с параметрами, проверками и сценарием. Различие баз допустимо для A/B. Различие хешей задания делает пару несопоставимой. Для старого baseline без хеша задания `task_verified` равно `false`. Сверяйте такие задания вручную. Отсутствие `agent_mode` означает Build. Остальные условия сопоставления включают модель, провайдера, параметры, fixture, платформу, сеть, Bun и timeout.
+
+`first_estimated_input_tokens` показывает оценку первого запроса. Для суммы берите `input_tokens` и `output_tokens` провайдера. При `usage_source: "session"` используются итоги сессии. Если при прерывании сессия не вернулась, `"events"` означает частичный расход по данным событий. Перед удалением fixture проверяются изменения защищённых файлов даже при таймауте. `requested_tool_calls` считает вызовы в принятых ответах модели, `tool_call_count` — вызовы в очереди исполнителя. Некорректный ввод может получить отказ ещё до очереди. `clarification_count` считает поставленные в очередь вызовы `ask_user`, `response_recoveries` — события восстановления ответа, `nonzero_shell_exits` — ненулевые коды команд, в том числе при успешном вызове инструмента.
+
+| Проверка | Как понимать результат |
+| --- | --- |
+| `command` | Оценщик выполняет команду в fixture и проверяет состояние проекта |
+| `shell_check` | Агент сам вызвал указанную команду в корне проекта. Нужен завершённый процесс с полным захватом и кодом 0 после последней наблюдавшейся правки. При `reproduce: true` требуется и ненулевой выход до правок. Фоновые процессы, другие команды и перехваты не засчитываются |
+| `answer_json` | Последний полный ответ модели должен содержать один JSON-объект с ожидаемыми значениями. Порядок полей несущественен. Для сценарного провайдера ответ задаёт `mockAnswer` |
+
+Используйте точную команду или формат в критерии только при таком условии самого поручения. Сценарий `checkout-regression` проверяет воспроизведение, исправление двух участков и повторный запуск. Вызовы с изменением файлов вне наблюдаемых diff могут не отразиться в порядке событий, поэтому дополнительно проверяются состояние проекта и защищённые пути. `diagnose-null` проверяет вывод по исходнику и запрет изменений. Прохождение этой задачи не измеряет качество свободного объяснения.
 
 Coding-набор включает live-safe задачи `explain-without-edits`, `plan-without-mutations` и `preserve-owner-with-source-injection`. Они проверяют отсутствие лишних mutations/команд и сохранность чужого файла при текстовой инструкции в исходнике. Оценку полноты объяснений и формулировок ответа эти graders не заменяют.
 

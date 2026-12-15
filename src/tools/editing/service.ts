@@ -177,7 +177,7 @@ export class EditingService {
     return {
       modelMessage: plan.operations.length
         ? `Updated ${plan.operations.length} files:\n${plan.diffs.map((diff) => `- ${diff.path} (${diff.kind})`).join("\n")}`
-        : "No changes.",
+        : "No changes. The proposed contents already match. If work remains, check the target and use a different edit.",
       changes: plan.operations.map(({ path, before, after }) => ({
         path,
         before,

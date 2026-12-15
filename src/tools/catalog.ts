@@ -112,8 +112,19 @@ export class ToolCatalog {
       (handler) => !handler.lifetimeSignal?.aborted,
     );
   }
-  specs() {
-    return this.handlersSnapshot().map((handler) => handler.spec);
+  private visible(handler: ToolHandler): boolean {
+    return (
+      !handler.lifetimeSignal?.aborted &&
+      this.permitted(handler) &&
+      !this.unavailable?.(handler) &&
+      allowsToolInMode(this.getMode(), handler.spec.effect)
+    );
+  }
+  /** Discovery and ranking must start from the same authorized subset. */
+  visibleSpecs() {
+    return [...this.handlers.values()]
+      .filter((handler) => this.visible(handler))
+      .map((handler) => handler.spec);
   }
   get(name: string): ToolHandler {
     const handler = this.handlers.get(name);
@@ -131,13 +142,7 @@ export class ToolCatalog {
   instructionsForTurn(tools: readonly ToolDefinition[]): string {
     const guidance = tools.flatMap(({ name }) => {
       const handler = this.handlers.get(name);
-      if (
-        !handler ||
-        handler.lifetimeSignal?.aborted ||
-        !this.permitted(handler) ||
-        this.unavailable?.(handler)
-      )
-        return [];
+      if (!handler || !this.visible(handler)) return [];
       const { spec } = handler;
       // Skill bodies, server text and extension guidance cannot gain system authority.
       const text =
@@ -146,8 +151,7 @@ export class ToolCatalog {
           : spec.guidance;
       return text &&
         spec.source?.type !== "mcp" &&
-        spec.source?.type !== "extension" &&
-        allowsToolInMode(this.getMode(), spec.effect)
+        spec.source?.type !== "extension"
         ? [text]
         : [];
     });
@@ -159,14 +163,9 @@ export class ToolCatalog {
     prompt?: string;
     recentTools?: string[];
   }): ToolDefinition[] {
-    const permitted = this.handlersSnapshot().filter(
-      (handler) =>
-        this.permitted(handler) &&
-        !this.unavailable?.(handler) &&
-        allowsToolInMode(this.getMode(), handler.spec.effect),
-    );
-    const local = permitted.filter(({ spec }) => spec.source?.type !== "mcp");
-    const mcp = permitted.filter(({ spec }) => spec.source?.type === "mcp");
+    const permitted = this.visibleSpecs();
+    const local = permitted.filter((spec) => spec.source?.type !== "mcp");
+    const mcp = permitted.filter((spec) => spec.source?.type === "mcp");
     const words = [
       ...new Set(
         (input?.prompt ?? "").toLowerCase().match(/[\p{L}\p{N}_-]{3,}/gu) ?? [],
@@ -177,8 +176,7 @@ export class ToolCatalog {
         /\b[a-z][a-z0-9_-]{0,31}\.[A-Za-z0-9_.:-]+\b/g,
       ) ?? [],
     );
-    const score = (handler: ToolHandler) => {
-      const { spec } = handler;
+    const score = (spec: ToolHandler["spec"]) => {
       const description = `${spec.name} ${spec.description}`.toLowerCase();
       return (
         (mentioned.has(spec.name)
@@ -200,7 +198,7 @@ export class ToolCatalog {
       );
     };
     const ranked = mcp
-      .map((handler, index) => ({ handler, score: score(handler), index }))
+      .map((spec, index) => ({ spec, score: score(spec), index }))
       .sort((a, b) => b.score - a.score || a.index - b.index);
     const selected = (
       mcp.length <= 16
@@ -208,9 +206,9 @@ export class ToolCatalog {
         : ranked
             .filter((item, index) => item.score > 0 || index < 4)
             .slice(0, 32)
-    ).map((item) => item.handler);
+    ).map((item) => item.spec);
     let schemaBytes = 0;
-    const bounded = selected.filter(({ spec }) => {
+    const bounded = selected.filter((spec) => {
       const bytes = Buffer.byteLength(
         JSON.stringify({
           name: spec.name,
@@ -222,7 +220,7 @@ export class ToolCatalog {
       schemaBytes += bytes;
       return true;
     });
-    return [...local, ...bounded].map(({ spec }) => ({
+    return [...local, ...bounded].map((spec) => ({
       name: spec.name,
       description: spec.description,
       inputSchema: spec.inputSchema,

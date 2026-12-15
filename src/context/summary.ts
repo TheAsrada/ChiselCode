@@ -1,4 +1,5 @@
 import { imageLabel } from "../media/image-attachment.js";
+import type { ToolInvocationRecord } from "../tools/invocation.js";
 import type { ChatMessage } from "../types/domain.js";
 import type { StructuredSummary } from "./types.js";
 export function emptySummary(): StructuredSummary {
@@ -21,6 +22,7 @@ export function emptySummary(): StructuredSummary {
 export function summarize(
   messages: ChatMessage[],
   prior?: StructuredSummary,
+  invocations?: Record<string, ToolInvocationRecord>,
 ): StructuredSummary {
   const summary = structuredClone(prior ?? emptySummary());
   const calls = new Map(
@@ -34,7 +36,7 @@ export function summarize(
     for (const item of message.content) {
       if (item.type === "text") {
         if (message.role === "user") {
-          summary.goal ||= item.text;
+          summary.goal = item.text;
           // Never silently discard user constraints to make room for tool logs.
           if (!summary.userConstraints.includes(item.text))
             summary.userConstraints.push(item.text);
@@ -58,40 +60,51 @@ export function summarize(
           typeof item.input.path === "string" ? item.input.path : undefined;
         if (path) summary.importantReferences.push(`${item.name}: ${path}`);
       } else {
-        const call = calls.get(item.toolUseId);
+        const record = invocations?.[item.toolUseId];
+        const call = record ?? calls.get(item.toolUseId);
+        const result = record?.originalResult ?? record?.result;
         const command =
           call?.name === "run_shell" && typeof call.input.command === "string"
             ? call.input.command
             : undefined;
+        // A nonzero exit is a successful tool invocation with a failed process.
+        // Never infer success from the log, an intercepted call or a launch ID.
+        const exit = result?.details?.exitCode;
+        const failed =
+          item.isError ||
+          result?.isError ||
+          (command !== undefined && typeof exit === "number" && exit !== 0);
         const prefix = command
           ? `run_shell [${command}]: `
           : `${call?.name ?? "tool"}: `;
-        const detail = prefix + item.content.slice(0, 1500);
-        if (item.isError) {
+        const outcome =
+          command && typeof exit === "number"
+            ? `[exit ${exit}] `
+            : failed
+              ? "[failed] "
+              : "";
+        const detail = prefix + outcome + item.content.slice(0, 1500);
+        if (failed) {
           summary.failedAttempts.push(detail);
           summary.openProblems.push(detail);
-          if (command && /test|typecheck|lint|check|build/i.test(command)) {
-            summary.verification = summary.verification.filter(
-              (result) => !result.startsWith(prefix),
-            );
-            summary.verification.push(detail);
-          }
-        } else {
-          if (
-            /^(Updated|Wrote|Edited|Deleted|Created|User skill)/i.test(
-              item.content,
-            )
-          )
-            summary.workCompleted.push(detail);
-          if (command && /test|typecheck|lint|check|build/i.test(command)) {
+        } else if (result?.diffs?.length || result?.fileDiff) {
+          summary.workCompleted.push(detail);
+        }
+        if (
+          command &&
+          !call?.input.background &&
+          !result?.details?.extensionIntercepted &&
+          /test|typecheck|lint|check|build/i.test(command) &&
+          (failed || exit === 0)
+        ) {
+          if (!failed)
             summary.openProblems = summary.openProblems.filter(
               (problem) => !problem.startsWith(prefix),
             );
-            summary.verification = summary.verification.filter(
-              (result) => !result.startsWith(prefix),
-            );
-            summary.verification.push(detail);
-          }
+          summary.verification = summary.verification.filter(
+            (entry) => !entry.startsWith(prefix),
+          );
+          summary.verification.push(detail);
         }
       }
     }
@@ -107,24 +120,14 @@ export function summarize(
     summary[field] = [...new Set(summary[field])].slice(-32);
   return summary;
 }
-export function summaryText(summary: StructuredSummary): string {
-  const fields = {
-    Goal: summary.goal,
-    "User constraints": summary.userConstraints,
-    "Relevant architecture": summary.relevantArchitecture,
-    Decisions: summary.decisions,
-    "Work completed": summary.workCompleted,
-    "Changed files": summary.changedFiles,
-    Verification: summary.verification,
-    "Failed attempts": summary.failedAttempts,
-    "Open problems": summary.openProblems,
-    "Important references": summary.importantReferences,
-    "Next action": summary.nextAction,
-  };
-  return Object.entries(fields)
-    .map(
-      ([name, value]) =>
-        `# ${name}\n${typeof value === "string" ? value : JSON.stringify(value)}`,
-    )
-    .join("\n\n");
+export function summaryText(
+  summary: StructuredSummary,
+  clarifications?: readonly unknown[],
+): string {
+  return JSON.stringify({
+    ...summary,
+    ...(clarifications?.length ? { clarifications } : {}),
+  })
+    .replaceAll("<", "\\u003c")
+    .replaceAll(">", "\\u003e");
 }

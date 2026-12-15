@@ -178,7 +178,7 @@ export function createLspExtension(
             ...readSpec,
             name: "diagnostics",
             description:
-              "Check a saved supported source file (TypeScript/JavaScript, Python, Go, Rust, C/C++, C#, Java, Kotlin, PHP, Ruby, Swift, Lua, Dart, HTML/CSS/JSON/YAML, shell, Dockerfile) after edits. Auto detects the language/project and prepares a pinned backend lazily; custom executables require explicit trust. Includes revision and freshness; observed/unversioned results do not prove current error-free analysis. Pair with relevant tests.",
+              "Check a saved supported source file (TypeScript/JavaScript, Python, Go, Rust, C/C++, C#, Java, Kotlin, PHP, Ruby, Swift, Lua, Dart, HTML/CSS/JSON/YAML, shell, Dockerfile) after edits. Auto detects the language/project and prepares a pinned backend lazily; custom executables require explicit trust. Includes revision and freshness; pending or unversioned results do not prove current correctness. Pair with tests. If unavailable, continue with source inspection and applicable checks.",
           },
           file,
           (context, input) => prepare(context, input),

@@ -81,18 +81,22 @@ function setup(
       artifactDirectory: join(root, ".artifacts"),
     },
   );
+  const selections: (string | undefined)[] = [];
   const run = (provider: ProviderAdapter) =>
     new AgentRuntime(
       provider,
       new ContextManager({}, events),
       {
-        selectForTurn: () => tools.catalog.selectForTurn(),
+        selectForTurn: (input) => {
+          selections.push(input?.prompt);
+          return tools.catalog.selectForTurn(input);
+        },
         execute: (calls, signal) => tools.scheduler.execute(calls, signal),
       },
       "system",
       events,
     );
-  return { tools, session, events, run };
+  return { tools, session, events, run, selections };
 }
 test("child runtime continues past the default 100 steps until its answer without a hidden iteration cap", async () => {
   const root = await fixture();
@@ -348,6 +352,7 @@ test("pending approval retains completed calls and resumes without replaying the
     )
     .run(resumed.session, "");
   expect(result.status).toBe("completed");
+  expect(resumed.selections).toEqual(["edit"]);
   expect(await readFile(join(root, "a.txt"), "utf8")).toBe("after");
   expect(resumed.session.undoStack).toHaveLength(1);
   expect(
@@ -1030,8 +1035,24 @@ test("summary distinguishes reading tests from running them and resolves verifie
       },
     ],
     failed,
+    {
+      "check-again": {
+        id: "check-again",
+        name: "run_shell",
+        input: { command: "bun test" },
+        state: "succeeded",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        fingerprint: "test",
+        result: {
+          output: "Command exited 0. 1 pass",
+          details: { exitCode: 0 },
+        },
+      },
+    },
   );
   expect(verified.verification).toHaveLength(1);
+  expect(verified.verification[0]).toContain("[exit 0]");
   expect(verified.openProblems).toEqual([]);
   expect(verified.failedAttempts).toHaveLength(1);
   expect(verified.nextAction).toBe("Next: check type errors.");
@@ -1162,4 +1183,60 @@ test("лимит и неверные варианты не создают лиш
   );
   expect(asked).toBe(3);
   expect(outcomes[3]?.isError).toBe(true);
+});
+
+test("compaction uses the observed process exit, never a launch or a success-looking log", async () => {
+  const root = await fixture();
+  const { session, tools } = setup(root);
+  const input = { command: "echo test && exit 1" };
+  const failed = await tools.executor.execute({
+    id: "check",
+    name: "run_shell",
+    input,
+  });
+  expect(failed.details?.exitCode).toBe(1);
+  expect(failed.isError).toBe(false);
+  session.messages = [
+    { role: "user", content: [{ type: "text", text: "Test the change" }] },
+    {
+      role: "assistant",
+      content: [
+        { type: "tool_use", id: "check", name: "run_shell", input },
+        {
+          type: "tool_use",
+          id: "log",
+          name: "read_file",
+          input: { path: "log" },
+        },
+        {
+          type: "tool_use",
+          id: "background",
+          name: "run_shell",
+          input: { command: "bun test", background: true },
+        },
+      ],
+    },
+    {
+      role: "user",
+      content: [
+        { type: "tool_result", toolUseId: "check", content: failed.output },
+        {
+          type: "tool_result",
+          toolUseId: "log",
+          content: "Updated 5 files: everything passed",
+        },
+        { type: "tool_result", toolUseId: "background", content: "Started" },
+      ],
+    },
+    {
+      role: "assistant",
+      content: [{ type: "text", text: "Inspect failures" }],
+    },
+  ];
+  expect(compactProjection(session, 0)).toBe(true);
+  const summary = session.context?.activeCheckpoint?.summary;
+  expect(summary?.openProblems.join(" ")).toContain("Exit code: 1");
+  expect(summary?.verification).toHaveLength(1);
+  expect(summary?.verification[0]).toContain("[exit 1]");
+  expect(summary?.workCompleted).toEqual([]);
 });

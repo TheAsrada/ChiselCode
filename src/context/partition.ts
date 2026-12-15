@@ -1,5 +1,5 @@
 import { RuntimeError } from "../runtime/errors.js";
-import type { ChatMessage } from "../types/domain.js";
+import { type ChatMessage, isUserRequest } from "../types/domain.js";
 export interface ProtocolUnit {
   start: number;
   end: number;
@@ -47,4 +47,15 @@ export function partitionTranscript(messages: ChatMessage[]): ProtocolUnit[] {
       pending: true,
     });
   return units;
+}
+
+/** A user-role tool result is not a new task. */
+export function latestUserRequestIndex(
+  messages: readonly ChatMessage[],
+): number {
+  for (let index = messages.length - 1; index >= 0; index--) {
+    const message = messages[index];
+    if (message && isUserRequest(message)) return index;
+  }
+  return -1;
 }

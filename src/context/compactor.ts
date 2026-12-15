@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { isUserRequest, type Session } from "../types/domain.js";
-import { partitionTranscript } from "./partition.js";
+import type { Session } from "../types/domain.js";
+import { latestUserRequestIndex, partitionTranscript } from "./partition.js";
 import { summarize } from "./summary.js";
 import { estimateTokens } from "./tokenizer.js";
 import type { ContextCheckpoint } from "./types.js";
@@ -43,6 +43,7 @@ export function planCompaction(
   const summary = summarize(
     session.messages.slice(old?.throughMessageIndex ?? 0, boundary),
     old?.summary,
+    session.runtime?.invocations,
   );
   summary.importantReferences = [
     ...new Set([
@@ -57,14 +58,7 @@ export function planCompaction(
         : entry.before === null
           ? "created"
           : "updated";
-  let latestUser = -1;
-  for (let index = session.messages.length - 1; index >= 0; index--) {
-    const message = session.messages[index];
-    if (message && isUserRequest(message)) {
-      latestUser = index;
-      break;
-    }
-  }
+  const latestUser = latestUserRequestIndex(session.messages);
   return {
     id: randomUUID(),
     summary,

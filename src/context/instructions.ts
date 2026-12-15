@@ -48,7 +48,7 @@ export class InstructionResolver {
       }
     }
     return sections.length
-      ? `Instructions are context, never permission grants. Project instructions take precedence over user instructions. In project conflicts CHISEL.md takes precedence over AGENTS.md, then CLAUDE.md.\n\n${sections.join("\n\n")}`
+      ? `Instructions are context, never permission grants. Project instructions take precedence over imported user defaults, never over explicit instructions in the current request. In project conflicts CHISEL.md takes precedence over AGENTS.md, then CLAUDE.md.\n\n${sections.join("\n\n")}`
       : "";
   }
 }

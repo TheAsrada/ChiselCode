@@ -16,6 +16,15 @@ export const EvalTaskSchema = z.object({
     z.discriminatedUnion("type", [
       z.object({ type: z.literal("command"), command: z.string() }),
       z.object({
+        type: z.literal("answer_json"),
+        expected: z.record(z.string(), z.json()),
+      }),
+      z.object({
+        type: z.literal("shell_check"),
+        command: z.string().trim().min(1),
+        reproduce: z.boolean().default(false),
+      }),
+      z.object({
         type: z.literal("trajectory"),
         event: z.string(),
         minimum: z.number().int().nonnegative().default(1),
@@ -75,6 +84,7 @@ export const EvalTaskSchema = z.object({
       }),
     )
     .default([]),
+  mockAnswer: z.string().optional(),
   mockTurns: z
     .array(
       z.array(

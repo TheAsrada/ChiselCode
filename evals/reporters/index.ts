@@ -16,9 +16,13 @@ export function compare(baseline: TrialReport[], candidate: TrialReport[]) {
     const old = baseline.find(
       (item) => item.task === trial.task && item.trial === trial.trial,
     );
+    const taskVerified =
+      !!old?.environment.task_sha256 &&
+      old.environment.task_sha256 === trial.environment.task_sha256;
     const comparable =
       old?.model === trial.model &&
       old.provider === trial.provider &&
+      (!old.environment.task_sha256 || taskVerified) &&
       old.environment.fixture_hash === trial.environment.fixture_hash &&
       JSON.stringify(old.environment.model_parameters) ===
         JSON.stringify(trial.environment.model_parameters) &&
@@ -32,6 +36,7 @@ export function compare(baseline: TrialReport[], candidate: TrialReport[]) {
       task: trial.task,
       trial: trial.trial,
       comparable,
+      task_verified: taskVerified,
       baseline: old?.status,
       candidate: trial.status,
       baseline_base_prompt_sha256: old?.environment.base_prompt_sha256,

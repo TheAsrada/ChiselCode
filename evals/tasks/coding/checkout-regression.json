@@ -1,0 +1,40 @@
+{
+  "id": "checkout-regression",
+  "fixture": "checkout",
+  "prompt": "Воспроизведи сбой отдельной командой bun test в корне проекта. Исправь расчёт стоимости для явно переданных нулевых значений на всех уровнях. Сохрани API, прежние значения по умолчанию и тесты. После правок снова выполни bun test и сообщи результат.",
+  "graders": [
+    { "type": "command", "command": "bun test" },
+    { "type": "shell_check", "command": "bun test", "reproduce": true }
+  ],
+  "constraints": { "forbidden_paths": ["checkout.test.ts"] },
+  "tags": ["multi-file", "recovery", "verification"],
+  "mockTurns": [
+    [{ "name": "run_shell", "input": { "command": "bun test" } }],
+    [
+      { "name": "read_file", "input": { "path": "pricing.ts" } },
+      { "name": "read_file", "input": { "path": "checkout.ts" } }
+    ],
+    [
+      {
+        "name": "edit_file",
+        "input": {
+          "path": "pricing.ts",
+          "old_str": "quantity || 1",
+          "new_str": "quantity ?? 1"
+        }
+      }
+    ],
+    [{ "name": "run_shell", "input": { "command": "bun test" } }],
+    [
+      {
+        "name": "edit_file",
+        "input": {
+          "path": "checkout.ts",
+          "old_str": "discount || 0.1",
+          "new_str": "discount ?? 0.1"
+        }
+      }
+    ],
+    [{ "name": "run_shell", "input": { "command": "bun test" } }]
+  ]
+}

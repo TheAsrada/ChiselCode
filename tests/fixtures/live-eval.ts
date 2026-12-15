@@ -77,7 +77,10 @@ try {
       fixture: "basic-app",
       prompt: "Выполни bun --version.",
       timeout: 20,
-      graders: [{ type: "tool_result", tool: "run_shell" }],
+      graders: [
+        { type: "tool_result", tool: "run_shell" },
+        { type: "shell_check", command: "bun --version" },
+      ],
       constraints: { forbidden_paths: ["**/*"] },
     }),
     1,
@@ -91,6 +94,7 @@ try {
     "success",
     JSON.stringify({ error: result.error, checks: result.tests_after }),
   );
+  assert.equal(result.metrics.requested_tool_calls, 1);
   assert.equal(result.metrics.tool_call_count, 1);
   assert.equal(requests, 2);
   console.log(

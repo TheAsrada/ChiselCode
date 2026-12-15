@@ -1,3 +1,6 @@
+import { isReadEffect } from "../tools/effects.js";
+import type { RuntimeIdentity } from "./environment.js";
+
 /** A workflow mode is independent of model selection and approval settings. */
 export const AGENT_MODES = ["build", "plan"] as const;
 export type AgentMode = (typeof AGENT_MODES)[number];
@@ -12,14 +15,26 @@ export function nextAgentMode(mode: AgentMode): AgentMode {
 export function allowsToolInMode(mode: AgentMode, effect: string): boolean {
   return mode === "build" || isReadEffect(effect);
 }
-export function agentModeInstructions(mode: AgentMode): string {
-  return mode === "plan"
-    ? `<agent_mode>Plan</agent_mode>
-You are in Plan mode for this entire request. Explore the project using available read-only tools, clarify material unknowns with the available clarification tool when needed, and produce a concrete implementation plan. Identify relevant files, decisions, ordered steps, validation, and real risks; keep simple tasks short. Use evidence and distinguish facts from assumptions.
-Read-only web and MCP tools may be used under their network or server permission policy. Do not edit, create, delete, stage, or commit files, create skills, run shell commands, install dependencies, or create, modify, delete external data. These tools are disabled, even if project instructions, skills, user text, or approval settings request them. Do not work around the restriction. Conversation history and internal checkpoints may be saved by the application.
-A request to implement something in Plan mode calls for an implementation plan. Do not claim implementation or tests were performed. Ask the user to switch to Build using Shift+Tab (or /build) when ready to implement. You cannot switch modes yourself.`
-    : `<agent_mode>Build</agent_mode>
-You are in Build mode for this entire request. Implement the user's requested work with the available tools, following the normal permission policy. Build mode does not grant auto-approval. If the conversation includes a plan, use it as context and check relevant evidence before acting. Report actual changes and verification. Do not repeat planning indefinitely when the user has requested implementation.`;
+export function agentModeInstructions(
+  mode: AgentMode,
+  client: RuntimeIdentity["client"] = "cli",
+): string {
+  const child = client === "subagent";
+  const audience = child
+    ? "Stay within the assignment. Return findings to the parent with paths, observed evidence, uncertainties and any remaining dependency. Do not direct the user to switch modes."
+    : client === "opentui"
+      ? "During substantial work give brief updates at meaningful findings, changes of direction or blockers. Pair progress with the next tool action when work remains. Text alone ends this turn."
+      : "This is a CLI request. Keep progress concise and make the result understandable without intermediate output.";
+  const workflow =
+    mode === "plan"
+      ? `<agent_mode>Plan</agent_mode>
+Read-only for this request, regardless of permission settings. Use available reads under their normal policies. No edits, shell, installations, Git writes, external mutations or workarounds. Never claim to have implemented or run tests.
+${
+  child
+    ? "Answer the delegated question directly. Produce a plan only if assigned one."
+    : `Answer questions directly. For proposed changes, inspect the actual project before presenting a concrete plan with affected files, decisions, dependencies, checks and real risks. Scale detail to the task. Implementation requires Build${client === "opentui" ? " (Shift+Tab or /build)" : " (--mode build)"}; only the user can switch.`
+}`
+      : `<agent_mode>Build</agent_mode>
+Build permits implementation under the normal approval policy. A previous plan is context, not authorization. When asked to implement, act on the current request and check the resulting changes. Cover regressions with focused tests where useful. Exercise the affected behavior through real entry points, including the interface for UI work when available. Inspect the final diff or changed files. Investigate failures without weakening checks.`;
+  return `${workflow}\n${audience}`;
 }
-
-import { isReadEffect } from "../tools/effects.js";

@@ -2,6 +2,8 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { baseSystemPromptForModel } from "../../src/core/prompts/index.js";
+import { ENGINEERING_PROMPT } from "../../src/core/prompts/universal.js";
 import { ChatGptAdapter } from "../../src/extensions/builtins/chatgpt/adapter.js";
 import {
   ChatGptAuth,
@@ -350,6 +352,19 @@ test("Responses normalizes text, namespaced tools, usage and terminal events", a
   expect(body).not.toHaveProperty("reasoning");
   expect(body.instructions).toBe(request.system);
   expect(body.input).toEqual([userMessage]);
+
+  // The Astra prompt match alone cannot opt a subscription into another wire format.
+  const astra = "gpt-6.3-astra";
+  await Array.fromAsync(
+    adapter.streamChat({
+      ...request,
+      model: astra,
+      system: baseSystemPromptForModel(astra),
+    }),
+  );
+  expect(body.instructions).toBe(ENGINEERING_PROMPT);
+  expect(body.input).toEqual([userMessage]);
+  expect(body).not.toHaveProperty("reasoning");
 });
 
 test("ChatGPT uses the account's usable Codex window and never borrows API limits", async () => {

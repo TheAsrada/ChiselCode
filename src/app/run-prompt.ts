@@ -17,7 +17,7 @@ import {
 import type { WorkspaceExtensionScope } from "../extensions/host.js";
 import { ExtensionLifecycleError } from "../extensions/lifecycle.js";
 import { protectImages } from "../media/image-attachment.js";
-import { shellGuidance } from "../processes/shell.js";
+import { hostShell } from "../processes/shell.js";
 import { admitWorkspace } from "../projects/admission.js";
 import { resolveCredential } from "../providers/auth.js";
 import {
@@ -794,7 +794,7 @@ async function runPromptInWorkspace(
     const dynamic = await collectDynamicContext(projectRoot);
     session.gitBranch = dynamic.gitBranch;
     const system = buildSystemPrompt(
-      await loadProjectInstructions(projectRoot),
+      childOwner.instructions,
       dynamic,
       skills,
       model,
@@ -1036,7 +1036,7 @@ export async function collectDynamicContext(
   ]);
   return {
     os: `${process.platform} ${process.arch}`,
-    shell: shellGuidance(),
+    shell: hostShell().kind,
     cwd,
     date: new Date().toISOString(),
     gitBranch: gitBranch || undefined,

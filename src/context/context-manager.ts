@@ -10,7 +10,7 @@ import type {
   ToolDefinition,
 } from "../types/domain.js";
 import { isUserRequest } from "../types/domain.js";
-import { assembleMessages } from "./assembler.js";
+import { assembleMessages, pinnedContext } from "./assembler.js";
 import { contextBudget } from "./budget.js";
 import { observedToolReferences, planCompaction } from "./compactor.js";
 import { estimateTokens, requestTokens } from "./tokenizer.js";
@@ -276,10 +276,11 @@ export class ContextManager {
               candidate.throughMessageIndex,
             ),
             prior: session.context?.activeCheckpoint?.summary,
-            currentRequest: session.messages
-              .slice(candidate.throughMessageIndex)
-              .reverse()
-              .find(isUserRequest),
+            currentRequest:
+              session.messages
+                .slice(candidate.throughMessageIndex)
+                .reverse()
+                .find(isUserRequest) ?? pinnedContext(session)?.request,
             targetTokens,
             signal: input.signal,
             onUsage: async (usage) => {
