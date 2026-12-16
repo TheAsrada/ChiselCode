@@ -23,7 +23,13 @@ const message = z
     role: z.enum(["user", "assistant"]),
     content: z.array(
       z.discriminatedUnion("type", [
-        z.object({ type: z.literal("text"), text: z.string() }).strict(),
+        z
+          .object({
+            type: z.literal("text"),
+            text: z.string(),
+            phase: z.enum(["commentary", "final_answer"]).optional(),
+          })
+          .strict(),
         z
           .object({
             type: z.literal("tool_use"),

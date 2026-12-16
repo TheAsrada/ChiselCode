@@ -2,6 +2,9 @@ import { imageLabel } from "../media/image-attachment.js";
 import type { ToolInvocationRecord } from "../tools/invocation.js";
 import type { ChatMessage } from "../types/domain.js";
 import type { StructuredSummary } from "./types.js";
+
+const BEFORE_EDIT = "[before a later edit] ";
+
 export function emptySummary(): StructuredSummary {
   return {
     goal: "",
@@ -40,7 +43,7 @@ export function summarize(
           // Never silently discard user constraints to make room for tool logs.
           if (!summary.userConstraints.includes(item.text))
             summary.userConstraints.push(item.text);
-        } else {
+        } else if (item.phase !== "commentary") {
           summary.nextAction =
             item.text.split("\n").filter(Boolean).at(-1)?.slice(0, 1000) ??
             summary.nextAction;
@@ -74,8 +77,16 @@ export function summarize(
           item.isError ||
           result?.isError ||
           (command !== undefined && typeof exit === "number" && exit !== 0);
+        // Identical commands in another directory or worktree verify different code.
+        const scope = call?.input;
+        const location =
+          scope?.scratch ||
+          scope?.targetWorktreeId ||
+          (scope?.cwd && scope.cwd !== ".")
+            ? ` ${JSON.stringify({ cwd: scope.cwd, scratch: scope.scratch, worktree: scope.targetWorktreeId })}`
+            : "";
         const prefix = command
-          ? `run_shell [${command}]: `
+          ? `run_shell [${command}]${location}: `
           : `${call?.name ?? "tool"}: `;
         const outcome =
           command && typeof exit === "number"
@@ -84,10 +95,19 @@ export function summarize(
               ? "[failed] "
               : "";
         const detail = prefix + outcome + item.content.slice(0, 1500);
+        // Preserve the actual result and chronology across repeated compactions.
+        // A later edit may invalidate a check, even when the command exited 0.
+        const edited =
+          !result?.details?.extensionIntercepted &&
+          (result?.diffs?.length || result?.fileDiff);
+        if (edited)
+          summary.verification = summary.verification.map((entry) =>
+            entry.startsWith(BEFORE_EDIT) ? entry : BEFORE_EDIT + entry,
+          );
         if (failed) {
           summary.failedAttempts.push(detail);
           summary.openProblems.push(detail);
-        } else if (result?.diffs?.length || result?.fileDiff) {
+        } else if (edited) {
           summary.workCompleted.push(detail);
         }
         if (
@@ -102,7 +122,9 @@ export function summarize(
               (problem) => !problem.startsWith(prefix),
             );
           summary.verification = summary.verification.filter(
-            (entry) => !entry.startsWith(prefix),
+            (entry) =>
+              !entry.startsWith(prefix) &&
+              !entry.startsWith(BEFORE_EDIT + prefix),
           );
           summary.verification.push(detail);
         }

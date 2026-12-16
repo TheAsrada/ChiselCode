@@ -974,3 +974,101 @@ test("unchanged reads get one scoped hint and identical edits are not presented 
   expect(result.session.undoStack).toEqual([]);
   expect(await readFile(join(setup.root, path), "utf8")).toBe("second");
 });
+
+test("commentary cannot silently complete or renew the iteration budget", async () => {
+  for (const maxIterations of [1, 8]) {
+    const setup = await fixture();
+    let attempts = 0;
+    const result = await setup.run(
+      {
+        providerId: "fixture",
+        async *streamChat() {
+          attempts++;
+          yield {
+            type: "turn_complete",
+            stopReason: "stop",
+            message: {
+              role: "assistant",
+              content: [
+                { type: "text", text: "Сейчас проверю", phase: "commentary" },
+              ],
+            },
+            usage: { inputTokens: 1, outputTokens: 2 },
+          };
+        },
+      },
+      undefined,
+      { maxIterations },
+    );
+    expect(result.status).toBe("failed");
+    expect(result.text).toBe("");
+    expect(attempts).toBe(maxIterations === 1 ? 1 : 2);
+    expect(result.session.totalTokens.outputTokens).toBe(2 * attempts);
+    expect(result.session.runtime?.invocations).toEqual({});
+    if (maxIterations > 1)
+      expect(result.error).toContain("промежуточный комментарий");
+  }
+});
+
+test("phase belongs to the protocol, not the wording or language of a reply", async () => {
+  const setup = await fixture();
+  let attempts = 0;
+  const result = await setup.run({
+    providerId: "fixture",
+    async *streamChat() {
+      attempts++;
+      yield completed("Сейчас проверю");
+    },
+  });
+  expect(result.status).toBe("completed");
+  expect(result.text).toBe("Сейчас проверю");
+  expect(attempts).toBe(1);
+});
+
+test("two identical nonzero foreground exits trigger one hint and a changed probe resets it", async () => {
+  const setup = await fixture();
+  const systems: string[] = [];
+  const result = await setup.run({
+    providerId: "fixture",
+    async *streamChat(request) {
+      systems.push(request.system);
+      if (systems.length === 4) {
+        yield completed("Checked");
+        return;
+      }
+      yield {
+        type: "turn_complete",
+        message: {
+          role: "assistant",
+          content: [
+            {
+              type: "tool_use",
+              id: `shell-${systems.length}`,
+              name: "run_shell",
+              input: {
+                command:
+                  systems.length < 3
+                    ? "echo UNTRUSTED_OUTPUT && exit 1"
+                    : "exit 0",
+              },
+            },
+          ],
+        },
+        stopReason: "tool_use",
+        usage: { inputTokens: 1, outputTokens: 1 },
+      };
+    },
+  });
+  expect(result.status).toBe("completed");
+  expect(systems.map((system) => system.includes("same nonzero exit"))).toEqual(
+    [false, false, true, false],
+  );
+  expect(systems.join(" ")).not.toContain("UNTRUSTED_OUTPUT");
+  expect(JSON.stringify(result.session.messages)).not.toContain(
+    "same nonzero exit",
+  );
+  for (const id of ["shell-1", "shell-2"])
+    expect(
+      result.session.runtime?.invocations[id]?.result?.details?.exitCode,
+    ).toBe(1);
+});

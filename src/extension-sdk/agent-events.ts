@@ -3,7 +3,7 @@ import type { JsonObject, ToolResult } from "./index.js";
 export interface AgentMessage {
   role: "user" | "assistant";
   content: (
-    | { type: "text"; text: string }
+    | { type: "text"; text: string; phase?: "commentary" | "final_answer" }
     | { type: "tool_use"; id: string; name: string; input: JsonObject }
     | {
         type: "tool_result";

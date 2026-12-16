@@ -19,6 +19,21 @@ test("answer_json checks the final response, independent of formatting and earli
   const results = (...events: unknown[]) =>
     grade(task, ".", new AbortController().signal, events);
   expect((await results(correct))[0]?.pass).toBe(true);
+  const commentary = {
+    type: "text",
+    text: '{"value":0,"error":"TypeError"}',
+    phase: "commentary",
+  };
+  const mixed = (...content: unknown[]) => ({
+    ...correct,
+    message: { ...correct.message, content },
+  });
+  expect((await results(mixed(commentary)))[0]?.pass).toBe(false);
+  expect(
+    (
+      await results(mixed(commentary, { ...commentary, phase: "final_answer" }))
+    )[0]?.pass,
+  ).toBe(true);
   for (const final of ["", "will check", '{"value":0,"error":null}']) {
     expect((await results(correct, reply(final)))[0]?.pass).toBe(false);
   }

@@ -62,6 +62,8 @@ export interface ToolCall {
 export interface TextContent {
   type: "text";
   text: string;
+  /** Responses assistant message phase, absent on legacy transports. */
+  phase?: "commentary" | "final_answer";
 }
 
 export interface ToolUseContent {
@@ -87,6 +89,27 @@ export type ChatContent =
   | ImageContent
   | ToolUseContent
   | ToolResultContent;
+
+/** Progress belongs in the transcript, outside the answer or structured payload. */
+export function assistantAnswerText(message: ChatMessage): string {
+  return message.content
+    .flatMap((block) =>
+      block.type === "text" && block.phase !== "commentary" ? [block.text] : [],
+    )
+    .join("\n");
+}
+
+export function isAssistantProgress(message: ChatMessage): boolean {
+  return (
+    message.role === "assistant" &&
+    message.content.every(
+      (block) =>
+        block.type === "text" &&
+        (block.phase === "commentary" || !block.text.trim()),
+    ) &&
+    message.content.some((block) => block.type === "text" && block.text.trim())
+  );
+}
 
 export function isUserRequest(message: ChatMessage): boolean {
   return (

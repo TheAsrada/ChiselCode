@@ -10,10 +10,11 @@ export function responsesInput(
   return request.messages.flatMap((message) => {
     const items: Record<string, unknown>[] = [];
     let parts: Record<string, unknown>[] = [];
-    const flush = () => {
+    const flush = (phase?: "commentary" | "final_answer") => {
       if (parts.length)
         items.push({
           role: message.role,
+          ...(phase ? { phase } : {}),
           content:
             assistantAsString && message.role === "assistant"
               ? parts.map((part) => part.text).join("")
@@ -22,12 +23,15 @@ export function responsesInput(
       parts = [];
     };
     for (const block of message.content) {
-      if (block.type === "text")
+      if (block.type === "text") {
+        const phase = message.role === "assistant" ? block.phase : undefined;
+        if (phase) flush();
         parts.push({
           type: message.role === "assistant" ? "output_text" : "input_text",
           text: block.text,
         });
-      else if (block.type === "image") {
+        if (phase) flush(phase);
+      } else if (block.type === "image") {
         const data = images?.get(block.image.id);
         if (message.role === "user")
           parts.push(

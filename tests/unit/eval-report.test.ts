@@ -43,6 +43,10 @@ test("an interrupted trial keeps observed usage and cannot hide a forbidden muta
   record({
     ...event,
     type: "provider_turn_completed",
+    message: {
+      role: "assistant",
+      content: [{ type: "text", phase: "commentary", text: "Working" }],
+    },
     usage: { inputTokens: 70, outputTokens: 20, cacheReadTokens: 11 },
   });
   record({
@@ -57,6 +61,8 @@ test("an interrupted trial keeps observed usage and cannot hide a forbidden muta
   });
   expect(partial.metrics).toMatchObject({
     usage_source: "events",
+    commentary_only_responses: 1,
+    response_recoveries: 0,
     first_estimated_input_tokens: 80,
     input_tokens: 161,
     output_tokens: 23,

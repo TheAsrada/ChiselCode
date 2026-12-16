@@ -22,6 +22,7 @@ test("wait/status model responses keep result references and usage without dupli
     expect(value).not.toHaveProperty("task");
     expect(value).not.toHaveProperty("attempts");
     expect(value).not.toHaveProperty("context");
+    expect(value.textTruncated).toBe(true);
     expect(value.artifact).toEqual(child.artifact);
     expect(value.spend.usage).toEqual(child.spend.usage);
     expect(value.resultAction).toBe("ext:builtin.subagents:result");

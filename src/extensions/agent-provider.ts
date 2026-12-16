@@ -75,10 +75,37 @@ export async function finishAgentModelResponse(
       "EXTENSION_HOOK_FAILED",
       "Расширение вернуло незавершённый ответ; вызовы инструментов не выполнены.",
     );
+  // Older formatting hooks may rebuild text blocks without the optional phase.
+  // Never turn a provider's intermediate update into a final answer this way.
+  const text = response.message.content.filter(
+    (block) => block.type === "text",
+  );
+  let message = changed.message;
+  if (text.some((block) => block.phase)) {
+    const phases = new Set(text.map((block) => block.phase));
+    if (
+      phases.size > 1 &&
+      message.content.filter((block) => block.type === "text").length !==
+        text.length
+    )
+      throw new RuntimeError(
+        "EXTENSION_HOOK_FAILED",
+        "Расширение изменило число текстовых блоков ответа с разными фазами.",
+      );
+    let index = 0;
+    message = {
+      ...message,
+      content: message.content.map((block) => {
+        if (block.type !== "text") return block;
+        const phase = text[phases.size === 1 ? 0 : index++]?.phase;
+        return { type: "text", text: block.text, ...(phase ? { phase } : {}) };
+      }),
+    };
+  }
   // Observed usage and its provenance always belong to the actual transport.
   return {
     ...response,
-    message: changed.message,
+    message,
     stopReason: ["refusal", "length", "max_tokens"].includes(
       response.stopReason,
     )

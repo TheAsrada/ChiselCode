@@ -48,7 +48,16 @@ test("OpenAI sends the image as a Responses function output, validates the compl
         response: {
           status: "completed",
           output: [
-            { type: "message", content: [{ type: "output_text", text: "ok" }] },
+            {
+              type: "message",
+              phase: "commentary",
+              content: [{ type: "output_text", text: "Inspecting" }],
+            },
+            {
+              type: "message",
+              phase: "final_answer",
+              content: [{ type: "output_text", text: "ok" }],
+            },
           ],
         },
       };
@@ -62,7 +71,33 @@ test("OpenAI sends the image as a Responses function output, validates the compl
   });
   expect((await adapter.getCapabilities(request.model)).toolImages).toBe(true);
   expect((await adapter.getCapabilities("o3-mini")).toolImages).toBe(false);
-  const events = await Array.fromAsync(adapter.streamChat(request));
+  const events = await Array.fromAsync(
+    adapter.streamChat({
+      ...request,
+      messages: [
+        {
+          role: "assistant",
+          content: [
+            { type: "text", text: "Taking screenshot", phase: "commentary" },
+          ],
+        },
+        ...request.messages,
+      ],
+    }),
+  );
+  expect(JSON.parse(body).input[0]).toEqual({
+    role: "assistant",
+    content: "Taking screenshot",
+    phase: "commentary",
+  });
+  expect(events.at(-1)).toMatchObject({
+    message: {
+      content: [
+        { type: "text", text: "Inspecting", phase: "commentary" },
+        { type: "text", text: "ok", phase: "final_answer" },
+      ],
+    },
+  });
   expect(url).toBe("https://api.openai.com/v1/responses");
   expect(JSON.parse(body)).toMatchObject({ store: false });
   expect(JSON.parse(body).input.at(-1)).toEqual({

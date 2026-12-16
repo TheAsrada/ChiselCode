@@ -1,5 +1,6 @@
 import { estimateTokens } from "../src/context/tokenizer.js";
 import type { RuntimeEvent } from "../src/runtime/events.js";
+import { isAssistantProgress } from "../src/types/domain.js";
 import type { TrialReport } from "./trial.js";
 
 /** UI, audit and eval consumers observe the same execution stream. */
@@ -25,6 +26,8 @@ export function traceRecorder(report: TrialReport) {
       metrics.response_recoveries++;
     if (event.type === "provider_turn_completed") {
       metrics.turn_count++;
+      if (event.message && isAssistantProgress(event.message))
+        metrics.commentary_only_responses++;
       metrics.requested_tool_calls +=
         event.message?.content.filter((block) => block.type === "tool_use")
           .length ?? 0;

@@ -12,6 +12,7 @@ import { AgentRuntime } from "../../src/runtime/agent-runtime.js";
 import { RuntimeEventBus } from "../../src/runtime/events.js";
 import { ApprovalGate } from "../../src/security/approval.js";
 import { CredentialStore } from "../../src/security/credentials.js";
+import { SessionV3Schema } from "../../src/sessions/schema.js";
 import { createSession } from "../../src/sessions/store.js";
 import { createLocalToolRuntime } from "../../src/tools/local-runtime.js";
 
@@ -103,7 +104,14 @@ test("ChatGPT device login, encrypted profile, HTTP Responses retries after a re
           : [
               {
                 type: "message",
-                content: [{ type: "output_text", text: "Файл записан" }],
+                phase: generations === 4 ? "commentary" : "final_answer",
+                content: [
+                  {
+                    type: "output_text",
+                    text:
+                      generations === 4 ? "Сверяю результат" : "Файл записан",
+                  },
+                ],
               },
             ];
       const activity =
@@ -251,7 +259,23 @@ test("ChatGPT device login, encrypted profile, HTTP Responses retries after a re
       "Подписка работает\n",
     );
     expect(result.status).toBe("completed");
-    expect(generations).toBe(4);
+    expect(generations).toBe(5);
+    expect(inputs[4]?.slice(1)).toEqual([
+      ...(inputs[1]?.slice(1) ?? []),
+      {
+        role: "assistant",
+        phase: "commentary",
+        content: [{ type: "output_text", text: "Сверяю результат" }],
+      },
+    ]);
+    const restored = SessionV3Schema.parse(
+      JSON.parse(JSON.stringify(result.session)),
+    );
+    expect(restored.messages.slice(-2).map((m) => m.content[0])).toEqual([
+      { type: "text", phase: "commentary", text: "Сверяю результат" },
+      { type: "text", phase: "final_answer", text: "Файл записан" },
+    ]);
+    expect(result.session.totalTokens.inputTokens).toBe(300);
     expect(writes).toBe(1);
     expect(inputs[2]).toEqual(inputs[1]);
     expect(inputs[3]).toEqual(inputs[1]);
@@ -304,6 +328,9 @@ test("ChatGPT device login, encrypted profile, HTTP Responses retries after a re
       "provider_request_retrying",
       "provider_text_delta",
       "provider_turn_completed",
+      "provider_request_started",
+      "provider_text_delta",
+      "provider_turn_completed",
     ]);
     expect(activity[1]?.text).toBeUndefined();
     expect(activity[4]?.afterToolResults).toBe(true);
@@ -320,7 +347,7 @@ test("ChatGPT device login, encrypted profile, HTTP Responses retries after a re
       activity
         .filter(({ type }) => type === "provider_text_delta")
         .map(({ text }) => text),
-    ).toEqual(["Файл записан"]);
+    ).toEqual(["Сверяю результат", "Файл записан"]);
   } finally {
     server.stop(true);
     await rm(root, { recursive: true, force: true });

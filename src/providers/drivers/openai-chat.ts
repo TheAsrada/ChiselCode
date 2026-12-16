@@ -26,6 +26,7 @@ import {
 import { loadImageInputs } from "../image-input.js";
 import { catalogModelLimits, modelInfo } from "../model-metadata.js";
 import { responsesInput } from "../responses-input.js";
+import { responsesOutput } from "../responses-output.js";
 import {
   normalizeStreamError,
   type OpenAIStreamUsage,
@@ -419,46 +420,24 @@ export class OpenAIProtocolAdapter implements ProviderAdapter {
         throw new ProviderError("transport", "Ошибка обработки снимка OpenAI.");
       if (event.type !== "response.completed") continue;
       const response = event.response;
-      const content: ChatContent[] = [];
-      const ids = new Set<string>();
-      let finalText = "";
-      for (const item of response.output) {
-        if (item.type === "message") {
-          for (const part of item.content) {
-            if (part.type === "refusal")
-              throw new ProviderError("refusal", "Модель отклонила запрос.");
-            finalText += part.text;
-          }
-        }
-        if (item.type === "function_call") {
-          const name = ToolNameSchema.parse(names.domain(item.name));
-          if (
-            !item.call_id ||
-            ids.has(item.call_id) ||
-            item.arguments.length > 1048576
-          )
-            throw new ProviderError(
-              "invalid_tool_arguments",
-              "Некорректный вызов инструмента.",
-            );
-          ids.add(item.call_id);
-          content.push({
-            type: "tool_use",
-            id: item.call_id,
-            name,
-            input: parseToolArguments(item.arguments, name),
-          });
-        }
-      }
+      const {
+        content,
+        text: finalText,
+        hasCalls,
+      } = responsesOutput(
+        response.output.filter(
+          (item) => item.type === "message" || item.type === "function_call",
+        ),
+        names,
+      );
       if (
         response.status !== "completed" ||
         !finalText.startsWith(text) ||
-        (!finalText && !ids.size)
+        (!finalText && !hasCalls)
       )
         throw new ProviderError("transport", "Неполный ответ OpenAI.");
       if (finalText !== text)
         yield { type: "text_delta", text: finalText.slice(text.length) };
-      if (finalText) content.unshift({ type: "text", text: finalText });
       for (const block of content)
         if (block.type === "tool_use")
           yield {
@@ -469,7 +448,7 @@ export class OpenAIProtocolAdapter implements ProviderAdapter {
       yield {
         type: "turn_complete",
         message: { role: "assistant", content },
-        stopReason: ids.size ? "tool_use" : "end_turn",
+        stopReason: hasCalls ? "tool_use" : "end_turn",
         usage: {
           inputTokens: usage?.input_tokens ?? 0,
           contextInputTokens: usage?.input_tokens ?? 0,
@@ -651,7 +630,8 @@ function toOpenAIMessages(
     if (message.content.some((block) => block.type === "image")) {
       const parts: OpenAI.Chat.Completions.ChatCompletionContentPart[] = [];
       for (const block of message.content) {
-        if (block.type === "text") parts.push(block);
+        if (block.type === "text")
+          parts.push({ type: "text", text: block.text });
         if (block.type !== "image") continue;
         const data = images.get(block.image.id);
         parts.push(

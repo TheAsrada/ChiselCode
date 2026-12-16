@@ -53,7 +53,12 @@ export function captureConversation(
       continue;
     const chunks: string[] = [];
     for (const item of message.content) {
-      if (item.type === "text") chunks.push(item.text);
+      if (item.type === "text")
+        chunks.push(
+          message.role === "assistant" && item.phase === "commentary"
+            ? `[assistant progress only] ${item.text}`
+            : item.text,
+        );
       if (item.type === "image")
         chunks.push(`[Фото в истории: ${imageLabel(item.image)}]`);
       if (item.type === "tool_use") {

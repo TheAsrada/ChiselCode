@@ -20,6 +20,7 @@ import type {
   ToolDefinition,
   ToolExecutionResult,
 } from "../types/domain.js";
+import { assistantAnswerText, isAssistantProgress } from "../types/domain.js";
 import {
   type AgentMode,
   agentModeInstructions,
@@ -36,6 +37,7 @@ import {
 } from "./environment.js";
 import { cancelled, RuntimeError } from "./errors.js";
 import type { RuntimeEventBus } from "./events.js";
+import { createToolFeedback } from "./tool-feedback.js";
 import { TurnRunner } from "./turn-runner.js";
 import type { TurnState } from "./turn-state.js";
 export interface RuntimeTools {
@@ -137,11 +139,13 @@ export class AgentRuntime {
     let textBeforeRequest = "";
     let overflowRecovered = false;
     let emptyRetried = false;
+    let continuedCommentary = false;
     let responseRecoveries = 0;
     let nextStepGuidance = "";
-    let lastRead:
-      | { fingerprint: string; output: string; count: number }
-      | undefined;
+    const toolFeedback = createToolFeedback();
+    // A headless invocation has no live UI to refresh. Reuse its observation
+    // instead of changing the history prefix with a new timestamp every step.
+    const headless = options.uiSnapshot ? undefined : observeUi();
     let requestAttempt = 0;
     let blockedToolRounds = 0;
     let failedToolRounds = 0;
@@ -237,30 +241,10 @@ export class AgentRuntime {
         };
       }
       await checkpoint();
-      // Repeated successful reads bypass failure limits. Give feedback once,
-      // without blocking legitimate refreshes, polling or a long investigation.
       const call = calls.length === 1 ? calls[0] : undefined;
-      const read = call && runtime.invocations[call.id];
-      if (
-        read?.state === "succeeded" &&
-        ["read_file", "list_dir", "glob", "grep"].includes(read.name) &&
-        read.result &&
-        !read.result.artifact &&
-        !read.result.details?.extensionIntercepted
-      ) {
-        const {
-          fingerprint,
-          result: { output },
-        } = read;
-        const count =
-          lastRead?.fingerprint === fingerprint && lastRead.output === output
-            ? lastRead.count + 1
-            : 1;
-        lastRead = { fingerprint, output, count };
-        if (count === 3)
-          nextStepGuidance =
-            "The same local read returned identical data three times. Use the evidence you have. If something is still missing, try a different source or action. Repeat only if you expect a change.";
-      } else lastRead = undefined;
+      nextStepGuidance = toolFeedback(
+        call ? runtime.invocations[call.id] : undefined,
+      );
       blockedToolRounds =
         outcomes.length === calls.length &&
         outcomes.length > 0 &&
@@ -392,7 +376,7 @@ export class AgentRuntime {
         );
         const requestContext = withUiSnapshot(
           extensionContext,
-          observeUi(options.uiSnapshot),
+          headless ?? observeUi(options.uiSnapshot),
         );
         cancelled(options.signal);
         const frame = await this.context.build({
@@ -416,6 +400,7 @@ export class AgentRuntime {
         await checkpoint();
         await state("calling_provider");
         let response: import("./turn-runner.js").AssistantTurn;
+        let responseText: string;
         textBeforeRequest = finalText;
         try {
           response = await runner.run(
@@ -431,12 +416,8 @@ export class AgentRuntime {
             frame.estimatedInputTokens,
             options.previewProviderText,
           );
-          finalText =
-            textBeforeRequest +
-            response.message.content
-              .filter((c) => c.type === "text")
-              .map((c) => c.text)
-              .join("\n");
+          responseText = assistantAnswerText(response.message);
+          finalText = textBeforeRequest + responseText;
         } catch (error) {
           if (
             error instanceof ProviderError &&
@@ -508,14 +489,24 @@ export class AgentRuntime {
           (content) => content.type === "tool_use",
         );
         if (hasTools) {
+          continuedCommentary = false;
           const pending = await executePending();
           if (pending) return pending;
           continue;
         }
-        const responseText = response.message.content
-          .filter((content) => content.type === "text")
-          .map((content) => content.text)
-          .join("\n");
+        // A confirmed intermediate message is part of history, not a failed
+        // stream. Continue once between tool rounds, within normal budgets.
+        if (isAssistantProgress(response.message)) {
+          if (continuedCommentary)
+            throw new ProviderError(
+              "unknown",
+              "Провайдер повторно прислал только промежуточный комментарий без действия или итогового ответа.",
+            );
+          continuedCommentary = true;
+          nextStepGuidance =
+            "The previous message was a progress update. Continue from confirmed results. Call the next necessary tool now or give the final answer if done or blocked.";
+          continue;
+        }
         if (!responseText.trim() && !emptyRetried) {
           emptyRetried = true;
           nextStepGuidance =

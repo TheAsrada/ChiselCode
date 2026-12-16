@@ -62,7 +62,7 @@ Application draft использует UUID экземпляра, отдельн
 
 `AgentRuntime` строит `RuntimeIdentity` из VERSION, реально захваченных модели/профиля/режимов, adapter и cwd. Для CLI, OpenTUI и помощников используется один builder. После `model.request` routing итоговая модель уточняется core, а изменённый payload пересчитывается; данные расширения не заменяют identity приложения.
 
-Owner-bound порт OpenTUI отдаёт один `UiSnapshot` на попытку. Он участвует в подсчёте и отправке через существующий ephemeral request context, не записываясь в Session, summary или checkpoint. При скрытом владельце возвращается только `ownerVisible: false`; UI другой вкладки и OS-window focus не читаются. Headless возвращает `available: false`. Выбранная следующая модель отличается от обслуживающей запрос.
+Owner-bound порт OpenTUI отдаёт один `UiSnapshot` на попытку. Он участвует в подсчёте и отправке через существующий ephemeral request context, не записываясь в Session, summary или checkpoint. При скрытом владельце возвращается только `ownerVisible: false`; UI другой вкладки и OS-window focus не читаются. При отсутствии порта CLI и помощники один раз фиксируют `available: false` и время наблюдения на запуск агентного цикла. Эта метка остаётся неизменной между шагами, чтобы не менять префикс истории при каждом запросе. Доступный порт OpenTUI опрашивается заново. Выбранная следующая модель отличается от обслуживающей запрос.
 
 Inline renderer преобразует только точные HTML-токены `<br>`, `<br/>`, `<br />` без атрибутов, без учёта регистра. Остальной HTML, code и escaped text сохраняют прежнее поведение. Исходный ответ и история не переписываются; native table renderer и узкий fallback получают многострочные chunks.
 

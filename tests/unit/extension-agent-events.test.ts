@@ -87,7 +87,7 @@ test("middleware rewrites prompt, model and actual tool input; final UI events, 
           ...response.message,
           content: response.message.content.map((block) =>
             block.type === "text"
-              ? { ...block, text: `FILTERED ${block.text}` }
+              ? { type: "text", text: `FILTERED ${block.text}` }
               : block,
           ),
         },
@@ -143,7 +143,7 @@ test("middleware rewrites prompt, model and actual tool input; final UI events, 
                   input: { path: "wrong.txt" },
                 },
               ]
-            : [{ type: "text", text: "Done" }],
+            : [{ type: "text", text: "Done", phase: "final_answer" }],
         },
         stopReason: first ? "tool_use" : "end_turn",
         usage: { inputTokens: 2, outputTokens: 3 },
@@ -169,6 +169,9 @@ test("middleware rewrites prompt, model and actual tool input; final UI events, 
   });
   expect(result.status).toBe("completed");
   expect(result.text).toBe("FILTERED Done");
+  expect(result.session.messages.at(-1)?.content).toEqual([
+    { type: "text", text: "FILTERED Done", phase: "final_answer" },
+  ]);
   expect(
     f.session.messages.some((m) =>
       m.content.some((c) => c.type === "text" && c.text === "ENRICHED Read"),
@@ -550,4 +553,43 @@ test("a waiting runtime observer cannot hold Ctrl+C or disable later core events
   } finally {
     clearTimeout(deadline);
   }
+});
+
+test("a formatter cannot merge progress and the final answer into one ambiguous block", async () => {
+  const f = await fixture((ctx) => {
+    ctx.events.on("model.response", async (_, next) => ({
+      ...(await next()),
+      message: {
+        role: "assistant",
+        content: [{ type: "text", text: "merged" }],
+      },
+    }));
+  });
+  const result = await new AgentRuntime(
+    {
+      providerId: "fixture",
+      async *streamChat() {
+        yield {
+          type: "turn_complete",
+          stopReason: "stop",
+          message: {
+            role: "assistant",
+            content: [
+              { type: "text", phase: "commentary", text: "checking" },
+              { type: "text", phase: "final_answer", text: "done" },
+            ],
+          },
+          usage: { inputTokens: 7, outputTokens: 3 },
+        };
+      },
+    },
+    new ContextManager(),
+    { selectForTurn: () => [], execute: async () => [] },
+    "system",
+    f.events,
+  ).run(f.session, "read", { agentEvents: f.scope.events });
+  expect(result.errorCode).toBe("EXTENSION_HOOK_FAILED");
+  expect(result.text).toBe("");
+  expect(f.session.totalTokens.inputTokens).toBe(7);
+  expect(f.session.messages).toHaveLength(1);
 });

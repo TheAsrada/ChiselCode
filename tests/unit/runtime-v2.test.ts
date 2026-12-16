@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_PROJECT_CONFIG } from "../../src/config/load.js";
@@ -1239,4 +1239,48 @@ test("compaction uses the observed process exit, never a launch or a success-loo
   expect(summary?.verification).toHaveLength(1);
   expect(summary?.verification[0]).toContain("[exit 1]");
   expect(summary?.workCompleted).toEqual([]);
+});
+
+test("compaction keeps pre-edit checks historical until the matching workspace is checked again", async () => {
+  const { summarize } = await import("../../src/context/summary.js");
+  const root = await fixture();
+  const { tools, session } = setup(root);
+  await mkdir(join(root, "other"));
+  let summary = summarize([]);
+  const run = async (
+    id: string,
+    name: string,
+    input: Record<string, unknown>,
+  ) => {
+    const call = { id, name, input };
+    const result = await tools.executor.execute(call);
+    expect(result.isError).not.toBe(true);
+    summary = summarize(
+      [
+        { role: "assistant", content: [{ type: "tool_use", ...call }] },
+        {
+          role: "user",
+          content: [
+            { type: "tool_result", toolUseId: id, content: result.output },
+          ],
+        },
+      ],
+      summary,
+      session.runtime?.invocations,
+    );
+  };
+  const command = "echo test";
+  await run("check", "run_shell", { command });
+  expect(summary.verification[0]).toContain("[exit 0]");
+  await run("edit", "write_file", { path: "src.ts", content: "first" });
+  await run("second", "write_file", { path: "more.ts", content: "second" });
+  await run("other", "run_shell", { command, cwd: "other" });
+  expect(summary.verification).toHaveLength(2);
+  expect(summary.verification[0]).toStartWith(
+    "[before a later edit] run_shell [echo test]: [exit 0]",
+  );
+  expect(summary.verification[1]).toContain('"cwd":"other"');
+  await run("check-again", "run_shell", { command });
+  expect(summary.verification).toHaveLength(2);
+  expect(summary.verification.join(" ")).not.toContain("[before a later edit]");
 });

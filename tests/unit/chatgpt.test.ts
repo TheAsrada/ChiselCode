@@ -646,3 +646,70 @@ test("ChatGPT preserves a refused OAuth refresh without calling Responses", asyn
     retryable: false,
   });
 });
+
+test("Responses history keeps phase boundaries around calls and does not invent legacy or user phases", async () => {
+  const { ProviderToolNames } = await import(
+    "../../src/providers/tool-names.js"
+  );
+  const { responsesOutput, ResponseOutputItem } = await import(
+    "../../src/providers/responses-output.js"
+  );
+  const { responsesInput } = await import(
+    "../../src/providers/responses-input.js"
+  );
+  const names = new ProviderToolNames([], []);
+  const note = (text: string, phase?: string | null) =>
+    ResponseOutputItem.parse({
+      type: "message",
+      phase,
+      content: [{ type: "output_text", text }],
+    });
+  const call = {
+    type: "function_call",
+    call_id: "read",
+    name: "read_file",
+    arguments: "{}",
+  };
+  const { content } = responsesOutput(
+    [
+      note("legacy", null),
+      note("progress", "commentary"),
+      call,
+      note("more", "commentary"),
+      note("answer", "final_answer"),
+      note("future", "other"),
+    ],
+    names,
+  );
+  const input = responsesInput(
+    {
+      ...request,
+      messages: [
+        {
+          role: "user",
+          content: [{ type: "text", text: "question", phase: "commentary" }],
+        },
+        { role: "assistant", content },
+      ],
+    },
+    names,
+    undefined,
+    true,
+  );
+  expect(input).toEqual([
+    { role: "user", content: [{ type: "input_text", text: "question" }] },
+    { role: "assistant", content: "legacy" },
+    { role: "assistant", content: "progress", phase: "commentary" },
+    call,
+    { role: "assistant", content: "more", phase: "commentary" },
+    { role: "assistant", content: "answer", phase: "final_answer" },
+    { role: "assistant", content: "future" },
+  ]);
+  expect(() => responsesOutput([call, call], names)).toThrow();
+  expect(() =>
+    responsesOutput(
+      [call, { type: "message", content: [{ type: "refusal" }] }],
+      names,
+    ),
+  ).toThrow();
+});

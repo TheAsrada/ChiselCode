@@ -3,6 +3,7 @@ export interface TrialMetrics {
   first_estimated_input_tokens?: number;
   clarification_count: number;
   response_recoveries: number;
+  commentary_only_responses: number;
   nonzero_shell_exits: number;
   provider_request_count: number;
   requested_tool_calls: number;
@@ -60,6 +61,7 @@ export function emptyMetrics(): TrialMetrics {
     turn_count: 0,
     clarification_count: 0,
     response_recoveries: 0,
+    commentary_only_responses: 0,
     nonzero_shell_exits: 0,
     provider_request_count: 0,
     requested_tool_calls: 0,

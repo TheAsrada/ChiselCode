@@ -8,10 +8,12 @@ import {
 } from "../../../providers/errors.js";
 import { loadImageInputs } from "../../../providers/image-input.js";
 import { responsesInput } from "../../../providers/responses-input.js";
-import { parseToolArguments } from "../../../providers/tool-arguments.js";
+import {
+  ResponseOutputItem,
+  responsesOutput,
+} from "../../../providers/responses-output.js";
 import { ProviderToolNames } from "../../../providers/tool-names.js";
 import type {
-  ChatContent,
   ModelInfo,
   ProviderAdapter,
   ProviderRequest,
@@ -25,25 +27,10 @@ import {
 } from "./transport.js";
 import type { ChatGptUsage } from "./usage.js";
 
-const OutputItem = z.object({
-  type: z.string(),
-  call_id: z.string().optional(),
-  name: z.string().optional(),
-  arguments: z.string().optional(),
-  content: z
-    .array(
-      z.object({
-        type: z.string(),
-        text: z.string().optional(),
-        refusal: z.string().optional(),
-      }),
-    )
-    .optional(),
-});
-const OutputItemType = OutputItem.pick({ type: true });
+const OutputItemType = ResponseOutputItem.pick({ type: true });
 const Completed = z.object({
   status: z.literal("completed"),
-  output: z.array(OutputItem),
+  output: z.array(ResponseOutputItem),
   usage: z
     .object({
       input_tokens: z.number().nonnegative(),
@@ -294,13 +281,17 @@ export class ChatGptAdapter implements ProviderAdapter {
           event.type === "response.done"
         ) {
           const completed = Completed.parse(event.response);
-          const content: ChatContent[] = [];
-          const finalText = completed.output
-            .flatMap((item) => item.content ?? [])
-            .filter((item) => item.type === "output_text")
-            .map((item) => item.text ?? "")
-            .join("");
-          if (finalText && finalText !== text) {
+          const {
+            content,
+            text: finalText,
+            hasCalls,
+          } = responsesOutput(completed.output, names);
+          // Never silently downgrade a tagged but incomplete message to an
+          // unphased answer. Preserve delta-only replies from older servers.
+          if (
+            (finalText || completed.output.some((item) => item.phase)) &&
+            finalText !== text
+          ) {
             if (!finalText.startsWith(text))
               throw new ProviderError(
                 "transport",
@@ -310,39 +301,7 @@ export class ChatGptAdapter implements ProviderAdapter {
             text = finalText;
             yield { type: "text_delta", text: tail };
           }
-          if (text) content.push({ type: "text", text });
-          const callIds = new Set<string>();
-          for (const item of completed.output) {
-            if (item.content?.some((part) => part.type === "refusal"))
-              throw new ProviderError("refusal", "ChatGPT отклонил запрос.");
-            if (item.type !== "function_call") continue;
-            if (
-              !item.call_id ||
-              !item.name ||
-              item.arguments === undefined ||
-              item.arguments.length > 1024 * 1024
-            )
-              throw new ProviderError(
-                "invalid_tool_arguments",
-                "ChatGPT вернул неполный вызов инструмента.",
-              );
-            if (callIds.has(item.call_id))
-              throw new ProviderError(
-                "invalid_tool_arguments",
-                "ChatGPT повторил идентификатор вызова инструмента.",
-              );
-            callIds.add(item.call_id);
-            const call = {
-              id: item.call_id,
-              name: names.domain(item.name),
-              input: parseToolArguments(
-                item.arguments,
-                names.domain(item.name),
-              ),
-            };
-            content.push({ type: "tool_use", ...call });
-          }
-          // Validate every tool before emitting any of them.
+          if (text && !finalText) content.unshift({ type: "text", text });
           for (const item of content)
             if (item.type === "tool_use")
               yield {
@@ -354,9 +313,7 @@ export class ChatGptAdapter implements ProviderAdapter {
           yield {
             type: "turn_complete",
             message: { role: "assistant", content },
-            stopReason: content.some((item) => item.type === "tool_use")
-              ? "tool_use"
-              : "stop",
+            stopReason: hasCalls ? "tool_use" : "stop",
             usage: {
               inputTokens,
               contextInputTokens: inputTokens,

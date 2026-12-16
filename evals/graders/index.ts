@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import { execa } from "execa";
 import type { RuntimeEvent } from "../../src/runtime/events.js";
+import { assistantAnswerText } from "../../src/types/domain.js";
 import { resolveProjectPath } from "../../src/utils/paths.js";
 import type { EvalTask } from "../task-schema.js";
 import { shellCheck } from "./shell-check.js";
@@ -36,7 +37,7 @@ export async function grade(
         const text =
           last?.role === "assistant" &&
           last.content.every((b) => b.type === "text")
-            ? last.content.map((block) => block.text).join("\n")
+            ? assistantAnswerText(last)
             : "";
         try {
           return {

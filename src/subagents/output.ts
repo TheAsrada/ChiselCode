@@ -8,6 +8,7 @@ export function subagentOutput(action: string, value: unknown): string {
     if (action === "result")
       return { ...item, context: undefined, progress: item.progress.slice(-3) };
     const record = item as SubagentDescriptor;
+    const text = utf8Prefix(record.text, 1000);
     return {
       id: record.id,
       label: record.label,
@@ -16,7 +17,8 @@ export function subagentOutput(action: string, value: unknown): string {
       status: record.status,
       revision: record.revision,
       step: record.step,
-      text: utf8Prefix(record.text, 1000),
+      text,
+      textTruncated: record.textTruncated || text !== record.text,
       resultAction: "ext:builtin.subagents:result",
       artifact: record.artifact,
       spend: record.spend,

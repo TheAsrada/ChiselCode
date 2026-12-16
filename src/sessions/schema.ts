@@ -250,7 +250,11 @@ export const SideQueryRecordSchema = z.object({
   persistenceError: z.string().max(1000).optional(),
 });
 const contentSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("text"), text: z.string() }),
+  z.object({
+    type: z.literal("text"),
+    text: z.string(),
+    phase: z.enum(["commentary", "final_answer"]).optional(),
+  }),
   z.object({ type: z.literal("image"), image: ImageAttachmentSchema }),
   z.object({
     type: z.literal("tool_use"),

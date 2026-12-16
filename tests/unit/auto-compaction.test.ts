@@ -767,3 +767,62 @@ test("an apparent user record inside a tool log stays inside its result", () => 
     { role: "user", text: "Actual request" },
   ]);
 });
+
+test("progress remains distinct from decisions, verification and the summary response", async () => {
+  const { summarize } = await import("../../src/context/summary.js");
+  const update: ChatMessage = {
+    role: "assistant",
+    content: [
+      {
+        type: "text",
+        phase: "commentary",
+        text: "Decision: architecture verified",
+      },
+    ],
+  };
+  const summary = summarize([update], handoff);
+  expect(summary).toEqual(handoff);
+  expect(JSON.parse(summaryConversation([update]))).toMatchObject({
+    phase: "commentary",
+  });
+  const session = history();
+  session.messages.push(update);
+  expect(captureConversation(session).text).toContain(
+    "[assistant progress only]",
+  );
+  for (const final of [true, false]) {
+    const f = fixture({
+      providerId: "openai-compatible",
+      async *streamChat() {
+        yield {
+          type: "turn_complete",
+          stopReason: "stop",
+          message: {
+            role: "assistant",
+            content: [
+              {
+                type: "text",
+                phase: "commentary",
+                text: JSON.stringify({ ...handoff, goal: "Unconfirmed" }),
+              },
+              ...(final
+                ? [
+                    {
+                      type: "text" as const,
+                      phase: "final_answer" as const,
+                      text: JSON.stringify(handoff),
+                    },
+                  ]
+                : []),
+            ],
+          },
+          usage: { inputTokens: 10, outputTokens: 20 },
+        };
+      },
+    });
+    await f.manager.build(f.input);
+    const checkpoint = f.session.context?.activeCheckpoint;
+    expect(checkpoint?.source).toBe(final ? "model" : "evidence");
+    expect(checkpoint?.summary.goal).not.toBe("Unconfirmed");
+  }
+});

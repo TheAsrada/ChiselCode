@@ -72,6 +72,7 @@ type RequestBody = {
   input: {
     type?: string;
     role?: string;
+    phase?: string;
     content?: string;
     call_id?: string;
     output?: string;
@@ -188,12 +189,23 @@ const server = createServer(
         return;
       }
       if (!output) {
-        response.end(sse([call("read", "read_file", { path: "proof.txt" })]));
+        response.end(
+          sse([
+            { ...reply("Прочту файл"), phase: "commentary" },
+            call("read", "read_file", { path: "proof.txt" }),
+          ]),
+        );
         return;
       }
       assert.equal(output.call_id, "read");
       assert.match(output.output!, new RegExp(proof));
-      response.end(sse([reply(answer)]));
+      const readIndex = body.input.findIndex((item) => item.call_id === "read");
+      assert.deepEqual(body.input[readIndex - 1], {
+        role: "assistant",
+        phase: "commentary",
+        content: [{ type: "output_text", text: "Прочту файл" }],
+      });
+      response.end(sse([{ ...reply(answer), phase: "final_answer" }]));
     } catch (error) {
       httpErrors.push(error);
       response.destroy();

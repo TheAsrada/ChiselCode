@@ -50,6 +50,8 @@ Child пишет только свой Session. Parent `patchChild` обновл
 
 Inline result ограничен 16 КиБ, сохранённый preview — 64 КиБ. Полный большой ответ сохраняется отдельным untrusted artifact в artifact store parent; штатный read_tool_result читает его диапазоны. Progress preview ограничен 256 событиями; полная история инструментов остаётся в Session. Эти границы представления не прекращают выполнение и не уменьшают контекст модели. Известные credentials и terminal controls удаляются до callbacks/events/UI/storage, включая split deltas.
 
+Модель получает из `list`, `status` и `wait` краткий текст до 1000 байт UTF‑8. Если текст обрезан сейчас или при сохранении, `textTruncated` равно `true`. Поле `resultAction` указывает на получение результата. Родителю нужно проверить статус, при необходимости запросить результат, прочитать артефакт и сверить существенные выводы. В переданной истории родителя комментарии с фазой `commentary` подписаны как сообщения о ходе работы.
+
 ## Lifetime и UI
 
 Окончание foreground не закрывает children TUI. Owner close fences output, отменяет queue/model/tools/approval и ждёт bounded cleanup. Coding use lease `subagent_write` освобождается после tool bindings/LSP/host cleanup. Неподтверждённый или умерший write owner сохраняет recovery block, не превращается в свободную копию. WorktreeService блокирует apply/remove при активном или unknown writer. Никакого автоматического discard/remove.
