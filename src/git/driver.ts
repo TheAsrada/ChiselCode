@@ -1,9 +1,75 @@
-import { realpath } from "node:fs/promises";
-import { join } from "node:path";
+import { lstat, realpath } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import { execa } from "execa";
 import { cancelled, RuntimeError } from "../runtime/errors.js";
 
 export const GIT_OUTPUT_LIMIT = 8 * 1024 * 1024;
+/** Execa can run cmd.exe when it cannot resolve "git" on Windows. Its exit
+ * code and localized stderr do not distinguish a missing command from a broken
+ * one. This is a read-only negative probe, never a new command search for launch. */
+async function windowsGitAbsent(
+  cwd: string,
+  env: Record<string, string>,
+  signal?: AbortSignal,
+) {
+  const budget = AbortSignal.timeout(2000);
+  const stop = signal ? AbortSignal.any([signal, budget]) : budget;
+  if (stop.aborted) return false;
+  let interrupt!: () => void;
+  const stopped = new Promise<false>((done) => {
+    interrupt = () => done(false);
+    stop.addEventListener("abort", interrupt, { once: true });
+  });
+  try {
+    return await Promise.race([probeWindowsGit(cwd, env, stop), stopped]);
+  } finally {
+    stop.removeEventListener("abort", interrupt);
+    cancelled(signal);
+  }
+}
+async function probeWindowsGit(
+  cwd: string,
+  env: Record<string, string>,
+  stop: AbortSignal,
+) {
+  const path =
+    env.PATH ?? env.Path ?? process.env.PATH ?? process.env.Path ?? "";
+  const system = env.SystemRoot ?? env.WINDIR;
+  const directories = new Set([
+    cwd,
+    dirname(process.execPath),
+    ...(system ? [system, join(system, "System32")] : []),
+  ]);
+  if (process.env.ComSpec) directories.add(dirname(process.env.ComSpec));
+  for (const entry of path.split(";")) {
+    const dir = entry.replace(/^"(.*)"$/, "$1");
+    if (dir.includes('"') || /^[a-z]:(?![/\\])/i.test(dir)) return false;
+    if (dir) directories.add(resolve(cwd, dir));
+  }
+  // Cover both which-command's defaults and custom executable extensions.
+  const extensions = new Set([
+    "",
+    ...".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC".split(";"),
+  ]);
+  for (const ext of (process.env.PATHEXT ?? "").split(";").filter(Boolean)) {
+    if (!/^\.[a-z0-9_-]+$/i.test(ext)) return false;
+    extensions.add(ext.toUpperCase());
+  }
+  for (const dir of directories) {
+    if (dir.startsWith("\\\\")) return false;
+    for (const ext of extensions) {
+      if (stop.aborted) return false;
+      try {
+        await lstat(join(dir, `git${ext}`));
+        return false; // Even a broken shim or symlink is not evidence of absence.
+      } catch (error) {
+        const { code } = error as NodeJS.ErrnoException;
+        if (code !== "ENOENT" && code !== "ENOTDIR") return false;
+      }
+    }
+  }
+  return true;
+}
 /** Direct argv only. Routing variables, hooks, filters' global attributes and
  * optional background Git processes cannot change the captured repository. */
 export async function gitCommand(
@@ -57,7 +123,7 @@ export async function gitBytes(
     code?: string;
     exitCode?: number;
     stdout: Uint8Array;
-    stderr: Uint8Array;
+    stderr?: Uint8Array;
   };
   const cwd = await realpath(root);
   const child = execa(
@@ -135,7 +201,11 @@ export async function gitBytes(
       "Git could not complete the operation. Check the installed Git executable and repository.",
       {
         cause: error instanceof Error ? error.name : "Git error",
-        systemCode: (error as NodeJS.ErrnoException)?.code,
+        systemCode:
+          process.platform === "win32" &&
+          (error as NodeJS.ErrnoException)?.code === "ENOENT"
+            ? undefined
+            : (error as NodeJS.ErrnoException)?.code,
       },
     );
   } finally {
@@ -153,18 +223,9 @@ export async function gitBytes(
       "TOOL_TIMEOUT",
       "Git operation timed out; its process tree was stopped.",
     );
-  if (
-    !allowFailure &&
-    result.exitCode === undefined &&
-    result.code === "ENOENT"
-  )
-    throw new RuntimeError(
-      "WORKTREE_UNAVAILABLE",
-      "Не найден исполняемый файл Git.",
-      { systemCode: result.code },
-    );
   if (result.exitCode !== 0 && !allowFailure) {
     if (
+      result.stderr &&
       /^fatal: not a git repository\b/m.test(
         Buffer.from(result.stderr).toString("utf8"),
       )
@@ -174,6 +235,21 @@ export async function gitBytes(
         "Открытая папка не является репозиторием Git. Обычная работа с файлами и shell доступна по разрешениям проекта.",
         { exitCode: result.exitCode },
       );
+    const spawnMissing =
+      result.exitCode === undefined && result.code === "ENOENT";
+    if (
+      process.platform === "win32"
+        ? (spawnMissing || result.exitCode !== undefined) &&
+          (await windowsGitAbsent(cwd, env, signal))
+        : spawnMissing
+    ) {
+      cancelled(signal);
+      throw new RuntimeError(
+        "WORKTREE_UNAVAILABLE",
+        "Не найден исполняемый файл Git.",
+        { systemCode: "ENOENT" },
+      );
+    }
     throw new RuntimeError(
       "WORKTREE_GIT_ERROR",
       "Git rejected the operation. Inspect repository state before retrying.",
