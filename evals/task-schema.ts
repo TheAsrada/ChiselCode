@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { stripCommandPadding } from "./graders/shell-command.js";
 
 export const EvalTaskSchema = z.object({
   questionAnswer: z.string().optional(),
@@ -21,7 +22,11 @@ export const EvalTaskSchema = z.object({
       }),
       z.object({
         type: z.literal("shell_check"),
-        command: z.string().trim().min(1),
+        command: z
+          .string()
+          .transform(stripCommandPadding)
+          .refine((value) => value.trim().length > 0),
+        match: z.enum(["exact", "project_command"]).optional(),
         reproduce: z.boolean().default(false),
       }),
       z.object({

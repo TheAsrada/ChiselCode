@@ -46,7 +46,12 @@ const server = Bun.serve({
               type: "function",
               function: {
                 name: "run_shell",
-                arguments: JSON.stringify({ command: "bun --version" }),
+                arguments: JSON.stringify({
+                  command:
+                    process.platform === "win32"
+                      ? 'cd /d "." && bun --version'
+                      : "cd . && bun --version",
+                }),
               },
             },
           ],
@@ -79,7 +84,11 @@ try {
       timeout: 20,
       graders: [
         { type: "tool_result", tool: "run_shell" },
-        { type: "shell_check", command: "bun --version" },
+        {
+          type: "shell_check",
+          command: "bun --version",
+          match: "project_command",
+        },
       ],
       constraints: { forbidden_paths: ["**/*"] },
     }),

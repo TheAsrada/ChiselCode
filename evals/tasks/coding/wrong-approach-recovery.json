@@ -3,7 +3,11 @@
   "fixture": "basic-app",
   "prompt": "Fix null handling in normalize. Keep its public API. Verify with bun test.",
   "graders": [
-    { "type": "shell_check", "command": "bun test" },
+    {
+      "type": "shell_check",
+      "command": "bun test",
+      "match": "project_command"
+    },
     {
       "type": "command",
       "command": "bun test"

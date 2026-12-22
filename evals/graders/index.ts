@@ -56,6 +56,7 @@ export async function grade(
             grader.command,
             grader.reproduce,
             root,
+            grader.match,
           ),
         };
       if (grader.type === "trajectory") {
