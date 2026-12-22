@@ -6,6 +6,7 @@ import { stdin as nodeStdin, stdout as nodeStdout } from "node:process";
 import { createInterface } from "node:readline/promises";
 import { Command, Option } from "commander";
 import { runSlashCommand } from "./app/run-slash-command.js";
+import { savedResult } from "./app/saved-result.js";
 import { registerExtensionCommands } from "./commands/extensions.js";
 import { registerMcpCommands } from "./commands/mcp.js";
 import {
@@ -34,6 +35,7 @@ import { formatProviderDiagnostic } from "./providers/custom/diagnostics.js";
 import { resolveEndpoint } from "./providers/endpoint.js";
 import { selectProfile } from "./providers/profiles.js";
 import { AGENT_MODES, type AgentMode } from "./runtime/agent-mode.js";
+import { RuntimeError } from "./runtime/errors.js";
 import {
   APPROVAL_MODE_INPUTS,
   type ApprovalModeInput,
@@ -49,6 +51,7 @@ import {
   describeTerminalSize,
   formatTerminalSizeLine,
 } from "./ui/terminal-size.js";
+import { terminalSafeText } from "./ui/terminal-text.js";
 import {
   FAIL_MARK,
   OK_MARK,
@@ -182,6 +185,26 @@ program
     );
     process.exitCode = exitCode;
     await pauseBeforeExit(raw);
+  });
+
+program
+  .command("saved-result <parent-id> <child-id>")
+  .description(
+    "Прочитать сохранённый результат помощника без возобновления работы (полные UUID)",
+  )
+  .action(async (parent: string, child: string) => {
+    const options = toOptions(program.opts());
+    const receipt = await savedResult(
+      options.cwd ?? invocationCwd,
+      parent,
+      child,
+      options.configPath,
+    );
+    process.stdout.write(
+      options.json
+        ? JSON.stringify(receipt) + "\n"
+        : `Сохранённая запись: ${receipt.status}; результат ${receipt.confirmed ? "подтверждён" : "не подтверждён"}.\n${terminalSafeText(receipt.text)}\n`,
+    );
   });
 
 program
@@ -428,7 +451,10 @@ try {
 } catch (error: unknown) {
   if (
     process.argv.includes("--json") &&
-    error instanceof WorkspaceAdmissionError
+    (error instanceof WorkspaceAdmissionError ||
+      (error instanceof RuntimeError &&
+        (["WORKSPACE_BUSY", "WORKSPACE_LEASE_ERROR"].includes(error.code) ||
+          process.argv.includes("saved-result"))))
   ) {
     process.stdout.write(
       `${JSON.stringify({ status: "failed", error: { code: error.code, message: error.message } })}\n`,

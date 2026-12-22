@@ -83,10 +83,7 @@ import type {
 } from "../types/domain.js";
 import { exitCodeFor, OneShotRenderer } from "../ui/one-shot.js";
 import type { WebConfig } from "../web/schema.js";
-import {
-  acquireExecutionLease,
-  releaseAfterOwnedTasks,
-} from "./execution-lease.js";
+import { acquireExecutionLease, withLeaseResult } from "./execution-lease.js";
 import { createSessionToolRuntime } from "./tool-runtime.js";
 
 export interface RunEventHandlers {
@@ -475,43 +472,77 @@ export async function runPrompt(
       events.onBackgroundControls?.(controls);
     },
   };
-  try {
-    return await withExtensionWorkspace(
-      options.cwd ?? process.cwd(),
-      extensions ?? { extensions: await applicationExtensions(options) },
-      signal,
-      async (scope, operation) => {
-        completed = await runPromptInWorkspace(
-          prompt,
-          options,
-          resolver,
-          trackedEvents,
-          operation,
-          scope,
+  const outcome = await withLeaseResult(
+    async () => {
+      try {
+        return await withExtensionWorkspace(
+          options.cwd ?? process.cwd(),
+          extensions ?? { extensions: await applicationExtensions(options) },
+          signal,
+          async (scope, operation) => {
+            completed = await runPromptInWorkspace(
+              prompt,
+              options,
+              resolver,
+              trackedEvents,
+              operation,
+              scope,
+            );
+            return completed;
+          },
         );
-        return completed;
+      } catch (error) {
+        if (
+          completed &&
+          error instanceof ExtensionLifecycleError &&
+          error.cleanupFailures.length
+        ) {
+          if (options.interactive) {
+            if (!completed.result.error) throw error;
+            throw new ExtensionLifecycleError(
+              `${completed.result.error} ${error.message}`,
+              error.extensionId,
+              completed.result,
+              error.cleanupFailures,
+            );
+          }
+          completed.result.cleanupError = {
+            code: "EXTENSION_CLEANUP_FAILED",
+            message: error.message,
+          };
+          completed.exitCode ||= 1;
+          return completed;
+        }
+        throw error;
+      }
+    },
+    release,
+    () => [children, background],
+    Boolean(options.interactive),
+    (value, cleanupError) => ({
+      result: {
+        ...value.result,
+        cleanupError: value.result.cleanupError
+          ? {
+              ...cleanupError,
+              message:
+                value.result.cleanupError.message + "; " + cleanupError.message,
+            }
+          : cleanupError,
       },
+      exitCode: value.exitCode || 1,
+    }),
+  );
+  if (
+    !events.onText &&
+    !events.onThinking &&
+    !events.onToolStart &&
+    !events.onToolResult
+  )
+    new OneShotRenderer({ json: Boolean(options.json) }).complete(
+      outcome.result,
     );
-  } catch (error) {
-    // Runtime returns failed results rather than throwing; retain that primary
-    // failure if owned extension cleanup subsequently fails.
-    if (
-      completed?.result.error &&
-      error instanceof ExtensionLifecycleError &&
-      error.cleanupFailures.length
-    )
-      throw new ExtensionLifecycleError(
-        `${completed.result.error} ${error.message}`,
-        error.extensionId,
-        completed.result,
-        error.cleanupFailures,
-      );
-    throw error;
-  } finally {
-    const live = [children, background].filter((controls) => controls?.busy());
-    if (live.length) void releaseAfterOwnedTasks(release, live).catch(() => {});
-    else await release();
-  }
+  return outcome;
 }
 
 async function runPromptInWorkspace(
@@ -1030,13 +1061,7 @@ async function runPromptInWorkspace(
       : {}),
   });
   await sessionStore.save(result.session);
-  if (
-    !events.onText &&
-    !events.onThinking &&
-    !events.onToolStart &&
-    !events.onToolResult
-  )
-    renderer.complete(result);
+
   return { result, exitCode: exitCodeFor(result) };
 }
 

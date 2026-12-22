@@ -155,6 +155,25 @@ async function recoverProjects(): Promise<ProjectMetadata[]> {
   return projects;
 }
 export class SessionProjectRegistry {
+  /** Inspection must not hide a corrupt registry, scan unrelated history or repair it. */
+  async existingForPath(
+    path: string,
+  ): Promise<ProjectSessionStore | undefined> {
+    let registry: z.infer<typeof registrySchema>;
+    try {
+      registry = registrySchema.parse(
+        await readJson(join(sessionsRootDir(), "projects.json")),
+      );
+    } catch (error) {
+      if (isMissing(error)) return;
+      throw error;
+    }
+    const matches = registry.projects.filter((p) => p.canonicalPath === path);
+    if (matches.length > 1)
+      throw new Error("Неоднозначная запись проекта в реестре сессий.");
+    if (matches[0]) return new ProjectSessionStore(matches[0]);
+  }
+
   async list(): Promise<ProjectMetadata[]> {
     try {
       return registrySchema.parse(

@@ -12,13 +12,24 @@ type Request = {
 const cli = fileURLToPath(new URL("../../src/cli.ts", import.meta.url));
 
 // Actual CLI processes and persisted receipts, with only model responses controlled.
-test("CLI separates the current command, chosen child and history across a suspended turn", async () => {
+type Mode = "failed" | "ok" | "question" | "optional";
+type Run = (
+  args: string[],
+  json?: boolean,
+  releaseFault?: boolean,
+) => Promise<{ code?: number; data: ReturnType<typeof JSON.parse> }>;
+interface Scenario {
+  run: Run;
+  select: (mode: Mode) => void;
+  requests: () => number;
+}
+async function withCli(check: (scenario: Scenario) => Promise<void>) {
   const temp = await mkdtemp(join(tmpdir(), "chisel-cli-outcome-"));
   const home = join(temp, "home"),
     root = join(temp, "project");
   let generation = 0,
     parentCalls = 0;
-  let mode: "failed" | "ok" | "question" | "optional" = "failed";
+  let mode: Mode = "failed";
   const sse = (delta: object, reason: string) =>
     new Response(
       `data: ${JSON.stringify({ id: "fixture", choices: [{ index: 0, delta, finish_reason: reason }] })}\n\ndata: [DONE]\n\n`,
@@ -123,10 +134,21 @@ test("CLI separates the current command, chosen child and history across a suspe
       OPENAI_API_KEY: "fixture",
       CHISEL_HOME: undefined,
     };
-    const run = async (args: string[], json = true) => {
+    const run = async (args: string[], json = true, releaseFault = false) => {
       const result = await execa(
         process.execPath,
         [
+          ...(releaseFault
+            ? [
+                "--preload",
+                fileURLToPath(
+                  new URL(
+                    "../fixtures/lease-cleanup-fault.ts",
+                    import.meta.url,
+                  ),
+                ),
+              ]
+            : []),
           cli,
           "--cwd",
           root,
@@ -143,83 +165,158 @@ test("CLI separates the current command, chosen child and history across a suspe
         data: JSON.parse(result.stdout as string),
       };
     };
-    const failed = await run(["/agent readonly Первая задача"]);
-    expect(failed.code).toBe(1);
-    expect(failed.data.errorCode).toBe("SUBAGENT_UNAVAILABLE");
-    const first = failed.data.details.subagents;
-    expect(first.status).toBe("failed");
-    const resume = ["--resume", first.parentSessionId];
-    mode = "ok";
-    const next = await run([
-      ...resume,
-      "/agent readonly Новое отдельное поручение",
-    ]);
-    expect(next.code).toBe(0);
-    const good = next.data.details.subagents;
-    expect(good.status).toBe("completed");
-    expect(good.text).toBe("CHILD_OK");
-    expect(next.data.details.delegation.currentIds).toEqual([good.id]);
-    expect(next.data.details.delegation.history).toEqual({
-      active: 0,
-      completed: 1,
-      unsuccessful: 1,
+    await check({
+      run,
+      select: (next) => {
+        mode = next;
+        parentCalls = 0;
+      },
+      requests: () => generation,
     });
-    const before = generation;
-    for (const [id, status] of [
-      [first.id, "failed"],
-      [good.id, "completed"],
-    ]) {
-      const read = await run([...resume, `/agent result ${id}`]);
-      expect(read.code).toBe(0);
-      expect(read.data.details.subagents.status).toBe(status);
-      expect(read.data.details.delegation.currentIds).toEqual([]);
-    }
-    expect(
-      (await run([...resume, `/agent result ${good.id}`], false)).data.text,
-    ).toBe("CHILD_OK");
-    const unknown = await run([
-      ...resume,
-      `/agent result ${crypto.randomUUID()}`,
-    ]);
-    expect(unknown.code).toBe(1);
-    expect(unknown.data.errorCode).toBe("PERMISSION_DENIED");
-    expect(generation).toBe(before);
-    mode = "optional";
-    parentCalls = 0;
-    const supplementary = await run([...resume, "Необязательное мнение"]);
-    expect(supplementary.code).toBe(0);
-    const extra = supplementary.data.children.find(
-      (c: { optional?: boolean }) => c.optional,
-    );
-    expect(extra?.status).toBe("failed");
-    expect(supplementary.data.delegation.currentIds).toEqual([extra.id]);
-    mode = "question";
-    parentCalls = 0;
-    const pending = await run([...resume, "Обязательная проверка и уточнение"]);
-    expect(pending.code).toBe(3);
-    const current = pending.data.delegation.currentIds;
-    expect(current).toHaveLength(1);
-    expect((await run([...resume, `/agent result ${current[0]}`])).code).toBe(
-      0,
-    );
-    const answered = await run([
-      ...resume,
-      "--answer",
-      `${pending.data.pendingQuestion.id}:Первый`,
-    ]);
-    expect(answered.code).toBe(1);
-    expect(answered.data.status).toBe("failed");
-    expect(answered.data.errorCode).toBe("SUBAGENT_UNAVAILABLE");
-    expect(answered.data.delegation.turnId).toBe(
-      pending.data.delegation.turnId,
-    );
-    expect(answered.data.delegation.blockingIds).toEqual(current);
-    mode = "ok";
-    const fresh = await run([...resume, "Новая самостоятельная задача"]);
-    expect(fresh.code).toBe(0);
-    expect(fresh.data.delegation.currentIds).toEqual([]);
   } finally {
     server.stop(true);
     await rm(temp, { recursive: true, force: true });
   }
-}, 90000);
+}
+
+test(
+  "CLI separates the current command, chosen child and history across a suspended turn",
+  () =>
+    withCli(async ({ run, select, requests }) => {
+      const failed = await run(["/agent readonly Первая задача"]);
+      expect(failed.code).toBe(1);
+      expect(failed.data.errorCode).toBe("SUBAGENT_UNAVAILABLE");
+      const first = failed.data.details.subagents;
+      expect(first.status).toBe("failed");
+      const resume = ["--resume", first.parentSessionId];
+      select("ok");
+      const next = await run([
+        ...resume,
+        "/agent readonly Новое отдельное поручение",
+      ]);
+      expect(next.code).toBe(0);
+      const good = next.data.details.subagents;
+      expect(good.status).toBe("completed");
+      expect(good.text).toBe("CHILD_OK");
+      expect(next.data.details.delegation.currentIds).toEqual([good.id]);
+      expect(next.data.details.delegation.history).toEqual({
+        active: 0,
+        completed: 1,
+        unsuccessful: 1,
+      });
+      const before = requests();
+      for (const [id, status] of [
+        [first.id, "failed"],
+        [good.id, "completed"],
+      ]) {
+        const read = await run([...resume, `/agent result ${id}`]);
+        expect(read.code).toBe(0);
+        expect(read.data.details.subagents.status).toBe(status);
+        expect(read.data.details.delegation.currentIds).toEqual([]);
+      }
+      expect(
+        (await run([...resume, `/agent result ${good.id}`], false)).data.text,
+      ).toBe("CHILD_OK");
+      const unknown = await run([
+        ...resume,
+        `/agent result ${crypto.randomUUID()}`,
+      ]);
+      expect(unknown.code).toBe(1);
+      expect(unknown.data.errorCode).toBe("PERMISSION_DENIED");
+      expect(requests()).toBe(before);
+      select("optional");
+      const supplementary = await run([...resume, "Необязательное мнение"]);
+      expect(supplementary.code).toBe(0);
+      const extra = supplementary.data.children.find(
+        (c: { optional?: boolean }) => c.optional,
+      );
+      expect(extra?.status).toBe("failed");
+      expect(supplementary.data.delegation.currentIds).toEqual([extra.id]);
+      select("question");
+      const pending = await run([
+        ...resume,
+        "Обязательная проверка и уточнение",
+      ]);
+      expect(pending.code).toBe(3);
+      const current = pending.data.delegation.currentIds;
+      expect(current).toHaveLength(1);
+      expect((await run([...resume, `/agent result ${current[0]}`])).code).toBe(
+        0,
+      );
+      const answered = await run([
+        ...resume,
+        "--answer",
+        `${pending.data.pendingQuestion.id}:Первый`,
+      ]);
+      expect(answered.code).toBe(1);
+      expect(answered.data.status).toBe("failed");
+      expect(answered.data.errorCode).toBe("SUBAGENT_UNAVAILABLE");
+      expect(answered.data.delegation.turnId).toBe(
+        pending.data.delegation.turnId,
+      );
+      expect(answered.data.delegation.blockingIds).toEqual(current);
+      select("ok");
+      const fresh = await run([...resume, "Новая самостоятельная задача"]);
+      expect(fresh.code).toBe(0);
+      expect(fresh.data.delegation.currentIds).toEqual([]);
+    }),
+  90000,
+);
+
+test(
+  "CLI returns exactly one original result even when final unlink fails; historical receipt retrieval never retries work",
+  () =>
+    withCli(async ({ run, select, requests }) => {
+      select("ok");
+      const fault = await run(
+        ["/agent readonly Поручение с отказом при завершении"],
+        true,
+        true,
+      );
+      expect(fault.code).toBe(1);
+      expect(fault.data.cleanupError.code).toBe(
+        "WORKSPACE_LEASE_CLEANUP_FAILED",
+      );
+      const child = fault.data.details.subagents;
+      expect(child).toMatchObject({ status: "completed", text: "CHILD_OK" });
+      const before = requests();
+      for (let i = 0; i < 2; i++) {
+        const saved = await run([
+          "saved-result",
+          child.parentSessionId,
+          child.id,
+        ]);
+        expect(saved.code).toBe(0);
+        expect(saved.data).toMatchObject({
+          source: "saved_receipt",
+          id: child.id,
+          status: "completed",
+          confirmed: true,
+          text: "CHILD_OK",
+        });
+      }
+      expect(
+        (
+          await run([
+            "saved-result",
+            child.parentSessionId,
+            crypto.randomUUID(),
+          ])
+        ).code,
+      ).toBe(1);
+      expect(requests()).toBe(before);
+      const modelFault = await run(
+        ["--resume", child.parentSessionId, "Ответ с отказом при завершении"],
+        true,
+        true,
+      );
+      expect(modelFault.code).toBe(1);
+      expect(modelFault.data).toMatchObject({
+        status: "completed",
+        text: "PARENT_OK",
+        cleanupError: { code: "WORKSPACE_LEASE_CLEANUP_FAILED" },
+      });
+    }),
+  // Five independently bounded CLI starts took 43s under Linux CPU contention.
+  90000,
+);

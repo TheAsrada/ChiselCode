@@ -41,10 +41,7 @@ import { delegationOutcome } from "../subagents/outcome.js";
 import { subagentOutput } from "../subagents/output.js";
 import { failure, normalizeResult } from "../tools/result.js";
 import type { Session, ToolExecutionResult } from "../types/domain.js";
-import {
-  acquireExecutionLease,
-  releaseAfterOwnedTasks,
-} from "./execution-lease.js";
+import { acquireExecutionLease, withLeaseResult } from "./execution-lease.js";
 import {
   type CapturedCommandModel,
   commandModelInvocation,
@@ -87,15 +84,16 @@ export async function runExtensionCommand(
       handlers.onBackgroundControls?.(controls);
     },
   };
-  try {
-    return await runExtensionCommandOwned(...args);
-  } finally {
-    if (children?.busy() || background?.busy())
-      void releaseAfterOwnedTasks(release, [children, background]).catch(
-        () => {},
-      );
-    else await release();
-  }
+  return withLeaseResult(
+    () => runExtensionCommandOwned(...args),
+    release,
+    () => [children, background],
+    Boolean(args[2].interactive),
+    ({ session, result }, cleanupError) => ({
+      session,
+      result: { ...result, cleanupError },
+    }),
+  );
 }
 
 async function runExtensionCommandOwned(

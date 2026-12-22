@@ -53,7 +53,12 @@ export async function gitBytes(
   env.GIT_OPTIONAL_LOCKS = "0";
   // Only Git's diagnostics are classified; locale must not change that boundary.
   env.LC_ALL = "C";
-  let result: { exitCode?: number; stdout: Uint8Array; stderr: Uint8Array };
+  let result: {
+    code?: string;
+    exitCode?: number;
+    stdout: Uint8Array;
+    stderr: Uint8Array;
+  };
   const cwd = await realpath(root);
   const child = execa(
     "git",
@@ -128,7 +133,10 @@ export async function gitBytes(
     throw new RuntimeError(
       "WORKTREE_UNAVAILABLE",
       "Git could not complete the operation. Check the installed Git executable and repository.",
-      { cause: error instanceof Error ? error.name : "Git error" },
+      {
+        cause: error instanceof Error ? error.name : "Git error",
+        systemCode: (error as NodeJS.ErrnoException)?.code,
+      },
     );
   } finally {
     clearTimeout(timer);
@@ -144,6 +152,16 @@ export async function gitBytes(
     throw new RuntimeError(
       "TOOL_TIMEOUT",
       "Git operation timed out; its process tree was stopped.",
+    );
+  if (
+    !allowFailure &&
+    result.exitCode === undefined &&
+    result.code === "ENOENT"
+  )
+    throw new RuntimeError(
+      "WORKTREE_UNAVAILABLE",
+      "Не найден исполняемый файл Git.",
+      { systemCode: result.code },
     );
   if (result.exitCode !== 0 && !allowFailure) {
     if (

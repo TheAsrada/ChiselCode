@@ -40,7 +40,7 @@ export async function runSlashCommand(
   );
   const store = await projectSessionStore(root);
   const previous = options.resume
-    ? await store.interruptSideQueries((await store.resolve(options.resume)).id)
+    ? await store.load((await store.resolve(options.resume)).id)
     : undefined;
   const capture = captureConversation(previous);
   const global = await loadGlobalConfig(options.configPath);
@@ -129,6 +129,8 @@ export async function runSlashCommand(
           if (result.error) process.stderr.write(`${result.error.message}\n`);
         } else {
           process.stdout.write(`${result.output}\n`);
+          if (result.cleanupError)
+            process.stderr.write(result.cleanupError.message + "\n");
           if (
             result.isError &&
             result.errorCode === "SUBAGENT_UNAVAILABLE" &&
@@ -148,7 +150,7 @@ export async function runSlashCommand(
               ? result.status === "completed"
                 ? 0
                 : 1
-              : result.isError || result.requiresApproval
+              : result.cleanupError || result.isError || result.requiresApproval
                 ? 1
                 : 0,
         };

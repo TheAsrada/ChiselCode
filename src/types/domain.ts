@@ -382,7 +382,13 @@ export interface FileDiff {
   deletions: number;
 }
 
+export type RunCleanupError = {
+  code: "WORKSPACE_LEASE_CLEANUP_FAILED" | "EXTENSION_CLEANUP_FAILED";
+  message: string;
+};
+
 export interface ToolExecutionResult {
+  cleanupError?: RunCleanupError;
   presentation?: import("./chat-presentation.js").OwnedChatPresentation;
   /** Observed references for replay and compaction; external material remains untrusted. */
   references?: Array<{
@@ -406,6 +412,7 @@ export interface ToolExecutionResult {
 }
 
 export interface AgentResult {
+  cleanupError?: RunCleanupError;
   delegation?: ReturnType<
     typeof import("../subagents/outcome.js").delegationOutcome
   >;

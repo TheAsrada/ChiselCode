@@ -48,6 +48,8 @@ export async function admitWorkspace(
     base?: string;
     source?: WorkspaceSource;
     allowFile?: boolean;
+    /** A history-only inspection never takes a managed worktree registry lock. */
+    allowManaged?: boolean;
     paths?: ApplicationPaths;
     configPath?: string;
     signal?: AbortSignal;
@@ -81,9 +83,12 @@ export async function admitWorkspace(
   const paths = options.paths ?? (await applicationPaths(options.configPath));
   let kind: WorkspaceRef["kind"] = "directory";
   if (isPrivatePath(paths, root)) {
-    const managed = await new WorktreeService(
-      paths.home,
-    ).verifyManagedWorkspace(root, options.signal);
+    const managed =
+      options.allowManaged !== false &&
+      (await new WorktreeService(paths.home).verifyManagedWorkspace(
+        root,
+        options.signal,
+      ));
     if (!managed)
       throw new WorkspaceAdmissionError(
         "WORKSPACE_PRIVATE",

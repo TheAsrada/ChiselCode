@@ -102,6 +102,7 @@ export class OneShotRenderer {
           costEstimate: result.session.costEstimate,
           error: result.error,
           errorCode: result.errorCode,
+          cleanupError: result.cleanupError,
           pendingQuestion: result.pendingQuestion,
           pendingApproval: result.pendingApproval,
         })}\n`,
@@ -113,7 +114,9 @@ export class OneShotRenderer {
     const tokens =
       result.session.totalTokens.inputTokens +
       result.session.totalTokens.outputTokens;
-    if (result.status === "completed") {
+    if (result.cleanupError)
+      this.stderr.write(result.cleanupError.message + "\n");
+    if (result.status === "completed" && !result.cleanupError) {
       this.stderr.write(
         `${paint(`+ Готово | ${tokens} токенов | сессия ${result.session.id.slice(0, 8)}`, "green", this.color)}\n`,
       );
