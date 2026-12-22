@@ -1,0 +1,362 @@
+[
+  {
+    "kind": "request",
+    "packet": "0301",
+    "purpose": "child",
+    "phase": "first",
+    "tools_offered": 2,
+    "msg_count": 3,
+    "request_bytes": 38121,
+    "receipt_count": 0,
+    "elapsed_s": 8.79
+  },
+  {
+    "kind": "response",
+    "purpose": "child",
+    "packet": "0301",
+    "seconds": 7.62,
+    "tool_calls": 8,
+    "finish": "tool_calls",
+    "elapsed_s": 16.41
+  },
+  {
+    "kind": "request",
+    "packet": "0302",
+    "purpose": "child",
+    "phase": "first",
+    "tools_offered": 2,
+    "msg_count": 12,
+    "request_bytes": 51035,
+    "receipt_count": 0,
+    "elapsed_s": 18.57
+  },
+  {
+    "kind": "response",
+    "purpose": "child",
+    "packet": "0302",
+    "seconds": 11.28,
+    "tool_calls": 8,
+    "finish": "tool_calls",
+    "elapsed_s": 29.85
+  },
+  {
+    "kind": "request",
+    "packet": "0303",
+    "purpose": "child",
+    "phase": "first",
+    "tools_offered": 2,
+    "msg_count": 21,
+    "request_bytes": 58862,
+    "receipt_count": 5,
+    "elapsed_s": 37.44
+  },
+  {
+    "kind": "response",
+    "purpose": "child",
+    "packet": "0303",
+    "seconds": 7.82,
+    "tool_calls": 8,
+    "finish": "tool_calls",
+    "elapsed_s": 45.25
+  },
+  {
+    "kind": "actual_disconnect",
+    "prior_receipts": 7,
+    "elapsed_s": 48.83
+  },
+  {
+    "kind": "request",
+    "packet": "0304",
+    "purpose": "child",
+    "phase": "first",
+    "tools_offered": 2,
+    "msg_count": 30,
+    "request_bytes": 70979,
+    "receipt_count": 7,
+    "elapsed_s": 49.46
+  },
+  {
+    "kind": "response",
+    "purpose": "child",
+    "packet": "0304",
+    "seconds": 5.94,
+    "tool_calls": 8,
+    "finish": "tool_calls",
+    "elapsed_s": 55.4
+  },
+  {
+    "kind": "request",
+    "packet": "0305",
+    "purpose": "compaction",
+    "phase": "first",
+    "tools_offered": 0,
+    "msg_count": 2,
+    "request_bytes": 39245,
+    "receipt_count": 13,
+    "elapsed_s": 62.49
+  },
+  {
+    "kind": "response",
+    "purpose": "compaction",
+    "packet": "0305",
+    "seconds": 31.71,
+    "tool_calls": 0,
+    "finish": "stop",
+    "elapsed_s": 94.21
+  },
+  {
+    "kind": "request",
+    "packet": "0306",
+    "purpose": "child",
+    "phase": "first",
+    "tools_offered": 2,
+    "msg_count": 13,
+    "request_bytes": 48303,
+    "receipt_count": 13,
+    "elapsed_s": 94.62
+  },
+  {
+    "kind": "response",
+    "purpose": "child",
+    "packet": "0306",
+    "seconds": 5.9,
+    "tool_calls": 8,
+    "finish": "tool_calls",
+    "elapsed_s": 100.52
+  },
+  {
+    "kind": "request",
+    "packet": "0307",
+    "purpose": "child",
+    "phase": "first",
+    "tools_offered": 2,
+    "msg_count": 22,
+    "request_bytes": 61844,
+    "receipt_count": 15,
+    "elapsed_s": 104.55
+  },
+  {
+    "kind": "response",
+    "purpose": "child",
+    "packet": "0307",
+    "seconds": 7.01,
+    "tool_calls": 8,
+    "finish": "tool_calls",
+    "elapsed_s": 111.56
+  },
+  {
+    "kind": "request",
+    "packet": "0308",
+    "purpose": "child",
+    "phase": "first",
+    "tools_offered": 2,
+    "msg_count": 31,
+    "request_bytes": 69573,
+    "receipt_count": 21,
+    "elapsed_s": 117.58
+  },
+  {
+    "kind": "response",
+    "purpose": "child",
+    "packet": "0308",
+    "seconds": 24.1,
+    "tool_calls": 7,
+    "finish": "tool_calls",
+    "elapsed_s": 141.68
+  },
+  {
+    "kind": "request",
+    "packet": "0309",
+    "purpose": "compaction",
+    "phase": "first",
+    "tools_offered": 0,
+    "msg_count": 2,
+    "request_bytes": 37224,
+    "receipt_count": 23,
+    "elapsed_s": 144.67
+  },
+  {
+    "kind": "response",
+    "purpose": "compaction",
+    "packet": "0309",
+    "seconds": 13.42,
+    "tool_calls": 0,
+    "finish": "stop",
+    "elapsed_s": 158.09
+  },
+  {
+    "kind": "request",
+    "packet": "0310",
+    "purpose": "child",
+    "phase": "first",
+    "tools_offered": 2,
+    "msg_count": 12,
+    "request_bytes": 51842,
+    "receipt_count": 23,
+    "elapsed_s": 158.43
+  },
+  {
+    "kind": "response",
+    "purpose": "child",
+    "packet": "0310",
+    "seconds": 5.63,
+    "tool_calls": 5,
+    "finish": "tool_calls",
+    "elapsed_s": 164.06
+  },
+  {
+    "kind": "kill_after_durable_commit",
+    "receipt_count": 24,
+    "cause": "SIGKILL isolated CLI process group",
+    "elapsed_s": 165.27
+  },
+  {
+    "kind": "cli_exit",
+    "phase": "first",
+    "code": -9,
+    "elapsed_s": 165.33
+  },
+  {
+    "kind": "cli_exit",
+    "phase": "direct-child",
+    "code": 1,
+    "elapsed_s": 170.17
+  },
+  {
+    "kind": "sidecar_provider_error",
+    "http": 400,
+    "elapsed_s": 174.61
+  },
+  {
+    "kind": "cli_exit",
+    "phase": "sidecar",
+    "code": 1,
+    "elapsed_s": 174.99
+  },
+  {
+    "kind": "request",
+    "packet": "0311",
+    "purpose": "child",
+    "phase": "replacement",
+    "tools_offered": 2,
+    "msg_count": 3,
+    "request_bytes": 38024,
+    "receipt_count": 24,
+    "elapsed_s": 183.92
+  },
+  {
+    "kind": "response",
+    "purpose": "child",
+    "packet": "0311",
+    "seconds": 21.41,
+    "tool_calls": 2,
+    "finish": "tool_calls",
+    "elapsed_s": 205.33
+  },
+  {
+    "kind": "request",
+    "packet": "0312",
+    "purpose": "child",
+    "phase": "replacement",
+    "tools_offered": 2,
+    "msg_count": 6,
+    "request_bytes": 39078,
+    "receipt_count": 24,
+    "elapsed_s": 207.85
+  },
+  {
+    "kind": "response",
+    "purpose": "child",
+    "packet": "0312",
+    "seconds": 5.66,
+    "tool_calls": 4,
+    "finish": "tool_calls",
+    "elapsed_s": 213.51
+  },
+  {
+    "kind": "request",
+    "packet": "0313",
+    "purpose": "child",
+    "phase": "replacement",
+    "tools_offered": 2,
+    "msg_count": 11,
+    "request_bytes": 47330,
+    "receipt_count": 24,
+    "elapsed_s": 214.62
+  },
+  {
+    "kind": "response",
+    "purpose": "child",
+    "packet": "0313",
+    "seconds": 5.8,
+    "tool_calls": 4,
+    "finish": "tool_calls",
+    "elapsed_s": 220.42
+  },
+  {
+    "kind": "request",
+    "packet": "0314",
+    "purpose": "child",
+    "phase": "replacement",
+    "tools_offered": 2,
+    "msg_count": 16,
+    "request_bytes": 49768,
+    "receipt_count": 28,
+    "elapsed_s": 224.27
+  },
+  {
+    "kind": "response",
+    "purpose": "child",
+    "packet": "0314",
+    "seconds": 20.55,
+    "tool_calls": 1,
+    "finish": "tool_calls",
+    "elapsed_s": 244.81
+  },
+  {
+    "kind": "request",
+    "packet": "0315",
+    "purpose": "child",
+    "phase": "replacement",
+    "tools_offered": 2,
+    "msg_count": 18,
+    "request_bytes": 50430,
+    "receipt_count": 28,
+    "elapsed_s": 246.44
+  },
+  {
+    "kind": "response",
+    "purpose": "child",
+    "packet": "0315",
+    "seconds": 7.41,
+    "tool_calls": 1,
+    "finish": "tool_calls",
+    "elapsed_s": 253.85
+  },
+  {
+    "kind": "request",
+    "packet": "0316",
+    "purpose": "child",
+    "phase": "replacement",
+    "tools_offered": 2,
+    "msg_count": 20,
+    "request_bytes": 52803,
+    "receipt_count": 28,
+    "elapsed_s": 254.56
+  },
+  {
+    "kind": "response",
+    "purpose": "child",
+    "packet": "0316",
+    "seconds": 7.49,
+    "tool_calls": 0,
+    "finish": "stop",
+    "elapsed_s": 262.05
+  },
+  {
+    "kind": "cli_exit",
+    "phase": "replacement",
+    "code": 1,
+    "elapsed_s": 262.58
+  }
+]

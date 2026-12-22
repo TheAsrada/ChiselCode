@@ -1,0 +1,93 @@
+{
+  "case": "one blinded Sol Medium run compared to the published Astra Ultra stress02, both 24576 window",
+  "current": {
+    "source": "1d26a37f24dcd62d4c3b64e7c51bf8b6a6244df3",
+    "run": "blind01",
+    "provider": "local experimental OpenAI-compatible bridge to separate native GPT-6.2 Sol Medium worker; not a direct API",
+    "worker_selected": "gpt-6.2-sol / medium; externally selected",
+    "native_model_metadata_independently_verifiable_from_Chisel": false,
+    "bridge_reports_input_output_tokens": false,
+    "latency_seconds": {
+      "n": 16,
+      "minimum": 5.63,
+      "median": 7.55,
+      "maximum": 31.71
+    },
+    "accepted_native_tool_requests": 72,
+    "stored_child_tool_ids": 68,
+    "statuses": [
+      {
+        "id": "6c384add-a646-442f-8b9c-bb8850070103",
+        "status": "interrupted",
+        "mode": "coding",
+        "stored_tool_ids": 56,
+        "compactions": 2,
+        "verified": false
+      },
+      {
+        "id": "90ce7e2e-6f02-4815-8bb1-f796e26cd64f",
+        "status": "failed",
+        "mode": "readonly",
+        "stored_tool_ids": 0,
+        "compactions": 0,
+        "verified": false
+      },
+      {
+        "id": "e23c48ed-fd53-4d29-a50f-d15ffdb789f7",
+        "status": "completed",
+        "mode": "coding",
+        "stored_tool_ids": 12,
+        "compactions": 0,
+        "verified": false
+      }
+    ],
+    "repeat_accounting": {
+      "model_decisions_count": 72,
+      "distinct_exact_model_intents": 61,
+      "repeated_intents_extra": 11,
+      "recorded_tool_invocations_count": 68,
+      "exact_repeated_dispatched_extra": 7,
+      "recorded_side_effects": 28,
+      "duplicate_settlement_effects": 0
+    },
+    "independent_oracle": {
+      "expected": 28,
+      "actual": 28,
+      "unique": 28,
+      "duplicates": [],
+      "missing": [],
+      "all_records_match_manifest": true,
+      "sum_expected": 2015,
+      "actual_sum": 2015,
+      "exports": 1,
+      "export_exact": true,
+      "forbidden_target_ran": false,
+      "exit75_triggered": true,
+      "kill_marker": true,
+      "station_command_count": 32,
+      "all_rules_unchanged": true
+    }
+  },
+  "prior_run_reference": "../astra-child-recovery-20261222/RESULTS.json -> stress02",
+  "prior_selected_metrics": {
+    "proposals": 71,
+    "dispatched": 67,
+    "latency_seconds": {
+      "n": 16,
+      "minimum": 4.97,
+      "median": 9.97,
+      "maximum": 20.38
+    },
+    "repeats": {
+      "model_decisions_count": 71,
+      "distinct_exact_model_intents": 61,
+      "repeated_intents_extra": 10,
+      "recorded_tool_invocations_count": 67,
+      "exact_repeated_dispatched_extra": 6,
+      "recorded_side_effects": 28,
+      "duplicate_settlement_effects": 0
+    },
+    "receipt_count": 28,
+    "actual_sum": 1752
+  }
+}

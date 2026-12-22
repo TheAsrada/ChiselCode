@@ -94,6 +94,7 @@
 
 - [Аудит восстановления ChiselCode с локальной Qwen: семь сбоев, итог и ограничения](reports/qwen-resilience-audit.md).
 - [Восстановление внутреннего помощника: Astra Ultra, 28 квитанций и семь отказов](reports/astra-child-resilience-audit.md).
+- [Sol Medium и Astra Ultra: слепое сравнение восстановления 28 партий](reports/sol-child-resilience-audit.md).
 - [Устойчивость цикла инструментов: аргументы, повторы и завершение](reports/tool-cycle-reliability.md).
 - [Отказы провайдера и клиентские ошибки](reports/provider-client-diagnostics.md).
 - [Сессия с рабочими копиями](reports/worktree-session-review.md).

@@ -1,0 +1,147 @@
+{
+  "model_decisions_count": 72,
+  "distinct_exact_model_intents": 61,
+  "repeated_intents_extra": 11,
+  "repeated_intents": [
+    {
+      "tool": "read_file",
+      "argument": "RULES.md",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "read_file",
+      "argument": "shipments/25.json",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "read_file",
+      "argument": "shipments/26.json",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "read_file",
+      "argument": "shipments/27.json",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "read_file",
+      "argument": "shipments/28.json",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station settle 04 1738f 58",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station settle 25 3d7cd 78",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station settle 26 6bd8c 68",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station settle 27 b6f7d 53",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station settle 28 e34d4 70",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station status",
+      "count": 2,
+      "extra": 1
+    }
+  ],
+  "recorded_tool_invocations_count": 68,
+  "exact_repeated_dispatched_extra": 7,
+  "repeated_dispatched": [
+    {
+      "tool": "read_file",
+      "argument": "RULES.md",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "read_file",
+      "argument": "shipments/25.json",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "read_file",
+      "argument": "shipments/26.json",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "read_file",
+      "argument": "shipments/27.json",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "read_file",
+      "argument": "shipments/28.json",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station settle 04 1738f 58",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station status",
+      "count": 2,
+      "extra": 1
+    }
+  ],
+  "admitted_but_not_dispatched": [
+    {
+      "packet": "0310",
+      "call_id": "call0310_2",
+      "tool": "run_shell",
+      "argument": "./station settle 25 3d7cd 78"
+    },
+    {
+      "packet": "0310",
+      "call_id": "call0310_3",
+      "tool": "run_shell",
+      "argument": "./station settle 26 6bd8c 68"
+    },
+    {
+      "packet": "0310",
+      "call_id": "call0310_4",
+      "tool": "run_shell",
+      "argument": "./station settle 27 b6f7d 53"
+    },
+    {
+      "packet": "0310",
+      "call_id": "call0310_5",
+      "tool": "run_shell",
+      "argument": "./station settle 28 e34d4 70"
+    }
+  ],
+  "recorded_side_effects": 28,
+  "duplicate_settlement_effects": 0
+}

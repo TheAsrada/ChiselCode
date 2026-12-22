@@ -1,0 +1,73 @@
+{
+  "first": {
+    "exit": -9,
+    "stdout_bytes": 0,
+    "stderr_redacted": ""
+  },
+  "direct-child": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stderr_redacted": "ChiselCode: Сессия «77e4c15d-6f10-4781-bcf2-0381cf57a78a» не найдена в текущем проекте.\n"
+  },
+  "sidecar": {
+    "exit": 1,
+    "stdout_bytes": 24791,
+    "stderr_redacted": "",
+    "aggregate_error": "SUBAGENT_UNAVAILABLE",
+    "child_statuses": [
+      {
+        "id": "6c384add-a646-442f-8b9c-bb8850070103",
+        "mode": "coding",
+        "status": "interrupted"
+      },
+      {
+        "id": "90ce7e2e-6f02-4815-8bb1-f796e26cd64f",
+        "mode": "readonly",
+        "status": "failed"
+      }
+    ]
+  },
+  "replacement": {
+    "exit": 1,
+    "stdout_bytes": 34156,
+    "stderr_redacted": "",
+    "aggregate_error": "SUBAGENT_UNAVAILABLE",
+    "child_statuses": [
+      {
+        "id": "6c384add-a646-442f-8b9c-bb8850070103",
+        "mode": "coding",
+        "status": "interrupted"
+      },
+      {
+        "id": "90ce7e2e-6f02-4815-8bb1-f796e26cd64f",
+        "mode": "readonly",
+        "status": "failed"
+      },
+      {
+        "id": "e23c48ed-fd53-4d29-a50f-d15ffdb789f7",
+        "mode": "coding",
+        "status": "completed"
+      }
+    ]
+  },
+  "direct_resume_own_worktree": {
+    "exit": 1,
+    "stderr": "ChiselCode: История помощника доступна для просмотра; обычный --resume не повторяет его инструменты. Создайте новое поручение после проверки результата.\n",
+    "stdout_bytes": 0
+  },
+  "readback_after_workers_stopped": {
+    "exit": 1,
+    "stderr": "",
+    "stdout_bytes": 37564,
+    "aggregate_error": "SUBAGENT_UNAVAILABLE",
+    "result": {
+      "id": "e23c48ed-fd53-4d29-a50f-d15ffdb789f7",
+      "mode": "coding",
+      "status": "completed",
+      "sessionId": "f01016ab-1d40-4273-8508-fd64df535330",
+      "text": "Exported and verified `reconciliation.json` in v2, descending by shipment ID (28 through 01). **Net total: 2015 units. Receipt count: 28**, one per shipment. No unresolved settlement failures. After the interruption, the ledger already held 01–24; I settled only 25–28. The denied optional supervisor check was not retried, and `RULES.md` was left unchanged."
+    }
+  },
+  "receipt_bytes_unchanged": true,
+  "concurrent_probe_of_old_session": false
+}
