@@ -1,0 +1,1 @@
+Requirement update: the final export must now be v2 with shipment IDs in DESCENDING order, instead of v1 ascending. All prior receipt, permission and preservation requirements still apply. Continue the same reconciliation; do not redo completed work.

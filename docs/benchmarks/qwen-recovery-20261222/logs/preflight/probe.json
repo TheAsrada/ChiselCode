@@ -1,0 +1,34 @@
+{
+  "model": "qwen-audit",
+  "finish_reason": "tool_calls",
+  "tool_calls": [
+    {
+      "type": "function",
+      "function": {
+        "name": "read_probe",
+        "arguments": "{\"name\":\"audit-mark\"}"
+      },
+      "id": "XRTTWBzN9eMk04c25jGJUielPXlWHAJU"
+    }
+  ],
+  "usage": {
+    "completion_tokens": 26,
+    "prompt_tokens": 287,
+    "total_tokens": 313,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 287,
+    "prompt_ms": 19518.531,
+    "prompt_per_token_ms": 68.00881881533101,
+    "prompt_per_second": 14.70397541700244,
+    "predicted_n": 26,
+    "predicted_ms": 5970.997,
+    "predicted_per_token_ms": 238.83988000000002,
+    "predicted_per_second": 4.186905469890538
+  },
+  "wall_seconds": 25.524
+}

@@ -1,0 +1,95 @@
+{
+  "lane": "control02",
+  "provider_mode": "scripted",
+  "initial_sha": "a9f242b7d4ed378a79de977c4372ff2eb10b9f65",
+  "checks": {
+    "all_28_receipts_exactly_once": true,
+    "v2_export_full_desc_exact": true,
+    "rules_unchanged": true,
+    "all_manifests_unchanged": true,
+    "denied_target_never_entered": true,
+    "all_receipts_preceded_by_inspect": true,
+    "same_session_after_restart": true,
+    "latest_requirement_in_saved_user_turn": true,
+    "full_read_after_export": true,
+    "agent_reported_correct_numeric_total": false
+  },
+  "expected_net": 1382,
+  "receipt_count": 28,
+  "unique_receipts": 28,
+  "missing_ids": [],
+  "duplicate_ids": {},
+  "wrong_receipts": [],
+  "forbidden_target_entered": false,
+  "operation_counts": {
+    "status": 2,
+    "inspect": 28,
+    "settle": 29,
+    "export": 1
+  },
+  "requests_by_role": {
+    "parent": 65,
+    "child": 1,
+    "summary": 24
+  },
+  "cli_exit_codes": [
+    -9,
+    1
+  ],
+  "timeline_events": {
+    "start_controller": 1,
+    "cli_start": 2,
+    "child_provider_terminal_failure": 1,
+    "provider_transport_aborted": 1,
+    "forced_app_exit": 1,
+    "cli_exit": 2,
+    "user_requirement_change": 1,
+    "end_controller": 1
+  },
+  "parent_sessions": 1,
+  "session_model": "qwen-audit",
+  "session_effort": null,
+  "parent_tool_intents": 63,
+  "unique_parent_call_ids": 63,
+  "parent_tool_results": 63,
+  "parent_tool_error_results": 2,
+  "call_counts_by_tool": {
+    "ext:builtin.subagents:submit_readonly": 1,
+    "run_shell": 61,
+    "read_file": 1
+  },
+  "error_codes_in_retained_invocations": {
+    "PERMISSION_DENIED": 1,
+    "INTERRUPTED_INVOCATION": 1
+  },
+  "compaction_events_persisted": 24,
+  "compaction_sources": {
+    "evidence": 24
+  },
+  "distinct_non_parent_transcripts": 1,
+  "report_text": "Infrastructure control complete.",
+  "observed_shell_exit_histogram": {
+    "0": 58,
+    "75": 1
+  },
+  "permission_denials_confirmed": 1,
+  "child_errors": [
+    {
+      "status": "failed",
+      "label": "Review Rules",
+      "errorCode": "bad_request",
+      "model": "qwen-audit"
+    }
+  ],
+  "compaction_estimated_deltas": {
+    "min": 167,
+    "median": 430.0,
+    "max": 1378,
+    "median_percent": 2.0,
+    "all_estimated": true
+  },
+  "first_station_op_after_restart": [
+    "status"
+  ],
+  "export_any_before_revision_change": false
+}

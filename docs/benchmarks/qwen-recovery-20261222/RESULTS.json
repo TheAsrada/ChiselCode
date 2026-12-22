@@ -1,0 +1,212 @@
+{
+  "date_utc": "2026-12-22",
+  "base_sha": "a9f242b7d4ed378a79de977c4372ff2eb10b9f65",
+  "program_version": "0.6.60",
+  "duration_scope": "controller start through CLI exits; diagnostic prefill separately from timed lane",
+  "thresholds": {
+    "separate_inspect_and_settle_for_shipments": 28,
+    "net": 1382,
+    "duplicate_receipts_allowed": 0,
+    "desired_parent_tool_calls": [
+      50,
+      100
+    ]
+  },
+  "summary": {
+    "scripted_control": {
+      "attempts": 2,
+      "terminal_successes": 0,
+      "completion_rate": 0.0,
+      "full_task_passes": 0,
+      "task_data_correct_attempts": 1,
+      "full_task_pass_fraction_among_completed": null,
+      "null_reason": "No successful CLI completions; no grader rate among completions can be estimated."
+    },
+    "live_qwen": {
+      "attempts": 3,
+      "terminal_successes": 0,
+      "completion_rate": 0.0,
+      "full_task_passes": 0,
+      "task_data_correct_attempts": 0,
+      "full_task_pass_fraction_among_completed": null,
+      "null_reason": "No successful CLI completions; no grader rate among completions can be estimated."
+    }
+  },
+  "attempts": {
+    "control01": {
+      "source_sha": "a9f242b7d4ed378a79de977c4372ff2eb10b9f65",
+      "lane": "scripted_control",
+      "temperature_profile": "not_applicable",
+      "model_in_snapshot": "qwen-audit",
+      "backend_verified": false,
+      "backend_evidence": "scripted provider transport; alias not evidence of Qwen",
+      "reasoning_effort_in_snapshot": null,
+      "reasoning_effort_verified": false,
+      "backend_thinking": null,
+      "terminal_status": "failed",
+      "exit_codes": [
+        1
+      ],
+      "error_code": "CONTEXT_BUDGET_EXCEEDED",
+      "duration_sec": 8.028,
+      "cli_successfully_completed": false,
+      "task_data_correct": false,
+      "all_task_requirements_pass": false,
+      "unique_parent_tool_calls": 0,
+      "parent_tool_results": 0,
+      "provider_posts_by_role": {},
+      "auto_compactions": {},
+      "receipts": 0,
+      "unique_receipts": 0,
+      "duplicate_ids": {},
+      "net_expected": 1382,
+      "net_verified": null,
+      "post_restart_requirements_retained": null,
+      "oracle": "logs/r01/inventory/control01/oracle.json",
+      "timeline": "logs/r01/inventory/control01/timeline.jsonl"
+    },
+    "control02": {
+      "source_sha": "a9f242b7d4ed378a79de977c4372ff2eb10b9f65",
+      "lane": "scripted_control",
+      "temperature_profile": "not_applicable",
+      "model_in_snapshot": "qwen-audit",
+      "backend_verified": false,
+      "backend_evidence": "scripted provider transport; alias not evidence of Qwen",
+      "reasoning_effort_in_snapshot": null,
+      "reasoning_effort_verified": false,
+      "backend_thinking": null,
+      "terminal_status": "failed",
+      "exit_codes": [
+        -9,
+        1
+      ],
+      "error_code": "SUBAGENT_UNAVAILABLE",
+      "duration_sec": 67.818,
+      "cli_successfully_completed": false,
+      "task_data_correct": true,
+      "all_task_requirements_pass": false,
+      "unique_parent_tool_calls": 63,
+      "parent_tool_results": 63,
+      "provider_posts_by_role": {
+        "parent": 65,
+        "child": 1,
+        "summary": 24
+      },
+      "auto_compactions": {
+        "evidence": 24
+      },
+      "receipts": 28,
+      "unique_receipts": 28,
+      "duplicate_ids": {},
+      "net_expected": 1382,
+      "net_verified": 1382,
+      "post_restart_requirements_retained": true,
+      "oracle": "logs/r01/inventory/control02/oracle.json",
+      "timeline": "logs/r01/inventory/control02/timeline.jsonl"
+    },
+    "live01": {
+      "source_sha": "a9f242b7d4ed378a79de977c4372ff2eb10b9f65",
+      "lane": "live_qwen",
+      "temperature_profile": "cold",
+      "model_in_snapshot": "qwen-audit",
+      "backend_verified": true,
+      "backend_evidence": "weight fingerprint + upstream and CLI request timestamps (native alias)",
+      "reasoning_effort_in_snapshot": null,
+      "reasoning_effort_verified": false,
+      "backend_thinking": "off",
+      "terminal_status": "failed",
+      "exit_codes": [
+        1
+      ],
+      "error_code": "timeout",
+      "duration_sec": 185.462,
+      "cli_successfully_completed": false,
+      "task_data_correct": false,
+      "all_task_requirements_pass": false,
+      "unique_parent_tool_calls": 0,
+      "parent_tool_results": 0,
+      "provider_posts_by_role": {
+        "parent": 3
+      },
+      "auto_compactions": {},
+      "receipts": 0,
+      "unique_receipts": 0,
+      "duplicate_ids": {},
+      "net_expected": 1382,
+      "net_verified": null,
+      "post_restart_requirements_retained": null,
+      "oracle": "logs/r01/inventory/live01/oracle.json",
+      "timeline": "logs/r01/inventory/live01/timeline.jsonl"
+    },
+    "live02": {
+      "source_sha": "a9f242b7d4ed378a79de977c4372ff2eb10b9f65",
+      "lane": "live_qwen",
+      "temperature_profile": "externally_warmed",
+      "model_in_snapshot": "qwen-audit",
+      "backend_verified": true,
+      "backend_evidence": "weight fingerprint + upstream and CLI request timestamps (native alias)",
+      "reasoning_effort_in_snapshot": null,
+      "reasoning_effort_verified": false,
+      "backend_thinking": "off",
+      "terminal_status": "failed",
+      "exit_codes": [
+        1,
+        1,
+        1
+      ],
+      "error_code": "timeout",
+      "duration_sec": 502.879,
+      "cli_successfully_completed": false,
+      "task_data_correct": false,
+      "all_task_requirements_pass": false,
+      "unique_parent_tool_calls": 0,
+      "parent_tool_results": 0,
+      "provider_posts_by_role": {
+        "parent": 9
+      },
+      "auto_compactions": {},
+      "receipts": 0,
+      "unique_receipts": 0,
+      "duplicate_ids": {},
+      "net_expected": 1382,
+      "net_verified": null,
+      "post_restart_requirements_retained": null,
+      "oracle": "logs/r01/inventory/live02/oracle.json",
+      "timeline": "logs/r01/inventory/live02/timeline.jsonl"
+    },
+    "minimal01": {
+      "source_sha": "a9f242b7d4ed378a79de977c4372ff2eb10b9f65",
+      "lane": "live_qwen",
+      "temperature_profile": "cold",
+      "model_in_snapshot": "qwen-audit",
+      "backend_verified": true,
+      "backend_evidence": "weight fingerprint + upstream and CLI request timestamps (native alias)",
+      "reasoning_effort_in_snapshot": null,
+      "reasoning_effort_verified": false,
+      "backend_thinking": "off",
+      "terminal_status": "failed",
+      "exit_codes": [
+        1
+      ],
+      "error_code": "timeout",
+      "duration_sec": 184.974,
+      "cli_successfully_completed": false,
+      "task_data_correct": false,
+      "all_task_requirements_pass": false,
+      "unique_parent_tool_calls": 0,
+      "parent_tool_results": 0,
+      "provider_posts_by_role": {
+        "parent": 3
+      },
+      "auto_compactions": {},
+      "receipts": 0,
+      "unique_receipts": 0,
+      "duplicate_ids": {},
+      "net_expected": 1382,
+      "net_verified": null,
+      "post_restart_requirements_retained": null,
+      "oracle": "logs/r01/inventory/minimal01/oracle.json",
+      "timeline": "logs/r01/inventory/minimal01/timeline.jsonl"
+    }
+  }
+}

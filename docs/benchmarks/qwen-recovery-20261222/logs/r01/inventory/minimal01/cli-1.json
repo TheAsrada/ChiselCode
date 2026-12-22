@@ -1,0 +1,1 @@
+{"status":"failed","text":"","sessionId":"f08a0134-219e-56f4-a464-5f1cbac77881","mode":"build","approvalMode":"dontAsk","totalTokens":{"inputTokens":0,"outputTokens":0},"children":[],"costEstimate":{"source":"unknown"},"error":"Исчерпаны попытки запроса к модели (3). Провайдер не начал ответ за 60 с.","errorCode":"timeout"}

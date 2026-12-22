@@ -1,0 +1,78 @@
+bun test v1.4.2 (744846f84)
+
+tests/unit/subagent-lifecycle.test.ts:
+(pass) core lifecycle: unbounded admission, queued/running cancel, duplicate operation and closed/depth/foreign owner fencing [8748.46ms]
+
+tests/unit/session-atomic.test.ts:
+(pass) sharing failure retries the same real atomic replacement while the old file remains readable [33.72ms]
+(pass) a lost lease during sharing retry cannot replace the original checkpoint [13.70ms]
+(pass) permanent sharing errors are bounded; non-Windows permission errors fail immediately [2006.27ms]
+
+tests/unit/provider-tool-recovery.test.ts:
+(pass) stalled provider headers ends the wait and aborts the SDK request [1990.04ms]
+(pass) stalled provider tool ends the wait and aborts the SDK request [2060.19ms]
+(pass) stalled provider cancel ends the wait and aborts the SDK request [15.78ms]
+(pass) invalid_tool_arguments: regenerate without executing the rejected call or saving its prose [207.14ms]
+(pass) output_truncated: regenerate without executing the rejected call or saving its prose [188.99ms]
+(pass) recovery has a fixed limit and never executes malformed tool arguments [74.71ms]
+(pass) cancellation during recovery prevents a second provider call [20.20ms]
+(pass) every registered tool rejects non-object input before preparing or executing [44.99ms]
+(pass) real OpenAI SDK resumes after opaque HTTP 400 without replaying a completed file write [153.00ms]
+(pass) SDK tool calls tolerate optional nulls and scalar strings without changing the command or replaying it [479.38ms]
+(pass) the model can correct a blocked call and continue with durable changes [69.89ms]
+(pass) runtime bounds repeated invalid run_shell calls and settles their protocol [87.62ms]
+(pass) runtime bounds repeated invalid read_file calls and settles their protocol [43.46ms]
+(pass) runtime bounds repeated invalid search_files calls and settles their protocol [32.54ms]
+(pass) runtime bounds repeated invalid run_shell calls and settles their protocol [50.29ms]
+(pass) an empty final response after tool commentary is retried rather than reported as completed [24.42ms]
+(pass) different tool failures are bounded without losing completed effects (foreground) [52.34ms]
+(pass) different tool failures are bounded without losing completed effects (new_child) [51.49ms]
+(pass) a successful tool resets the failure streak so corrected work can finish [47.14ms]
+(pass) OpenAI HTTP retry reuses the recorded result and never replays a file write [149.55ms]
+(pass) model retry policy: cancel [44.79ms]
+(pass) model retry policy: exhausted [49.45ms]
+(pass) model retry policy: deadline [25.66ms]
+(pass) model retry policy: auth [21.47ms]
+(pass) model retry policy: quota [11.77ms]
+(pass) model retry policy: compatibility [21.90ms]
+(pass) the shared deadline aborts an active retry and preserves the previous provider code [158.25ms]
+(pass) a tool stop without a call cannot complete the task with progress prose [15.49ms]
+(pass) unchanged reads get one scoped hint and identical edits are not presented as progress [137.63ms]
+(pass) commentary cannot silently complete or renew the iteration budget [19.47ms]
+(pass) phase belongs to the protocol, not the wording or language of a reply [4.84ms]
+(pass) two identical nonzero foreground exits trigger one hint and a changed probe resets it [1151.96ms]
+
+tests/unit/auto-compaction.test.ts:
+(pass) model compaction preserves the current request, real tool boundaries and the durable transcript [7.05ms]
+(pass) manual compaction uses the model handoff, persists one card and leaves the transcript untouched [13.58ms]
+(pass) the runtime continues the original task after a summary and counts auxiliary usage once [1.76ms]
+(pass) repeat compaction sends the prior handoff and preserves the newest correction exactly once [4.96ms]
+(pass) restored checkpoint compacts again when new history exceeds a hard input limit [9.52ms]
+(pass) a new user request replaces the raw pinned request while preserving the previous handoff [2.62ms]
+(pass) unresolved parallel tool calls and recent results remain an atomic tail [2.80ms]
+(pass) invalid model summary safely falls back to observed evidence: {"goal": [1.27ms]
+(pass) invalid model summary safely falls back to observed evidence: {} [2.34ms]
+(pass) invalid model summary safely falls back to observed evidence: ```json
+{}
+``` [0.94ms]
+(pass) invalid model summary safely falls back to observed evidence: {"goal":"Finish the landi [0.77ms]
+(pass) truncated summaries and proposed tools are never committed or executed [1.44ms]
+(pass) reading a test file cannot become a successful verification claim in the model handoff [0.77ms]
+(pass) a cancelled summary leaves the existing projection and transcript untouched [0.98ms]
+(pass) cancellation of a later compaction preserves the previous checkpoint and its cards [1.07ms]
+(pass) a summary that does not reduce the request cannot replace a checkpoint or show success [0.79ms]
+(pass) provider token counting gives exact before/after metrics including system and tools [0.99ms]
+(pass) disabling auto compaction also disables overflow recovery and auxiliary calls [0.41ms]
+(pass) uncompressible overflow fails once without retrying an identical provider request [0.87ms]
+(pass) serialized tool payloads are bounded and preserve artifact references for reloading [9.49ms]
+(pass) checkpoints and compaction cards survive persistence without entering provider history [4.33ms]
+(pass) pending cards clear on failure, completion and session switch; completed cards do not duplicate [0.69ms]
+(pass) model handoff retains the current clarification across repeated compaction without promoting tool text [2.10ms]
+(pass) evidence handoff retains the current clarification across repeated compaction without promoting tool text [4.17ms]
+(pass) an apparent user record inside a tool log stays inside its result [0.20ms]
+(pass) progress remains distinct from decisions, verification and the summary response [2.19ms]
+
+ 62 pass
+ 0 fail
+ 444 expect() calls
+Ran 62 tests across 4 files. [21.17s]

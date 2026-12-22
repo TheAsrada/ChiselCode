@@ -1,0 +1,10 @@
+{"t": 1797923815.351, "kind": "start_controller", "mode": "qwen", "sha": "a9f242b7d4ed378a79de977c4372ff2eb10b9f65"}
+{"t": 1797923815.355, "kind": "cli_start", "stage": 1, "pid": 30, "resume": false}
+{"t": 1797923818.492, "kind": "request", "role": "parent", "number": 1, "tool_count": 40, "request_bytes": 45227, "request_chars": 12840, "max_output": 768}
+{"t": 1797923818.493, "kind": "initial_request_breakdown", "tools": 40, "tool_schema_utf8_bytes": 31945, "messages_by_role": {"system": 11590, "user": 1356, "assistant": 0, "tool": 0}}
+{"t": 1797923878.62, "kind": "upstream_ended", "role": "parent", "number": 1, "error": "ConnectionResetError"}
+{"t": 1797923879.031, "kind": "request", "role": "parent", "number": 2, "tool_count": 40, "request_bytes": 45227, "request_chars": 12840, "max_output": 768}
+{"t": 1797923940.076, "kind": "request", "role": "parent", "number": 3, "tool_count": 40, "request_bytes": 45227, "request_chars": 12840, "max_output": 768}
+{"t": 1797923951.15, "kind": "upstream_ended", "role": "parent", "number": 2, "error": "ConnectionResetError"}
+{"t": 1797924000.324, "kind": "cli_exit", "stage": 1, "exit": 1}
+{"t": 1797924000.325, "kind": "end_controller", "mode": "qwen"}

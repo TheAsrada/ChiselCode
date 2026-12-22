@@ -1,0 +1,100 @@
+{"t": 1797921685.096, "kind": "start_controller", "mode": "scripted", "sha": "a9f242b7d4ed378a79de977c4372ff2eb10b9f65"}
+{"t": 1797921685.097, "kind": "cli_start", "stage": 1, "pid": 9, "resume": false}
+{"t": 1797921689.661, "kind": "request", "role": "parent", "number": 1, "tool_count": 51, "request_bytes": 59207, "request_chars": 12840, "max_output": 768}
+{"t": 1797921690.02, "kind": "request", "role": "parent", "number": 2, "tool_count": 51, "request_bytes": 60070, "request_chars": 13230, "max_output": 768}
+{"t": 1797921690.358, "kind": "request", "role": "parent", "number": 3, "tool_count": 51, "request_bytes": 60407, "request_chars": 13288, "max_output": 768}
+{"t": 1797921690.387, "kind": "request", "role": "child", "number": 1, "tool_count": 12, "request_bytes": 15528, "request_chars": 8799, "max_output": 768}
+{"t": 1797921690.387, "kind": "child_provider_terminal_failure", "request": 1}
+{"t": 1797921691.111, "kind": "request", "role": "parent", "number": 4, "tool_count": 51, "request_bytes": 60898, "request_chars": 13447, "max_output": 768}
+{"t": 1797921691.855, "kind": "request", "role": "parent", "number": 5, "tool_count": 51, "request_bytes": 61606, "request_chars": 13780, "max_output": 768}
+{"t": 1797921691.855, "kind": "provider_transport_aborted", "request": 5}
+{"t": 1797921692.386, "kind": "request", "role": "parent", "number": 6, "tool_count": 51, "request_bytes": 61606, "request_chars": 13780, "max_output": 768}
+{"t": 1797921693.196, "kind": "request", "role": "parent", "number": 7, "tool_count": 51, "request_bytes": 62080, "request_chars": 13910, "max_output": 768}
+{"t": 1797921694.76, "kind": "request", "role": "parent", "number": 8, "tool_count": 51, "request_bytes": 62788, "request_chars": 14243, "max_output": 768}
+{"t": 1797921695.556, "kind": "request", "role": "parent", "number": 9, "tool_count": 51, "request_bytes": 63262, "request_chars": 14373, "max_output": 768}
+{"t": 1797921696.466, "kind": "request", "role": "parent", "number": 10, "tool_count": 51, "request_bytes": 63970, "request_chars": 14706, "max_output": 768}
+{"t": 1797921697.538, "kind": "request", "role": "parent", "number": 11, "tool_count": 51, "request_bytes": 64444, "request_chars": 14836, "max_output": 768}
+{"t": 1797921698.532, "kind": "request", "role": "summary", "number": 1, "tool_count": 0, "request_bytes": 8439, "request_chars": 6960, "max_output": 768}
+{"t": 1797921698.661, "kind": "request", "role": "parent", "number": 12, "tool_count": 51, "request_bytes": 64277, "request_chars": 16750, "max_output": 768}
+{"t": 1797921699.488, "kind": "request", "role": "parent", "number": 13, "tool_count": 51, "request_bytes": 64828, "request_chars": 16952, "max_output": 768}
+{"t": 1797921700.31, "kind": "request", "role": "summary", "number": 2, "tool_count": 0, "request_bytes": 7337, "request_chars": 6827, "max_output": 768}
+{"t": 1797921700.358, "kind": "request", "role": "parent", "number": 14, "tool_count": 51, "request_bytes": 64594, "request_chars": 16749, "max_output": 768}
+{"t": 1797921701.266, "kind": "request", "role": "summary", "number": 3, "tool_count": 0, "request_bytes": 7841, "request_chars": 7208, "max_output": 768}
+{"t": 1797921701.303, "kind": "request", "role": "parent", "number": 15, "tool_count": 51, "request_bytes": 64118, "request_chars": 16617, "max_output": 768}
+{"t": 1797921702.102, "kind": "request", "role": "parent", "number": 16, "tool_count": 51, "request_bytes": 64592, "request_chars": 16747, "max_output": 768}
+{"t": 1797921702.934, "kind": "request", "role": "summary", "number": 4, "tool_count": 0, "request_bytes": 7501, "request_chars": 6985, "max_output": 768}
+{"t": 1797921702.963, "kind": "request", "role": "parent", "number": 17, "tool_count": 51, "request_bytes": 64908, "request_chars": 17257, "max_output": 760}
+{"t": 1797921703.674, "kind": "request", "role": "parent", "number": 18, "tool_count": 51, "request_bytes": 65382, "request_chars": 17387, "max_output": 584}
+{"t": 1797921704.296, "kind": "request", "role": "parent", "number": 19, "tool_count": 51, "request_bytes": 66089, "request_chars": 17719, "max_output": 330}
+{"t": 1797921705.384, "kind": "request", "role": "parent", "number": 20, "tool_count": 51, "request_bytes": 66563, "request_chars": 17849, "max_output": 154}
+{"t": 1797921706.548, "kind": "request", "role": "summary", "number": 5, "tool_count": 0, "request_bytes": 9897, "request_chars": 8772, "max_output": 768}
+{"t": 1797921706.599, "kind": "request", "role": "parent", "number": 21, "tool_count": 51, "request_bytes": 64910, "request_chars": 17259, "max_output": 760}
+{"t": 1797921707.751, "kind": "forced_app_exit", "pid": 9, "committed_before": 8, "durable_invocations_before": 20, "last_states": [["run_shell", "succeeded"], ["run_shell", "succeeded"], ["run_shell", "succeeded"], ["run_shell", "running"]]}
+{"t": 1797921707.809, "kind": "cli_exit", "stage": 1, "exit": -9}
+{"t": 1797921712.313, "kind": "user_requirement_change", "from_format": "v1 asc", "to": "v2 desc"}
+{"t": 1797921712.318, "kind": "cli_start", "stage": 2, "pid": 572, "resume": true}
+{"t": 1797921718.754, "kind": "request", "role": "parent", "number": 22, "tool_count": 51, "request_bytes": 64431, "request_chars": 16491, "max_output": 768}
+{"t": 1797921719.468, "kind": "request", "role": "parent", "number": 23, "tool_count": 51, "request_bytes": 64942, "request_chars": 16670, "max_output": 713}
+{"t": 1797921720.235, "kind": "request", "role": "parent", "number": 24, "tool_count": 51, "request_bytes": 65650, "request_chars": 17003, "max_output": 458}
+{"t": 1797921720.884, "kind": "request", "role": "parent", "number": 25, "tool_count": 51, "request_bytes": 66124, "request_chars": 17133, "max_output": 282}
+{"t": 1797921721.698, "kind": "request", "role": "parent", "number": 26, "tool_count": 51, "request_bytes": 66830, "request_chars": 17465, "max_output": 28}
+{"t": 1797921722.404, "kind": "request", "role": "summary", "number": 6, "tool_count": 0, "request_bytes": 10380, "request_chars": 8947, "max_output": 768}
+{"t": 1797921722.447, "kind": "request", "role": "parent", "number": 27, "tool_count": 51, "request_bytes": 63499, "request_chars": 15873, "max_output": 768}
+{"t": 1797921723.291, "kind": "request", "role": "parent", "number": 28, "tool_count": 51, "request_bytes": 64207, "request_chars": 16206, "max_output": 768}
+{"t": 1797921724.203, "kind": "request", "role": "parent", "number": 29, "tool_count": 51, "request_bytes": 64681, "request_chars": 16336, "max_output": 768}
+{"t": 1797921724.731, "kind": "request", "role": "summary", "number": 7, "tool_count": 0, "request_bytes": 7801, "request_chars": 6915, "max_output": 768}
+{"t": 1797921724.76, "kind": "request", "role": "parent", "number": 30, "tool_count": 51, "request_bytes": 63732, "request_chars": 16075, "max_output": 768}
+{"t": 1797921725.348, "kind": "request", "role": "parent", "number": 31, "tool_count": 51, "request_bytes": 64205, "request_chars": 16204, "max_output": 768}
+{"t": 1797921726.21, "kind": "request", "role": "summary", "number": 8, "tool_count": 0, "request_bytes": 7298, "request_chars": 6535, "max_output": 768}
+{"t": 1797921726.239, "kind": "request", "role": "parent", "number": 32, "tool_count": 51, "request_bytes": 63731, "request_chars": 16074, "max_output": 768}
+{"t": 1797921726.944, "kind": "request", "role": "parent", "number": 33, "tool_count": 51, "request_bytes": 64205, "request_chars": 16204, "max_output": 768}
+{"t": 1797921727.564, "kind": "request", "role": "summary", "number": 9, "tool_count": 0, "request_bytes": 7295, "request_chars": 6532, "max_output": 768}
+{"t": 1797921727.591, "kind": "request", "role": "parent", "number": 34, "tool_count": 51, "request_bytes": 63733, "request_chars": 16076, "max_output": 768}
+{"t": 1797921728.496, "kind": "request", "role": "parent", "number": 35, "tool_count": 51, "request_bytes": 64207, "request_chars": 16206, "max_output": 768}
+{"t": 1797921729.135, "kind": "request", "role": "summary", "number": 10, "tool_count": 0, "request_bytes": 7298, "request_chars": 6535, "max_output": 768}
+{"t": 1797921729.155, "kind": "request", "role": "parent", "number": 36, "tool_count": 51, "request_bytes": 63732, "request_chars": 16075, "max_output": 768}
+{"t": 1797921729.685, "kind": "request", "role": "parent", "number": 37, "tool_count": 51, "request_bytes": 64205, "request_chars": 16204, "max_output": 768}
+{"t": 1797921730.204, "kind": "request", "role": "summary", "number": 11, "tool_count": 0, "request_bytes": 7297, "request_chars": 6534, "max_output": 768}
+{"t": 1797921730.229, "kind": "request", "role": "parent", "number": 38, "tool_count": 51, "request_bytes": 63731, "request_chars": 16074, "max_output": 768}
+{"t": 1797921731.191, "kind": "request", "role": "parent", "number": 39, "tool_count": 51, "request_bytes": 64204, "request_chars": 16203, "max_output": 768}
+{"t": 1797921731.756, "kind": "request", "role": "summary", "number": 12, "tool_count": 0, "request_bytes": 7296, "request_chars": 6533, "max_output": 768}
+{"t": 1797921731.812, "kind": "request", "role": "parent", "number": 40, "tool_count": 51, "request_bytes": 63730, "request_chars": 16073, "max_output": 768}
+{"t": 1797921732.593, "kind": "request", "role": "parent", "number": 41, "tool_count": 51, "request_bytes": 64204, "request_chars": 16203, "max_output": 768}
+{"t": 1797921733.471, "kind": "request", "role": "summary", "number": 13, "tool_count": 0, "request_bytes": 7296, "request_chars": 6533, "max_output": 768}
+{"t": 1797921733.511, "kind": "request", "role": "parent", "number": 42, "tool_count": 51, "request_bytes": 63731, "request_chars": 16074, "max_output": 768}
+{"t": 1797921734.282, "kind": "request", "role": "parent", "number": 43, "tool_count": 51, "request_bytes": 64205, "request_chars": 16204, "max_output": 768}
+{"t": 1797921735.268, "kind": "request", "role": "summary", "number": 14, "tool_count": 0, "request_bytes": 7296, "request_chars": 6533, "max_output": 768}
+{"t": 1797921735.302, "kind": "request", "role": "parent", "number": 44, "tool_count": 51, "request_bytes": 63733, "request_chars": 16076, "max_output": 768}
+{"t": 1797921735.998, "kind": "request", "role": "parent", "number": 45, "tool_count": 51, "request_bytes": 64207, "request_chars": 16206, "max_output": 768}
+{"t": 1797921736.772, "kind": "request", "role": "summary", "number": 15, "tool_count": 0, "request_bytes": 7297, "request_chars": 6534, "max_output": 768}
+{"t": 1797921736.852, "kind": "request", "role": "parent", "number": 46, "tool_count": 51, "request_bytes": 63732, "request_chars": 16075, "max_output": 768}
+{"t": 1797921737.98, "kind": "request", "role": "parent", "number": 47, "tool_count": 51, "request_bytes": 64206, "request_chars": 16205, "max_output": 768}
+{"t": 1797921738.554, "kind": "request", "role": "summary", "number": 16, "tool_count": 0, "request_bytes": 7298, "request_chars": 6535, "max_output": 768}
+{"t": 1797921738.592, "kind": "request", "role": "parent", "number": 48, "tool_count": 51, "request_bytes": 63731, "request_chars": 16074, "max_output": 768}
+{"t": 1797921739.252, "kind": "request", "role": "parent", "number": 49, "tool_count": 51, "request_bytes": 64205, "request_chars": 16204, "max_output": 768}
+{"t": 1797921740.158, "kind": "request", "role": "summary", "number": 17, "tool_count": 0, "request_bytes": 7296, "request_chars": 6533, "max_output": 768}
+{"t": 1797921740.206, "kind": "request", "role": "parent", "number": 50, "tool_count": 51, "request_bytes": 63732, "request_chars": 16075, "max_output": 768}
+{"t": 1797921740.961, "kind": "request", "role": "parent", "number": 51, "tool_count": 51, "request_bytes": 64206, "request_chars": 16205, "max_output": 768}
+{"t": 1797921741.992, "kind": "request", "role": "summary", "number": 18, "tool_count": 0, "request_bytes": 7297, "request_chars": 6534, "max_output": 768}
+{"t": 1797921742.036, "kind": "request", "role": "parent", "number": 52, "tool_count": 51, "request_bytes": 63733, "request_chars": 16076, "max_output": 768}
+{"t": 1797921742.705, "kind": "request", "role": "parent", "number": 53, "tool_count": 51, "request_bytes": 64207, "request_chars": 16206, "max_output": 768}
+{"t": 1797921743.316, "kind": "request", "role": "summary", "number": 19, "tool_count": 0, "request_bytes": 7297, "request_chars": 6534, "max_output": 768}
+{"t": 1797921743.368, "kind": "request", "role": "parent", "number": 54, "tool_count": 51, "request_bytes": 63733, "request_chars": 16076, "max_output": 768}
+{"t": 1797921744.854, "kind": "request", "role": "parent", "number": 55, "tool_count": 51, "request_bytes": 64207, "request_chars": 16206, "max_output": 768}
+{"t": 1797921745.904, "kind": "request", "role": "summary", "number": 20, "tool_count": 0, "request_bytes": 7298, "request_chars": 6535, "max_output": 768}
+{"t": 1797921745.957, "kind": "request", "role": "parent", "number": 56, "tool_count": 51, "request_bytes": 63732, "request_chars": 16075, "max_output": 768}
+{"t": 1797921747.0, "kind": "request", "role": "parent", "number": 57, "tool_count": 51, "request_bytes": 64206, "request_chars": 16205, "max_output": 768}
+{"t": 1797921747.531, "kind": "request", "role": "summary", "number": 21, "tool_count": 0, "request_bytes": 7297, "request_chars": 6534, "max_output": 768}
+{"t": 1797921747.58, "kind": "request", "role": "parent", "number": 58, "tool_count": 51, "request_bytes": 63732, "request_chars": 16075, "max_output": 768}
+{"t": 1797921748.278, "kind": "request", "role": "parent", "number": 59, "tool_count": 51, "request_bytes": 64205, "request_chars": 16204, "max_output": 768}
+{"t": 1797921749.062, "kind": "request", "role": "summary", "number": 22, "tool_count": 0, "request_bytes": 7297, "request_chars": 6534, "max_output": 768}
+{"t": 1797921749.109, "kind": "request", "role": "parent", "number": 60, "tool_count": 51, "request_bytes": 63730, "request_chars": 16073, "max_output": 768}
+{"t": 1797921749.742, "kind": "request", "role": "parent", "number": 61, "tool_count": 51, "request_bytes": 64203, "request_chars": 16202, "max_output": 768}
+{"t": 1797921750.4, "kind": "request", "role": "summary", "number": 23, "tool_count": 0, "request_bytes": 7296, "request_chars": 6533, "max_output": 768}
+{"t": 1797921750.439, "kind": "request", "role": "parent", "number": 62, "tool_count": 51, "request_bytes": 63731, "request_chars": 16074, "max_output": 768}
+{"t": 1797921751.352, "kind": "request", "role": "parent", "number": 63, "tool_count": 51, "request_bytes": 64205, "request_chars": 16204, "max_output": 768}
+{"t": 1797921752.121, "kind": "request", "role": "parent", "number": 64, "tool_count": 51, "request_bytes": 64690, "request_chars": 16349, "max_output": 768}
+{"t": 1797921752.467, "kind": "request", "role": "summary", "number": 24, "tool_count": 0, "request_bytes": 9235, "request_chars": 7981, "max_output": 768}
+{"t": 1797921752.535, "kind": "request", "role": "parent", "number": 65, "tool_count": 51, "request_bytes": 64251, "request_chars": 17002, "max_output": 768}
+{"t": 1797921752.913, "kind": "cli_exit", "stage": 2, "exit": 1}
+{"t": 1797921752.914, "kind": "end_controller", "mode": "scripted"}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "defaultProfileId": "audit",
+  "profiles": {
+    "audit": {
+      "providerId": "openai-compatible",
+      "defaultModel": "qwen-audit",
+      "baseUrl": "http://127.0.0.1:18781/v1"
+    }
+  },
+  "web": {
+    "enabled": false
+  },
+  "lsp": {
+    "mode": "off",
+    "servers": {}
+  },
+  "subagents": {
+    "enabled": true
+  },
+  "backgroundTasks": {
+    "enabled": false
+  },
+  "browser": {
+    "enabled": false
+  }
+}

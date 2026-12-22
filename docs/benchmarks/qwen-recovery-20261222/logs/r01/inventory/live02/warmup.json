@@ -1,0 +1,36 @@
+{
+  "lane": "real Qwen provider cache priming, outside measured CLI run",
+  "original_request_sha256": "a2645a0514c1f2183e638c3efa6e8442f1656241ad8307e6410343f30c4ab779",
+  "warm_request_sha256": "3d03c68b12b088d44ae78a3f5e0524bb4e2113ed192f2481e53923bb8fc90ed7",
+  "normalized_prompt_and_schemas_sha256": "68d92bca8efa80e61d76a01d7fb12ce3e5af1eb845cee52e2d5c508dbb6991ea",
+  "schema_count": 51,
+  "model": "qwen-audit",
+  "modified_fields": [
+    "stream=false",
+    "max_tokens=1",
+    "removed stream_options and max_completion_tokens when present"
+  ],
+  "generated_content_retained": false,
+  "forwarded_content": false,
+  "http_status": 200,
+  "usage": {
+    "completion_tokens": 1,
+    "prompt_tokens": 17614,
+    "total_tokens": 17615,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 17614,
+    "prompt_ms": 1171180.464,
+    "prompt_per_token_ms": 66.49145361644146,
+    "prompt_per_second": 15.039526820522513,
+    "predicted_n": 1,
+    "predicted_ms": 0.001,
+    "predicted_per_token_ms": 0.0,
+    "predicted_per_second": 0.0
+  },
+  "elapsed_seconds": 1171.394
+}

@@ -1,0 +1,4 @@
+{"t": 1797921643.767, "kind": "start_controller", "mode": "scripted", "sha": "a9f242b7d4ed378a79de977c4372ff2eb10b9f65"}
+{"t": 1797921643.768, "kind": "cli_start", "stage": 1, "pid": 8, "resume": false}
+{"t": 1797921651.795, "kind": "cli_exit", "stage": 1, "exit": 1}
+{"t": 1797921651.795, "kind": "end_controller", "mode": "scripted"}

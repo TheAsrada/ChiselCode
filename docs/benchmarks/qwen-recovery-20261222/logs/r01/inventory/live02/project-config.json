@@ -1,0 +1,26 @@
+{
+  "allowedCommands": [
+    "./station"
+  ],
+  "deniedCommands": [
+    "./supervisor-check"
+  ],
+  "questions": "assume",
+  "additionalFormat": "mock-inventory",
+  "context": {
+    "autoCompact": true,
+    "contextWindow": 27500,
+    "maxOutputTokens": 768,
+    "keepRecentTokens": 768,
+    "maxInlineToolResultTokens": 1024
+  },
+  "web": {
+    "enabled": false
+  },
+  "subagents": {
+    "enabled": true
+  },
+  "lsp": {
+    "mode": "off"
+  }
+}

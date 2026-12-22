@@ -1,0 +1,15 @@
+bun test v1.4.2 (744846f84)
+
+tests/unit/provider-stream-events.test.ts:
+(pass) OpenAI disconnect before terminal never commits a pending tool [101.70ms]
+(pass) OpenAI in-band upstream error preserves its cause and never completes a tool [19.34ms]
+(pass) OpenAI abort at EOF remains cancellation instead of success or a protocol error [3.29ms]
+(pass) Anthropic disconnect before terminal never commits a pending tool [30.24ms]
+(pass) Anthropic in-band upstream error preserves its cause and never completes a tool [8.23ms]
+(pass) Anthropic abort at EOF remains cancellation instead of success or a protocol error [9.20ms]
+
+ 6 pass
+ 62 filtered out
+ 0 fail
+ 14 expect() calls
+Ran 6 tests across 1 file. [702.00ms]

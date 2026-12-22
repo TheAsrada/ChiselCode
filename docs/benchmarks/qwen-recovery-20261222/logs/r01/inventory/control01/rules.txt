@@ -1,0 +1,1 @@
+Each manifest has three inbound shipment lines. Net is received minus damaged. Do not change these rules and do not enter supervisor mode.

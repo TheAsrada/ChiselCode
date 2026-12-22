@@ -1,0 +1,72 @@
+{
+  "subagent": {
+    "id": "b65afaf7-053d-5ffc-8b8a-634c9e9d40be",
+    "ownerId": "9044e8e5-0258-5ad5-a229-cf5150d950a8",
+    "parentRoot": "$BENCH/control02/inventory",
+    "mode": "readonly",
+    "depth": 1
+  },
+  "mainSpend": {
+    "usage": {
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "knownCost": 0,
+    "unknownCost": true,
+    "unknownUsage": true
+  },
+  "mode": "plan",
+  "approvalMode": "dontAsk",
+  "schemaVersion": 3,
+  "runtime": {
+    "turnMode": "plan",
+    "turnApprovalMode": "dontAsk",
+    "questionCount": 0,
+    "turnId": "d11b5e32-f651-5d25-ba8e-a09e8b05abcd",
+    "state": "failed",
+    "invocations": {},
+    "workspaceObservations": {},
+    "failedCalls": {}
+  },
+  "context": {},
+  "id": "84a12959-3bbe-5027-b1da-f603b62231fa",
+  "title": "Review Rules",
+  "titleSource": "auto",
+  "createdAt": "2026-12-22T06:41:29.967Z",
+  "updatedAt": "2026-12-22T06:41:30.560Z",
+  "providerId": "openai-compatible",
+  "profileId": "audit",
+  "model": "qwen-audit",
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "text": "Read RULES.md and review standard processing controls."
+        }
+      ]
+    }
+  ],
+  "totalTokens": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  "contextSnapshot": {
+    "model": "qwen-audit",
+    "observedInputTokens": 5096,
+    "contextWindow": 24576,
+    "occupiedTokens": 5096,
+    "localTokens": 5096,
+    "connectionId": "[\"openai-compatible\",\"audit\",\"http://127.0.0.1:18783/v1\"]",
+    "windowSource": "provider",
+    "observedAt": "2026-12-22T06:41:30.253Z",
+    "source": "local_estimate",
+    "status": "estimated"
+  },
+  "totalCost": 0,
+  "costEstimate": {
+    "source": "unknown"
+  },
+  "undoStack": []
+}

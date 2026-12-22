@@ -1,0 +1,44 @@
+{
+  "model": "synthetic-recovery-oracle",
+  "events": [
+    {
+      "event": "first_provider_request",
+      "tools": []
+    },
+    {
+      "event": "SIGKILL_after_observed_fsync",
+      "returncode": -9
+    },
+    {
+      "event": "provider_after_resume",
+      "tools": [
+        "book-once"
+      ],
+      "revised": true,
+      "interrupted_reported": true
+    },
+    {
+      "event": "provider_after_resume",
+      "tools": [
+        "book-once",
+        "inspect-ledger"
+      ],
+      "revised": true,
+      "interrupted_reported": true
+    }
+  ],
+  "observation": {
+    "kill_after_effect": true,
+    "invocation_on_disk": "running",
+    "before": [
+      "BATCH-7"
+    ],
+    "after": [
+      "BATCH-7"
+    ],
+    "resume_exit": 0,
+    "status": "completed",
+    "same_session": true,
+    "passed": true
+  }
+}

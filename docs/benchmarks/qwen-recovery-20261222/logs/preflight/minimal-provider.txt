@@ -1,0 +1,31 @@
+GGUF size 5680522464 sha256 03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8
+argv: ['llama-b13598/llama-server', '--offline', '--no-webui', '--no-slots', '--host', '127.0.0.1', '--port', '18780', '--model', 'Qwen3.5-9B-Q4_K_M.gguf', '--alias', 'qwen-audit', '--jinja', '--reasoning', 'off', '--parallel', '1', '--ctx-size', '32768', '--batch-size', '384', '--ubatch-size', '128', '--cache-ram', '256', '--ctx-checkpoints', '3', '--threads', '7', '--threads-batch', '7', '--n-gpu-layers', '0']
+0.00.042.317 I srv  llama_server: initializing ...
+0.00.042.381 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.042.613 I srv  init_listene: The UI is disabled
+0.00.042.624 I srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
+0.00.042.888 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.046.208 I srv    load_model: loading model 'Qwen3.5-9B-Q4_K_M.gguf'
+0.11.461.973 I cmn          init: llama threadpool init, n_threads = 7
+0.20.646.096 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 32768, kv_unified = 'false'
+0.20.646.159 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.20.655.316 I srv  server_run_i: model loaded
+0.20.655.729 I srv  server_on_li: listening on http://localhost:18780
+0.24.741.508 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.24.744.580 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.44.857.146 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =    384, progress = 0.03, t =  20.11 s / 19.09 tokens per second
+1.03.248.749 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =    768, progress = 0.06, t =  38.50 s / 19.95 tokens per second
+1.17.461.665 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   1152, progress = 0.09, t =  52.72 s / 21.85 tokens per second
+1.25.840.723 W srv          stop: cancel task, id_task = 0
+1.37.304.317 I slot      release: id  0 | task 0 | stop processing: n_tokens = 1536, truncated = 0
+1.37.304.368 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.124 (> 0.100 thold), f_keep = 1.000
+1.37.306.714 I slot launch_slot_: id  0 | task 5 | processing task, is_child = 0
+2.02.467.925 I slot print_timing: id  0 | task 5 | prompt processing, n_tokens =    384, progress = 0.15, t =  25.16 s / 15.26 tokens per second
+2.29.567.722 I slot print_timing: id  0 | task 5 | prompt processing, n_tokens =    768, progress = 0.19, t =  52.26 s / 14.70 tokens per second
+2.38.371.078 W srv          stop: cancel task, id_task = 5
+2.48.098.306 I slot      release: id  0 | task 5 | stop processing: n_tokens = 2688, truncated = 0
+2.48.098.365 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.217 (> 0.100 thold), f_keep = 1.000
+2.48.101.957 I slot launch_slot_: id  0 | task 9 | processing task, is_child = 0
+3.07.291.568 I slot print_timing: id  0 | task 9 | prompt processing, n_tokens =    384, progress = 0.25, t =  19.19 s / 20.01 tokens per second
+3.26.679.406 W srv          stop: cancel task, id_task = 9
+3.38.960.623 I srv    operator(): operator(): cleaning up before exit...
