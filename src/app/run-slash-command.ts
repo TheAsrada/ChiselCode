@@ -127,7 +127,21 @@ export async function runSlashCommand(
         else if ("status" in result) {
           if (result.text) process.stdout.write(`${result.text}\n`);
           if (result.error) process.stderr.write(`${result.error.message}\n`);
-        } else process.stdout.write(`${result.output}\n`);
+        } else {
+          process.stdout.write(`${result.output}\n`);
+          if (
+            result.isError &&
+            result.errorCode === "SUBAGENT_UNAVAILABLE" &&
+            result.details?.delegation &&
+            typeof result.details.delegation === "object" &&
+            "blockingIds" in result.details.delegation &&
+            Array.isArray(result.details.delegation.blockingIds) &&
+            result.details.delegation.blockingIds.length
+          )
+            process.stderr.write(
+              "Обязательное поручение или проверка завершения помощника не выполнены. Подробности: /agent list.\n",
+            );
+        }
         return {
           exitCode:
             "status" in result

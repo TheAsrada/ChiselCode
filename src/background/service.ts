@@ -18,7 +18,7 @@ import { SENSITIVE_KEY, SecretRedactor } from "../security/redaction.js";
 import { WorkspacePolicy } from "../security/workspace-policy.js";
 import { projectSessionStore } from "../sessions/project-store.js";
 import { shellResult } from "../tools/shell-result.js";
-import type { ToolContext, ToolPlan } from "../tools/types.js";
+import { type ToolContext, type ToolPlan, toolTurnId } from "../tools/types.js";
 import {
   type BackgroundWorkspaceLease,
   type WorkspaceAccess,
@@ -471,8 +471,7 @@ export class BackgroundTaskService {
     capturedTurnId?: string,
   ): Promise<BackgroundTaskRecord> {
     const now = Date.now();
-    const turnId =
-      capturedTurnId ?? context.session.runtime?.turnId ?? "command";
+    const turnId = capturedTurnId ?? toolTurnId(context) ?? "command";
     const operationKey =
       capturedKey ??
       this.submissionKey(owner, binding, context, context.invocationId ?? "");
@@ -714,7 +713,7 @@ export class BackgroundTaskService {
   ): string {
     return createHash("sha256")
       .update(
-        `${owner.binding.session.id}:${binding.session.id}:${context.session.runtime?.turnId ?? "command"}:${invocationId}`,
+        `${owner.binding.session.id}:${binding.session.id}:${toolTurnId(context) ?? "command"}:${invocationId}`,
       )
       .digest("hex");
   }
@@ -727,7 +726,7 @@ export class BackgroundTaskService {
     run: BackgroundRunner,
   ): Promise<ToolExecutionResult> {
     const capturedKey = this.submissionKey(owner, binding, context, call.id);
-    const capturedTurnId = context.session.runtime?.turnId ?? "command";
+    const capturedTurnId = toolTurnId(context) ?? "command";
     const capturedInput = structuredClone(raw);
     await owner.allocation.catch(() => {});
     binding.assertAvailable();

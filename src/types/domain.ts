@@ -406,6 +406,9 @@ export interface ToolExecutionResult {
 }
 
 export interface AgentResult {
+  delegation?: ReturnType<
+    typeof import("../subagents/outcome.js").delegationOutcome
+  >;
   status:
     | "completed"
     | "question_required"

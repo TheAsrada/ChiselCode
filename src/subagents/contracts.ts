@@ -52,6 +52,8 @@ export interface SubagentDescriptor {
   parentGeneration: number;
   parentRoot: string;
   parentTurnId: string;
+  /** Legacy records and submissions without this flag are required. */
+  optional?: boolean;
   invocationId: string;
   extensionId: string;
   depth: 1;
@@ -108,6 +110,7 @@ export type SubagentResult = Pick<
   SubagentDescriptor,
   | "id"
   | "mode"
+  | "optional"
   | "status"
   | "text"
   | "textTruncated"

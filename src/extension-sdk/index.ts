@@ -43,6 +43,8 @@ export type SubagentSubmitInput = {
   task: string;
   label: string;
   context?: "conversation" | "none";
+  /** Best-effort assignment. Omit for all work required by the user. */
+  optional?: boolean;
   /** Exact model ID for the active profile. */
   model?: string;
 };

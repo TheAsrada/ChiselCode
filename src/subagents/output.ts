@@ -12,6 +12,7 @@ export function subagentOutput(action: string, value: unknown): string {
     return {
       id: record.id,
       label: record.label,
+      ...(record.optional && { optional: true }),
       mode: record.mode,
       model: record.model,
       status: record.status,

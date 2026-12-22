@@ -147,7 +147,7 @@ export async function smokeExternalCli(
         if (definition instanceof Promise) throw Error('Example factory must be synchronous');
         return { ...definition, activate(context) {
           definition.activate(context);
-          if (!input.sdk.capabilities.includes('agent.events') || !input.sdk.capabilities.includes('subagents.modelOverride')) throw Error('Missing SDK capability');
+          if (!input.sdk.capabilities.includes('agent.events') || !input.sdk.capabilities.includes('subagents.modelOverride') || !input.sdk.capabilities.includes('subagents.optional')) throw Error('Missing SDK capability');
           let observedStart = false;
           context.events.observe(event => { if (event.type === 'tool_started') observedStart = true; });
           context.events.on('tool.call', (event, next) => next(event.data.name.endsWith(':read_note') && event.data.input.path === 'hook-alias.txt' ? { ...event.data, input: { path: 'note.txt' } } : { ...event.data }));

@@ -11,6 +11,7 @@ export function attachSessionRecorder(
   session: Session,
   events: RuntimeEventBus,
   onUsage?: (session: Session) => void,
+  options: { recordTurnState?: boolean } = {},
 ): () => void {
   return events.subscribe((event) => {
     if (
@@ -25,7 +26,11 @@ export function attachSessionRecorder(
     }
     if (event.type === "context_updated" && event.contextSnapshot)
       session.contextSnapshot = event.contextSnapshot;
-    if (event.type === "turn_state" && session.runtime)
+    if (
+      event.type === "turn_state" &&
+      session.runtime &&
+      options.recordTurnState !== false
+    )
       session.runtime.state =
         event.state as import("../runtime/turn-state.js").TurnState;
     if (

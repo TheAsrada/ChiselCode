@@ -26,6 +26,12 @@ export const subagentSubmitSchema = z
     label: z.string().trim().min(1).max(120),
     context: z.enum(["conversation", "none"]).default("conversation"),
     model: subagentModelSchema,
+    optional: z
+      .boolean()
+      .optional()
+      .describe(
+        "Only set true for supplementary work that the user’s requested result does not depend on. Required by default.",
+      ),
   })
   .strict();
 
@@ -39,6 +45,7 @@ export const SubagentDescriptorSchema = z.object({
   parentGeneration: z.number().int().nonnegative(),
   parentRoot: z.string(),
   parentTurnId: z.string(),
+  optional: z.boolean().optional(),
   invocationId: z.string(),
   extensionId: z.string().max(128),
   depth: z.literal(1),

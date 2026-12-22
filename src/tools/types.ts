@@ -71,6 +71,12 @@ export interface ConversationToolOwner {
   readonly id: string;
   readonly signal: AbortSignal;
 }
+/** Local commands have their own operation ID even while a model turn waits for an answer. */
+export function toolTurnId(
+  context: Pick<ToolContext, "events" | "session">,
+): string | undefined {
+  return context.events?.turnId ?? context.session.runtime?.turnId;
+}
 export interface ToolContext {
   askUser?: import("./ask-user.js").AskUser;
   readonly conversationOwner?: ConversationToolOwner;

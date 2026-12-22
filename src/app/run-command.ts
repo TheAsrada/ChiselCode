@@ -37,6 +37,8 @@ import { projectSessionStore } from "../sessions/project-store.js";
 import { ToolResultSchema } from "../sessions/schema.js";
 import { createSession, sessionTitleForPrompt } from "../sessions/store.js";
 import { invocableSkills, loadSkills } from "../skills/skills.js";
+import { delegationOutcome } from "../subagents/outcome.js";
+import { subagentOutput } from "../subagents/output.js";
 import { failure, normalizeResult } from "../tools/result.js";
 import type { Session, ToolExecutionResult } from "../types/domain.js";
 import {
@@ -181,11 +183,17 @@ async function runExtensionCommandOwned(
       global.permissions?.allowBypassPermissions === true &&
       (options.isBypassAllowed?.() ?? true),
   });
-  session.mode = mode;
-  session.approvalMode = approvalMode;
   initializeSessionState(session);
+  const suspended =
+    session.runtime?.state === "awaiting_question" ||
+    session.runtime?.state === "awaiting_approval";
+  if (!suspended) {
+    session.mode = mode;
+    session.approvalMode = approvalMode;
+  }
   const invocationId = randomUUID();
-  if (session.runtime) {
+  // A separate command is not the answer to an outstanding question or approval.
+  if (session.runtime && !suspended) {
     session.runtime.turnId = invocationId;
     session.runtime.turnMode = mode;
     session.runtime.turnApprovalMode = approvalMode;
@@ -265,7 +273,9 @@ async function runExtensionCommandOwned(
     tools.executor.context.conversationOwner
   )
     attestBrowserPanel(tools.executor.context.conversationOwner);
-  const detachRecorder = attachSessionRecorder(session, bus);
+  const detachRecorder = attachSessionRecorder(session, bus, undefined, {
+    recordTurnState: !suspended,
+  });
   const detach = bus.subscribe(async (event) => {
     await handlers.onEvent?.(event);
     if (event.type === "tool_started")
@@ -606,27 +616,71 @@ async function runExtensionCommandOwned(
       });
     }
     await tools.saveCheckpoint();
+    const commandSucceeded = !result.isError && !result.requiresApproval;
     if (subagents && !options.interactive) {
       await subagents.drain(session.id);
-      result = tools.sanitize({
-        ...result,
-        details: {
-          ...result.details,
-          children: Object.values(session.children ?? {}).map(
-            (receipt) => receipt.child,
-          ),
-        },
-      });
-      if (
-        Object.values(session.children ?? {}).some(
-          (receipt) => receipt.child.status !== "completed",
-        )
-      )
+      const children = Object.values(session.children ?? {}).map(
+        (receipt) => receipt.child,
+      );
+      const delegation = delegationOutcome(children, invocationId);
+      // A manual submission returns the final descriptor, not just its acceptance ("queued").
+      const ownedSubmit =
+        prepared.command.source.extensionId === "builtin.subagents" &&
+        prepared.command.name === "agent" &&
+        !result.isError &&
+        !result.requiresApproval &&
+        (result.details?.subagentAction === "submit_readonly" ||
+          result.details?.subagentAction === "submit_coding");
+      const accepted = result.details?.subagents;
+      const submitted =
+        ownedSubmit &&
+        accepted &&
+        typeof accepted === "object" &&
+        "id" in accepted
+          ? children.find(
+              (child) =>
+                child.id === accepted.id && child.parentTurnId === invocationId,
+            )
+          : undefined;
+      if (ownedSubmit && !submitted) {
         result = {
           ...result,
-          isError: true,
-          errorCode: "SUBAGENT_UNAVAILABLE",
+          ...failure(
+            new RuntimeError(
+              "SUBAGENT_RECOVERY_REQUIRED",
+              "Не удалось подтвердить результат принятого поручения.",
+            ),
+          ),
+          artifact: undefined,
+          details: result.details,
         };
+      }
+      result = tools.sanitize({
+        ...result,
+        ...(submitted && {
+          output: subagentOutput("status", submitted),
+          contentTrust: "untrusted_external",
+          artifact: undefined,
+        }),
+        details: {
+          ...result.details,
+          ...(submitted && { subagents: submitted }),
+          children,
+          delegation,
+        },
+        ...(!result.isError &&
+          !result.requiresApproval &&
+          delegation.blockingIds.length > 0 && {
+            isError: true,
+            errorCode: "SUBAGENT_UNAVAILABLE",
+          }),
+      });
+      if (submitted)
+        result = await normalizeResult(
+          result,
+          tools.context.artifacts,
+          config.context?.maxInlineToolResultTokens,
+        );
     }
     if (tools.backgrounds && !options.interactive) {
       const tasks = await tools.context.background!.port.list();
@@ -648,6 +702,8 @@ async function runExtensionCommandOwned(
       const outcomes = await tools.context.background!.port.list();
       result.details = { ...result.details, backgroundTasks: outcomes };
       if (
+        !result.isError &&
+        !result.requiresApproval &&
         outcomes.some(
           (task) => task.state !== "completed" || !task.cleanup.confirmed,
         )
@@ -656,6 +712,17 @@ async function runExtensionCommandOwned(
         result.errorCode = "BACKGROUND_RECOVERY_REQUIRED";
       }
       await tools.saveCheckpoint();
+    }
+    if (
+      commandSucceeded &&
+      signal.aborted &&
+      (!result.isError || result.errorCode === "SUBAGENT_UNAVAILABLE")
+    ) {
+      result = {
+        ...result,
+        ...failure(new RuntimeError("CANCELLED", "Команда отменена.")),
+        details: result.details,
+      };
     }
     return { session, result };
   } finally {

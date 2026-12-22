@@ -24,6 +24,8 @@ Stable operation key — parent Session, turn и invocation ID. Повтор в�
 
 Coding start использует отдельную техническую Session и реальный P2.1 executor для create. Private worktree plan допускает только core creation consumer. Generic revision check для этого private create заменён точными повторными проверками captured OID, Git identity, своего registry record и destination: создание соседней managed копии не делает собственный intent устаревшим. Common write lease сохраняется; approvals не удерживают lease. Это не exemption произвольному Git или shell.
 
+Неинтерактивный CLI сопоставляет квитанции по сохранённому `parentTurnId` модели или отдельному ID slash-команды. При чтении поручения во время ожидания ответа команда сохраняет ID и состояние приостановленного хода. `--answer` продолжает проверять те же обязательные поручения. Необязательность задаётся при отправке: отсутствие `optional` у старых записей означает обязательное поручение, без миграции. Сводка делегирования не изменяет статусы записей и не отменяет проверок очистки, разрешений или адресации. [Семантика результатов CLI](../subagents.md#проверить-результат-в-одноразовом-cli).
+
 ## Дочерний runtime и контекст
 
 Каждый child имеет новую Session, ContextManager, event bus, checkpoint writer, tool runtime, signal и настоящий AgentRuntime loop. Readonly использует scope origin; coding получает verified detached root и отдельные extension/LSP scopes. Parent pending protocol/observations/undo не клонируются. Handoff — bounded reference data с provenance; context none исключает историю, сохраняя задачу, применимые owner/project constraints и hard policy. Required task/system/tool schemas проверяются до сети; reference units удаляются целиком с truncation.

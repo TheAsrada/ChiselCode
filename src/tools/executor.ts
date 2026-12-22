@@ -27,7 +27,12 @@ import { parseToolInput } from "./input.js";
 import { canonicalInput, type ToolInvocationRecord } from "./invocation.js";
 import { failure, normalizeResult } from "./result.js";
 import { shellSummary } from "./shell-result.js";
-import type { ToolContext, ToolPlan, ToolSource } from "./types.js";
+import {
+  type ToolContext,
+  type ToolPlan,
+  type ToolSource,
+  toolTurnId,
+} from "./types.js";
 import { workspaceCoordinator } from "./workspace-coordinator.js";
 
 export class ToolExecutor {
@@ -159,7 +164,7 @@ export class ToolExecutor {
             name: call.name,
             input: call.input,
           } as import("../extension-sdk/agent-events.js").AgentToolCall,
-          { sessionId: context.session.id, turnId: runtime.turnId },
+          { sessionId: context.session.id, turnId: toolTurnId(context) },
           context.signal,
         );
         // Preserve hook denials, but never let a hook forge a user response or
@@ -448,7 +453,7 @@ export class ToolExecutor {
             diffs: plan.diffs,
             network: plan.network,
             sessionId: context.session.id,
-            turnId: runtime.turnId,
+            turnId: toolTurnId(context),
             mode,
             approvalMode,
           },
@@ -785,7 +790,7 @@ export class ToolExecutor {
               name: call.name,
               result: hookResult(original),
             } as import("../extension-sdk/agent-events.js").AgentEventData["tool.result"],
-            { sessionId: context.session.id, turnId: runtime.turnId },
+            { sessionId: context.session.id, turnId: toolTurnId(context) },
             context.signal,
           );
           result = {

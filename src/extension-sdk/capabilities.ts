@@ -19,5 +19,6 @@ export const SDK_CAPABILITIES = Object.freeze([
   "ui.visibility",
   "settings.section",
   "subagents.modelOverride",
+  "subagents.optional",
 ] as const);
 export type SdkCapability = (typeof SDK_CAPABILITIES)[number];

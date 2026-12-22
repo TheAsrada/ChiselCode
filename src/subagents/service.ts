@@ -25,7 +25,7 @@ import type { ApprovalMode } from "../security/approval-mode.js";
 import { CredentialStore } from "../security/credentials.js";
 import type { SecretRedactor } from "../security/redaction.js";
 import type { ProjectSessionStore } from "../sessions/project-store.js";
-import type { ToolContext, ToolPlan } from "../tools/types.js";
+import { type ToolContext, type ToolPlan, toolTurnId } from "../tools/types.js";
 import type {
   GlobalConfig,
   ProjectConfig,
@@ -327,7 +327,7 @@ export class SubagentService {
               capture,
               capturedBinding,
               invocationId,
-              context.session.runtime?.turnId ?? "command",
+              toolTurnId(context) ?? "command",
               input.extensionId ?? "builtin.subagents",
             );
           else if (action === "list") result = await port.list();
@@ -439,6 +439,7 @@ export class SubagentService {
         return frozenClone({
           id: item.id,
           mode: item.mode,
+          ...(item.optional && { optional: true }),
           status: item.status,
           text: utf8Prefix(item.text, SUBAGENT_PRESENTATION.inlineResultBytes),
           textTruncated:
@@ -556,6 +557,7 @@ export class SubagentService {
         parentGeneration: binding.generation,
         parentRoot: binding.root,
         parentTurnId: turnId,
+        ...(input.optional && { optional: true }),
         invocationId,
         extensionId,
         depth: 1,

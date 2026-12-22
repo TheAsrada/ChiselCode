@@ -40,6 +40,7 @@ import {
   type parseMcpSkillCommand,
 } from "../skills/mcp.js";
 import type { Skill } from "../skills/skills.js";
+import { delegationOutcome } from "../subagents/outcome.js";
 import { cleanAnswer, waitingQuestion } from "../tools/ask-user.js";
 import { THEME_PREVIEW, ToolImageOutput } from "../tools/image-output.js";
 import type { GlobalConfig } from "../types/domain.js";
@@ -950,6 +951,7 @@ async function runPromptInWorkspace(
     );
   if (runtimeFailed) throw runtimeFailure;
   if (!result) throw new Error("Runtime returned no result.");
+  const foregroundCompleted = result.status === "completed";
   const foregroundElapsedMs = Math.max(0, performance.now() - startedAt);
   if (subagents && !options.interactive) {
     await subagents.drain(session.id);
@@ -960,13 +962,14 @@ async function runPromptInWorkspace(
     const children = Object.values(result.session.children ?? {}).map(
       (receipt) => receipt.child,
     );
-    if (
-      result.status === "completed" &&
-      children.some((child) => child.status !== "completed")
-    ) {
+    // Observability covers the complete session; only work owned by this turn can fail it.
+    result.delegation = delegationOutcome(
+      children,
+      options.compactOnly ? undefined : eventBus.turnId,
+    );
+    if (result.status === "completed" && result.delegation.blockingIds.length) {
       result.status = "failed";
-      result.error =
-        "Основной ответ завершён, но не все помощники успешно закончили работу. Изучите сохранённые результаты.";
+      result.error = `Не завершены поручения текущего хода: ${result.delegation.blockingIds.join(", ")}. Проверьте их через /agent result ID.`;
       result.errorCode = "SUBAGENT_UNAVAILABLE";
     }
   }
@@ -999,6 +1002,16 @@ async function runPromptInWorkspace(
       result.error =
         "Не все фоновые задачи завершились успешно; результаты сохранены в истории.";
     }
+  }
+  if (
+    foregroundCompleted &&
+    signal.aborted &&
+    (result.status === "completed" ||
+      result.errorCode === "SUBAGENT_UNAVAILABLE")
+  ) {
+    result.status = "cancelled";
+    result.errorCode = "CANCELLED";
+    result.error = "Запрос отменён.";
   }
   result.elapsedMs = foregroundElapsedMs;
   result.text = sanitize(result.text);
