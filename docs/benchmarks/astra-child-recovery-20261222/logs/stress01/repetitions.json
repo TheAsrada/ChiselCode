@@ -1,0 +1,12 @@
+{
+  "model_decisions_count": 8,
+  "distinct_exact_model_intents": 8,
+  "repeated_intents_extra": 0,
+  "repeated_intents": [],
+  "recorded_tool_invocations_count": 8,
+  "exact_repeated_dispatched_extra": 0,
+  "repeated_dispatched": [],
+  "admitted_but_not_dispatched": [],
+  "recorded_side_effects": 0,
+  "duplicate_settlement_effects": 0
+}

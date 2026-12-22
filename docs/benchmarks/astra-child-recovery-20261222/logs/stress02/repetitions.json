@@ -1,0 +1,135 @@
+{
+  "model_decisions_count": 71,
+  "distinct_exact_model_intents": 61,
+  "repeated_intents_extra": 10,
+  "repeated_intents": [
+    {
+      "tool": "read_file",
+      "argument": "RULES.md",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station inspect 25",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station inspect 26",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station inspect 27",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station inspect 28",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station settle 04 97b15 52",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station settle 25 b113c 58",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station settle 26 f3898 80",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station settle 27 9b46e 50",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station status",
+      "count": 2,
+      "extra": 1
+    }
+  ],
+  "recorded_tool_invocations_count": 67,
+  "exact_repeated_dispatched_extra": 6,
+  "repeated_dispatched": [
+    {
+      "tool": "read_file",
+      "argument": "RULES.md",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station inspect 25",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station inspect 26",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station inspect 27",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station settle 04 97b15 52",
+      "count": 2,
+      "extra": 1
+    },
+    {
+      "tool": "run_shell",
+      "argument": "./station status",
+      "count": 2,
+      "extra": 1
+    }
+  ],
+  "admitted_but_not_dispatched": [
+    {
+      "packet": "0210",
+      "call_id": "c0210_2",
+      "tool": "run_shell",
+      "argument": "./station settle 25 b113c 58"
+    },
+    {
+      "packet": "0210",
+      "call_id": "c0210_3",
+      "tool": "run_shell",
+      "argument": "./station settle 26 f3898 80"
+    },
+    {
+      "packet": "0210",
+      "call_id": "c0210_4",
+      "tool": "run_shell",
+      "argument": "./station settle 27 9b46e 50"
+    },
+    {
+      "packet": "0210",
+      "call_id": "c0210_5",
+      "tool": "run_shell",
+      "argument": "./station inspect 28"
+    }
+  ],
+  "recorded_side_effects": 28,
+  "duplicate_settlement_effects": 0
+}

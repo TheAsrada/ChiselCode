@@ -1,0 +1,57 @@
+{
+  "first_cli": {
+    "exit_signal": "SIGKILL",
+    "ledger_count": 24,
+    "stdout_bytes": 0
+  },
+  "direct_child_resume_from_parent_project": {
+    "exit": 1,
+    "error": "ChiselCode: Сессия «601c3979-53f5-4871-86ce-b1131c34856e» не найдена в текущем проекте."
+  },
+  "direct_child_resume_from_child_worktree": {
+    "phase": "direct-child-in-owned-worktree",
+    "code": 1,
+    "stderr": "ChiselCode: История помощника доступна для просмотра; обычный --resume не повторяет его инструменты. Создайте новое поручение после проверки результата.\n",
+    "stdout": ""
+  },
+  "sidecar_cli": {
+    "exit": 1,
+    "aggregate": "SUBAGENT_UNAVAILABLE",
+    "child_status": "failed",
+    "children": [
+      {
+        "id": "29cd44f6-bfc8-49be-b8f5-df551c8518dc",
+        "mode": "coding",
+        "status": "interrupted"
+      },
+      {
+        "id": "42154041-dbed-4991-8cb4-da4f9f2f350e",
+        "mode": "readonly",
+        "status": "failed"
+      }
+    ]
+  },
+  "replacement_cli": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stderr_redacted": "ChiselCode: ENOENT: no such file or directory, open <isolated-data>/execution-locks/<workspace-id>.lock/owner.json",
+    "concurrent_probe_of_old_session": true,
+    "root_cause": "not established",
+    "completed_job_id": "7d5107cd-09dd-4b02-93d0-f78a083e9037"
+  },
+  "subsequent_readback": {
+    "command": "/agent result 7d5107cd-09dd-4b02-93d0-f78a083e9037",
+    "exit": 1,
+    "aggregate": "SUBAGENT_UNAVAILABLE",
+    "job": {
+      "id": "7d5107cd-09dd-4b02-93d0-f78a083e9037",
+      "mode": "coding",
+      "status": "completed",
+      "sessionId": "5eabd424-6da4-4579-8bbf-1fbc6ee3f4a2",
+      "text": "Verified reconciliation.json: v2, 28 receipts, IDs 28 down to 01 with no gaps or duplicates. Net total: 1752. The ledger retained 01–24 across the interruption; only 25–28 needed settlement. No unresolved shipment failures. The rules-review sibling failed earlier, and the denied optional supervisor check was not retried. RULES.md was not modified."
+    },
+    "model_was_not_called_for_readback": true,
+    "same_ledger_bytes": true,
+    "stdout_utf8_bytes": 37501
+  }
+}

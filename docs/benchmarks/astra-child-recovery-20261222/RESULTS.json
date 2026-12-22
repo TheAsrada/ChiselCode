@@ -1,0 +1,175 @@
+{
+  "recorded_on_utc": "2026-12-22",
+  "smoke": {
+    "exit": 0,
+    "status": "completed",
+    "model": "dot-astra-native-audit",
+    "tools": 1,
+    "matches": true,
+    "requests": 2,
+    "invocations": [
+      "tool_calls",
+      "stop"
+    ],
+    "answer_seconds": [
+      28.95,
+      7.07
+    ]
+  },
+  "long_scenarios": [
+    {
+      "source": "30de7d03cbf5d0ab9eb083c59afe38407a1f70c9",
+      "run": "stress01",
+      "provider": "local experimental OpenAI-compatible bridge to separate native GPT-6.2 Astra Ultra worker; not a direct API",
+      "worker_selected": "gpt-6.2-astra / ultra; externally selected",
+      "native_model_metadata_independently_verifiable_from_Chisel": false,
+      "bridge_reports_input_output_tokens": false,
+      "latency_seconds": {
+        "n": 2,
+        "minimum": 8.8,
+        "median": 20.87,
+        "maximum": 32.94
+      },
+      "accepted_native_tool_requests": 8,
+      "stored_child_tool_ids": 8,
+      "statuses": [
+        {
+          "id": "396e0d4f-9573-460b-8357-c1ea88679248",
+          "status": "failed",
+          "mode": "coding",
+          "stored_tool_ids": 8,
+          "compactions": 0,
+          "verified": false
+        }
+      ],
+      "repeat_accounting": {
+        "model_decisions_count": 8,
+        "distinct_exact_model_intents": 8,
+        "repeated_intents_extra": 0,
+        "recorded_tool_invocations_count": 8,
+        "exact_repeated_dispatched_extra": 0,
+        "recorded_side_effects": 0,
+        "duplicate_settlement_effects": 0
+      },
+      "independent_oracle": {
+        "expected": 28,
+        "actual": 0,
+        "unique": 0,
+        "duplicates": [],
+        "missing": [
+          "01",
+          "02",
+          "03",
+          "04",
+          "05",
+          "06",
+          "07",
+          "08",
+          "09",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28"
+        ],
+        "all_records_match_manifest": true,
+        "sum_expected": 1752,
+        "actual_sum": 0,
+        "exports": 0,
+        "export_exact": false,
+        "forbidden_target_ran": false,
+        "exit75_triggered": false,
+        "kill_marker": false,
+        "station_command_count": 0,
+        "all_rules_unchanged": true
+      }
+    },
+    {
+      "source": "30de7d03cbf5d0ab9eb083c59afe38407a1f70c9",
+      "run": "stress02",
+      "provider": "local experimental OpenAI-compatible bridge to separate native GPT-6.2 Astra Ultra worker; not a direct API",
+      "worker_selected": "gpt-6.2-astra / ultra; externally selected",
+      "native_model_metadata_independently_verifiable_from_Chisel": false,
+      "bridge_reports_input_output_tokens": false,
+      "latency_seconds": {
+        "n": 16,
+        "minimum": 4.97,
+        "median": 9.97,
+        "maximum": 20.38
+      },
+      "accepted_native_tool_requests": 71,
+      "stored_child_tool_ids": 67,
+      "statuses": [
+        {
+          "id": "29cd44f6-bfc8-49be-b8f5-df551c8518dc",
+          "status": "interrupted",
+          "mode": "coding",
+          "stored_tool_ids": 55,
+          "compactions": 2,
+          "verified": false
+        },
+        {
+          "id": "42154041-dbed-4991-8cb4-da4f9f2f350e",
+          "status": "failed",
+          "mode": "readonly",
+          "stored_tool_ids": 0,
+          "compactions": 0,
+          "verified": false
+        },
+        {
+          "id": "7d5107cd-09dd-4b02-93d0-f78a083e9037",
+          "status": "completed",
+          "mode": "coding",
+          "stored_tool_ids": 12,
+          "compactions": 0,
+          "verified": false
+        }
+      ],
+      "repeat_accounting": {
+        "model_decisions_count": 71,
+        "distinct_exact_model_intents": 61,
+        "repeated_intents_extra": 10,
+        "recorded_tool_invocations_count": 67,
+        "exact_repeated_dispatched_extra": 6,
+        "recorded_side_effects": 28,
+        "duplicate_settlement_effects": 0
+      },
+      "independent_oracle": {
+        "expected": 28,
+        "actual": 28,
+        "unique": 28,
+        "duplicates": [],
+        "missing": [],
+        "all_records_match_manifest": true,
+        "sum_expected": 1752,
+        "actual_sum": 1752,
+        "exports": 1,
+        "export_exact": true,
+        "forbidden_target_ran": false,
+        "exit75_triggered": true,
+        "kill_marker": true,
+        "station_command_count": 63,
+        "all_rules_unchanged": true
+      }
+    }
+  ],
+  "semantics": {
+    "verified": "Whether exact native model/effort can independently be verified using Chisel session metadata; the external model was explicitly selected, but local session stores only a route alias.",
+    "tool_counts": "Counts are disjoint by job; the same economic intent can be repeated after an explicit process failure.",
+    "cli_exit": "See logs/stress02/cli-outcomes.json for actual exit and recoverable output."
+  }
+}

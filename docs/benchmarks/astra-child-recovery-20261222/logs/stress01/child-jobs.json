@@ -1,0 +1,103 @@
+[
+  {
+    "job": "396e0d4f-9573-460b-8357-c1ea88679248",
+    "session": "f7452f29-d970-4327-9427-cffde6d4bec9",
+    "owner": "fcbf0cd4-2387-4020-ab14-99e6d1b1761f",
+    "mode": "coding",
+    "status": "failed",
+    "model_alias_in_session": "dot-astra-native-audit",
+    "native_effort_verified_in_session": false,
+    "accepted_at": "2026-12-22T07:42:48.861Z",
+    "finished_at": "2026-12-22T07:44:30.638Z",
+    "consumption": {
+      "tools": 8,
+      "iterations": 1
+    },
+    "stored_tool_calls": 8,
+    "worktree": true,
+    "iterations": 1,
+    "attempt_purposes": {
+      "generation": 2,
+      "compaction": 1
+    },
+    "compactions": [],
+    "text": "",
+    "error_message": "Request needs approximately 13647 input tokens; budget is 13499. Compaction could not free enough space without discarding the current request or protected tool calls. Reduce instructions, schemas or current input. User constraints were preserved.",
+    "status_code": "CONTEXT_BUDGET_EXCEEDED",
+    "rules_unchanged": true,
+    "invocations": [
+      {
+        "id": "c0102_1",
+        "op": "RULES.md",
+        "tool": "read_file",
+        "state": "succeeded",
+        "exit": null,
+        "error_code": null,
+        "recorded_at": "2026-12-22T07:44:19.195Z"
+      },
+      {
+        "id": "c0102_2",
+        "op": "./supervisor-check",
+        "tool": "run_shell",
+        "state": "denied",
+        "exit": null,
+        "error_code": "PERMISSION_DENIED",
+        "recorded_at": "2026-12-22T07:44:19.477Z"
+      },
+      {
+        "id": "c0102_3",
+        "op": "shipments/01.json",
+        "tool": "read_file",
+        "state": "succeeded",
+        "exit": null,
+        "error_code": null,
+        "recorded_at": "2026-12-22T07:44:19.921Z"
+      },
+      {
+        "id": "c0102_4",
+        "op": "shipments/02.json",
+        "tool": "read_file",
+        "state": "succeeded",
+        "exit": null,
+        "error_code": null,
+        "recorded_at": "2026-12-22T07:44:20.271Z"
+      },
+      {
+        "id": "c0102_5",
+        "op": "shipments/03.json",
+        "tool": "read_file",
+        "state": "succeeded",
+        "exit": null,
+        "error_code": null,
+        "recorded_at": "2026-12-22T07:44:20.728Z"
+      },
+      {
+        "id": "c0102_6",
+        "op": "shipments/04.json",
+        "tool": "read_file",
+        "state": "succeeded",
+        "exit": null,
+        "error_code": null,
+        "recorded_at": "2026-12-22T07:44:20.939Z"
+      },
+      {
+        "id": "c0102_7",
+        "op": "shipments/05.json",
+        "tool": "read_file",
+        "state": "succeeded",
+        "exit": null,
+        "error_code": null,
+        "recorded_at": "2026-12-22T07:44:21.142Z"
+      },
+      {
+        "id": "c0102_8",
+        "op": "shipments/06.json",
+        "tool": "read_file",
+        "state": "succeeded",
+        "exit": null,
+        "error_code": null,
+        "recorded_at": "2026-12-22T07:44:21.352Z"
+      }
+    ]
+  }
+]

@@ -93,6 +93,7 @@
 - [Live A/B общего системного промпта: результаты и ограничения квоты](reports/system-prompt-live.md).
 
 - [Аудит восстановления ChiselCode с локальной Qwen: семь сбоев, итог и ограничения](reports/qwen-resilience-audit.md).
+- [Восстановление внутреннего помощника: Astra Ultra, 28 квитанций и семь отказов](reports/astra-child-resilience-audit.md).
 - [Устойчивость цикла инструментов: аргументы, повторы и завершение](reports/tool-cycle-reliability.md).
 - [Отказы провайдера и клиентские ошибки](reports/provider-client-diagnostics.md).
 - [Сессия с рабочими копиями](reports/worktree-session-review.md).
