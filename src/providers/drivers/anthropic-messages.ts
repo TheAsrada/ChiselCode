@@ -22,6 +22,7 @@ import {
 } from "../errors.js";
 import { loadImageInputs } from "../image-input.js";
 import { catalogModelLimits, modelInfo } from "../model-metadata.js";
+import { stableCacheEnds } from "../prompt-cache.js";
 import {
   type AnthropicStreamBlock,
   type AnthropicStreamUsage,
@@ -71,6 +72,13 @@ export class AnthropicProtocolAdapter implements ProviderAdapter {
     });
   }
 
+  private get nativeEndpoint() {
+    return (
+      this.providerId === "anthropic" &&
+      this.client.baseURL.replace(/\/$/, "") === "https://api.anthropic.com"
+    );
+  }
+
   async *streamChat(request: ProviderRequest): AsyncIterable<StreamEvent> {
     const names = new ProviderToolNames(request.tools, request.messages);
     const wireRequest = {
@@ -104,6 +112,7 @@ export class AnthropicProtocolAdapter implements ProviderAdapter {
             wireRequest.messages,
             await loadImageInputs(wireRequest.messages, request.signal),
             request.toolImages,
+            this.nativeEndpoint ? stableCacheEnds(wireRequest) : undefined,
           ),
           tools: toAnthropicTools(wireRequest.tools),
           ...(adaptive ? { thinking: { type: "adaptive" } } : {}),
@@ -317,13 +326,7 @@ export class AnthropicProtocolAdapter implements ProviderAdapter {
     const existing = this.metadata.get(model);
     if (existing) return existing;
     const request = (async (): Promise<AnthropicCapabilities> => {
-      const native =
-        this.providerId === "anthropic" &&
-        (
-          this.options.baseUrl ??
-          process.env.ANTHROPIC_BASE_URL ??
-          "https://api.anthropic.com"
-        ).replace(/\/$/, "") === "https://api.anthropic.com";
+      const native = this.nativeEndpoint;
       const declared = Object.hasOwn(this.options.reasoningEffort ?? {}, model)
         ? this.options.reasoningEffort?.[model]
         : undefined;
@@ -432,13 +435,17 @@ function toAnthropicMessages(
   messages: ChatMessage[],
   images: ReadonlyMap<string, string>,
   toolImages?: ProviderRequest["toolImages"],
+  ends?: ReadonlySet<ChatContent>,
 ): Anthropic.MessageParam[] {
   return messages.map((message) => ({
     role: message.role,
-    content: message.content.map((block) =>
-      toAnthropicContent(block, images, toolImages),
-    ),
-  })) as unknown as Anthropic.MessageParam[];
+    content: message.content.map((block) => {
+      const part = toAnthropicContent(block, images, toolImages);
+      return ends?.has(block)
+        ? { ...part, cache_control: { type: "ephemeral" as const } }
+        : part;
+    }),
+  }));
 }
 
 function toAnthropicContent(

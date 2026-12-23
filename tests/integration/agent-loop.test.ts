@@ -124,7 +124,10 @@ describe("AgentLoop", () => {
     );
     expect(result.status).toBe("completed");
     expect(result.session.fileDiffs?.["write-1"]).toBe(diff);
-    expect(requests[1]?.messages.at(-1)?.content).toEqual([
+    expect(JSON.stringify(requests[1]?.messages.at(-1))).toContain(
+      "<ui_snapshot>",
+    );
+    expect(requests[1]?.messages.at(-2)?.content).toEqual([
       {
         type: "tool_result",
         toolUseId: "write-1",

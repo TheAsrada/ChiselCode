@@ -101,7 +101,9 @@ test("one snapshot per provider attempt is counted and sent without entering his
     expect(request.system).toContain(VERSION);
     expect(request.system).toContain("captured-profile");
     expect(request.system).toContain('"agentMode":"plan"');
-    const uiText = request.messages[0]?.content[0];
+    const uiText = request.messages.at(-1)?.content[0];
+    expect(JSON.stringify(uiText)).toContain("<ui_snapshot>");
+    expect(request.messages[0]).toEqual(session.messages[0]);
     expect(uiText?.type).toBe("text");
     expect(
       counted.some(

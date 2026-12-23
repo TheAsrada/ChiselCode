@@ -9,7 +9,7 @@ import { ContextManager } from "../context/context-manager.js";
 import { modelSummarizer } from "../context/model-summary.js";
 import { requestTokens } from "../context/tokenizer.js";
 import { ToolResultStore } from "../context/tool-result-store.js";
-import { buildSystemPrompt } from "../core/prompt.js";
+import { buildSystemPrompt, workspaceObservation } from "../core/prompt.js";
 import { backgroundServiceToken } from "../extensions/builtins/background.js";
 import {
   contextCollection,
@@ -507,6 +507,7 @@ export async function runChildAgent(input: ChildRunInput): Promise<void> {
     const result = await runtime.run(session, task, {
       workspaceRoot: root,
       client: "subagent",
+      workspaceObservation: safe(workspaceObservation(dynamic)),
       previewProviderText: true,
       mode: session.mode,
       signal,

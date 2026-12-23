@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type {
   AgentModelRequest,
   AgentModelResponse,
@@ -47,6 +48,12 @@ export async function prepareAgentModelRequest(
       "Расширение превысило бюджет вывода запроса.",
     );
   const next = { ...request, ...decision.request };
+  // A hook can replace or reorder messages: discard the old history boundary.
+  if (
+    next.system !== request.system ||
+    !isDeepStrictEqual(next.messages, request.messages)
+  )
+    delete next.historyLength;
   if (next.model !== request.model) delete next.reasoningEffort;
   return { request: next };
 }

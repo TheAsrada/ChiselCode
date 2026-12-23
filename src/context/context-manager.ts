@@ -60,11 +60,11 @@ function effectiveMessages(
   });
   return input.requestContext
     ? [
+        ...messages,
         {
           role: "user",
           content: [{ type: "text", text: input.requestContext.text }],
         },
-        ...messages,
       ]
     : messages;
 }
@@ -153,6 +153,7 @@ export class ContextManager {
     return {
       system: input.system,
       messages,
+      historyLength: messages.length - Number(!!input.requestContext),
       tools: input.tools,
       budget,
       estimatedInputTokens: count.tokens,

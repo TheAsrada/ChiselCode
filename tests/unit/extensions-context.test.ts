@@ -302,6 +302,7 @@ test("projection is counted exactly and locally, keeps tool pairs intact and ref
     collect: () => ({ text: "EPHEMERAL fixture reference" }),
   });
   const requestContext = await providers.collect(invocation);
+  if (!requestContext) throw new Error("Missing registered context");
   const counted: unknown[] = [];
   const provider: ProviderAdapter = {
     providerId: "openai",
@@ -321,8 +322,12 @@ test("projection is counted exactly and locally, keeps tool pairs intact and ref
   };
   const manager = new ContextManager();
   const frame = await manager.build(input);
-  expect(frame.messages[0]?.role).toBe("user");
-  expect(frame.messages.slice(1)).toEqual(session.messages);
+  expect(frame.historyLength).toBe(session.messages.length);
+  expect(frame.messages.at(-1)).toEqual({
+    role: "user",
+    content: [{ type: "text", text: requestContext.text }],
+  });
+  expect(frame.messages.slice(0, -1)).toEqual(session.messages);
   expect(frame.system).not.toContain("EPHEMERAL");
   expect(frame.estimatedInputTokens).toBe(321);
   expect(frame.localInputTokens).toBe(

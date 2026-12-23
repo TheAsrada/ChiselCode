@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { AgentEventPort } from "../extensions/agent-events.js";
 import {
   finishAgentModelResponse,
@@ -23,6 +24,37 @@ import {
   retryProviderStream,
 } from "./provider-stream.js";
 export type AssistantTurn = Extract<StreamEvent, { type: "turn_complete" }>;
+/**
+ * Hooks do not attest cache boundaries. They may still add guidance without
+ * invalidating a real tool image: require the authentic call/result unit and
+ * the complete request-only suffix to remain at the end in their original order.
+ */
+function historyForToolDelivery(
+  original: ProviderRequest,
+  final: ProviderRequest,
+) {
+  if (original.historyLength === undefined) return final.messages;
+  if (final.historyLength !== undefined || original.messages === final.messages)
+    return final.messages.slice(0, original.historyLength);
+  const end = original.historyLength;
+  const last = original.messages[end - 1];
+  if (!last?.content.some((block) => block.type === "tool_result")) return [];
+  let start = end - 1;
+  while (start > 0 && original.messages[start]?.role !== "assistant") start--;
+  const unitAndSuffix = original.messages.slice(start);
+  if (
+    !isDeepStrictEqual(
+      final.messages.slice(-unitAndSuffix.length),
+      unitAndSuffix,
+    )
+  )
+    return [];
+  return final.messages.slice(
+    0,
+    final.messages.length - (original.messages.length - end),
+  );
+}
+
 export class TurnRunner {
   constructor(
     readonly provider: ProviderAdapter,
@@ -49,6 +81,7 @@ export class TurnRunner {
         sessionId: this.events.sessionId,
         turnId: this.events.turnId,
       };
+      const original = request;
       const prepared = await prepareAgentModelRequest(
         request,
         this.hooks,
@@ -60,11 +93,12 @@ export class TurnRunner {
         request = final.request;
         estimatedInputTokens = final.estimated;
       }
+      const history = historyForToolDelivery(original, request);
       await this.events.emit({
         type: "provider_request_started",
         estimatedInputTokens,
         maxOutputTokens: request.maxTokens,
-        ...(request.messages
+        ...(history
           .at(-1)
           ?.content.some((block) => block.type === "tool_result")
           ? { afterToolResults: true }
@@ -73,7 +107,7 @@ export class TurnRunner {
       if (request.signal?.aborted)
         throw new ProviderError("cancelled", "Provider request cancelled.");
       if (!prepared.synthetic && this.takeToolImages) {
-        const toolImages = await this.takeToolImages(request.messages);
+        const toolImages = await this.takeToolImages(history);
         if (toolImages) request = { ...request, toolImages };
       }
       let preparingTool = false;

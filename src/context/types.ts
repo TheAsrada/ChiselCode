@@ -61,6 +61,8 @@ export interface ContextBudget {
   maxInputTokens?: number;
 }
 export interface ContextFrame {
+  /** Confirmed projection, excluding all per-request observations. */
+  historyLength: number;
   system: string;
   messages: ChatMessage[];
   tools: ToolDefinition[];

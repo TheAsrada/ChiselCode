@@ -407,7 +407,7 @@ test("final context uses measured prompt plus retained reply, not cumulative spe
   const delta =
     requestTokens(
       request.system,
-      [request.messages[0]!, ...session.messages],
+      [...session.messages, request.messages.at(-1)!],
       request.tools,
     ) - requestTokens(request.system, request.messages, request.tools);
   expect(session.contextSnapshot).toMatchObject({

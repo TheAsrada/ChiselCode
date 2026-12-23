@@ -144,9 +144,17 @@ export function observeUi(
 export function withUiSnapshot(
   context: RequestContext | undefined,
   snapshot: UiSnapshot,
+  workspace?: string,
+  stepFeedback?: string,
 ): RequestContext {
   return Object.freeze({
-    text: `Application-owned ephemeral OpenTUI observation. Use only for the current request; it is not a persistent fact.\n<ui_snapshot>${data(snapshot)}</ui_snapshot>${context ? `\n\n${context.text}` : ""}`,
+    text: [
+      stepFeedback,
+      workspace,
+      `Application-owned ephemeral OpenTUI observation. Use only for the current request; it is not a persistent fact.\n<ui_snapshot>${data(snapshot)}</ui_snapshot>${context ? `\n\n${context.text}` : ""}`,
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
     sources: Object.freeze([
       { extensionId: "core", providerId: "ui_snapshot" },
       ...(context?.sources ?? []),

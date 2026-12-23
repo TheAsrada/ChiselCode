@@ -36,7 +36,10 @@ const Completed = z.object({
       input_tokens: z.number().nonnegative(),
       output_tokens: z.number().nonnegative(),
       input_tokens_details: z
-        .object({ cached_tokens: z.number().nonnegative().optional() })
+        .object({
+          cached_tokens: z.number().nonnegative().optional(),
+          cache_write_tokens: z.number().nonnegative().nullish(),
+        })
         .optional(),
     })
     .nullish(),
@@ -319,6 +322,8 @@ export class ChatGptAdapter implements ProviderAdapter {
               contextInputTokens: inputTokens,
               outputTokens: observed?.output_tokens ?? 0,
               cacheReadTokens: observed?.input_tokens_details?.cached_tokens,
+              cacheCreationTokens:
+                observed?.input_tokens_details?.cache_write_tokens ?? undefined,
             },
             usageObserved: !!observed,
           };

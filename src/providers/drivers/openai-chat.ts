@@ -25,6 +25,11 @@ import {
 } from "../errors.js";
 import { loadImageInputs } from "../image-input.js";
 import { catalogModelLimits, modelInfo } from "../model-metadata.js";
+import {
+  hasExplicitOpenAICache,
+  openAICacheMark,
+  stableCacheEnds,
+} from "../prompt-cache.js";
 import { responsesInput } from "../responses-input.js";
 import { responsesOutput } from "../responses-output.js";
 import {
@@ -118,6 +123,9 @@ export function normalizeOpenAIUsage(
     outputTokens: usage.completion_tokens ?? previous?.outputTokens ?? 0,
     cacheReadTokens:
       usage.prompt_tokens_details?.cached_tokens ?? previous?.cacheReadTokens,
+    cacheCreationTokens:
+      usage.prompt_tokens_details?.cache_write_tokens ??
+      previous?.cacheCreationTokens,
   };
 }
 
@@ -141,6 +149,21 @@ export class OpenAIProtocolAdapter implements ProviderAdapter {
     });
   }
 
+  private get nativeEndpoint() {
+    return (
+      this.providerId === "openai" &&
+      this.client.baseURL.replace(/\/$/, "") === "https://api.openai.com/v1"
+    );
+  }
+  private explicitCache(request: ProviderRequest) {
+    return this.nativeEndpoint &&
+      hasExplicitOpenAICache(request.model) &&
+      !request.purpose &&
+      request.historyLength !== undefined
+      ? stableCacheEnds(request)
+      : undefined;
+  }
+
   /**
    * Создаёт стриминговый completion. Для совместимых шлюзов при 400
    * на параметр лимита токенов повторяет запрос один раз с другим именем
@@ -154,6 +177,7 @@ export class OpenAIProtocolAdapter implements ProviderAdapter {
     useLegacyMaxTokens: boolean,
     includeUsage = this.usageSupported && (this.options.includeUsage ?? true),
   ): Promise<AsyncIterable<unknown>> {
+    const ends = this.explicitCache(request);
     const params: OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming =
       {
         model: request.model,
@@ -161,10 +185,14 @@ export class OpenAIProtocolAdapter implements ProviderAdapter {
           ? { reasoning_effort: request.reasoningEffort as Effort }
           : {}),
         stream: true,
+        ...(ends
+          ? { prompt_cache_options: { mode: "explicit" as const } }
+          : {}),
         messages: toOpenAIMessages(
           request.system,
           request.messages,
           await loadImageInputs(request.messages, request.signal),
+          ends,
         ),
         ...(request.tools.length
           ? { tools: toOpenAITools(request.tools) }
@@ -373,17 +401,28 @@ export class OpenAIProtocolAdapter implements ProviderAdapter {
     request: ProviderRequest,
     names: ProviderToolNames,
   ): AsyncIterable<StreamEvent> {
+    const ends = this.explicitCache(request);
     const input = responsesInput(
       request,
       names,
       await loadImageInputs(request.messages, request.signal),
       true,
+      ends,
     );
+    if (ends)
+      input.unshift({
+        role: "developer",
+        content: [
+          { type: "input_text", text: request.system, ...openAICacheMark },
+        ],
+      });
     const stream = await this.client.responses.create(
       {
         stream: true,
         store: false,
-        instructions: request.system,
+        ...(ends
+          ? { prompt_cache_options: { mode: "explicit" as const } }
+          : { instructions: request.system }),
         model: request.model,
         input: input as unknown as OpenAI.Responses.ResponseInput,
         ...(request.maxTokens ? { max_output_tokens: request.maxTokens } : {}),
@@ -454,6 +493,7 @@ export class OpenAIProtocolAdapter implements ProviderAdapter {
           contextInputTokens: usage?.input_tokens ?? 0,
           outputTokens: usage?.output_tokens ?? 0,
           cacheReadTokens: usage?.input_tokens_details?.cached_tokens,
+          cacheCreationTokens: usage?.input_tokens_details?.cache_write_tokens,
         },
         usageObserved: !!usage,
       };
@@ -492,13 +532,7 @@ export class OpenAIProtocolAdapter implements ProviderAdapter {
       const known = (await this.metadata).find((info) => info.id === model);
       if (known) limits = { ...limits, ...known };
     }
-    const native =
-      this.providerId === "openai" &&
-      (
-        this.options.baseUrl ??
-        process.env.OPENAI_BASE_URL ??
-        "https://api.openai.com/v1"
-      ).replace(/\/$/, "") === "https://api.openai.com/v1";
+    const native = this.nativeEndpoint;
     const capability: ModelCapabilities = {
       ...limits,
       imageInput:
@@ -578,9 +612,15 @@ function toOpenAIMessages(
   system: string,
   messages: ChatMessage[],
   images: ReadonlyMap<string, string>,
+  ends?: ReadonlySet<ChatContent>,
 ): OpenAI.Chat.Completions.ChatCompletionMessageParam[] {
   const result: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-    { role: "system", content: system },
+    ends
+      ? {
+          role: "developer",
+          content: [{ type: "text", text: system, ...openAICacheMark }],
+        }
+      : { role: "system", content: system },
   ];
   for (const message of messages) {
     const text = message.content
@@ -623,27 +663,44 @@ function toOpenAIMessages(
       result.push({
         role: "tool",
         tool_call_id: tool.toolUseId,
-        content: tool.content,
+        content: ends
+          ? [
+              {
+                type: "text",
+                text: tool.content,
+                ...(ends.has(tool) ? openAICacheMark : {}),
+              },
+            ]
+          : tool.content,
       });
     }
     if (message.role !== "user") continue;
-    if (message.content.some((block) => block.type === "image")) {
+    if (
+      message.content.some((block) => block.type === "image") ||
+      (ends && text)
+    ) {
       const parts: OpenAI.Chat.Completions.ChatCompletionContentPart[] = [];
       for (const block of message.content) {
         if (block.type === "text")
-          parts.push({ type: "text", text: block.text });
+          parts.push({
+            type: "text",
+            text: block.text,
+            ...(ends?.has(block) ? openAICacheMark : {}),
+          });
         if (block.type !== "image") continue;
         const data = images.get(block.image.id);
         parts.push(
           data
             ? {
                 type: "image_url",
+                ...(ends?.has(block) ? openAICacheMark : {}),
                 image_url: {
                   url: `data:${block.image.mimeType};base64,${data}`,
                 },
               }
             : {
                 type: "text",
+                ...(ends?.has(block) ? openAICacheMark : {}),
                 text: `[Фото недоступно в запросе: ${imageLabel(block.image)}]`,
               },
         );

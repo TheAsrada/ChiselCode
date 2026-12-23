@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   BASE_SYSTEM_PROMPT,
   buildSystemPrompt,
+  workspaceObservation,
 } from "../../src/core/prompt.js";
 import { ENGINEERING_PROMPT } from "../../src/core/prompts/universal.js";
 import { hostShell, shellGuidance } from "../../src/processes/shell.js";
@@ -135,7 +136,15 @@ describe("prompt composition", () => {
       /<environment_snapshot>(.*?)<\/environment_snapshot>/s,
     )?.[1];
     if (!data) throw new Error("Missing environment snapshot");
-    expect(JSON.parse(data)).toEqual(context);
+    const observation = workspaceObservation(context);
+    const volatile = observation.match(
+      /<workspace_observation>(.*?)<\/workspace_observation>/s,
+    )?.[1];
+    if (!volatile) throw new Error("Missing workspace observation");
+    expect(JSON.parse(data)).toEqual({ os: context.os, cwd: context.cwd });
+    expect({ ...JSON.parse(data), ...JSON.parse(volatile) }).toEqual(context);
+    expect(volatile).not.toContain("<branch>");
+    expect(prompt).not.toContain(context.date);
     expect(data).not.toContain("<agent_mode>");
     expect(prompt.match(/<\/environment_snapshot>/g)).toHaveLength(1);
     expect(

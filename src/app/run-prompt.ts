@@ -7,7 +7,11 @@ import {
 } from "../config/load.js";
 import { ContextManager } from "../context/context-manager.js";
 import { modelSummarizer } from "../context/model-summary.js";
-import { buildSystemPrompt, type DynamicContext } from "../core/prompt.js";
+import {
+  buildSystemPrompt,
+  type DynamicContext,
+  workspaceObservation,
+} from "../core/prompt.js";
 import {
   applicationExtensions,
   contextCollection,
@@ -941,6 +945,7 @@ async function runPromptInWorkspace(
           reasoningEffort: turnModel.reasoningEffort,
           workspaceRoot: projectRoot,
           client: options.interactive ? "opentui" : "cli",
+          workspaceObservation: sanitize(workspaceObservation(dynamic)),
           // The terminal owner consumes provider_response_recovery to discard its preview.
           previewProviderText: !!options.uiSnapshot,
           uiSnapshot: options.uiSnapshot,

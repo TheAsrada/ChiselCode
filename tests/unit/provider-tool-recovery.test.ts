@@ -244,8 +244,13 @@ for (const failure of ["invalid_tool_arguments", "output_truncated"] as const)
     );
     expect(await readdir(setup.root)).not.toContain("must-not-exist");
     expect(requests).toHaveLength(3);
-    expect(requests[1]?.system).toContain("valid JSON objects");
-    expect(requests[1]?.system).toContain("small complete tool calls");
+    expect(requests[1]?.system).toBe(requests[0]?.system);
+    expect(JSON.stringify(requests[1]?.messages.at(-1))).toContain(
+      "valid JSON objects",
+    );
+    expect(JSON.stringify(requests[1]?.messages.at(-1))).toContain(
+      "small complete tool calls",
+    );
     expect(requests[2]?.system).toBe(requests[0]?.system);
     expect(requests.every((request) => request.maxTokens === 4096)).toBe(true);
     expect(recoveries).toBe(1);
@@ -597,15 +602,62 @@ test("an empty final response after tool commentary is retried rather than repor
   expect(result.status).toBe("completed");
   expect(attempts).toBe(3);
   // The ephemeral UI observation may be newer on retry.
-  expect(requests[2]?.messages.slice(-3)).toEqual(
+  expect(requests[2]?.messages.slice(0, -1)).toEqual(
     result.session.messages.slice(0, 3),
   );
   expect(requests[2]?.messages.length).toBe(requests[1]?.messages.length);
-  expect(requests[2]?.system).toContain("empty");
+  expect(requests[2]?.system).toBe(requests[0]?.system);
+  expect(JSON.stringify(requests[2]?.messages.at(-1))).toContain("empty");
   expect(result.session.messages).toHaveLength(4);
   expect(result.session.totalTokens.inputTokens).toBe(3);
   expect(result.text).toContain("Файл сохранён и проверен");
   expect(await readFile(join(setup.root, "ok.txt"), "utf8")).toBe("сохранено");
+});
+
+test("replaying a saved write receipt does not reset the empty-response budget", async () => {
+  const setup = await fixture();
+  let requests = 0;
+  let writes = 0;
+  setup.events.subscribe((event) => {
+    if (event.type === "tool_started" && event.name === "write_file") writes++;
+  });
+  const result = await setup.run(
+    {
+      providerId: "fixture",
+      async *streamChat() {
+        requests++;
+        if (requests % 2 === 1 || requests > 8) {
+          yield completed(requests > 8 ? "unexpected" : "");
+          return;
+        }
+        yield {
+          type: "turn_complete",
+          message: {
+            role: "assistant",
+            content: [
+              {
+                type: "tool_use",
+                id: "original",
+                name: "write_file",
+                input: { path: "once.txt", content: "one write" },
+              },
+            ],
+          },
+          stopReason: "tool_use",
+          usage: { inputTokens: 1, outputTokens: 1 },
+        };
+      },
+    },
+    undefined,
+    { recovery: "new_child" },
+  );
+  expect(result.status).toBe("failed");
+  expect(result.error).toContain("empty response twice");
+  expect(requests).toBe(5);
+  expect(writes).toBe(1);
+  expect(await readFile(join(setup.root, "once.txt"), "utf8")).toBe(
+    "one write",
+  );
 });
 
 for (const recovery of [undefined, "new_child"] as const)
@@ -746,7 +798,8 @@ test("OpenAI HTTP retry reuses the recorded result and never replays a file writ
     expect(result).toMatchObject({ status: "completed", text: "Готово" });
     expect(result.session.id).toBe(setup.session.id);
     expect(inputs).toHaveLength(3);
-    expect(inputs[1]?.at(-1)).toMatchObject({
+    expect(JSON.stringify(inputs[1]?.at(-1))).toContain("<ui_snapshot>");
+    expect(inputs[1]?.at(-2)).toMatchObject({
       role: "tool",
       tool_call_id: "write_once",
     });
@@ -963,7 +1016,9 @@ test("unchanged reads get one scoped hint and identical edits are not presented 
   const result = await setup.run(provider);
   expect(result.status).toBe("completed");
   expect(
-    requests.map((request) => request.system.includes("same local read")),
+    requests.map((request) =>
+      JSON.stringify(request.messages.at(-1)).includes("same local read"),
+    ),
   ).toEqual([false, false, false, false, false, true, false]);
   expect(JSON.stringify(result.session.messages)).not.toContain(
     "same local read",
@@ -1028,10 +1083,12 @@ test("phase belongs to the protocol, not the wording or language of a reply", as
 test("two identical nonzero foreground exits trigger one hint and a changed probe resets it", async () => {
   const setup = await fixture();
   const systems: string[] = [];
+  const observations: string[] = [];
   const result = await setup.run({
     providerId: "fixture",
     async *streamChat(request) {
       systems.push(request.system);
+      observations.push(JSON.stringify(request.messages.at(-1)));
       if (systems.length === 4) {
         yield completed("Checked");
         return;
@@ -1060,9 +1117,13 @@ test("two identical nonzero foreground exits trigger one hint and a changed prob
     },
   });
   expect(result.status).toBe("completed");
-  expect(systems.map((system) => system.includes("same nonzero exit"))).toEqual(
-    [false, false, true, false],
-  );
+  expect(new Set(systems).size).toBe(1);
+  expect(observations.join(" ")).not.toContain("UNTRUSTED_OUTPUT");
+  expect(
+    observations.map((observation) =>
+      observation.includes("same nonzero exit"),
+    ),
+  ).toEqual([false, false, true, false]);
   expect(systems.join(" ")).not.toContain("UNTRUSTED_OUTPUT");
   expect(JSON.stringify(result.session.messages)).not.toContain(
     "same nonzero exit",

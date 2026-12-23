@@ -177,6 +177,8 @@ export interface ContextSnapshot {
 export type ToolImage = Readonly<{ mimeType: "image/png"; bytes: Uint8Array }>;
 
 export interface ProviderRequest {
+  /** Core-attested count of durable messages preceding any request-only suffix. */
+  historyLength?: number;
   /** Request-only binary data keyed by the ID of a corresponding text result. */
   toolImages?: ReadonlyMap<string, ToolImage>;
   model: string;

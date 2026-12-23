@@ -8,7 +8,10 @@ const openAIUsage = z.looseObject({
   prompt_tokens: counter.nullish(),
   completion_tokens: counter.nullish(),
   prompt_tokens_details: z
-    .looseObject({ cached_tokens: counter.nullish() })
+    .looseObject({
+      cached_tokens: counter.nullish(),
+      cache_write_tokens: counter.nullish(),
+    })
     .nullish(),
 });
 export type OpenAIStreamUsage = z.infer<typeof openAIUsage>;

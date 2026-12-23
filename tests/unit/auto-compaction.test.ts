@@ -231,7 +231,10 @@ test("the runtime continues the original task after a summary and counts auxilia
   expect(JSON.parse(summaryInput.text).currentRequest).toContain(
     "Finish the animation now",
   );
-  expect(requests[1]?.messages.at(-1)).toEqual(
+  expect(JSON.stringify(requests[1]?.messages.at(-1))).toContain(
+    "<ui_snapshot>",
+  );
+  expect(requests[1]?.messages.at(-2)).toEqual(
     text("user", "Finish the animation now"),
   );
   expect(f.session.totalTokens).toMatchObject({

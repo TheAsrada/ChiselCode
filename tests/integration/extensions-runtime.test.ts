@@ -204,8 +204,8 @@ test("real runtime seams refresh context after a tool, persist no contribution a
   expect(requests).toHaveLength(2);
   expect(fixture.snapshots).toHaveLength(2);
   expect(fixture.snapshots.map((snapshot) => snapshot.attempt)).toEqual([1, 2]);
-  expect(JSON.stringify(requests[0]?.messages[0])).toContain("state=0");
-  expect(JSON.stringify(requests[1]?.messages[0])).toContain("state=1");
+  expect(JSON.stringify(requests[0]?.messages.at(-1))).toContain("state=0");
+  expect(JSON.stringify(requests[1]?.messages.at(-1))).toContain("state=1");
   expect(
     JSON.stringify(requests[1]?.messages).match(/EPHEMERAL_FIXTURE/g),
   ).toHaveLength(1);
@@ -240,7 +240,7 @@ test("real runtime seams refresh context after a tool, persist no contribution a
   );
   expect(fixture.activations()).toBe(1);
   expect(fixture.snapshots).toHaveLength(3);
-  expect(JSON.stringify(requests[2]?.messages[0])).toContain("state=1");
+  expect(JSON.stringify(requests[2]?.messages.at(-1))).toContain("state=1");
   await h.dispose();
   await h.dispose();
   expect(service?.disposed).toBe(1);
@@ -506,7 +506,7 @@ test("legacy adapters forward the same context and executor guard ports without 
   });
   expect(result.status).toBe("completed");
   expect(session.runtime?.invocations.fixture?.state).toBe("denied");
-  expect(JSON.stringify(requests[1]?.messages[0])).toContain(
+  expect(JSON.stringify(requests[1]?.messages.at(-1))).toContain(
     "EPHEMERAL_FIXTURE",
   );
   expect(fixture.snapshots).toHaveLength(2);
@@ -548,7 +548,7 @@ test("rejected provider response retries recollect fresh context without accumul
     { iteration: 0, attempt: 1 },
     { iteration: 0, attempt: 2 },
   ]);
-  expect(JSON.stringify(requests[1]?.messages[0])).toContain("state=2");
+  expect(JSON.stringify(requests[1]?.messages.at(-1))).toContain("state=2");
   expect(JSON.stringify(requests[1]?.messages)).not.toContain("state=0");
 });
 
@@ -630,7 +630,7 @@ test("auto/projected compaction and emergency retry use one attempt snapshot; su
   );
   expect(counts.some((value) => value.includes("state=0"))).toBe(true);
   expect(fixture.snapshots).toHaveLength(2);
-  expect(JSON.stringify(requests[1]?.messages[0])).toContain("state=1");
+  expect(JSON.stringify(requests[1]?.messages.at(-1))).toContain("state=1");
   expect(JSON.stringify(requests[1]?.messages)).toContain(
     "Keep current constraints",
   );
@@ -691,11 +691,11 @@ test("empty extensions preserve the baseline model request and transcript", asyn
     ).status,
   ).toBe("completed");
   expect(requests[0]?.messages).toHaveLength(2);
-  expect(requests[0]?.messages[0]?.content[0]).toMatchObject({
+  expect(requests[0]?.messages.at(-1)?.content[0]).toMatchObject({
     type: "text",
     text: expect.stringContaining('<ui_snapshot>{"available":false,'),
   });
-  expect(requests[0]?.messages[1]).toEqual(text("user", "Original request"));
+  expect(requests[0]?.messages[0]).toEqual(text("user", "Original request"));
   expect(session.messages[0]).toEqual(text("user", "Original request"));
   expect(fixture.activations()).toBe(0);
 });

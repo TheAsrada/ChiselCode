@@ -260,14 +260,15 @@ test("ChatGPT device login, encrypted profile, HTTP Responses retries after a re
     );
     expect(result.status).toBe("completed");
     expect(generations).toBe(5);
-    expect(inputs[4]?.slice(1)).toEqual([
-      ...(inputs[1]?.slice(1) ?? []),
+    expect(inputs[4]?.slice(0, -1)).toEqual([
+      ...(inputs[1]?.slice(0, -1) ?? []),
       {
         role: "assistant",
         phase: "commentary",
         content: [{ type: "output_text", text: "Сверяю результат" }],
       },
     ]);
+    expect(JSON.stringify(inputs[4]?.at(-1))).toContain("progress update");
     const restored = SessionV3Schema.parse(
       JSON.parse(JSON.stringify(result.session)),
     );
@@ -296,12 +297,11 @@ test("ChatGPT device login, encrypted profile, HTTP Responses retries after a re
         role: "developer",
         content: expect.stringContaining("Запиши файл"),
       },
-      uiObservation,
       userMessage,
+      uiObservation,
     ]);
     expect(toolInput).toEqual([
       initialInput?.[0],
-      uiObservation,
       userMessage,
       {
         type: "function_call",
@@ -317,6 +317,7 @@ test("ChatGPT device login, encrypted profile, HTTP Responses retries after a re
         call_id: "call_write",
         output: expect.any(String),
       },
+      uiObservation,
     ]);
     expect(activity.map(({ type }) => type)).toEqual([
       "provider_request_started",

@@ -1,11 +1,13 @@
 import { imageLabel } from "../media/image-attachment.js";
-import type { ProviderRequest } from "../types/domain.js";
+import type { ChatContent, ProviderRequest } from "../types/domain.js";
+import { openAICacheMark } from "./prompt-cache.js";
 import type { ProviderToolNames } from "./tool-names.js";
 export function responsesInput(
   request: ProviderRequest,
   names: ProviderToolNames,
   images?: ReadonlyMap<string, string>,
   assistantAsString = false,
+  ends?: ReadonlySet<ChatContent>,
 ) {
   return request.messages.flatMap((message) => {
     const items: Record<string, unknown>[] = [];
@@ -29,6 +31,7 @@ export function responsesInput(
         parts.push({
           type: message.role === "assistant" ? "output_text" : "input_text",
           text: block.text,
+          ...(ends?.has(block) ? openAICacheMark : {}),
         });
         if (phase) flush(phase);
       } else if (block.type === "image") {
@@ -38,10 +41,12 @@ export function responsesInput(
             data
               ? {
                   type: "input_image",
+                  ...(ends?.has(block) ? openAICacheMark : {}),
                   image_url: `data:${block.image.mimeType};base64,${data}`,
                 }
               : {
                   type: "input_text",
+                  ...(ends?.has(block) ? openAICacheMark : {}),
                   text: `[Фото недоступно в запросе: ${imageLabel(block.image)}]`,
                 },
           );
@@ -67,7 +72,15 @@ export function responsesInput(
                     image_url: `data:${image.mimeType};base64,${Buffer.from(image.bytes).toString("base64")}`,
                   },
                 ]
-              : block.content,
+              : ends
+                ? [
+                    {
+                      type: "input_text",
+                      text: block.content,
+                      ...(ends.has(block) ? openAICacheMark : {}),
+                    },
+                  ]
+                : block.content,
           });
         }
       }

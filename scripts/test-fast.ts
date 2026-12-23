@@ -36,6 +36,7 @@ const names = [
   "network-retry",
   "onboarding",
   "prompt",
+  "prompt-cache-recovery",
   "project-admission",
   "runtime-environment",
   "provider-capabilities",
