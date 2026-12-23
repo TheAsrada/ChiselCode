@@ -1,46 +1,25 @@
-export interface ShellAnalysis {
-  commands: { executable: string; args: string[] }[];
-  operators: string[];
-  redirects: string[];
-  dynamicExpansion: boolean;
+import { hostShell } from "../processes/shell.js";
+import { shellArguments } from "./shell-arguments.js";
+
+/** Only a single literal argv command can match an allow rule. The raw
+ * metacharacter restriction is intentionally stricter than for denials. */
+function simpleArgv(line: string): string[] | undefined {
+  if (/[;&|()<>\r\n$`%!\\]/.test(line)) return;
+  const parsed = shellArguments(line, hostShell().kind);
+  const argv = parsed?.parts[0];
+  return parsed?.plain &&
+    parsed.parts.length === 1 &&
+    argv?.every((word): word is string => typeof word === "string")
+    ? argv
+    : undefined;
 }
-/** Deliberately conservative: only a single literal argv command can match an allow rule. */
-export function analyzeShell(command: string): ShellAnalysis {
-  const operators = command.match(/&&|\|\||[;|()\r\n]/g) ?? [];
-  const redirects = command.match(/>>?|<<?/g) ?? [];
-  const dynamicExpansion = /[$`%!]|\\[\r\n]/.test(command);
-  const words: string[] = [];
-  const expression = /"([^"\\]*)"|'([^']*)'|([^\s"']+)/g;
-  for (const match of command.matchAll(expression))
-    words.push(match[1] ?? match[2] ?? match[3] ?? "");
-  return {
-    commands: words.length
-      ? [{ executable: words[0] ?? "", args: words.slice(1) }]
-      : [],
-    operators,
-    redirects,
-    dynamicExpansion,
-  };
-}
-export function simpleCommand(command: string): boolean {
-  const analysis = analyzeShell(command);
-  return (
-    analysis.commands.length === 1 &&
-    !analysis.operators.length &&
-    !analysis.redirects.length &&
-    !analysis.dynamicExpansion &&
-    !/[\\]/.test(command) &&
-    (command.match(/"/g)?.length ?? 0) % 2 === 0 &&
-    (command.match(/'/g)?.length ?? 0) % 2 === 0
-  );
-}
+
 export function commandMatches(command: string, rule: string): boolean {
-  if (!simpleCommand(command) || !simpleCommand(rule)) return false;
-  const actual = analyzeShell(command).commands[0];
-  const expected = analyzeShell(rule).commands[0];
+  const expected = simpleArgv(rule),
+    actual = simpleArgv(command);
   return (
-    actual?.executable === expected?.executable &&
+    !!actual &&
     !!expected &&
-    expected.args.every((arg, index) => actual?.args[index] === arg)
+    expected.every((arg, index) => actual[index] === arg)
   );
 }

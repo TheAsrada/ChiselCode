@@ -60,7 +60,7 @@ chisel --resume <session-id> --approval default
 chisel --approval bypassPermissions "Выполни задачу"
 ```
 
-Приоритет: явный `--approval` → `--yes` → сохранённый режим сессии → `.chiselrc.autoApprove` → `default`. Узкие `--allow` и `allowedCommands` сохраняются; `deniedCommands` имеют приоритет над разрешением любого режима. Prefix allow rule действует только для простой shell-команды, без operators, redirection и неизвестных expansions.
+Приоритет: явный `--approval` → `--yes` → сохранённый режим сессии → `.chiselrc.autoApprove` → `default`. Узкие `--allow` и `allowedCommands` сохраняются; `deniedCommands` имеют приоритет над разрешением любого режима. Запрет проверяет программу и аргументы в каждой части составной команды. Если запрет не совпал, разрешение не выдаётся автоматически: продолжают действовать выбранный режим и узкие разрешения. [Синтаксис правил и примеры](configuration.md#правила-проекта-chiselrc).
 
 Схема сессии принимает старые `ask/auto` и преобразует их в `default/acceptEdits`, включая `runtime.turnApprovalMode`; разговор и исходный файл при чтении не переписываются. После сохранения используются новые ID. Старый режим Auto не мигрирует в Bypass.
 

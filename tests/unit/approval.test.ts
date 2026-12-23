@@ -286,3 +286,103 @@ test("MCP skill requires a named approval for local execution even with Bypass a
   ).toBe("deny");
   expect(gate.policy.decide(request, "process", "dontAsk")).toBe("deny");
 });
+
+describe("project shell command rules", () => {
+  const request = (command: string) => ({
+    tool: "run_shell",
+    preview: "",
+    command,
+  });
+  test("documented deny rules inspect argv; a nonmatch still needs the ordinary grant", () => {
+    const commands = [
+      "git status",
+      "git diff",
+      "git log",
+      "git --version",
+      "rm file",
+      'echo "git push --force"',
+      'git status -- "rm -rf"',
+    ];
+    for (const [granted, expected] of [
+      [false, "ask"],
+      [true, "allow"],
+    ] as const) {
+      const gate = new ApprovalGate(
+        {
+          ...config,
+          allowedCommands: [],
+          deniedCommands: ["rm -rf", "git push --force"],
+        },
+        {
+          autoApprove: false,
+          allowedTools: new Set(granted ? ["run_shell"] : []),
+          nonInteractive: true,
+        },
+        resolver,
+      );
+      for (const cmd of commands)
+        expect([cmd, gate.policy.decide(request(cmd), "process")]).toEqual([
+          cmd,
+          expected,
+        ]);
+      for (const cmd of [
+        "git -C . push --force",
+        "git status && git -C . push --force",
+        "git diff | git push origin main --force",
+        'git log || "rm" -r -f build',
+        "echo safe\nrm --recursive --force build",
+      ])
+        expect([cmd, gate.policy.decide(request(cmd), "process")]).toEqual([
+          cmd,
+          "deny",
+        ]);
+    }
+  });
+
+  test("an executable-only rule is neither an argument nor a substring", () => {
+    const gate = new ApprovalGate(
+      { ...config, deniedCommands: ["rm"] },
+      {
+        autoApprove: false,
+        allowedTools: new Set(["run_shell"]),
+        nonInteractive: true,
+      },
+      resolver,
+    );
+    for (const cmd of [
+      "npm run format",
+      "terraform plan",
+      "echo rm",
+      'echo "data && rm file"',
+    ])
+      expect(gate.policy.decide(request(cmd), "process")).toBe("allow");
+    for (const cmd of ["rm file", "git status && rm file"])
+      expect(gate.policy.decide(request(cmd), "process")).toBe("deny");
+  });
+
+  test("allow remains a literal simple-command prefix, independent of deny normalization", () => {
+    const gate = new ApprovalGate(
+      {
+        ...config,
+        allowedCommands: ["git status"],
+        deniedCommands: ["git push --force"],
+      },
+      {
+        autoApprove: false,
+        allowedTools: new Set(),
+        nonInteractive: true,
+      },
+      resolver,
+    );
+    expect(gate.policy.decide(request("git status --short"), "process")).toBe(
+      "allow",
+    );
+    for (const cmd of [
+      "git -C . status",
+      "git status & echo other",
+      "git status > file",
+      "git status && git log",
+    ])
+      expect(gate.policy.decide(request(cmd), "process")).toBe("ask");
+  });
+});

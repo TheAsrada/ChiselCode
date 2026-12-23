@@ -9,7 +9,8 @@ import {
   networkDenied,
   networkSessionGrants,
 } from "./network-policy.js";
-import { analyzeShell, commandMatches, simpleCommand } from "./shell-policy.js";
+import { shellDenied } from "./shell-deny.js";
+import { commandMatches } from "./shell-policy.js";
 export type PermissionDecision = "allow" | "ask" | "deny";
 export function requiresMcpSkillApproval(effect?: string): boolean {
   return (
@@ -100,23 +101,11 @@ export class PermissionPolicy {
     }
     if (effect === "read") return "allow";
     if (request.command) {
-      const analysis = analyzeShell(request.command);
-      // Denies win, including obvious executable matches in compound commands.
+      const command = request.command;
+      if (shellDenied(command, this.config.deniedCommands)) return "deny";
       if (
-        this.config.deniedCommands.some(
-          (rule) =>
-            commandMatches(request.command ?? "", rule) ||
-            analysis.commands.some(
-              (part) => part.executable === rule.trim().split(/\s+/)[0],
-            ) ||
-            request.command?.includes(rule),
-        )
-      )
-        return "deny";
-      if (
-        simpleCommand(request.command) &&
         this.config.allowedCommands.some((rule) =>
-          commandMatches(request.command ?? "", rule),
+          commandMatches(command, rule),
         )
       )
         return "allow";
