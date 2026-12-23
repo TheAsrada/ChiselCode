@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { watch } from "node:fs";
 import {
   copyFile,
@@ -17,6 +17,7 @@ import { loadGlobalConfig, saveGlobalConfig } from "../../src/config/load.js";
 import { canonicalWorkspaceRoot } from "../../src/extensions/host.js";
 import { autoLspLaunch } from "../../src/lsp/backend.js";
 import type { LspConfiguration } from "../../src/lsp/config.js";
+import { LspDocumentCache } from "../../src/lsp/document-cache.js";
 import {
   documentEnd,
   permittedLocation,
@@ -26,6 +27,7 @@ import {
 import { LspService } from "../../src/lsp/service.js";
 import { LspSettingsStore } from "../../src/lsp/settings.js";
 import { LspTransport } from "../../src/lsp/transport.js";
+import { RuntimeError } from "../../src/runtime/errors.js";
 import { WorkspacePolicy } from "../../src/security/workspace-policy.js";
 import {
   installedLsp,
@@ -370,6 +372,89 @@ test("shared lazy initialize survives one caller abort; restart fences pending r
     f.service.definition("main.ts", { line: 0, character: 0 }, f.port),
   ).rejects.toMatchObject({ code: "PERMISSION_DENIED" });
   expect(await f.service.collectContext()).toBeUndefined();
+});
+test.each([
+  { restart: true, cancel: false, code: "LSP_UNAVAILABLE" },
+  { restart: false, cancel: true, code: "CANCELLED" },
+  { restart: true, cancel: true, code: "CANCELLED" },
+])(
+  "document refresh is fenced before RPC: %o",
+  async ({ restart, cancel, code }) => {
+    const f = await fixture();
+    await f.service.diagnostics("main.ts", f.port);
+    const entered = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const refresh = LspDocumentCache.prototype.refreshDocuments;
+    const barrier = spyOn(
+      LspDocumentCache.prototype,
+      "refreshDocuments",
+    ).mockImplementation(async function (
+      this: LspDocumentCache,
+      entry,
+      port,
+      synchronize,
+    ) {
+      if (port.observe === f.port.observe) {
+        entered.resolve();
+        await release.promise;
+      }
+      return refresh.call(this, entry, port, synchronize);
+    });
+    const caller = new AbortController();
+    const operation = f.service.definition(
+      "main.ts",
+      { line: 0, character: 0 },
+      {
+        ...f.port,
+        signal: caller.signal,
+      },
+    );
+    try {
+      await Promise.race([
+        entered.promise,
+        operation.then(() => {
+          throw new Error("Request completed before document refresh");
+        }),
+      ]);
+      if (restart) await f.service.restart();
+      if (cancel) caller.abort();
+      release.resolve();
+      await expect(operation).rejects.toMatchObject({ code });
+      expect(
+        (await f.log()).some(
+          (item) => item.method === "textDocument/definition",
+        ),
+      ).toBe(false);
+    } finally {
+      release.resolve();
+      barrier.mockRestore();
+    }
+  },
+);
+test("document observation preserves its own errors, including a refusal during restart", async () => {
+  const f = await fixture();
+  for (const [restart, error] of [
+    [false, new RuntimeError("CANCELLED", "Observer cancelled itself")],
+    [false, new RuntimeError("PERMISSION_DENIED", "Observer refused")],
+    [true, new RuntimeError("PERMISSION_DENIED", "Observer refused")],
+  ] as const) {
+    await expect(
+      f.service.definition(
+        "main.ts",
+        { line: 0, character: 0 },
+        {
+          ...f.port,
+          observe: async () => {
+            if (restart) await f.service.restart();
+            throw error;
+          },
+        },
+      ),
+    ).rejects.toBe(error);
+  }
+  expect(
+    (await f.log()).some((item) => item.method === "textDocument/definition"),
+  ).toBe(false);
 });
 test("unsupported features, wrong encoding, server errors and changed documents are controlled errors", async () => {
   const unsupported = await fixture({ unsupported: true });

@@ -896,89 +896,105 @@ export class LspService {
     const policyFingerprint = JSON.stringify(
       this.configuration?.ignorePatterns ?? [],
     );
-    await this.documents.refreshDocuments(entry, readPort);
-    const file = await readLspFile(readPort, path);
-    return this.documents
-      .serialize(entry, file.path, signal, async () => {
-        const doc = await this.documents.syncDocument(entry, file);
-        const generation = entry.generation;
-        const revision = workspaceCoordinator.revision([this.workspaceRoot]);
-        const result = await operation(entry, doc, signal, policy);
-        cancelled(port.signal);
-        await this.refreshConfiguration();
-        if (
-          entry.generation !== generation ||
-          entry.state !== "ready" ||
-          entry.requiresRestart ||
-          signal.aborted
-        )
-          throw new RuntimeError(
-            "LSP_UNAVAILABLE",
-            "Language server configuration or generation changed.",
+    // The generation also owns the reads before serialization, not only the RPC.
+    try {
+      await this.documents.refreshDocuments(entry, readPort);
+      const file = await readLspFile(readPort, path);
+      const result = await this.documents.serialize(
+        entry,
+        file.path,
+        signal,
+        async () => {
+          const doc = await this.documents.syncDocument(entry, file);
+          const generation = entry.generation;
+          const revision = workspaceCoordinator.revision([this.workspaceRoot]);
+          const result = await operation(entry, doc, signal, policy);
+          cancelled(port.signal);
+          await this.refreshConfiguration();
+          if (
+            entry.generation !== generation ||
+            entry.state !== "ready" ||
+            entry.requiresRestart ||
+            signal.aborted
+          )
+            throw new RuntimeError(
+              "LSP_UNAVAILABLE",
+              "Language server configuration or generation changed.",
+            );
+          if (
+            JSON.stringify(this.configuration?.ignorePatterns ?? []) !==
+            policyFingerprint
+          ) {
+            this.documents.invalidate(entry);
+            throw new RuntimeError(
+              "PERMISSION_DENIED",
+              "Workspace ignore policy changed during LSP request. Retry with the current policy.",
+            );
+          }
+          const selectedNow = this.configuration
+            ? await selectLspServer(
+                this.workspaceRoot,
+                this.configuration,
+                entry.id,
+                path,
+              )
+            : undefined;
+          if (selectedNow?.state !== "stopped" || selectedNow.id !== entry.id) {
+            this.documents.invalidate(entry);
+            throw new RuntimeError(
+              "LSP_UNAVAILABLE",
+              "Effective project server changed during LSP request.",
+            );
+          }
+          for (const tracked of entry.documents.values()) {
+            const checked = await readLspFile(
+              {
+                ...readPort,
+                observe: undefined,
+                languageId: tracked.languageId,
+              },
+              tracked.relativePath,
+            );
+            if (checked.hash !== tracked.hash) {
+              this.documents.invalidate(entry);
+              throw new RuntimeError(
+                "STALE_FILE_REVISION",
+                "A tracked dependency changed during LSP request.",
+              );
+            }
+          }
+          const current = await readLspFile(
+            { ...readPort, observe: undefined },
+            path,
           );
-        if (
-          JSON.stringify(this.configuration?.ignorePatterns ?? []) !==
-          policyFingerprint
-        ) {
-          this.documents.invalidate(entry);
-          throw new RuntimeError(
-            "PERMISSION_DENIED",
-            "Workspace ignore policy changed during LSP request. Retry with the current policy.",
-          );
-        }
-        const selectedNow = this.configuration
-          ? await selectLspServer(
-              this.workspaceRoot,
-              this.configuration,
-              entry.id,
-              path,
-            )
-          : undefined;
-        if (selectedNow?.state !== "stopped" || selectedNow.id !== entry.id) {
-          this.documents.invalidate(entry);
-          throw new RuntimeError(
-            "LSP_UNAVAILABLE",
-            "Effective project server changed during LSP request.",
-          );
-        }
-        for (const tracked of entry.documents.values()) {
-          const checked = await readLspFile(
-            { ...readPort, observe: undefined, languageId: tracked.languageId },
-            tracked.relativePath,
-          );
-          if (checked.hash !== tracked.hash) {
+          if (
+            current.hash !== doc.hash ||
+            revision !== workspaceCoordinator.revision([this.workspaceRoot])
+          ) {
             this.documents.invalidate(entry);
             throw new RuntimeError(
               "STALE_FILE_REVISION",
-              "A tracked dependency changed during LSP request.",
+              "Document changed while the language server was analysing it. Retry with current bytes.",
             );
           }
-        }
-        const current = await readLspFile(
-          { ...readPort, observe: undefined },
-          path,
+          return result;
+        },
+      );
+      cancelled(signal);
+      return result;
+    } catch (error) {
+      cancelled(port.signal);
+      if (
+        signal.aborted &&
+        error instanceof RuntimeError &&
+        error.code === "CANCELLED"
+      )
+        throw new RuntimeError(
+          "LSP_UNAVAILABLE",
+          "LSP generation closed during request.",
         );
-        if (
-          current.hash !== doc.hash ||
-          revision !== workspaceCoordinator.revision([this.workspaceRoot])
-        ) {
-          this.documents.invalidate(entry);
-          throw new RuntimeError(
-            "STALE_FILE_REVISION",
-            "Document changed while the language server was analysing it. Retry with current bytes.",
-          );
-        }
-        return result;
-      })
-      .catch((error) => {
-        cancelled(port.signal);
-        if (signal.aborted)
-          throw new RuntimeError(
-            "LSP_UNAVAILABLE",
-            "LSP generation closed during request.",
-          );
-        throw error;
-      });
+      throw error;
+    }
   }
   async diagnostics(
     path: string,
