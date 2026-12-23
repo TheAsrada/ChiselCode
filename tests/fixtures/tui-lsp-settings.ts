@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Renderable } from "@opentui/core";
 import { createTestRenderer } from "@opentui/core/testing";
 import { act } from "react";
 import { defaultExtensions } from "../../src/extensions/composition.js";
@@ -314,10 +315,21 @@ export async function runLspTuiScenario(
       "LSP status did not appear",
     );
     await click("ui-overflow-builtin.lsp/status");
-    await wait(
-      () => !!setup.renderer.root.findDescendantById("lsp-row-enabled"),
-      "Unified menu did not open",
-    );
+    await wait(() => {
+      // Settings keeps inactive panels mounted; the render tree can also
+      // change before the native terminal buffer contains the new frame.
+      const menu = setup.renderer.root.findDescendantById("lsp-menu");
+      const row = menu?.findDescendantById("lsp-row-enabled");
+      if (!row) return false;
+      for (let node: Renderable | null = row; node; node = node.parent) {
+        if (!node.visible || node.height <= 0) return false;
+      }
+      const frame = setup.captureCharFrame();
+      return (
+        frame.includes("Анализ кода · LSP · Этот проект") &&
+        frame.includes("Анализ кода: Включён")
+      );
+    }, "F9 did not show the enabled LSP menu for this project");
     assert.ok(setup.captureCharFrame().includes("Этот проект"));
     assert.equal(
       (await lspProcessTree()).length,
