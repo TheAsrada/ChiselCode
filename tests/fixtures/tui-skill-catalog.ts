@@ -6,6 +6,10 @@ import { createTestRenderer } from "@opentui/core/testing";
 import { act } from "react";
 import { userSkillsDir } from "../../src/paths/home.js";
 import { runOpenTuiAgent } from "../../src/ui/opentui-agent.js";
+import {
+  lastChatMessage,
+  observedChatHistory,
+} from "./observed-chat-history.js";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const storage = await realpath(
@@ -93,9 +97,8 @@ const server = Bun.serve({
       };
       const system =
         body.messages.find(({ role }) => role === "system")?.content ?? "";
-      const user = body.messages
-        .filter(({ role }) => role === "user")
-        .at(-1)?.content;
+      const history = observedChatHistory(body.messages, "opentui");
+      const currentUser = () => lastChatMessage(history, "user").content;
       const result = (id: string) =>
         body.messages.find(
           (message) => message.role === "tool" && message.tool_call_id === id,
@@ -115,7 +118,7 @@ const server = Bun.serve({
             /zzz-manual|zzz-invalid|zzz-searchable|zzz-other/,
           );
           assert.match(system, /user invoked \/zzz-manual/);
-          assert.match(user ?? "", /Manual workflow for задача 42/);
+          assert.match(currentUser() ?? "", /Manual workflow for задача 42/);
           assert.ok(
             body.tools.some(
               ({ function: tool }) => tool.name === "search_skills",
@@ -153,7 +156,7 @@ const server = Bun.serve({
           content = "Справочник прочитан";
           break;
         case 4:
-          assert.equal(user, "Повтори чтение справочника");
+          assert.equal(currentUser(), "Повтори чтение справочника");
           assert.doesNotMatch(system, /user invoked \/zzz-manual/);
           outgoing = [{ id: "expired", name: "load_skill", input: reference }];
           break;

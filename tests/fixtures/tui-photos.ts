@@ -20,6 +20,10 @@ import { loadImageInputs } from "../../src/providers/image-input.js";
 import { ProviderToolNames } from "../../src/providers/tool-names.js";
 import { projectSessionStore } from "../../src/sessions/project-store.js";
 import { runOpenTuiAgent } from "../../src/ui/opentui-agent.js";
+import {
+  lastChatMessage,
+  observedChatHistory,
+} from "./observed-chat-history.js";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const storage = await mkdtemp(join(tmpdir(), "chisel-photos-"));
@@ -309,10 +313,10 @@ try {
     "Нет ответа модели",
   );
   assert.deepEqual(
-    requests
-      .at(-1)
-      ?.messages.filter(({ role }) => role === "user")
-      .at(-1)?.content,
+    lastChatMessage(
+      observedChatHistory(requests.at(-1)!.messages, "opentui"),
+      "user",
+    ).content,
     [
       { type: "text", text: "Что видно на этих снимках?" },
       ...Array.from({ length: 2 }, () => ({
@@ -365,10 +369,10 @@ try {
   await key("RETURN");
   await until(() => requests.length === 2, "Фото без текста не отправлено");
   assert.deepEqual(
-    requests
-      .at(-1)
-      ?.messages.filter(({ role }) => role === "user")
-      .at(-1)?.content,
+    lastChatMessage(
+      observedChatHistory(requests.at(-1)!.messages, "opentui"),
+      "user",
+    ).content,
     [
       {
         type: "image_url",

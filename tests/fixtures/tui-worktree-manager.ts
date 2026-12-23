@@ -18,6 +18,7 @@ import { storageLockDiagnostics, withLock } from "../../src/sessions/lock.js";
 import { projectSessionStore } from "../../src/sessions/project-store.js";
 import { runOpenTuiAgent } from "../../src/ui/opentui-agent.js";
 import { menuAction } from "./menu-navigation.js";
+import { observedChatHistory } from "./observed-chat-history.js";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const directory = await mkdtemp(join(tmpdir(), "chisel-worktree-manager-"));
@@ -75,7 +76,12 @@ const server = Bun.serve({
       const body = (await request.json()) as {
         messages: { role: string; content?: unknown }[];
       };
-      if (body.messages.at(-1)?.content === "Проверь меню во время работы") {
+      const history = observedChatHistory(body.messages, "opentui");
+      const last = history.at(-1);
+      if (
+        last?.role === "user" &&
+        last.content === "Проверь меню во время работы"
+      ) {
         agentWaiting = true;
         await finishAgent.promise;
         agentWaiting = false;

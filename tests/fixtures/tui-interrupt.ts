@@ -6,6 +6,10 @@ import { createTestRenderer } from "@opentui/core/testing";
 import { act } from "react";
 import { projectSessionStore } from "../../src/sessions/project-store.js";
 import { runOpenTuiAgent } from "../../src/ui/opentui-agent.js";
+import {
+  lastChatMessage,
+  observedChatHistory,
+} from "./observed-chat-history.js";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const storage = await mkdtemp(join(tmpdir(), "chisel-interrupt-"));
@@ -31,9 +35,9 @@ const server = Bun.serve({
     if (new URL(request.url).pathname.endsWith("/models"))
       return Response.json({ data: [{ id: "fixture-model" }] });
     const body = await request.json();
-    const prompt = body.messages.findLast(
-      (message: { role: string }) => message.role === "user",
-    ).content as string;
+    const history = observedChatHistory(body.messages, "opentui");
+    const prompt = lastChatMessage(history, "user").content;
+    assert.ok(typeof prompt === "string");
     prompts.push(prompt);
     const encoder = new TextEncoder();
     return new Response(

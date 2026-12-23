@@ -20,6 +20,7 @@ import {
   lspProcessTree,
   waitForLspProcessExit,
 } from "./lsp-runtime.js";
+import { observedChatHistory } from "./observed-chat-history.js";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const directory = await mkdtemp(join(tmpdir(), "chisel-worktree-tui-"));
@@ -67,6 +68,7 @@ await git(root, "add", ".");
 await git(root, "commit", "-m", "base");
 const installation = await installedLsp();
 let requests = 0,
+  diagnosticRetries = 0,
   side = 0,
   failure: unknown;
 const server = Bun.serve({
@@ -86,7 +88,7 @@ const server = Bun.serve({
         });
       const body = (await request.json()) as {
         tools?: { function: { name: string } }[];
-        messages: { role: string; content?: string }[];
+        messages: { role: string; content?: string; tool_call_id?: string }[];
       };
       const schemas = body.tools ?? [];
       let delta: object;
@@ -105,15 +107,22 @@ const server = Bun.serve({
           assert.ok(tool);
           return tool.function.name;
         };
-        const question = String(
-          [...body.messages]
-            .reverse()
-            .find((message) => message.role === "user")?.content ?? "",
+        const history = observedChatHistory(body.messages, "opentui");
+        const question = history
+          .slice()
+          .reverse()
+          .find((message) => message.role === "user")?.content;
+        assert.ok(typeof question === "string");
+        assert.match(
+          question,
+          /^(Первая|Вторая) задача: проверь TypeScript и измени same\.ts$/,
         );
-        const value = question.includes("Первая") ? 1 : 2;
-        const step = body.messages.filter(
-          (message) => message.role === "tool",
-        ).length;
+        const value = question.startsWith("Первая") ? 1 : 2;
+        const results = history.filter((message) => message.role === "tool");
+        const retries = results.filter((message) =>
+          message.tool_call_id?.startsWith("diagnostics-retry-"),
+        );
+        const step = results.length - retries.length;
         const calls = [
           { name: "read_file", input: { path: "same.ts" } },
           {
@@ -130,14 +139,72 @@ const server = Bun.serve({
           { name: name("ext_ext_builtin_project_manifest_"), input: {} },
           { name: "git_status", input: {} },
         ];
-        const call = calls[step];
+        let call = calls[step];
+        let callId = `step-${step}`;
+        if (step === 2) {
+          // A cold TypeScript server can miss its first bounded publish window.
+          // Request fresh evidence before writing, never repeat the write itself.
+          const first = results[1];
+          assert.equal(first?.tool_call_id, "step-1");
+          assert.ok(typeof first?.content === "string");
+          const firstReport = JSON.parse(first.content);
+          const latest = results.at(-1);
+          assert.equal(
+            latest?.tool_call_id,
+            retries.length ? `diagnostics-retry-${retries.length}` : "step-1",
+          );
+          assert.ok(typeof latest?.content === "string");
+          const report = JSON.parse(latest.content);
+          assert.equal(report.path, "same.ts");
+          assert.match(report.revision, /^[0-9a-f]{64}$/);
+          assert.equal(report.revision, firstReport.revision);
+          assert.equal(report.generation, firstReport.generation);
+          assert.ok(Array.isArray(report.diagnostics), latest.content);
+          // Unversioned TypeScript publishes may first contain syntax diagnostics only.
+          const pendingSemantic =
+            report.freshness === "observed" && report.diagnostics.length === 0;
+          if (report.freshness === "unavailable" || pendingSemantic) {
+            assert.deepEqual(report.diagnostics, []);
+            assert.ok(
+              retries.length < 5,
+              `Cold LSP did not publish diagnostic evidence: ${latest.content}`,
+            );
+            if (pendingSemantic) await Bun.sleep(100);
+            call = calls[1];
+            callId = `diagnostics-retry-${retries.length + 1}`;
+            diagnosticRetries++;
+          } else {
+            assert.ok(
+              report.freshness === "observed" || report.freshness === "current",
+              latest.content,
+            );
+            assert.ok(
+              report.diagnostics.some(
+                (item: {
+                  code?: number;
+                  path?: string;
+                  source?: string;
+                  severity?: number;
+                  message?: string;
+                }) =>
+                  item.code === 2322 &&
+                  item.path === "same.ts" &&
+                  item.source === "typescript" &&
+                  item.severity === 1 &&
+                  item.message ===
+                    "Type 'string' is not assignable to type 'number'.",
+              ),
+              latest.content,
+            );
+          }
+        }
         if (call) {
           finish = "tool_calls";
           delta = {
             tool_calls: [
               {
                 index: 0,
-                id: `step-${step}`,
+                id: callId,
                 type: "function",
                 function: {
                   name: call.name,
@@ -147,7 +214,6 @@ const server = Bun.serve({
             ],
           };
         } else {
-          assert.ok(JSON.stringify(body.messages).includes("observed"));
           delta = {
             content: `Задача ${value}: изменения сохранены в отдельной рабочей копии. Основной проект не изменён.`,
           };
@@ -380,7 +446,7 @@ try {
     await capture(`isolated-${tree === a ? "a" : "b"}-120x40`);
   }
   assert.notEqual(sessions[0], sessions[1]);
-  assert.equal(requests, 12);
+  assert.equal(requests, 12 + diagnosticRetries);
   assert.equal(
     await readFile(join(root, "same.ts"), "utf8"),
     'export const value: number = "wrong";\n',

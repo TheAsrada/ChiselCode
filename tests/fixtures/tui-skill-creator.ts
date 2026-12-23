@@ -14,6 +14,10 @@ import { act } from "react";
 import { userSkillsDir } from "../../src/paths/home.js";
 import { projectSessionStore } from "../../src/sessions/project-store.js";
 import { runOpenTuiAgent } from "../../src/ui/opentui-agent.js";
+import {
+  lastChatMessage,
+  observedChatHistory,
+} from "./observed-chat-history.js";
 
 // Scripted provider; production UI, executor, managed library and checkpoints.
 const directory = await realpath(
@@ -64,10 +68,7 @@ const server = Bun.serve({
         messages: { role: string; content?: string }[];
       };
       const all = JSON.stringify(body.messages);
-      const user =
-        body.messages.filter((message) => message.role === "user").at(-1)
-          ?.content ?? "";
-      const tools = body.messages.filter((message) => message.role === "tool");
+      const history = observedChatHistory(body.messages, "opentui");
       const step = ++calls;
       let delta: object;
       if (step === 1) {
@@ -75,7 +76,7 @@ const server = Bun.serve({
           all.includes("<name>skill-creator</name>"),
           "Creator is advertised to the model",
         );
-        assert.equal(user, automatic);
+        assert.equal(lastChatMessage(history, "user").content, automatic);
         delta = {
           tool_calls: [
             call("creator-auto", "load_skill", { name: "skill-creator" }),
@@ -83,10 +84,16 @@ const server = Bun.serve({
         };
       } else if (step === 2) {
         assert.ok(
-          tools.at(-1)?.content?.includes("# Skill Creator"),
+          lastChatMessage(history, "tool", "creator-auto").content?.includes(
+            "# Skill Creator",
+          ),
           "load_skill returned real bundled instructions",
         );
-        assert.ok(tools.at(-1)?.content?.includes("user's language"));
+        assert.ok(
+          lastChatMessage(history, "tool", "creator-auto").content?.includes(
+            "user's language",
+          ),
+        );
         delta = {
           tool_calls: [
             call("create-russian", "create_skill", {
@@ -96,6 +103,7 @@ const server = Bun.serve({
           ],
         };
       } else if (step === 4) {
+        const user = lastChatMessage(history, "user").content ?? "";
         assert.ok(
           user.startsWith("# Skill Creator"),
           "Slash expands instructions before calling the provider",
@@ -115,7 +123,13 @@ const server = Bun.serve({
         };
       } else {
         assert.ok(step === 3 || step === 5, "No extra model requests");
-        assert.ok(tools.at(-1)?.content?.includes("User skill created:"));
+        assert.ok(
+          lastChatMessage(
+            history,
+            "tool",
+            step === 3 ? "create-russian" : "create-english",
+          ).content?.includes("User skill created:"),
+        );
         delta = {
           content:
             step === 3 ? "Русский навык создан." : "English skill created.",

@@ -17,6 +17,10 @@ import { THEME_TOKENS } from "../../src/themes/contracts.js";
 import { THEMES } from "../../src/themes/palettes.js";
 import { runOpenTuiAgent } from "../../src/ui/opentui-agent.js";
 import { asciiTerminal } from "../../src/ui/theme-animation.js";
+import {
+  lastChatMessage,
+  observedChatHistory,
+} from "./observed-chat-history.js";
 
 const directory = await mkdtemp(join(tmpdir(), "chisel-ui-creator-"));
 for (const name of [
@@ -143,6 +147,7 @@ const server = Bun.serve({
       const body = (await request.json()) as {
         messages: { role: string; content?: string }[];
       };
+      const history = observedChatHistory(body.messages, "opentui");
       ++calls;
       const step = aurora && calls >= 3 ? calls - 1 : calls;
       let delta: object;
@@ -158,7 +163,8 @@ const server = Bun.serve({
           ],
         };
       } else if (winter && step === 2) {
-        const skill = body.messages.at(-1)?.content ?? "";
+        const skill =
+          lastChatMessage(history, "tool", "load-creator").content ?? "";
         assert.match(skill, /draftDigest/);
         delta = {
           tool_calls: [
@@ -170,7 +176,12 @@ const server = Bun.serve({
           ],
         };
       } else if (winter && (step === 3 || step === 4)) {
-        const output = body.messages.at(-1)?.content ?? "";
+        const output =
+          lastChatMessage(
+            history,
+            "tool",
+            step === 3 ? "winter-draft" : "winter-revision",
+          ).content ?? "";
         assert.match(output, /OpenTUI · theme.json/, output.slice(0, 300));
         assert.match(output, /через 512 мс: [1-9]/);
         assert.match(output, /Опишите задачу/);
@@ -209,22 +220,26 @@ const server = Bun.serve({
           };
         }
       } else if (winter && step === 5) {
-        assert.ok(body.messages.at(-1)?.content?.includes(finalDraft));
+        assert.ok(
+          lastChatMessage(
+            history,
+            "tool",
+            "create-extension",
+          ).content?.includes(finalDraft),
+        );
         delta = {
           content: "Расширение готово. Откройте Настройки → Расширения.",
         };
       } else if (aurora && calls === 3) {
         assert.match(
-          body.messages.at(-1)?.content ?? "",
+          lastChatMessage(history, "tool", "read-sdk").content ?? "",
           /interface ThemeAnimation/,
         );
         delta = {
           tool_calls: [tool("create-extension", "create_extension", { files })],
         };
       } else if (step === 2) {
-        const skill = body.messages
-          .filter((message) => message.role === "tool")
-          .at(-1)?.content;
+        const skill = lastChatMessage(history, "tool", "load-creator").content;
         assert.ok(skill?.includes("# Extension Creator"));
         if (diagnostics) {
           // Run the documented package, with only the historical SDK mistakes introduced.
@@ -254,8 +269,7 @@ const server = Bun.serve({
         };
       } else if (step === 3) {
         const output =
-          body.messages.filter((message) => message.role === "tool").at(-1)
-            ?.content ?? "";
+          lastChatMessage(history, "tool", "create-extension").content ?? "";
         assert.ok(output.includes("установлено выключенным"));
         if (diagnostics)
           assert.match(output, /регистрации SDK.+source\.snapshot/s);
@@ -263,7 +277,10 @@ const server = Bun.serve({
           content: "Расширение готово. Откройте Настройки → Расширения.",
         };
       } else if (aurora && step === 4) {
-        assert.match(body.messages.at(-1)?.content ?? "", /Обнови Аврору/);
+        assert.match(
+          lastChatMessage(history, "user").content ?? "",
+          /Обнови Аврору/,
+        );
         delta = {
           tool_calls: [
             tool("update-extension", "create_extension", {
@@ -288,7 +305,7 @@ const server = Bun.serve({
         };
       } else if (aurora && step === 5) {
         assert.match(
-          body.messages.at(-1)?.content ?? "",
+          lastChatMessage(history, "tool", "update-extension").content ?? "",
           /Подготовлено обновление/,
         );
         delta = { content: "Обновление подготовлено." };
@@ -297,7 +314,7 @@ const server = Bun.serve({
           (diagnostics || (composer && !originalPackage)) && step === 4,
         );
         assert.equal(
-          body.messages.at(-1)?.content,
+          lastChatMessage(history, "user").content,
           diagnostics ? "Вторая беседа" : composerDraft,
         );
         delta = { content: "Проверочный текст получен." };

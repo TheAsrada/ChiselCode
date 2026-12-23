@@ -7,6 +7,7 @@ import {
   type EngineEvent,
   type WireMessage,
 } from "../../src/desktop/client.js";
+import { observedChatHistory } from "./observed-chat-history.js";
 
 /** Real protocol → provider driver → tools → approvals → durable history, including another process. */
 export async function smokeDesktopEngine(command: string, args: string[] = []) {
@@ -44,8 +45,9 @@ export async function smokeDesktopEngine(command: string, args: string[] = []) {
         messages: { role: string; content?: string }[];
         tools?: { function: { name: string } }[];
       };
+      const history = observedChatHistory(body.messages, "headless");
       const user =
-        [...body.messages]
+        [...history]
           .reverse()
           .find(
             (message) =>
@@ -58,8 +60,7 @@ export async function smokeDesktopEngine(command: string, args: string[] = []) {
           : item.function.name === "write_file",
       )?.function.name;
       const edit =
-        (status || user.includes("WRITE")) &&
-        body.messages.at(-1)?.role !== "tool";
+        (status || user.includes("WRITE")) && history.at(-1)?.role === "user";
       const filename = user.includes("DENY")
         ? "denied.txt"
         : user.includes("CANCEL")
